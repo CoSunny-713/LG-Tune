@@ -102,6 +102,43 @@ class FeedbackRequest(BaseModel):
     watched_min: float | None = Field(default=None, ge=0, description="본 시간(분). 모르면 비움")
 
 
+class ZoneTopicBody(BaseModel):
+    """ZONE 주제: 4칸 중 하나라도 맞으면 후보 (합집합)."""
+
+    name: str = Field(min_length=1, max_length=40, description="예: '요리 ZONE'")
+    genres: list[str] = Field(default_factory=list)
+    series: list[str] = Field(default_factory=list, description="series_key")
+    cast: list[str] = Field(default_factory=list)
+    keywords: list[str] = Field(default_factory=list, description="제목에서만 찾음")
+
+
+class ZoneCreate(ZoneTopicBody):
+    origin: Literal["user", "suggested"] = Field("user", description="suggested = 제안을 받아들여 만듦")
+
+
+class ZoneUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=40)
+    favorite: bool | None = None
+
+
+class Zone(ZoneTopicBody):
+    id: int
+    origin: Literal["user", "suggested"]
+    favorite: bool
+
+
+class ZoneListResponse(BaseModel):
+    senior_id: str
+    zones: list[Zone] = Field(description="즐겨찾기 먼저, 그다음 만든 순")
+    suggestion: ZoneTopicBody | None = Field(description="오늘의 ZONE 제안 (하루 1개, 없으면 null)")
+
+
+class ZoneRejectRequest(BaseModel):
+    kind: Literal["genre", "cast"]
+    value: str
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$", description="거절한 날 (가상 날짜)")
+
+
 class ChatRequest(BaseModel):
     """글자로 AI 친구에게 말 걸기 (음성 연결 전 1단계)."""
 

@@ -155,21 +155,7 @@ def save_and_respond(
     session: Session, senior_id: str, day: date, plan: Plan, reason: str = "하루표 조회"
 ) -> ScheduleResponse:
     """하루표 응답을 만들고 plan_items 를 새로 덮어씀. 칸이 바뀌었으면 변경 기록(plan_versions)에 한 줄."""
-    numbers = {c.id: c.number for c in session.scalars(select(Channel))}
-    items = [
-        ScheduleItem(
-            program_id=e.program_id,
-            channel_id=e.channel_id,
-            channel_number=numbers.get(e.channel_id),
-            title=e.title,
-            start=e.start,
-            end=e.end,
-            score=round(e.score, 3),
-            reason=e.reason,
-            kind=e.kind,
-        )
-        for e in plan.entries
-    ]
+    items = to_items(session, plan)
     record_version(session, senior_id, day, plan, reason)
     session.execute(delete(PlanItem).where(PlanItem.senior_id == senior_id, PlanItem.date == day.isoformat()))
     session.add_all(
@@ -187,6 +173,25 @@ def save_and_respond(
     )
     session.commit()
     return ScheduleResponse(senior_id=senior_id, date=day.isoformat(), items=items)
+
+
+def to_items(session: Session, plan: Plan) -> list[ScheduleItem]:
+    """하루표(또는 ZONE 편성표) 칸 → API 칸 모양 (저장 안 함)."""
+    numbers = {c.id: c.number for c in session.scalars(select(Channel))}
+    return [
+        ScheduleItem(
+            program_id=e.program_id,
+            channel_id=e.channel_id,
+            channel_number=numbers.get(e.channel_id),
+            title=e.title,
+            start=e.start,
+            end=e.end,
+            score=round(e.score, 3),
+            reason=e.reason,
+            kind=e.kind,
+        )
+        for e in plan.entries
+    ]
 
 
 def record_version(
