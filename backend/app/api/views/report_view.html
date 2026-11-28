@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>편성표 합격표</title>
+<!-- 관리자용: 하루표 엔진이 규칙을 지켰는지 한눈에 보는 화면. 외부 파일 없이 이 한 파일로 동작. -->
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #fff; --ink: #1c1f24; --mute: #5f6670; --line: #e2e5ea;
+    --ok: #15803d; --ok-bg: #e8f6ec; --warn: #a16207; --warn-bg: #fdf6e3;
+    --bad: #b91c1c; --bad-bg: #fdecec; --na: #6b7280; --na-bg: #f0f1f3;
+    --pick: #2563eb; --pin: #7c3aed; --rep: #ca8a04; --nov: #16a34a; --lg: #0d9488; --gray: #9ca3af;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.45 "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  main { max-width: 1320px; margin: 0 auto; padding: 20px 28px 60px; display: flex; flex-direction: column; gap: 18px; }
+  header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 30px; }
+  header .at { color: var(--mute); }
+  header .note { margin-left: auto; font-size: 14px; color: var(--mute); border: 1px solid var(--line);
+                 border-radius: 6px; padding: 2px 8px; background: #fff; }
+  h2 { margin: 0 0 8px; font-size: 21px; }
+  h3 { margin: 12px 0 6px; font-size: 17px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }
+  .mute { color: var(--mute); }
+  .na-box { color: var(--na); background: var(--na-bg); border-radius: 8px; padding: 10px 12px; }
+  .na-box code { background: #fff; padding: 1px 6px; border-radius: 4px; }
+
+  /* 신호등 */
+  .lights { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .light { border-radius: 14px; padding: 16px 18px; border: 3px solid; background: #fff; }
+  .light .top { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+  .light .lamp { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center;
+                 justify-content: center; color: #fff; font-size: 26px; font-weight: 900; flex: none; }
+  .light .state { white-space: nowrap; font-size: 15px; font-weight: 800; margin-left: auto; padding: 2px 10px; border-radius: 999px; }
+  .light .head { font-size: 23px; font-weight: 800; margin: 10px 0 6px; }
+  .light ul { margin: 0; padding-left: 18px; font-size: 14px; color: var(--mute); }
+  .s-green { border-color: var(--ok); }   .s-green .lamp { background: var(--ok); }   .s-green .state { color: var(--ok); background: var(--ok-bg); }
+  .s-yellow { border-color: var(--warn); } .s-yellow .lamp { background: #eab308; } .s-yellow .state { color: var(--warn); background: var(--warn-bg); }
+  .s-red { border-color: var(--bad); }    .s-red .lamp { background: var(--bad); }    .s-red .state { color: var(--bad); background: var(--bad-bg); }
+  .s-gray { border-color: #c9ced6; }      .s-gray .lamp { background: var(--gray); }  .s-gray .state { color: var(--na); background: var(--na-bg); }
+
+  .warnline { color: var(--warn); background: var(--warn-bg); border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; font-weight: 700; }
+  ul.plain { margin: 0; padding-left: 20px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 14px; color: var(--mute); font-weight: 600; padding: 6px 10px; border-bottom: 2px solid var(--line); }
+  td { padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mark { font-weight: 900; }
+  .m-ok { color: var(--ok); } .m-bad { color: var(--bad); } .m-na { color: var(--na); }
+
+  /* 사람별 표 */
+  #rows tr.row { cursor: pointer; }
+  #rows tr.row:hover td { background: #f7f9fc; }
+  #rows tr.row.fail td { background: var(--bad-bg); }
+  #rows tr.row.fail:hover td { background: #fadede; }
+  #rows tr.row.open td { box-shadow: inset 0 2px 0 var(--ink); }
+  #rows td.res { width: 120px; font-size: 20px; white-space: nowrap; }
+  #rows td.name { font-weight: 700; width: 220px; }
+  #rows td.res .arrow { color: var(--mute); font-size: 16px; margin-right: 6px; }
+  #rows tr.detail > td { background: #fbfcfd; padding: 4px 18px 18px; border-bottom: 3px solid var(--ink); }
+
+  .sit { background: #eef3fb; border-radius: 8px; padding: 6px 10px; margin-bottom: 6px; }
+  .scn { padding: 4px 0; border-bottom: 1px dashed var(--line); }
+  .scn.bad { color: var(--bad); font-weight: 600; }
+  .scn .code { color: var(--mute); font-size: 13px; margin-left: 6px; }
+
+  /* 24시간 막대 */
+  .bar { position: relative; height: 128px; margin: 26px 0 30px; border: 1px solid #c9ced6; background: #fff; }
+  .bar .tier { position: absolute; top: 62px; height: 44px; }
+  .t-high { background: #4b5563; } .t-mid { background: #9ca3af; } .t-low { background: #e5e7eb; }
+  .bar .off { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(45deg, rgba(30,30,40,.20) 0 4px, transparent 4px 9px); }
+  .bar .brk { position: absolute; top: 0; height: 106px; background: repeating-linear-gradient(-45deg, rgba(234,88,12,.35) 0 3px, rgba(255,255,255,.6) 3px 7px);
+              border-left: 1px solid #ea580c; border-right: 1px solid #ea580c; }
+  .bar .rst { position: absolute; top: 106px; height: 8px; background: #0ea5e9; }
+  .bar .gap { position: absolute; top: 8px; height: 48px; border: 2px dashed var(--bad); border-radius: 4px; font-size: 11px;
+              color: var(--bad); display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; background: rgba(255,255,255,.7); }
+  .bar .blk { position: absolute; top: 8px; height: 48px; border-radius: 4px; color: #fff; font-size: 11px; overflow: hidden;
+              white-space: nowrap; padding: 2px 3px; cursor: pointer; border: 1px solid rgba(0,0,0,.25); }
+  .bar .blk.prob { border: 3px solid var(--bad); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--bad); }
+  .bar .blk.sel { outline: 3px solid var(--ink); outline-offset: 1px; }
+  .c-pick { background: var(--pick); } .c-pin { background: var(--pin); } .c-rep { background: var(--rep); }
+  .c-nov { background: var(--nov); } .c-lg { background: var(--lg); } .c-gray { background: var(--gray); }
+  .bar .tick { position: absolute; bottom: -20px; font-size: 11px; color: var(--mute); transform: translateX(-50%); }
+  .bar .tickl { position: absolute; top: 0; bottom: 0; border-left: 1px solid rgba(0,0,0,.08); }
+  .bar .vline { position: absolute; top: -22px; bottom: -4px; border-left: 3px solid var(--bad); }
+  .bar .vline span, .bar .flag span { position: absolute; top: 0; left: 4px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .bar .vline span { color: var(--bad); top: auto; bottom: 4px; background: #fff; padding: 0 3px; border: 1px solid var(--bad); border-radius: 3px; }
+  .bar .flag { position: absolute; top: -22px; bottom: 0; border-left: 2px solid var(--ink); }
+  .bar .flag.r span { left: auto; right: 4px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--mute); }
+  .legend i { display: inline-block; width: 16px; height: 12px; margin-right: 4px; vertical-align: -1px; border: 1px solid rgba(0,0,0,.2); }
+  .info { min-height: 44px; background: #f3f4f6; border-radius: 8px; padding: 6px 10px; font-size: 14px; margin: 6px 0; }
+  .info.bad { background: var(--bad-bg); }
+  table.ent td { font-size: 14px; padding: 4px 8px; }
+  table.ent td.tm { white-space: nowrap; font-variant-numeric: tabular-nums; width: 110px; }
+  table.ent tr.bad td { background: var(--bad-bg); color: var(--bad); }
+  .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .chk { padding: 4px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+  .chk.bad { color: var(--bad); font-weight: 600; }
+  .chk .d { color: var(--mute); font-weight: 400; margin-left: 4px; }
+  .metrics { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 14px; color: var(--mute); margin-top: 8px; }
+  .metrics b { color: var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>편성표 합격표</h1>
+    <span class="at" id="at"></span>
+    <span class="note">관리자용 화면 (자녀·부모님 화면 아님)</span>
+  </header>
+  <section class="lights" id="lights"></section>
+  <section class="card"><h2>바뀐 점 (직전 버전 대비)</h2><div id="compare"></div></section>
+  <section class="card">
+    <h2>사람별 결과 <small class="mute" id="rowsum" style="font-weight:400;font-size:15px"></small></h2>
+    <p class="mute" style="margin:0 0 8px;font-size:14px">줄을 누르면 그 사람의 하루표와 판정 근거가 펼쳐져요. 빨간 줄 = 반드시 지킬 규칙을 어긴 사람.</p>
+    <table><thead><tr><th>결과</th><th>이름</th><th>한 줄 이유</th><th class="num">목표 실패 수</th></tr></thead>
+      <tbody id="rows"></tbody></table>
+  </section>
+  <section class="card"><h2>무작위 검사</h2><div id="random"></div></section>
+  <section class="card"><h2>개인화 비교 (엔진이 정말 더 잘 맞히나)</h2><div id="offline"></div></section>
+</main>
+
+<script id="data" type="application/json">__REPORT_DATA__</script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("data").textContent);
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = String(text);
+    return e;
+  }
+  function add(p) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) p.appendChild(arguments[i]); return p; }
+  function mark(ok) { return ok === true ? "✔" : ok === false ? "✘" : "·"; }
+  function markCls(ok) { return ok === true ? "m-ok" : ok === false ? "m-bad" : "m-na"; }
+  function markEl(ok, word) {
+    var s = el("span", "mark " + markCls(ok), mark(ok) + (word ? " " + (ok === true ? "통과" : ok === false ? "실패" : "측정 안 됨") : ""));
+    return s;
+  }
+  function hhmm(iso) { return iso ? String(iso).slice(11, 16) : "—"; }
+  function fmtAt(iso) { return iso ? String(iso).replace("T", " ").slice(0, 16) : "—"; }
+  function pct(v) { return v === null || v === undefined ? "—" : Math.round(v * 100) + "%"; }
+  function naBox() {
+    var d = el("div", "na-box", "· 측정 안 됨 — ");
+    add(d, el("code", null, "cd backend && uv run python -m app.engine.report --refresh"), document.createTextNode(" 실행하면 채워져요"));
+    return d;
+  }
+  var KIND = { pick: "고른 방송", fill: "채널 유지", lg: "LG 콘텐츠" };
+  var ROLE = { pin: "챙겨 줘", representative: "오늘의 대표", novelty: "새로 추천", background: "켜 두는 시간 이어 주기" };
+  function kindWord(e) { return (e.role && ROLE[e.role]) ? ROLE[e.role] : (KIND[e.kind] || e.kind || "—"); }
+  function blockCls(e) {
+    if (e.role === "pin") return "c-pin";
+    if (e.role === "representative") return "c-rep";
+    if (e.role === "novelty") return "c-nov";
+    if (e.role === "background" || e.kind === "fill") return "c-gray";
+    if (e.kind === "lg") return "c-lg";
+    return "c-pick";
+  }
+
+  $("at").textContent = "만든 시각 " + fmtAt(D.generated_at);
+
+  // ── 1. 신호등 ──
+  var STATE = { green: ["✔", "통과"], yellow: ["△", "확인 필요"], red: ["✘", "실패"], gray: ["·", "측정 안 됨"] };
+  (D.signals || []).forEach(function (s) {
+    var st = STATE[s.state] ? s.state : "gray";
+    var c = el("div", "light s-" + st);
+    var top = add(el("div", "top"), el("span", "lamp", STATE[st][0]), el("span", null, s.title), el("span", "state", STATE[st][0] + " " + STATE[st][1]));
+    var ul = el("ul");
+    (s.lines || []).forEach(function (l) { ul.appendChild(el("li", null, l)); });
+    add(c, top, el("div", "head", s.headline || (st === "gray" ? "측정 안 됨" : "")), ul);
+    if (st === "gray" && !(s.lines || []).length) c.appendChild(naBox());
+    $("lights").appendChild(c);
+  });
+
+  // ── 2. 바뀐 점 ──
+  (function () {
+    var box = $("compare"), C = D.compare;
+    if (!C) { box.appendChild(naBox()); return; }
+    box.appendChild(el("div", "mute", "비교 대상: " + (C.base || "—") + " · 비교 시각 " + fmtAt(C.at)));
+    if (C.judge_changed) box.appendChild(el("div", "warnline", "△ 판정 기준 자체가 바뀌어 차이가 섞여 있어요"));
+    var ch = C.changes || [];
+    if (!ch.length && !C.random_text) { box.appendChild(el("div", null, "바뀐 것 없음")); return; }
+    var ul = el("ul", "plain");
+    ch.forEach(function (c) { var li = el("li"); add(li, el("b", null, c.name + ": "), el("span", null, c.text)); ul.appendChild(li); });
+    if (!ch.length) ul.appendChild(el("li", null, "사람별 결과는 바뀐 것 없음"));
+    if (C.random_text) ul.appendChild(add(el("li"), el("b", null, "무작위 검사: "), el("span", null, C.random_text)));
+    box.appendChild(ul);
+  })();
+
+  // ── 3. 사람별 표 ──
+  var rows = D.rows || [], openIdx = -1, trs = [];
+  var nFail = rows.filter(function (r) { return r.ok === false; }).length;
+  $("rowsum").textContent = rows.length + "명 중 " + (rows.length - nFail) + "명 통과" + (nFail ? ", " + nFail + "명 실패" : "");
+  rows.forEach(function (r, i) {
+    var tr = el("tr", "row" + (r.ok === false ? " fail" : ""));
+    tr.id = "row-" + i;
+    var res = el("td", "res");
+    add(res, el("span", "arrow", "▸"), markEl(r.ok, true));
+    var gf = el("td", "num", r.goal_fails ? r.goal_fails + "개" : "0");
+    if (r.goal_fails) gf.className += " m-bad";
+    add(tr, res, el("td", "name", r.name), el("td", null, r.summary || ""), gf);
+    tr.addEventListener("click", function () { toggle(i); });
+    $("rows").appendChild(tr);
+    trs.push(tr);
+  });
+  function toggle(i) {
+    var old = document.querySelector("#rows tr.detail");
+    if (old) old.parentNode.removeChild(old);
+    if (openIdx >= 0) { trs[openIdx].classList.remove("open"); trs[openIdx].querySelector(".arrow").textContent = "▸"; }
+    if (openIdx === i) { openIdx = -1; return; }
+    openIdx = i;
+    var tr = trs[i], d = el("tr", "detail"), td = el("td");
+    td.colSpan = 4;
+    td.appendChild(detail(rows[i]));
+    d.appendChild(td);
+    tr.classList.add("open");
+    tr.querySelector(".arrow").textContent = "▾";
+    tr.parentNode.insertBefore(d, tr.nextSibling);
+  }
+
+  // ── 4. 상세 ──
+  function detail(r) {
+    var w = el("div");
+    w.appendChild(el("h3", null, "상황별 판정"));
+    if (r.situation) w.appendChild(el("div", "sit", "상황: " + r.situation));
+    var sc = r.scenarios || [];
+    if (!sc.length) w.appendChild(el("div", "mute", "이 사람은 따로 정한 상황 판정이 없어요 (아래 규칙 판정만 봐요)."));
+    sc.forEach(function (s) {
+      var line = el("div", "scn" + (s.ok === false ? " bad" : ""));
+      add(line, markEl(s.ok), document.createTextNode(" 기대: " + s.expect + " → 실제: " + (s.actual || "—")), el("span", "code", s.code || ""));
+      w.appendChild(line);
+    });
+    if (r.day) dayView(w, r.day);
+    var ck = el("div", "checks");
+    [["반드시 지킬 규칙", "must"], ["목표 규칙", "goals"]].forEach(function (g) {
+      var col = add(el("div"), el("h3", null, g[0]));
+      var list = ((r.checks || {})[g[1]] || []).slice();
+      list.sort(function (a, b) { return (a.ok === false ? 0 : 1) - (b.ok === false ? 0 : 1); });
+      if (!list.length) col.appendChild(el("div", "mute", "· 측정 안 됨"));
+      list.forEach(function (c) {
+        var line = el("div", "chk" + (c.ok === false ? " bad" : ""));
+        add(line, markEl(c.ok), document.createTextNode(" " + c.code + " " + c.label), c.detail ? el("span", "d", "— " + c.detail) : null);
+        col.appendChild(line);
+      });
+      ck.appendChild(col);
+    });
+    w.appendChild(ck);
+    var m = r.metrics || {}, mt = el("div", "metrics");
+    [["취향에 맞는 정도", pct(m.taste_match)], ["채널 바꾼 횟수", m.switches], ["LG 콘텐츠", m.lg_minutes, "분"],
+     ["쉬는 시간", m.rest_minutes, "분"], ["켜 두는 시간 이어 주기", m.background_minutes, "분"]].forEach(function (k) {
+      if (k[1] === undefined) return;
+      add(mt, add(el("span"), document.createTextNode(k[0] + " "), el("b", null, (k[1] === null ? "—" : k[1]) + (k[2] && k[1] !== null ? k[2] : ""))));
+    });
+    w.appendChild(mt);
+    return w;
+  }
+
+  // 날짜 문자열 → 계획일 0시부터 몇 분 (시간대 변환 없이 글자 그대로 계산)
+  function minsFrom(base, iso) {
+    if (!iso) return null;
+    var s = String(iso), b = String(base).slice(0, 10).split("-"), d = s.slice(0, 10).split("-");
+    var days = (Date.UTC(+d[0], d[1] - 1, +d[2]) - Date.UTC(+b[0], b[1] - 1, +b[2])) / 86400000;
+    return days * 1440 + (+s.slice(11, 13)) * 60 + (+s.slice(14, 16));
+  }
+  function clip(v) { return Math.max(0, Math.min(1440, v)); }
+  function P(m) { return (clip(m) / 1440 * 100) + "%"; }
+  function W(a, b) { return ((clip(b) - clip(a)) / 1440 * 100) + "%"; }
+  function place(e, a, b) { e.style.left = P(a); e.style.width = W(a, b); return e; }
+
+  function dayView(w, day) {
+    w.appendChild(el("h3", null, "하루 24시간 막대 (" + day.date + ")"));
+    var bar = el("div", "bar"), base = day.date, tiers = day.tiers || {};
+    var wake = minsFrom(base, day.wake), sleep = minsFrom(base, day.sleep);
+    var TC = { "높음": "t-high", "중간": "t-mid", "낮음": "t-low" };
+    for (var h = 0; h < 24; h++) {
+      add(bar, place(el("div", "tier " + (TC[tiers[h]] || "t-low")), h * 60, h * 60 + 60));
+      var tl = el("div", "tickl"); tl.style.left = P(h * 60); bar.appendChild(tl);
+      if (h % 2 === 0) { var t = el("div", "tick", h + "시"); t.style.left = P(h * 60); bar.appendChild(t); }
+    }
+    if (wake !== null && wake > 0) { var o1 = place(el("div", "off"), 0, wake); o1.title = "기상 전"; bar.appendChild(o1); }
+    if (sleep !== null && sleep < 1440) { var o2 = place(el("div", "off"), sleep, 1440); o2.title = "취침 후"; bar.appendChild(o2); }
+    (day.breaks || []).forEach(function (b) {
+      var a = minsFrom(base, b.start), z = minsFrom(base, b.end), e = place(el("div", "brk"), a, z);
+      e.title = "고정 비움(식사·약) " + hhmm(b.start) + "–" + hhmm(b.end); bar.appendChild(e);
+    });
+    (day.rests || []).forEach(function (b) {
+      var e = place(el("div", "rst"), minsFrom(base, b.start), minsFrom(base, b.end));
+      e.title = "쉬는 시간 " + hhmm(b.start) + "–" + hhmm(b.end); bar.appendChild(e);
+    });
+    // 빈칸: 깨어 있고(그만 볼래 전) TV를 켜 두는(높음·중간) 시간인데 아무것도 없는 20분 이상 구간
+    var stop = minsFrom(base, day.stop_after);
+    var lo = clip(wake === null ? 0 : wake), hi = clip(Math.min(sleep === null ? 1440 : sleep, stop === null ? 1440 : stop));
+    var busy = [];
+    (day.entries || []).concat(day.breaks || [], day.rests || []).forEach(function (x) { busy.push([minsFrom(base, x.start), minsFrom(base, x.end)]); });
+    for (h = 0; h < 24; h++) if (tiers[h] !== "높음" && tiers[h] !== "중간") busy.push([h * 60, h * 60 + 60]);
+    busy.sort(function (a, b) { return a[0] - b[0]; });
+    var cur = lo;
+    busy.concat([[hi, hi]]).forEach(function (x) {
+      var a = Math.min(x[0], hi);
+      if (a - cur >= 20) {
+        var g = place(el("div", "gap", "빈칸 " + (a - cur) + "분"), cur, a);
+        g.title = "빈칸 " + hhmm2(cur) + "–" + hhmm2(a) + " (" + (a - cur) + "분)"; bar.appendChild(g);
+      }
+      cur = Math.max(cur, x[1]);
+    });
+    var info = el("div", "info", "막대 위 방송 칸에 마우스를 올리거나 누르면 자세한 내용이 여기 나와요.");
+    var ents = (day.entries || []).slice().sort(function (a, b) { return a.start < b.start ? -1 : 1; });
+    ents.forEach(function (e) {
+      var prob = (e.problems || []).length > 0;
+      var b = place(el("div", "blk " + blockCls(e) + (prob ? " prob" : ""), (prob ? "⚠ " : "") + e.title), minsFrom(base, e.start), minsFrom(base, e.end));
+      b.title = hhmm(e.start) + "–" + hhmm(e.end) + " " + e.title;
+      function show() {
+        var sel = bar.querySelector(".blk.sel"); if (sel) sel.classList.remove("sel");
+        b.classList.add("sel");
+        info.className = "info" + (prob ? " bad" : "");
+        info.textContent = "";
+        add(info, el("b", null, (prob ? "⚠ " : "") + e.title), document.createTextNode(" · " + hhmm(e.start) + "–" + hhmm(e.end) +
+          " · " + (e.channel || "—") + " · " + kindWord(e)), el("div", null, "이유: " + (e.reason || "—")),
+          prob ? el("div", null, "✘ 걸린 규칙: " + e.problems.join(", ")) : null);
+      }
+      b.addEventListener("mouseenter", show); b.addEventListener("click", show);
+      bar.appendChild(b);
+    });
+    if (stop !== null && stop >= 0 && stop <= 1440) {
+      var v = el("div", "vline"); v.style.left = P(stop); add(v, el("span", null, "그만 볼래 " + hhmm(day.stop_after))); bar.appendChild(v);
+    }
+    if (wake !== null && wake >= 0 && wake <= 1440) { var f1 = el("div", "flag"); f1.style.left = P(wake); add(f1, el("span", null, "기상 " + hhmm(day.wake))); bar.appendChild(f1); }
+    if (sleep !== null) {
+      var nxt = sleep >= 1440, f2 = el("div", "flag r");
+      f2.style.left = P(Math.min(sleep, 1439)); add(f2, el("span", null, "취침 " + hhmm(day.sleep) + (nxt ? "(다음날) →" : ""))); bar.appendChild(f2);
+    }
+    w.appendChild(bar);
+    var lg = el("div", "legend");
+    [["c-pick", "고른 방송"], ["c-pin", "챙겨 줘"], ["c-rep", "오늘의 대표"], ["c-nov", "새로 추천"], ["c-lg", "LG 콘텐츠"],
+     ["c-gray", "채널 유지·켜 두는 시간 이어 주기"]].forEach(function (k) { add(lg, add(el("span"), el("i", k[0]), document.createTextNode(k[1]))); });
+    w.appendChild(lg);
+    var lg2 = el("div", "legend");
+    [["t-high", "TV 켜짐 많음"], ["t-mid", "TV 켜짐 보통"], ["t-low", "TV 켜짐 적음"]].forEach(function (k) { add(lg2, add(el("span"), el("i", k[0]), document.createTextNode(k[1]))); });
+    var ex = [["off", "잠자는 시간(기상 전·취침 후)"], ["brk", "고정 비움(식사·약)"], ["rst", "쉬는 시간"]];
+    ex.forEach(function (k) { var i = el("i"); i.style.cssText = k[0] === "rst" ? "background:#0ea5e9" : k[0] === "brk" ? "background:repeating-linear-gradient(-45deg,rgba(234,88,12,.5) 0 3px,#fff 3px 6px)" : "background:repeating-linear-gradient(45deg,rgba(30,30,40,.35) 0 3px,#fff 3px 6px)"; add(lg2, add(el("span"), i, document.createTextNode(k[1]))); });
+    add(lg2, add(el("span", "m-bad"), document.createTextNode("⚠ 빨간 테두리 = 규칙 어긴 방송 · 점선 '빈칸' = 켜 둘 시간인데 비어 있음 · 빨간 세로선 = 그만 볼래")));
+    w.appendChild(lg2);
+    w.appendChild(info);
+    var t = el("table", "ent");
+    add(t, add(el("thead"), add(el("tr"), el("th", null, "시각"), el("th", null, "제목"), el("th", null, "채널"), el("th", null, "종류"), el("th", null, "이유"))));
+    var tb = el("tbody");
+    if (!ents.length) tb.appendChild(add(el("tr"), add(el("td", "mute", "하루표에 들어간 방송이 없어요"))));
+    ents.forEach(function (e) {
+      var prob = (e.problems || []).length > 0;
+      add(tb, add(el("tr", prob ? "bad" : null), el("td", "tm", hhmm(e.start) + "–" + hhmm(e.end)),
+        el("td", null, (prob ? "⚠ " : "") + e.title + (prob ? " (✘ " + e.problems.join(", ") + ")" : "")),
+        el("td", null, e.channel || "—"), el("td", null, kindWord(e)), el("td", null, e.reason || "")));
+    });
+    t.appendChild(tb);
+    w.appendChild(t);
+  }
+  function hhmm2(m) { var h = Math.floor(m / 60), n = m % 60; return (h < 10 ? "0" : "") + h + ":" + (n < 10 ? "0" : "") + n; }
+
+  // ── 5. 무작위 검사 ──
+  (function () {
+    var box = $("random"), R = D.random;
+    if (!R) { box.appendChild(naBox()); return; }
+    function sum(o) { var s = 0; for (var k in o) s += o[k] || 0; return s; }
+    var mf = sum(R.must_fail || {}), gf = sum(R.goal_fail || {});
+    var p = el("p", null, "아무렇게나 만든 가상의 사람 " + R.n + "명으로 하루표를 만들어 봤어요. ");
+    p.style.margin = "0 0 8px";
+    add(p, el("b", mf ? "m-bad" : "m-ok", mf ? "✘ 반드시 지킬 규칙을 어긴 경우가 " + mf + "번 있어요." : "✔ 반드시 지킬 규칙은 한 번도 안 어겼어요."),
+      document.createTextNode(" 목표 규칙 미달은 모두 " + gf + "번. (검사 시각 " + fmtAt(R.at) + ")"));
+    box.appendChild(p);
+    var g = el("div", "checks");
+    [["반드시 지킬 규칙", R.must_fail], ["목표 규칙", R.goal_fail]].forEach(function (x) {
+      var col = add(el("div"), el("h3", null, x[0] + " — 규칙별 어긴 횟수"));
+      Object.keys(x[1] || {}).forEach(function (k) {
+        var n = x[1][k], ok = !n;
+        col.appendChild(add(el("div", "chk" + (ok ? "" : " bad")), markEl(ok), document.createTextNode(" " + k + ": " + n + "번 / " + R.n + "명")));
+      });
+      g.appendChild(col);
+    });
+    box.appendChild(g);
+  })();
+
+  function num1(v) { return v == null ? "-" : (Math.round(v * 10) / 10).toString(); }
+  // ── 6. 개인화 비교 ──
+  (function () {
+    var box = $("offline"), O = D.offline;
+    if (!O) { box.appendChild(naBox()); return; }
+    if (!(O.rows || []).length || !O.rows.every(function (r) { return r.fair; })) {
+      var nb = el("div", "na-box");
+      nb.appendChild(document.createTextNode("· 측정 기준 바뀜 — 같은 칸 수 비교·상위 2 장르 지표로 다시 재야 해요. 새 평가가 들어온 뒤 "));
+      nb.appendChild(el("code", null, "cd backend && uv run python -m app.engine.report --refresh"));
+      nb.appendChild(document.createTextNode(" 를 다시 돌리면 채워져요."));
+      box.appendChild(nb); return;
+    }
+    var ex = el("ul", "plain mute");
+    ex.style.cssText = "font-size:14px;margin:0 0 8px";
+    ["엔진: 지금 하루표 엔진이 고른 방송.",
+     "평소 채널 (같은 칸 수): 평소 보던 채널을 그대로 틀어 두되, 엔진과 같은 칸 수만 (많이 켜는 시각부터).",
+     "첫날 관심사: 처음 가입할 때 고른 관심 장르만 (시청 기록을 안 씀).",
+     "'맞힌 비율' = 그 사람이 실제로 본 방송 중 하루표가 미리 넣어 둔 비율. 숨겨 둔 다음 주 시청 기록과 비교했어요 (" + O.n + "명, " + fmtAt(O.at) + ").",
+     "판정(임시): 맞힌 비율·넣은 방송 중 본 비율이 평소 채널 이상 + 좋아하는 장르 상위 2개 맞힘이 첫날 관심사 이상."
+    ].forEach(function (s) { ex.appendChild(el("li", null, s)); });
+    box.appendChild(ex);
+    var t = el("table");
+    add(t, add(el("thead"), add(el("tr"), el("th", null, "유형"), el("th", "num", "맞힌 비율 (엔진 / 평소 채널)"),
+      el("th", "num", "넣은 방송 중 본 비율 (엔진 / 평소 채널)"), el("th", "num", "좋아하는 장르 상위 2개 맞힘 (엔진 / 첫날 관심사)"),
+      el("th", "num", "하루 방송 칸 수"), el("th", null, "판정"))));
+    var tb = el("tbody");
+    O.rows.forEach(function (r) {
+      var res = el("td"); add(res, markEl(r.better === true ? true : r.better === false ? false : null),
+        document.createTextNode(r.better === true ? " 엔진이 더 나음" : r.better === false ? " 엔진이 더 낫지 않음" : " 판단 못 함"));
+      add(tb, add(el("tr"), el("td", null, r.kind + (r.n ? " (" + r.n + "명)" : "")),
+        el("td", "num", pct(r.engine_hit) + " / " + pct(r.trunc_hit)),
+        el("td", "num", pct(r.engine_prec) + " / " + pct(r.trunc_prec)),
+        el("td", "num", pct(r.engine_top2) + " / " + pct(r.seed_top2)),
+        el("td", "num", num1(r.engine_per_day)), res));
+    });
+    t.appendChild(tb);
+    box.appendChild(t);
+  })();
+
+  // 처음 열 때 ?row=이름 또는 #row-번호 로 상세 펼치기 (스크린샷용)
+  var q = new URLSearchParams(location.search).get("row"), m = /^#row-(\d+)$/.exec(location.hash), idx = -1;
+  if (q !== null) rows.forEach(function (r, i) { if (idx < 0 && r.name === q) idx = i; });
+  if (idx < 0 && m) idx = +m[1];
+  if (idx >= 0 && idx < rows.length) { toggle(idx); trs[idx].scrollIntoView({ block: "start" }); }
+})();
+</script>
+</body>
+</html>

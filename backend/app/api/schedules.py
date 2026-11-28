@@ -327,3 +327,9 @@ def _rule_detail(p: Program, rules: RuleSet) -> str:
     if rules.blocks(p.series_key, []):  # 장르 빼고 시리즈만으로도 막히는지
         return f"뺀 프로그램 ({p.series_key})"
     return f"뺀 장르 ({', '.join(g for g in genres_of(p) if rules.blocks(None, [g]))})"
+
+
+# 합격표 화면 (관리자용, api/report.py): 이 라우터에 붙여서 main.py 를 고치지 않고 등록
+from .report import router as report_router
+
+router.include_router(report_router)
