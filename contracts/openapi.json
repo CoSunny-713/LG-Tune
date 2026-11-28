@@ -64,6 +64,114 @@
         }
       }
     },
+    "/api/schedules/{senior_id}/now": {
+      "get": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "Get Now Next",
+        "description": "지금·다음 방송: 저장된 하루표에서 꺼내기만 (다시 안 짬).",
+        "operationId": "get_now_next_api_schedules__senior_id__now_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "가상 시각 (필수, 예: 2026-12-01T19:30:00)",
+              "title": "At"
+            },
+            "description": "가상 시각 (필수, 예: 2026-12-01T19:30:00)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NowNextResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{senior_id}/feedback": {
+      "post": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "Post Feedback",
+        "description": "칸 반응(수락·다음에·됐다·좋아요·싫어요) 기록 → at 전에 시작한 칸은 그대로 두고 뒤만 다시 짠 하루표.",
+        "operationId": "post_feedback_api_schedules__senior_id__feedback_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/healthz": {
       "get": {
         "summary": "Healthz",
@@ -216,6 +324,54 @@
         ],
         "title": "ChatResponse"
       },
+      "FeedbackRequest": {
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "title": "Program Id",
+            "description": "칸의 program_id (방송 또는 LG 콘텐츠)"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "later",
+              "no",
+              "like",
+              "dislike"
+            ],
+            "title": "Action",
+            "description": "accept = 추천대로 봄, later = 다음에(오늘만 빼기), no = 됐다, like·dislike = 평가"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At",
+            "description": "가상 시각. 이 시각 전에 시작한 칸은 다시 짜도 안 바뀜"
+          },
+          "watched_min": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watched Min",
+            "description": "본 시간(분). 모르면 비움"
+          }
+        },
+        "type": "object",
+        "required": [
+          "program_id",
+          "action",
+          "at"
+        ],
+        "title": "FeedbackRequest",
+        "description": "하루표 칸에 대한 반응 (TV 화면에서 보냄)."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -265,6 +421,60 @@
           "tts"
         ],
         "title": "Health"
+      },
+      "NowNextResponse": {
+        "properties": {
+          "senior_id": {
+            "type": "string",
+            "title": "Senior Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At",
+            "description": "가상 시각 (요청 그대로)"
+          },
+          "now": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScheduleItem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "at 에 방송 중인 칸. 칸 사이 빈 시간이면 null"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScheduleItem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "at 뒤에 시작하는 첫 칸. 없으면 null"
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleItem"
+            },
+            "type": "array",
+            "title": "Upcoming",
+            "description": "next 다음 칸들 (최대 2개)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "senior_id",
+          "at",
+          "now",
+          "next",
+          "upcoming"
+        ],
+        "title": "NowNextResponse",
+        "description": "지금·다음 방송 (저장된 하루표에서 꺼내기만, 다시 안 짬)."
       },
       "PlanItem": {
         "properties": {

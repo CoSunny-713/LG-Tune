@@ -21,6 +21,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schedules/{senior_id}/now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Now Next
+         * @description 지금·다음 방송: 저장된 하루표에서 꺼내기만 (다시 안 짬).
+         */
+        get: operations["get_now_next_api_schedules__senior_id__now_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Feedback
+         * @description 칸 반응(수락·다음에·됐다·좋아요·싫어요) 기록 → at 전에 시작한 칸은 그대로 두고 뒤만 다시 짠 하루표.
+         */
+        post: operations["post_feedback_api_schedules__senior_id__feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -117,6 +157,34 @@ export interface components {
              */
             fallback: boolean;
         };
+        /**
+         * FeedbackRequest
+         * @description 하루표 칸에 대한 반응 (TV 화면에서 보냄).
+         */
+        FeedbackRequest: {
+            /**
+             * Program Id
+             * @description 칸의 program_id (방송 또는 LG 콘텐츠)
+             */
+            program_id: string;
+            /**
+             * Action
+             * @description accept = 추천대로 봄, later = 다음에(오늘만 빼기), no = 됐다, like·dislike = 평가
+             * @enum {string}
+             */
+            action: "accept" | "later" | "no" | "like" | "dislike";
+            /**
+             * At
+             * Format: date-time
+             * @description 가상 시각. 이 시각 전에 시작한 칸은 다시 짜도 안 바뀜
+             */
+            at: string;
+            /**
+             * Watched Min
+             * @description 본 시간(분). 모르면 비움
+             */
+            watched_min?: number | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -137,6 +205,29 @@ export interface components {
             stt: string;
             /** Tts */
             tts: string;
+        };
+        /**
+         * NowNextResponse
+         * @description 지금·다음 방송 (저장된 하루표에서 꺼내기만, 다시 안 짬).
+         */
+        NowNextResponse: {
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * At
+             * Format: date-time
+             * @description 가상 시각 (요청 그대로)
+             */
+            at: string;
+            /** @description at 에 방송 중인 칸. 칸 사이 빈 시간이면 null */
+            now: components["schemas"]["ScheduleItem"] | null;
+            /** @description at 뒤에 시작하는 첫 칸. 없으면 null */
+            next: components["schemas"]["ScheduleItem"] | null;
+            /**
+             * Upcoming
+             * @description next 다음 칸들 (최대 2개)
+             */
+            upcoming: components["schemas"]["ScheduleItem"][];
         };
         /** PlanItem */
         PlanItem: {
@@ -318,6 +409,75 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_now_next_api_schedules__senior_id__now_get: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수, 예: 2026-12-01T19:30:00) */
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NowNextResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_feedback_api_schedules__senior_id__feedback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

@@ -81,6 +81,27 @@ class ScheduleResponse(BaseModel):
     items: list[ScheduleItem] = Field(description="시작 시각 순, 서로 겹치지 않음")
 
 
+class NowNextResponse(BaseModel):
+    """지금·다음 방송 (저장된 하루표에서 꺼내기만, 다시 안 짬)."""
+
+    senior_id: str
+    at: datetime = Field(description="가상 시각 (요청 그대로)")
+    now: ScheduleItem | None = Field(description="at 에 방송 중인 칸. 칸 사이 빈 시간이면 null")
+    next: ScheduleItem | None = Field(description="at 뒤에 시작하는 첫 칸. 없으면 null")
+    upcoming: list[ScheduleItem] = Field(description="next 다음 칸들 (최대 2개)")
+
+
+class FeedbackRequest(BaseModel):
+    """하루표 칸에 대한 반응 (TV 화면에서 보냄)."""
+
+    program_id: str = Field(description="칸의 program_id (방송 또는 LG 콘텐츠)")
+    action: Literal["accept", "later", "no", "like", "dislike"] = Field(
+        description="accept = 추천대로 봄, later = 다음에(오늘만 빼기), no = 됐다, like·dislike = 평가"
+    )
+    at: datetime = Field(description="가상 시각. 이 시각 전에 시작한 칸은 다시 짜도 안 바뀜")
+    watched_min: float | None = Field(default=None, ge=0, description="본 시간(분). 모르면 비움")
+
+
 class ChatRequest(BaseModel):
     """글자로 AI 친구에게 말 걸기 (음성 연결 전 1단계)."""
 
