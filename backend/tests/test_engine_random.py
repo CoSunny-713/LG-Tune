@@ -13,6 +13,7 @@ from random import Random
 from hypothesis import HealthCheck, find, given, seed, settings
 from hypothesis import strategies as st
 from hypothesis.errors import NoSuchExample
+from hypothesis.internal.conjecture import providers as _hp
 
 from app.engine import config
 from app.engine.planner import wake_and_sleep
@@ -31,6 +32,16 @@ NUMBERED = ["KBS1", "KBS2", "MBC", "SBS", "EBS1", "TVC"]
 GENRES = sorted(config.NEAR_GENRES)
 SERIES = [f"s{i}" for i in range(8)]
 CAST = ["가수A", "가수B", "배우A", "배우B"]
+
+# hypothesis 는 불러온 내 코드(app/)의 숫자·문자열 상수를 예시 만들 때 섞는다 (local constants).
+# 그러면 엔진에 숫자 하나(예 120)만 더해도 200개 예시가 바뀌어 전후 비교(compare)가 다른 입력을 비교하게 됨
+# → 상수 섞기를 끄고 시드만으로 예시를 만든다. hypothesis 내부 함수라 버전을 올리면 이 부분이 아직 있는지 확인
+_hp._get_local_constants = lambda: _hp.Constants(
+    integers=_hp.SortedSet(),
+    floats=_hp.SortedSet(key=_hp.float_to_int),
+    bytes=_hp.SortedSet(),
+    strings=_hp.SortedSet(),
+)
 
 RANDOM_SETTINGS = settings(
     max_examples=EXAMPLES,
