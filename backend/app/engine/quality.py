@@ -11,16 +11,14 @@ from datetime import date, datetime, time, timedelta
 
 from ..models.db import LgContent, Program, Senior
 from . import config
-from .breaks import after_breaks, in_break, parse_breaks
 from .diversity import genre_cap, genre_minutes_share
-from .gaps import first_high_moment, hour_marks
+from .gaps import hour_marks
 from .genres import genres_of, same_episode
 from .plan import NOVELTY, PIN, REPRESENTATIVE, Entry, Plan
-from .planner import build_plan, starts_in_day, wake_and_sleep
+from .planner import build_plan
 from .preference import Profile, band_of
 from .rules import RuleSet
 from .scoring import score_lg, score_program
-from .tv_pattern import HIGH, LOW
 
 TASTE_BASIS = ("series", "cast:", "genre:", "timeslot", "representative")
 
@@ -81,21 +79,19 @@ def evaluate(
     lg_contents: list[LgContent] | None = None,
 ) -> Report:
     day = plan.day or (plan.entries[0].start.date() if plan.entries else date.today())
-    wake, sleep = wake_and_sleep(senior, day)
+    f = Facts.of(senior, rules, profile, day)
     r = Report()
     r.must["M1"] = _no_overlap(plan.entries)
-    r.must["M2"] = _rules_kept(plan, programs, senior, profile, rules, wake, sleep, numbered_channels)
-    r.must["M3"] = _inside_hours(plan, wake, sleep, parse_breaks(senior))
+    r.must["M2"] = _rules_kept(plan, programs, senior, profile, f, numbered_channels)
+    r.must["M3"] = _inside_hours(plan, f)
     r.must["M4"] = _series_once(plan.entries)
-    r.must["M5"] = _reasons_true(plan, senior, profile, rules)
+    r.must["M5"] = _reasons_true(plan, senior, profile, f)
     r.must["M6"] = Check(
         same_when_rebuilt, "" if same_when_rebuilt else "입력 순서만 바꿨는데 하루표가 달라짐"
     )
     r.must["M7"] = Check(same_without_lg, "" if same_without_lg else "LG 콘텐츠 때문에 방송 칸이 바뀜")
     r.must["M8"] = _numbered(plan, numbered_channels)
-    r.must["M9"] = _not_empty(
-        plan, programs, lg_contents or [], senior, profile, rules, wake, sleep, numbered_channels
-    )
+    r.must["M9"] = _not_empty(plan, programs, lg_contents or [], senior, profile, f, numbered_channels)
 
     r.goals["S1"] = _representative(plan)
     r.goals["S2"] = _genre_share(plan, profile)
@@ -105,9 +101,91 @@ def evaluate(
     r.goals["S8"] = Check(True, f"채널 전환 {_switches(plan.entries)}번")
     r.goals["S4"] = _streak(plan)
     r.goals["S5"] = _novelty(plan)
-    r.goals["S6"] = _first_slot(plan, wake, sleep, profile, _rest_from(rules, wake))
+    r.goals["S6"] = _first_slot(plan, f)
     r.metrics = metrics(plan)
     return r
+
+
+# ───────── 채점용 사실 (엔진 함수 없이 원자료에서 직접) ─────────
+
+
+@dataclass(frozen=True)
+class Facts:
+    """M2·M3·M5·M9·S6 판정에 쓰는 사실. 엔진 함수(RuleSet·plan.hours·profile.tier·breaks·wake_and_sleep)를 쓰지 않고
+    규칙 행(UserRule)·어르신 정보(Senior)·켜짐 비율(Profile.on_ratio)에서 직접 계산 (자기 채점 금지, 독립 리뷰 M-d).
+    엔진에 버그가 있어도 채점이 같이 틀리지 않게."""
+
+    wake: datetime
+    sleep: datetime
+    breaks: tuple[tuple[time, time], ...]
+    blocked_series: frozenset[str]
+    blocked_genres: frozenset[str]
+    pinned: frozenset[str]
+    rest_from: datetime | None
+    on_ratio: dict[int, float]
+
+    @classmethod
+    def of(cls, senior: Senior, rules, profile: Profile, day: date) -> "Facts":
+        wake = datetime.combine(day, time.fromisoformat(senior.wake_time))
+        sleep = datetime.combine(day, time.fromisoformat(senior.sleep_time))
+        if sleep <= wake:  # 취침이 기상보다 이르면 다음 날 (D50)
+            sleep += timedelta(days=1)
+        breaks = []
+        for text in senior.fixed_breaks or []:
+            try:
+                a, b = (time.fromisoformat(x.strip()) for x in text.split("-"))
+            except ValueError:
+                continue
+            if a < b:
+                breaks.append((a, b))
+        rows = [r for r in getattr(rules, "rows", []) if r.active]
+        today = day.isoformat()
+        blocking = [r for r in rows if r.kind == "exclude" or (r.kind == "skip_today" and r.date == today)]
+        blocked_series = frozenset(r.target for r in blocking if r.target_type == "series")
+        return cls(
+            wake=wake,
+            sleep=sleep,
+            breaks=tuple(sorted(breaks)),
+            blocked_series=blocked_series,
+            blocked_genres=frozenset(r.target for r in blocking if r.target_type == "genre"),
+            pinned=frozenset(r.target for r in rows if r.kind == "pin" and r.target_type == "series")
+            - blocked_series,
+            rest_from=_rest_from(rules, wake),
+            on_ratio=dict(profile.on_ratio),
+        )
+
+    def blocks(self, series: str | None, genres: list[str]) -> bool:
+        return series in self.blocked_series or any(g in self.blocked_genres for g in genres)
+
+    def is_pinned(self, series: str | None) -> bool:
+        return series in self.pinned
+
+    def allowed(self, start: datetime) -> bool:
+        """'오늘은 그만 볼래' 전에 시작."""
+        return self.rest_from is None or start < self.rest_from
+
+    def in_day(self, start: datetime) -> bool:
+        return self.wake <= start < self.sleep
+
+    def in_break(self, dt: datetime) -> bool:
+        return any(a <= dt.time() < b for a, b in self.breaks)
+
+    def after_breaks(self, dt: datetime) -> datetime:
+        for a, b in self.breaks:
+            if a <= dt.time() < b:
+                return datetime.combine(dt.date(), b)
+        return dt
+
+    def viewing(self, hour: int) -> bool:
+        """시청 시간대 = 켜짐 비율 '중간'(ON_MID) 이상. 패턴을 모르면 전부."""
+        return not self.on_ratio or self.on_ratio.get(hour, 0.0) >= config.ON_MID
+
+    def high(self, hour: int) -> bool:
+        return bool(self.on_ratio) and self.on_ratio.get(hour, 0.0) >= config.ON_HIGH
+
+    def first_high(self) -> datetime | None:
+        """기상 이후 처음으로 켜짐 '높음'이 되는 시각 (기상 시각, 그다음 정시들)."""
+        return next((m for m in hour_marks(self.wake, self.sleep) if self.high(m.hour)), None)
 
 
 # ───────── 반드시 ─────────
@@ -134,12 +212,11 @@ def _rest_from(rules: RuleSet, wake) -> datetime | None:
     return min(moments, default=None)
 
 
-def _rules_kept(plan, programs, senior, profile, rules, wake, sleep, numbered=None) -> Check:
-    rest_from = _rest_from(rules, wake)
-    allowed = lambda start: rest_from is None or start < rest_from
+def _rules_kept(plan, programs, senior, profile, f: Facts, numbered=None) -> Check:
+    allowed = f.allowed
     for e in plan.entries:
         series = getattr(e.source, "series_key", None)
-        if rules.blocks(series, genres_of(e.source)):
+        if f.blocks(series, genres_of(e.source)):
             return Check(False, f"'안 볼래' 위반: {e.title}")
         if not allowed(e.start):
             return Check(False, f"'오늘은 그만 볼래' 뒤에 시작: {e.title} {e.start:%m-%d %H:%M}")
@@ -150,12 +227,12 @@ def _rules_kept(plan, programs, senior, profile, rules, wake, sleep, numbered=No
     pinned = [
         p
         for p in programs
-        if rules.is_pinned(p.series_key)
-        and starts_in_day(p, wake, sleep)
+        if f.is_pinned(p.series_key)
+        and f.in_day(p.start)
         and allowed(p.start)
-        and not rules.blocks(p.series_key, genres_of(p))
+        and not f.blocks(p.series_key, genres_of(p))
         and (numbered is None or p.channel_id in numbered)  # 채널 번호 없는 방송은 넣지 않음 (M8 이 먼저)
-        and not in_break(p.start, parse_breaks(senior))  # 고정 비움 시간 시작도 넣지 않음 (M3 가 먼저)
+        and not f.in_break(p.start)  # 고정 비움 시간 시작도 넣지 않음 (M3 가 먼저)
     ]
     planned = {e.program_id for e in plan.entries}
     in_plan = [p for p in pinned if p.id in planned]
@@ -169,13 +246,13 @@ def _rules_kept(plan, programs, senior, profile, rules, wake, sleep, numbered=No
     return Check(True, f"챙겨 줘 {len(in_plan)}개 포함")
 
 
-def _inside_hours(plan: Plan, wake, sleep, breaks=()) -> Check:
+def _inside_hours(plan: Plan, f: Facts) -> Check:
     for e in plan.entries:
-        if in_break(e.start, list(breaks)):
+        if f.in_break(e.start):
             return Check(False, f"고정 비움 시간에 시작: {e.title} {e.start:%H:%M}")
-        if not (wake <= e.start < sleep):
+        if not f.in_day(e.start):
             return Check(False, f"기상~취침 밖 시작: {e.title} {e.start:%H:%M}")
-        if e.role != PIN and e.start.hour not in plan.hours:
+        if e.role != PIN and not f.viewing(e.start.hour):
             return Check(False, f"시청 시간대 밖 시작: {e.title} {e.start:%H:%M}")
     return Check(True)
 
@@ -200,17 +277,17 @@ def _numbered(plan: Plan, numbered: set[str] | None) -> Check:
     return Check(not bad, f"번호 없는 채널 방송: {', '.join(bad)}" if bad else "")
 
 
-def _reasons_true(plan: Plan, senior: Senior, profile: Profile, rules: RuleSet) -> Check:
+def _reasons_true(plan: Plan, senior: Senior, profile: Profile, f: Facts) -> Check:
     for e in plan.entries:
         if not e.reason:
             return Check(False, f"이유 없음: {e.title}")
-        bad = [b for b in e.basis.split("+") if not _basis_holds(b, e, plan, senior, profile, rules)]
+        bad = [b for b in e.basis.split("+") if not _basis_holds(b, e, plan, senior, profile, f)]
         if bad:
             return Check(False, f"이유와 근거가 다름: {e.title} — {e.reason} ({bad[0]})")
     return Check(True)
 
 
-def _basis_holds(b: str, e: Entry, plan: Plan, senior: Senior, profile: Profile, rules: RuleSet) -> bool:
+def _basis_holds(b: str, e: Entry, plan: Plan, senior: Senior, profile: Profile, f: Facts) -> bool:
     src = e.source
     series = getattr(src, "series_key", None)
     kind, _, arg = b.partition(":")
@@ -226,7 +303,7 @@ def _basis_holds(b: str, e: Entry, plan: Plan, senior: Senior, profile: Profile,
             q.source.series_key == series and not same_episode(q.source, src) for q in plan.picks()
         ),
         "family": lambda: series in (senior.family_picks or []),
-        "pin": lambda: rules.is_pinned(series),
+        "pin": lambda: f.is_pinned(series),
         "representative": lambda: (
             bool(getattr(src, "is_new", False))
             and profile.series.get(series, 0) == max(profile.series.values(), default=0)
@@ -234,13 +311,13 @@ def _basis_holds(b: str, e: Entry, plan: Plan, senior: Senior, profile: Profile,
         "novelty": lambda: arg == src.genre and arg in config.NEAR_GENRES.get(plan.favorite_genre or "", []),
         "lg": lambda: arg in genres_of(src) and e.kind == "lg",
         "unknown_taste": lambda: not plan.knows_taste and bool(src.is_new or src.is_live),
-        "background": lambda: profile.tier(e.start.hour) == HIGH,
+        "background": lambda: f.high(e.start.hour),
         "none": lambda: True,
     }
     return kind in checks and checks[kind]()
 
 
-def _not_empty(plan, programs, lg_contents, senior, profile, rules, wake, sleep, numbered) -> Check:
+def _not_empty(plan, programs, lg_contents, senior, profile, f: Facts, numbered) -> Check:
     """M9: 시청 시간대가 있고 후보(방송·LG)가 있는데 칸이 0개면 실패. 후보가 없으면 이유를 적고 통과.
     후보는 엔진 함수를 다시 쓰지 않고 규칙대로 직접 셈 (M2 와 같은 방식).
     - 점수로 고르는 방송은 엔진과 같은 뜻으로 '후보 기준점' 이상만 (THRESHOLD, 고를 수 있는 방송이 MIN_CANDIDATES 개
@@ -249,9 +326,8 @@ def _not_empty(plan, programs, lg_contents, senior, profile, rules, wake, sleep,
       그 시각에 평소 켜 두는 채널이 아님. 단 엔진이 하루표에 이유(notes["M9"])를 남겨야 함. 챙겨 줘·LG 는 예외 없음"""
     if plan.entries:
         return Check(True)
-    breaks = parse_breaks(senior)
-    viewing = [m for m in hour_marks(wake, sleep) if m.hour in plan.hours and rules.allows_start(m)]
-    kinds = {p.id: _show_kind(p, plan, profile, rules, wake, sleep, breaks, numbered) for p in programs}
+    viewing = [m for m in hour_marks(f.wake, f.sleep) if f.viewing(m.hour) and f.allowed(m)]
+    kinds = {p.id: _show_kind(p, plan, profile, f, numbered) for p in programs}
     family = senior.family_picks or []
     scores = {p.id: score_program(p, profile, family).score for p in programs if "choose" in kinds[p.id]}
     ranked = sorted(scores.values(), reverse=True)
@@ -277,11 +353,11 @@ def _not_empty(plan, programs, lg_contents, senior, profile, rules, wake, sleep,
     lgs = [
         c
         for c in lg_contents
-        if not rules.blocks(None, [c.genre])
+        if not f.blocks(None, [c.genre])
         and c.duration_min <= profile.daily_budget_min
         and any(
             c.duration_min <= room and score_lg(c, profile, t).score >= lg_floor - 1e-9
-            for t, room in _lg_spots(wake, sleep, profile, rules, breaks)
+            for t, room in _lg_spots(f)
         )
     ]
     if not (viewing or shows) or not (shows or lgs):
@@ -301,52 +377,46 @@ def _minutes(p: Program) -> float:
     return (p.end - p.start).total_seconds() / 60
 
 
-def _lg_spots(wake, sleep, profile: Profile, rules: RuleSet, breaks) -> list[tuple]:
+def _lg_spots(f: Facts) -> list[tuple]:
     """빈 하루표에서 LG 를 넣을 수 있는 자리 [(시작, 넣을 수 있는 분)]: 켜짐 '높음·중간' 구간마다 하나.
     시작 = 구간 시작(고정 비움 안이면 끝난 뒤), 끝 = 구간 끝(단계가 바뀌는 정시 또는 취침). '중간'은 20분까지.
     '오늘은 그만 볼래' 뒤에 시작하는 자리는 없음."""
     segments: list[list] = []
-    marks = hour_marks(wake, sleep)
-    for a, b in itertools.pairwise([*marks, sleep]):
-        tier = profile.tier(a.hour)
-        if tier == LOW:
+    marks = hour_marks(f.wake, f.sleep)
+    for a, b in itertools.pairwise([*marks, f.sleep]):
+        if not f.viewing(a.hour):
             continue
+        tier = "high" if f.high(a.hour) else "mid"
         if segments and segments[-1][2] == tier and segments[-1][1] == a:
             segments[-1][1] = b
         else:
             segments.append([a, b, tier])
     spots = []
     for a, b, tier in segments:
-        t = after_breaks(a, breaks)
-        if t < b and rules.allows_start(t):
+        t = f.after_breaks(a)
+        if t < b and f.allowed(t):
             room = (b - t).total_seconds() / 60
-            spots.append((t, room if tier == HIGH else min(room, config.MID_FILL_MAX_MIN)))
+            spots.append((t, room if tier == "high" else min(room, config.MID_FILL_MAX_MIN)))
     return spots
 
 
-def _show_kind(
-    p: Program, plan: Plan, profile: Profile, rules: RuleSet, wake, sleep, breaks, numbered
-) -> set:
+def _show_kind(p: Program, plan: Plan, profile: Profile, f: Facts, numbered) -> set:
     """M9 의 방송 구분 (여럿일 수 있음): 넣을 수 없으면 빈 집합 / "pin" 챙겨 줘 / "high" 켜짐 '높음' 시각
     (배경 편성 자리) / "choose" 점수로 고를 수 있는 방송 (시청 시간대, 취향을 모르면 새 회차·생방송)."""
-    if not (wake <= p.start < sleep) or (numbered is not None and p.channel_id not in numbered):
+    if not f.in_day(p.start) or (numbered is not None and p.channel_id not in numbered):
         return set()
-    if (
-        not rules.allows_start(p.start)
-        or rules.blocks(p.series_key, genres_of(p))
-        or in_break(p.start, breaks)
-    ):
+    if not f.allowed(p.start) or f.blocks(p.series_key, genres_of(p)) or f.in_break(p.start):
         return set()
-    pinned = rules.is_pinned(p.series_key)
+    pinned = f.is_pinned(p.series_key)
     if p.series_key in profile.paused and not pinned:
         return set()
     kinds = set()
     if pinned:
         return {"pin"}
-    if profile.tier(p.start.hour) == HIGH:
+    if f.high(p.start.hour):
         kinds.add("high")
     choosable = plan.knows_taste or p.is_new or p.is_live
-    if p.start.hour in plan.hours and p.series_key not in profile.left_on_series and choosable:
+    if f.viewing(p.start.hour) and p.series_key not in profile.left_on_series and choosable:
         kinds.add("choose")
     return kinds
 
@@ -464,10 +534,10 @@ def _novelty(plan: Plan) -> Check:
     return Check(None if note.startswith("해당 없음") else False, note)
 
 
-def _first_slot(plan: Plan, wake, sleep, profile: Profile, rest_from: datetime | None = None) -> Check:
+def _first_slot(plan: Plan, f: Facts) -> Check:
     """S6: 켜짐 '높음' 구간이 처음 시작되면 30분 안에 칸 (그때 이미 이어지고 있는 칸이어도 됨).
     첫 '높음'이 '오늘은 그만 볼래' 시각 이후면 칸을 넣을 수 없으니 해당 없음 (결정 D52)."""
-    moment = first_high_moment(wake, sleep, profile)
+    moment, rest_from = f.first_high(), f.rest_from
     if moment is None:
         return Check(None, "해당 없음: 켜짐 '높음' 시각이 없음")
     if rest_from is not None and moment >= rest_from:
