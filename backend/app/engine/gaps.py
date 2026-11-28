@@ -111,6 +111,11 @@ def fill_gaps(
                 channel = None
                 continue
             if tier == HIGH:
+                joined = _extend_into_high(fills, seg_start, seg_end, left)
+                if joined > seg_start:
+                    channel, seg_start = fills[-1].channel_id, joined
+                    if seg_start >= seg_end:
+                        continue
                 channel = channel or profile.usual_channel.get(seg_start.hour)
                 chosen, holes, channel = _taste_fill(
                     seg_start,
@@ -186,7 +191,17 @@ def fill_gaps(
                         continue
                 # 맞는 LG 가 없으면 기준점 미만 방송이라도 취향 순서로 (결정 D42) → 그래도 빈 틈은 채널 그대로
                 weak, holes, _ = _taste_fill(
-                    slot.start, slot.end, ch, usable, used, planned_series, profile, rules, breaks, left
+                    slot.start,
+                    slot.end,
+                    ch,
+                    usable,
+                    used,
+                    planned_series,
+                    profile,
+                    rules,
+                    breaks,
+                    left,
+                    cut=True,
                 )
                 fills += weak
                 for hole_start, hole_end in holes:
@@ -239,10 +254,12 @@ def _taste_fill(
     breaks: list[Break],
     left: list[float],
     floor: float = 0.0,
+    cut: bool = False,
 ) -> tuple[list[Entry], list[tuple[datetime, datetime]], str | None]:
     """'높음' 빈 시간 채우기 1단계: 그 시각에 하는 방송 중 순서대로 — 같은 시리즈 다른 회차 → 좋아하는 출연자
     → 좋아하는 장르 → 그 시간대 습관. 같은 순서 안에선 점수 높은 것, 단 지금 채널이 0.1 이내면 지금 채널.
-    그 시각에 맞는 방송이 없으면 다음 방송이 시작하는 시각으로 넘어가며, 건너뛴 틈은 (LG·채널 유지용) 빈자리로 돌려줌."""
+    그 시각에 맞는 방송이 없으면 다음 방송이 시작하는 시각으로 넘어가며, 건너뛴 틈은 (LG·채널 유지용) 빈자리로 돌려줌.
+    cut=True(LG 를 고른 뒤 남은 자리): 방송이 남은 하루 시간보다 길면 잘라 넣음. 처음엔 안 잘라서 LG(새로 추천 등) 자리를 먼저 남김."""
     out: list[Entry] = []
     holes: list[tuple[datetime, datetime]] = []
     hole: datetime | None = None  # 지금 이어지는 틈의 시작 (맞는 방송이 없는 시각이 이어지면 한 틈으로 합침)
@@ -268,10 +285,15 @@ def _taste_fill(
         p, why, s = found
         stop = min(p.end, end)
         minutes = (stop - t).total_seconds() / 60
-        if minutes > left[0]:  # 하루 시간이 모자람 → 여기서부터 끝까지 틈
-            hole = hole or t
-            t = end
-            break
+        if (
+            minutes > left[0]
+        ):  # 하루 시간이 모자람 → 남은 시간만큼 잘라 넣기 (결정 D53), 너무 짧으면 끝까지 틈
+            room = _cut_minutes(left[0]) if cut else None
+            if room is None:
+                hole = hole or t
+                t = end
+                break
+            stop, minutes = t + timedelta(minutes=room), room
         if hole is not None:
             holes.append((hole, t))
             hole = None
@@ -352,7 +374,10 @@ def _keep_channel(
         stop = min(nxt.end, end)
         minutes = (stop - t).total_seconds() / 60
         if minutes > left[0]:
-            break
+            cut = _cut_minutes(left[0]) if role == BACKGROUND else None  # '높음' 배경만 잘라 넣기 (결정 D53)
+            if cut is None:
+                break
+            stop, minutes = t + timedelta(minutes=cut), cut
         out.append(Entry(nxt.id, nxt.channel_id, nxt.title, t, stop, 0.0, "fill", source=nxt, role=role))
         used.append(nxt)
         left[0] -= minutes
@@ -360,6 +385,32 @@ def _keep_channel(
         if one:
             break
     return out
+
+
+def _cut_minutes(left: float) -> int | None:
+    """'높음' 빈 시간에 방송이 남은 하루 시간보다 길 때 잘라 넣을 분. JOIN_MIN_LEFT_MIN 분 미만이면 None (안 넣음)."""
+    cut = int(left)
+    return cut if cut >= config.JOIN_MIN_LEFT_MIN else None
+
+
+def _extend_into_high(
+    fills: list[Entry], seg_start: datetime, seg_end: datetime, left: list[float]
+) -> datetime:
+    """'중간' 구간 끝에서 잘린 칸(바로 앞 채우기 칸)이 '높음' 구간에서도 이어지면 새 칸 없이 그 칸을 늘림 (결정 D54).
+    같은 회차는 하루 1칸(M4)이라 새 칸으로는 못 이어 붙임. 늘린 끝 시각을 돌려줌 (못 늘리면 seg_start)."""
+    if not fills:
+        return seg_start
+    last = fills[-1]
+    if last.kind != "fill" or last.end != seg_start or not isinstance(last.source, Program):
+        return seg_start
+    extra = (min(last.source.end, seg_end) - seg_start).total_seconds() / 60
+    if extra <= 0:
+        return seg_start
+    if extra > left[0]:  # 하루 시간에 다 안 들어가면 안 늘림 (자르기는 LG 를 고른 뒤에만 — D53)
+        return seg_start
+    last.end = seg_start + timedelta(minutes=extra)
+    left[0] -= extra
+    return last.end
 
 
 def _gaps(picks: list[Entry], viewing_start: datetime | None, sleep: datetime | None = None):
