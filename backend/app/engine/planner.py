@@ -22,7 +22,7 @@ from ..models.db import LgContent, Program, Senior
 from . import config
 from .breaks import in_break, parse_breaks
 from .diversity import genre_cap, genre_minutes_share, long_runs, over_share_genres, streak_breakers
-from .gaps import fill_gaps, first_high_moment, first_viewing_moment
+from .gaps import fill_gaps, first_high_moment, first_viewing_moment, idle_gaps
 from .genres import genres_of, same_episode
 from .novelty import novelty_choices, novelty_genres
 from .plan import NORMAL, NOVELTY, PIN, REPRESENTATIVE, Entry, Plan
@@ -276,6 +276,18 @@ def build_plan(
         notes=d.notes,
         day=day,
         rests=filled.rests,
+        idle=idle_gaps(
+            entries,
+            filled.rests,
+            wake,
+            sleep,
+            profile,
+            rules,
+            breaks,
+            [p for p, _ in usable],
+            lg_contents,
+            floor,
+        ),
     )
 
 

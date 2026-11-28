@@ -216,6 +216,7 @@ def build_view_data(
         "tiers": {h: profile.tier(h) for h in range(24)},
         "pattern_known": profile.pattern_known,
         "rests": [{"start": a.isoformat(), "end": b.isoformat()} for a, b in plan.rests],
+        "idle": [{"start": a.isoformat(), "end": b.isoformat(), "why": why} for a, b, why in plan.idle],
         "quality": {
             part: [
                 {"code": c, "label": LABELS[c], "ok": chk.ok, "detail": chk.detail}

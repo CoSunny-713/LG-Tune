@@ -214,6 +214,80 @@ def fill_gaps(
     return Filled(sorted(picks + preset_lg + fills + lgs, key=lambda e: e.start), rests, note)
 
 
+IDLE_BREAK = "고정 비움 시간 (식사·약)"
+IDLE_MID = "켜짐 '중간' 시각은 앞 방송에 이어 20분까지만 채움"
+IDLE_BUDGET = "하루 시간 상한을 다 씀"
+IDLE_LONG = "남은 하루 시간보다 긴 방송만 있음"
+IDLE_LG = "LG 조건(취향 점수·비율·칸 수)에 맞는 LG 없음"
+IDLE_NONE = "이어 볼 방송·맞는 LG 없음"
+
+
+def idle_gaps(
+    entries: list[Entry],
+    rests: list[tuple[datetime, datetime]],
+    wake: datetime,
+    sleep: datetime,
+    profile: Profile,
+    rules: RuleSet,
+    breaks: list[Break],
+    usable: list[Program],
+    lg_contents: list[LgContent],
+    floor: float,
+) -> list[tuple[datetime, datetime, str]]:
+    """빈칸 이유 (E6b, 결정 D61 · 관리자 확인 화면용): 켜짐 '높음·중간' 시각 중 칸·쉬는 시간이 아닌 곳이
+    SHORT_GAP_MIN 분 이상이면 (시작, 끝, 이유). 채우기가 끝난 하루표와 그때의 남은 하루 시간으로 판정.
+    '오늘은 그만 볼래' 뒤는 뺌. 칸은 바꾸지 않는다 (기록만)."""
+    covered = sorted([(e.start, e.end) for e in entries] + list(rests))
+    left = profile.daily_budget_min - sum(e.minutes for e in entries)
+    used = [e.source for e in entries if isinstance(e.source, Program)]
+    step = timedelta(minutes=5)
+
+    def kind(t: datetime) -> str | None:
+        if not rules.allows_start(t) or profile.tier(t.hour) == LOW:
+            return None
+        if any(a <= t < b for a, b in covered):
+            return None
+        if in_break(t, breaks):
+            return IDLE_BREAK
+        if profile.tier(t.hour) != HIGH:
+            return IDLE_MID
+        if left < config.SHORT_GAP_MIN:
+            return IDLE_BUDGET
+        airing = [
+            p
+            for p in usable
+            if p.start <= t < p.end
+            and can_join(p, t)
+            and not rules.blocks(p.series_key, genres_of(p))
+            and not any(same_episode(p, u) for u in used)
+        ]
+        if airing:
+            return IDLE_LONG
+        lg_floor = floor * config.LG_SCORE_RATIO
+        if any(
+            not rules.blocks(None, genres_of(c)) and score_lg(c, profile, t).score >= lg_floor
+            for c in lg_contents
+        ):
+            return IDLE_LG
+        return IDLE_NONE
+
+    out: list[tuple[datetime, datetime, str]] = []
+    run: tuple[datetime, str] | None = None
+    t = wake
+    while t < sleep:
+        why = kind(t)
+        if run is not None and why != run[1]:
+            out.append((run[0], t, run[1]))
+            run = None
+        if why is not None and run is None:
+            run = (t, why)
+        t += step
+    if run is not None:
+        out.append((run[0], sleep, run[1]))
+    gap = timedelta(minutes=config.SHORT_GAP_MIN)
+    return [(a, b, why) for a, b, why in out if b - a >= gap]
+
+
 def _on_channel(
     channel: str | None, t: datetime, usable: list[Program], used: list[Program]
 ) -> Program | None:
