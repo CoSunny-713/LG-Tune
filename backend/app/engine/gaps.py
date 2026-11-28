@@ -456,17 +456,31 @@ def _segments(start: datetime, end: datetime, profile: Profile):
         t = seg_end
 
 
-def _has_room(
-    slots: list[Slot], lg_contents: list[LgContent], n_picks: int, n_lg: int, budget: float
-) -> bool:
-    """켜짐 '높음·중간' 빈자리에 가장 짧은 LG 콘텐츠 하나라도 들어갈 여유가 있나 (S10·하루 시간 포함)."""
-    shortest = min((c.duration_min for c in lg_contents), default=None)
-    return (
-        shortest is not None
-        and n_lg + 1 < n_picks
-        and shortest <= budget
-        and any(slot.minutes >= shortest for slot in slots)
-    )
+def _novelty_room(
+    slots: list[Slot],
+    lg_contents: list[LgContent],
+    novelty_genres: list[str],
+    rules: RuleSet,
+    n_picks: int,
+    n_lg: int,
+    budget: float,
+) -> str | None:
+    """새로 추천(S5) '여유' (결정 D56): 새로 추천할 장르 LG 중 가장 짧은 것이 켜짐 '높음·중간' 빈자리·남은 하루 시간·
+    LG 칸 수(S10) 안에 들어가나. 들어가면 None, 안 들어가면 '해당 없음' 이유 (숫자 근거). 새 장르 방송은 planner 가
+    먼저 봤고 남은 시간에 맞는 게 없어서 여기 온 것이라 LG 만 본다."""
+    names = "·".join(novelty_genres)
+    pool = [c for c in lg_contents if c.genre in novelty_genres and not rules.blocks(None, genres_of(c))]
+    if not pool:
+        return f"해당 없음: 새로 추천할 장르({names})의 LG 콘텐츠가 없고, 그 장르 방송은 남은 자리·하루 시간에 안 맞음"
+    shortest = min(c.duration_min for c in pool)
+    if n_picks > 0 and n_lg + 1 >= n_picks:  # 빈 하루표면 S10 예외 (D48, allowed() 와 같음)
+        return f"해당 없음: LG 칸 수 상한(S10) — LG {n_lg}칸 / 방송 {n_picks}칸"
+    if shortest > budget:
+        return f"해당 없음: 새 장르({names}) 콘텐츠 최소 {shortest}분 > 남은 하루 {max(0, int(budget))}분"
+    widest = max((slot.minutes for slot in slots), default=0)
+    if shortest > widest:
+        return f"해당 없음: 새 장르({names}) 콘텐츠 최소 {shortest}분 > 가장 긴 빈자리 {int(widest)}분"
+    return None
 
 
 def _choose_lg(
@@ -549,8 +563,10 @@ def _choose_lg(
         novel = [o for o in options(not config.NOVELTY_LG_SKIPS_SCORE_RULE) if o[2].genre in novelty_genres]
         if novel:
             take(*novel[0], NOVELTY)
-        elif not _has_room(slots, lg_contents, n_picks, len(preset) + len(chosen), budget):
-            note = "해당 없음: 켜짐 '높음·중간' 구간에 새로 추천을 넣을 여유가 없음 (자리·하루 시간·LG 칸 수)"
+        elif no_room := _novelty_room(
+            slots, lg_contents, novelty_genres, rules, n_picks, len(preset) + len(chosen), budget
+        ):
+            note = no_room
         else:
             note = "새로 추천할 장르의 콘텐츠가 남은 빈자리·LG 조건에 맞지 않음"
     first = [o for o in options(True) if o[1].first]
