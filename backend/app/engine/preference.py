@@ -4,6 +4,8 @@
 - 본 날 기준 반감기: 최근 본 날부터 세어 14번째 본 날의 기록은 절반 (달력 날짜가 아님 — 띄엄띄엄 보는 분도 공평)
 - 기록이 적으면 첫날 정보(seed_prefs)를 더 믿음: 기록 비중 = n / (n + 10)
 - 장르가 여러 개인 기록은 각 장르에 같은 무게로 더함 (나눠 갖지 않음)
+- 장르 노출 보정 (D57): 지난 편성이 있으면 장르 = 본 횟수 ÷ (그 시각 편성 노출 기대 횟수 + 작은 값), 직접 고른 기록만.
+  편성에 많이 나오는 장르(뉴스 등)가 '많이 봤다'로 부풀려지지 않게. 지난 편성이 없으면 본 횟수 그대로
 - 시리즈 점수엔 완주 추정 가중치(끝난 이유 별)도 곱함. 같은 시리즈를 자꾸 건너뛰면 7일 쉬어가기 (출연자 점수는 그대로)
 - 시간대 습관은 1시간 단위, 그 시각 기록이 적으면 4구간(아침·낮·저녁·밤) 값
 - 하루 틀(시청 시간대·하루 총 시간)은 신호 세기와 상관없이 TV 켜짐 패턴으로 (tv_pattern.py)
@@ -14,7 +16,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
-from ..models.db import Senior, UserRule, WatchLog
+from ..models.db import Program, Senior, UserRule, WatchLog
 from . import config
 from .genres import genres_of
 from .tv_pattern import (
@@ -238,8 +240,36 @@ def _left_on_only(weighted: list[WeightedLog], seed: dict) -> set[str]:
     return {k for k, h in hows.items() if h == {"continued"}} - set(seed.get("series") or [])
 
 
+def exposure_corrected_genre(weighted: list[WeightedLog], past_programs: list[Program]) -> dict[str, float]:
+    """장르 노출 보정 (D57): 직접 고른 기록마다, 그 시각 방송 중이던 방송들의 장르 비율만큼 '기대 횟수'를 더하고
+    장르 점수 = 본 횟수 ÷ (기대 횟수 + GENRE_EXPOSURE_PRIOR). 쓸 수 있는 기록이 없으면 빈 dict (→ 본 횟수 방식)."""
+    by_day: dict[date, list[Program]] = defaultdict(list)
+    for p in past_programs:
+        by_day[p.start.date()].append(p)
+        if p.end.date() != p.start.date():  # 자정 넘는 방송은 다음 날 기록에서도 찾게
+            by_day[p.end.date()].append(p)
+    seen, expected = defaultdict(float), defaultdict(float)
+    for w in weighted:
+        if w.log.how_started != "chosen":
+            continue
+        t = w.log.started_at
+        airing = [p for p in by_day.get(t.date(), []) if p.start <= t < p.end]
+        if not airing:
+            continue
+        for g in genres_of(w.log):
+            seen[g] += w.weight
+        for p in airing:
+            for g in genres_of(p):
+                expected[g] += w.weight / len(airing)
+    return {g: seen[g] / (expected[g] + config.GENRE_EXPOSURE_PRIOR) for g in seen}
+
+
 def build_profile(
-    logs: list[WatchLog], senior: Senior, today: date, rules: list[UserRule] | None = None
+    logs: list[WatchLog],
+    senior: Senior,
+    today: date,
+    rules: list[UserRule] | None = None,
+    past_programs: list[Program] | None = None,
 ) -> Profile:
     """시청 기록과 첫날 관심사(seed_prefs)를 섞어 취향표를 만든다. 관심사를 바꾸면 다음 계산에 바로 반영된다."""
     weighted = weigh_logs(logs, today)
@@ -256,6 +286,10 @@ def build_profile(
         slot[band_of(w.log.started_at)] += w.weight
         for person in w.log.cast or []:
             cast[person] += w.weight
+
+    corrected = exposure_corrected_genre(weighted, past_programs or [])
+    if corrected:
+        genre = corrected
 
     n = len(weighted)
     share = n / (n + config.COLD_START_K)

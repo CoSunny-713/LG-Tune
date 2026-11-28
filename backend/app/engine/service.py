@@ -7,11 +7,12 @@
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
-from sqlalchemy import delete, select
+from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.orm import Session
 
 from ..contracts.rest import ScheduleItem, ScheduleResponse
 from ..models.db import Channel, LgContent, PlanItem, PlanVersion, Program, Senior, UserRule, WatchLog
+from . import config
 from .plan import Plan
 from .planner import build_plan, wake_and_sleep
 from .preference import Profile, build_profile
@@ -34,6 +35,21 @@ class DayInputs:
     rules: RuleSet
     day: date
     numbered_channels: set[str]  # 리모컨 번호가 있는 채널 (기준표 M8)
+
+
+def past_programs(session: Session, logs: list[WatchLog], day_start: datetime) -> list[Program]:
+    """장르 노출 보정용 지난 편성: 직접 고른 기록(취향 기록 범위 안) 시각에 방송 중이던 방송만.
+    채널이 많아도 며칠 치 편성 전체를 읽지 않게 기록 시각으로 바로 거른다."""
+    oldest = day_start - timedelta(days=config.MAX_AGE_DAYS + 1)
+    times = sorted(
+        {lg.started_at for lg in logs if lg.how_started == "chosen" and oldest <= lg.started_at < day_start}
+    )
+    out: dict[str, Program] = {}
+    for i in range(0, len(times), 200):  # SQL 조건 수 제한
+        airing = or_(*(and_(Program.start <= t, Program.end > t) for t in times[i : i + 200]))
+        for p in session.scalars(select(Program).where(airing)):
+            out[p.id] = p
+    return sorted(out.values(), key=lambda p: (p.start, p.channel_id, p.id))
 
 
 def load_inputs(session: Session, senior_id: str, day: date) -> DayInputs:
@@ -63,7 +79,9 @@ def load_inputs(session: Session, senior_id: str, day: date) -> DayInputs:
     )
     lg = list(session.scalars(select(LgContent).order_by(LgContent.id)))
     numbered = {c.id for c in session.scalars(select(Channel)) if c.number is not None}
-    profile = build_profile(logs, senior, day, rules)  # rules: 쉬어가기 되돌리기(unpause)
+    profile = build_profile(
+        logs, senior, day, rules, past_programs(session, logs, day_start)
+    )  # rules: 쉬어가기 되돌리기(unpause), 지난 편성: 장르 노출 보정(D57)
     return DayInputs(senior, programs, lg, profile, RuleSet(rules, day, senior.wake_time), day, numbered)
 
 
