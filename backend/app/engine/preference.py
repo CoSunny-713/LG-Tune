@@ -6,6 +6,8 @@
 - 장르가 여러 개인 기록은 각 장르에 같은 무게로 더함 (나눠 갖지 않음)
 - 장르 노출 보정 (D57): 지난 편성이 있으면 장르 = 본 횟수 ÷ (그 시각 편성 노출 기대 횟수 + 작은 값), 직접 고른 기록만.
   편성에 많이 나오는 장르(뉴스 등)가 '많이 봤다'로 부풀려지지 않게. 지난 편성이 없으면 본 횟수 그대로
+- 평가 (D59): 좋아요·싫어요는 시리즈 합에 ±1.0 × 같은 반감기 (5분 필터 밖, 출연자·장르엔 안 넣음), 합이 0 미만이면 0.
+  '다음에'(feedback=next) 기록은 시리즈 합에서 뺌 (지금은 아니라는 뜻이지 싫다는 뜻이 아님)
 - 시리즈 점수엔 완주 추정 가중치(끝난 이유 별)도 곱함. 같은 시리즈를 자꾸 건너뛰면 7일 쉬어가기 (출연자 점수는 그대로)
 - 시간대 습관은 1시간 단위, 그 시각 기록이 적으면 4구간(아침·낮·저녁·밤) 값
 - 하루 틀(시청 시간대·하루 총 시간)은 신호 세기와 상관없이 TV 켜짐 패턴으로 (tv_pattern.py)
@@ -191,18 +193,19 @@ def paused_series(logs: list[WatchLog], today: date, rules: list[UserRule] | Non
         if r.active and r.kind == "unpause" and r.target_type == "series" and r.date:
             d = date.fromisoformat(r.date)
             forgiven[r.target] = max(d, forgiven.get(r.target, d))
-    rejections: dict[str, list[date]] = defaultdict(list)
+    rejections: dict[str, list[tuple[date, float]]] = defaultdict(list)
     for log in logs:
         d = log.started_at.date()
+        weight = reject_weight(log)
         if (
             not log.cancelled
-            and (log.end_reason or "completed") in config.REJECT_REASONS
+            and weight > 0
             and 0
             < (today - d).days
             <= config.MAX_AGE_DAYS  # 자르는 곳에 따라 "3번 묶음"이 바뀌지 않게 취향 기록 범위(60일) 전체
             and d > forgiven.get(log.series_key, date.min)
         ):
-            rejections[log.series_key].append(d)
+            rejections[log.series_key].append((d, weight))
     out = {}
     for key, days in rejections.items():
         until = _last_pause_end(sorted(days))
@@ -211,15 +214,38 @@ def paused_series(logs: list[WatchLog], today: date, rules: list[UserRule] | Non
     return out
 
 
-def _last_pause_end(days: list[date]) -> date | None:
-    """거절 날짜들을 시간 순으로 세다가 REJECT_COUNT 번이 되면 그날부터 PAUSE_DAYS 일 쉬고, 그때까지의 거절은 잊고 다시 셈.
-    마지막 쉬어가기가 끝나는 날 (한 번도 안 쉬면 None)."""
-    count, until = [], None
-    for d in days:
-        count = [x for x in count if (d - x).days < config.REJECT_WINDOW_DAYS] + [d]
-        if len(count) >= config.REJECT_COUNT:
+def reject_weight(log: WatchLog) -> float:
+    """쉬어가기 셈 무게 (D59): feedback 이 next·help·dislike 면 REJECT_FEEDBACK_WEIGHT, 없으면 끝난 이유가
+    REJECT_REASONS(건너뜀·'됐다')일 때 1.0, 그 밖엔 0."""
+    if log.feedback in config.REJECT_FEEDBACK_WEIGHT:
+        return config.REJECT_FEEDBACK_WEIGHT[log.feedback]
+    return 1.0 if (log.end_reason or "completed") in config.REJECT_REASONS else 0.0
+
+
+def _last_pause_end(days: list[tuple[date, float]]) -> date | None:
+    """거절 (날짜, 무게)를 시간 순으로 더하다가 REJECT_WINDOW_DAYS 안의 합이 REJECT_COUNT 이상이 되면 그날부터
+    PAUSE_DAYS 일 쉬고, 그때까지의 거절은 잊고 다시 셈. 마지막 쉬어가기가 끝나는 날 (한 번도 안 쉬면 None)."""
+    count: list[tuple[date, float]] = []
+    until = None
+    for d, w in days:
+        count = [(x, v) for x, v in count if (d - x).days < config.REJECT_WINDOW_DAYS] + [(d, w)]
+        if sum(v for _, v in count) >= config.REJECT_COUNT - 1e-9:
             until, count = d + timedelta(days=config.PAUSE_DAYS), []
     return until
+
+
+def rating_by_series(logs: list[WatchLog], weighted: list[WeightedLog]) -> dict[str, float]:
+    """평가 (D59): 좋아요·싫어요를 시리즈별로 ±RATING_WEIGHT × 반감기. 5분 필터 밖에서 따로 셈 (2분 보고 싫어요도).
+    취소·60일 넘음만 뺌. 반감기의 '본 날 순위'는 weigh_logs 와 같은 본 날 기준 (그날보다 최근에 본 날 수)."""
+    viewing_days = sorted({w.log.started_at.date() for w in weighted}, reverse=True)
+    out: dict[str, float] = defaultdict(float)
+    for lg in logs:
+        if lg.cancelled or lg.feedback not in config.RATING_WEIGHT:
+            continue
+        d = lg.started_at.date()
+        rank = sum(1 for v in viewing_days if v > d)
+        out[lg.series_key] += config.RATING_WEIGHT[lg.feedback] * 0.5 ** (rank / config.HALF_LIFE_VIEW_DAYS)
+    return out
 
 
 def _normalize(d: dict[str, float]) -> dict[str, float]:
@@ -276,9 +302,10 @@ def build_profile(
     series, cast, genre, slot = defaultdict(float), defaultdict(float), defaultdict(float), defaultdict(float)
     slot_hour, hour_weight = defaultdict(float), defaultdict(float)
     for w in weighted:
-        series[w.log.series_key] += w.weight * config.END_REASON_WEIGHT.get(
-            w.log.end_reason or "completed", 1.0
-        )
+        if w.log.feedback != "next":  # '다음에'는 시리즈 점수 변화 0 (D59)
+            series[w.log.series_key] += w.weight * config.END_REASON_WEIGHT.get(
+                w.log.end_reason or "completed", 1.0
+            )
         slot_hour[w.log.started_at.hour] += w.weight
         hour_weight[w.log.started_at.hour] += w.weight / config.SIGNAL[w.log.how_started]  # 반감기만
         for g in genres_of(w.log):
@@ -286,6 +313,11 @@ def build_profile(
         slot[band_of(w.log.started_at)] += w.weight
         for person in w.log.cast or []:
             cast[person] += w.weight
+
+    for key, r in rating_by_series(
+        [lg for lg in logs if 0 <= (today - lg.started_at.date()).days <= config.MAX_AGE_DAYS], weighted
+    ).items():
+        series[key] = max(0.0, series[key] + r)  # 싫어요만 있으면 0 (음수 아님)
 
     corrected = exposure_corrected_genre(weighted, past_programs or [])
     if corrected:
