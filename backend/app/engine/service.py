@@ -4,7 +4,7 @@
 - plan_day(): 확인 화면·테스트용 (기준표 판정까지)
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import and_, delete, or_, select
@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from ..contracts.rest import ScheduleItem, ScheduleResponse
 from ..models.db import Channel, LgContent, PlanItem, PlanVersion, Program, Senior, UserRule, WatchLog
 from . import config
-from .plan import Plan
+from .plan import Entry, Plan
 from .planner import build_plan, wake_and_sleep
 from .preference import Profile, build_profile
 from .quality import Report, check_plan
@@ -92,12 +92,62 @@ def plan_day(session: Session, senior_id: str, day: date) -> tuple[Plan, Report]
 
 
 def make_schedule(
-    session: Session, senior_id: str, day: date, reason: str = "하루표 조회"
+    session: Session, senior_id: str, day: date, reason: str = "하루표 조회", now: datetime | None = None
 ) -> ScheduleResponse:
-    """하루표 API 응답을 만들고 plan_items 에 저장한다 (같은 날 것은 새로 덮어씀)."""
+    """하루표 API 응답을 만들고 plan_items 에 저장한다 (같은 날 것은 새로 덮어씀).
+    now(가상 시각)를 주면 그 전에 시작한 칸은 그대로 두고 뒤만 다시 짬 (D60). 없으면 하루 전체를 새로 짬."""
     i = load_inputs(session, senior_id, day)
-    plan = build_plan(i.programs, i.lg_contents, i.senior, i.profile, i.rules, i.day, i.numbered_channels)
+    if now is None:
+        plan = build_plan(i.programs, i.lg_contents, i.senior, i.profile, i.rules, i.day, i.numbered_channels)
+    else:
+        plan = replan_after(session, i, now)
     return save_and_respond(session, senior_id, day, plan, reason)
+
+
+def replan_after(session: Session, i: DayInputs, now: datetime) -> Plan:
+    """지금 칸 고정 (D60): 저장된 하루표에서 now 전에 시작한 칸(지난 칸 + 지금 칸)은 그대로 두고,
+    lock_end = max(now, 지금 칸 끝) 이후에 시작하는 칸만 다시 짠다. 고정 칸 시간은 하루 상한에서 빼고,
+    고정 칸 시리즈는 다시 넣지 않는다 (M4). 저장본이 없으면 처음부터 짬."""
+    saved = list(
+        session.scalars(
+            select(PlanItem)
+            .where(PlanItem.senior_id == i.senior.id, PlanItem.date == i.day.isoformat())
+            .order_by(PlanItem.start, PlanItem.program_id)
+        )
+    )
+    locked = [x for x in saved if x.start is not None and x.end is not None and x.start <= now]
+    if not locked:
+        rules = RuleSet(i.rules.rows, i.day, i.senior.wake_time, not_before=now) if saved else i.rules
+        return build_plan(i.programs, i.lg_contents, i.senior, i.profile, rules, i.day, i.numbered_channels)
+    lock_end = max([now, *(x.end for x in locked)])
+    entries = [e for e in (_locked_entry(session, x) for x in locked) if e is not None]
+    series = {e.source.series_key for e in entries if isinstance(e.source, Program)}
+    minutes = lambda kinds: sum(e.minutes for e in entries if e.kind in kinds)
+    prof = i.profile
+    profile = replace(
+        prof,
+        daily_budget_min=max(0.0, prof.daily_budget_min - minutes(("pick", "fill", "lg"))),
+        focus_budget_min=None
+        if prof.focus_budget_min is None
+        else max(0.0, prof.focus_budget_min - minutes(("pick",))),
+    )
+    rules = RuleSet(i.rules.rows, i.day, i.senior.wake_time, not_before=lock_end, locked_series=series)
+    rest = build_plan(i.programs, i.lg_contents, i.senior, profile, rules, i.day, i.numbered_channels)
+    rest.entries = sorted(
+        entries + [e for e in rest.entries if e.start >= lock_end], key=lambda e: (e.start, e.program_id)
+    )
+    return rest
+
+
+def _locked_entry(session: Session, x: PlanItem) -> Entry | None:
+    """저장된 칸 → 하루표 칸 (이유는 저장된 그대로)."""
+    src = session.get(Program, x.program_id) or session.get(LgContent, x.program_id)
+    if src is None:
+        return None
+    channel = src.channel_id if isinstance(src, Program) else src.source
+    return Entry(
+        x.program_id, channel, src.title, x.start, x.end, x.score, x.kind, source=src, reason=x.reason
+    )
 
 
 def save_and_respond(

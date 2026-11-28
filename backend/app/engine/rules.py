@@ -13,17 +13,26 @@ from ..models.db import UserRule
 
 
 class RuleSet:
-    def __init__(self, rules: list[UserRule], day: date, wake_time: str | None = None) -> None:
-        """wake_time: 그날 기상 시각(HH:MM). '그만 볼래' 시각이 이보다 이르면 다음 날 그 시각 (wake_and_sleep 과 같은 규칙)."""
+    def __init__(
+        self,
+        rules: list[UserRule],
+        day: date,
+        wake_time: str | None = None,
+        not_before: datetime | None = None,
+        locked_series: set[str] | frozenset[str] = frozenset(),
+    ) -> None:
+        """wake_time: 그날 기상 시각(HH:MM). '그만 볼래' 시각이 이보다 이르면 다음 날 그 시각 (wake_and_sleep 과 같은 규칙).
+        not_before·locked_series: 지금 칸 고정(D60) — 이 시각 전에는 새로 시작하지 않고, 이미 고정된 칸의 시리즈는 다시 안 넣음."""
         today = day.isoformat()
         self.rows = list(rules)  # 원래 규칙 행 (기준표 판정이 엔진 함수 없이 직접 계산할 때 씀)
         on = [r for r in rules if r.active]
         blocking = [r for r in on if r.kind == "exclude" or (r.kind == "skip_today" and r.date == today)]
-        self._blocked_series = {r.target for r in blocking if r.target_type == "series"}
+        self._blocked_series = {r.target for r in blocking if r.target_type == "series"} | set(locked_series)
         self._blocked_genres = {r.target for r in blocking if r.target_type == "genre"}
         self._pinned = {r.target for r in on if r.kind == "pin" and r.target_type == "series"}
         rest = [r.from_time for r in on if r.kind == "rest_day" and r.date == today and r.from_time]
         self._rest_from = min((rest_moment(day, t, wake_time) for t in rest), default=None)
+        self.not_before = not_before
 
     def blocks(self, series_key: str | None, genres: list[str]) -> bool:
         """뺀 시리즈이거나, 장르 목록 중 하나라도 뺀 장르면 막는다."""
@@ -33,7 +42,10 @@ class RuleSet:
         return series_key in self._pinned and series_key not in self._blocked_series
 
     def allows_start(self, start: datetime) -> bool:
-        """'오늘은 그만 볼래' 이후 시작하는 건 안 넣음. 날짜+시각으로 비교 (취침이 다음 날이면 자정 넘은 방송도 막음)."""
+        """'오늘은 그만 볼래' 이후 시작하는 건 안 넣음. 날짜+시각으로 비교 (취침이 다음 날이면 자정 넘은 방송도 막음).
+        not_before 가 있으면 그 전 시작도 안 넣음 (지금 칸 고정)."""
+        if self.not_before is not None and start < self.not_before:
+            return False
         return self._rest_from is None or start < self._rest_from
 
 
