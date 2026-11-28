@@ -87,6 +87,10 @@ SWAP_OVER_CAP_TO_LG = True
 
 # 기준표 S8. 채널 전환 줄이기 (동점 규칙): 점수 차가 이 이내면 지금 채널의 다음 방송
 CHANNEL_TIE_SCORE = 0.1
+# 틀어 두는 시각 (결정 D41, E6a — 임시값, E-eval2b 뒤 조정): 그 시각 켜짐 분 중 '이어 봄(continued)' 비율이 이 이상이면
+# 빈 시간에 평소 채널 먼저, 취향 방송은 평소 채널 방송보다 점수가 LEFT_ON_TASTE_MARGIN 이상 높을 때만
+LEFT_ON_HOUR_SHARE = 0.5
+LEFT_ON_TASTE_MARGIN = 0.2
 
 # ②-4 긴 빈 시간('높음') 채우는 순서 · 이미 시작한 방송
 FILL_ORDER = (

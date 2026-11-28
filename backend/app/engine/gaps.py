@@ -273,7 +273,7 @@ def _taste_fill(
             for p in usable
             if p.start <= t < p.end and can_join(p, t) and not any(same_episode(p, u) for u in used)
         ]
-        found = _by_fill_order(on_air, t, channel, planned_series, profile)
+        found = _by_fill_order(on_air, t, channel, planned_series, profile, floor)
         if found is not None and found[2].score < floor:
             found = (
                 None  # 기준점 미만 방송은 안 넣음 → 이 칸은 LG(취향 하한 통과) → 그래도 없으면 채널 그대로
@@ -312,7 +312,12 @@ def _taste_fill(
 
 
 def _by_fill_order(
-    on_air: list[Program], t: datetime, channel: str | None, planned_series: set[str], profile: Profile
+    on_air: list[Program],
+    t: datetime,
+    channel: str | None,
+    planned_series: set[str],
+    profile: Profile,
+    floor: float = 0.0,
 ):
     """(방송, 고른 까닭, 점수) — 까닭 순서: series(다른 회차) → cast → genre → habit(그 시각에 평소 켜 두는 채널). 없으면 None.
     '틀어만 놓던 시리즈'는 취향 순서(series·cast·genre)에선 빼고 habit 에서만 (결정 D24)."""
@@ -325,17 +330,26 @@ def _by_fill_order(
         "genre": [(p, s) for p, s in taste if s.parts["genre"] > 0 and s.top_genre],
         "habit": [(p, s) for p, s in scored if usual is not None and p.channel_id == usual],
     }
-    for why in config.FILL_ORDER:
-        members = groups[why]
-        if not members:
-            continue
+
+    def choose(members):
         best = max(members, key=lambda ps: (ps[1].score, -ps[0].start.timestamp(), ps[0].id))
         here = [
             ps
             for ps in members
             if ps[0].channel_id == channel and ps[1].score >= best[1].score - config.CHANNEL_TIE_SCORE
         ]
-        p, s = here[0] if here else best  # 점수 차 0.1 이내면 지금 채널
+        return here[0] if here else best  # 점수 차 0.1 이내면 지금 채널
+
+    order = [why for why in config.FILL_ORDER if groups[why]]
+    if profile.left_on(t.hour) and groups["habit"]:  # 틀어 두는 시각: 평소 채널 먼저 (결정 D41)
+        p, s = choose(groups["habit"])
+        usual_best = max(hs.score for _, hs in groups["habit"])  # 0.2 비교는 평소 채널 최고 점수와
+        taste_best = max((ts.score for why in order if why != "habit" for _, ts in groups[why]), default=None)
+        beats = taste_best is not None and taste_best >= usual_best + config.LEFT_ON_TASTE_MARGIN
+        if s.score >= floor and not beats:  # 기준점 미만 평소 채널은 취향 방송을 막지 않음 (원래 순서로)
+            return p, "habit", s
+    for why in order:
+        p, s = choose(groups[why])
         return p, why, s
     return None
 

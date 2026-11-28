@@ -17,7 +17,14 @@ from datetime import date, datetime, timedelta
 from ..models.db import Senior, UserRule, WatchLog
 from . import config
 from .genres import genres_of
-from .tv_pattern import LOW, daily_on_minutes, on_ratio_by_hour, tier_of, usual_channel_by_hour
+from .tv_pattern import (
+    LOW,
+    continued_share_by_hour,
+    daily_on_minutes,
+    on_ratio_by_hour,
+    tier_of,
+    usual_channel_by_hour,
+)
 
 
 def band_of(dt: datetime) -> str:
@@ -48,6 +55,9 @@ class Profile:
     )
     on_ratio: dict[int, float] = field(default_factory=dict)  # 시각(0~23) → TV 켜짐 비율. 비면 패턴 모름
     usual_channel: dict[int, str] = field(default_factory=dict)  # 시각 → 평소 켜 두는 채널
+    continued_share: dict[int, float] = field(
+        default_factory=dict
+    )  # 시각 → 켜짐 중 '이어 봄' 비율 (틀어 두는 시각, D41)
     left_on_series: set[str] = field(default_factory=set)  # '틀어만 놓기' 기록만 있는 시리즈 → 배경 편성 후보
     timeslot_hour: dict[int, float] = field(default_factory=dict)  # 시각(0~23) → 시간대 습관 0~1
     hour_weight: dict[int, float] = field(
@@ -78,6 +88,10 @@ class Profile:
     def tier(self, hour: int) -> str:
         """그 시각의 TV 켜짐 단계 (높음·중간·낮음). 패턴을 모르면 '중간'."""
         return tier_of(self.on_ratio, hour)
+
+    def left_on(self, hour: int) -> bool:
+        """그 시각은 TV 를 틀어 두는 시각인가 (켜짐 중 '이어 봄' 비율 ≥ LEFT_ON_HOUR_SHARE, 결정 D41)."""
+        return self.continued_share.get(hour, 0.0) >= config.LEFT_ON_HOUR_SHARE
 
     def viewing_hours(self) -> set[int]:
         """시청 시간대 = TV 켜짐 단계가 '중간' 이상인 시각들 (패턴을 모르면 0~23시 전부)."""
@@ -264,6 +278,7 @@ def build_profile(
         hour_weight=dict(hour_weight),
         paused=paused_series(logs, today, rules),
         usual_channel=usual_channel_by_hour(logs, today),
+        continued_share=continued_share_by_hour(logs, today),
         left_on_series=_left_on_only(weighted, seed),
         genre_watch_share=genre_watch_share(logs, today),
         genre_seen_share=genre_seen_share(logs, today),
