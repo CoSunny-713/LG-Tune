@@ -105,7 +105,7 @@ def evaluate(
     r.goals["S8"] = Check(True, f"채널 전환 {_switches(plan.entries)}번")
     r.goals["S4"] = _streak(plan)
     r.goals["S5"] = _novelty(plan)
-    r.goals["S6"] = _first_slot(plan, wake, sleep, profile)
+    r.goals["S6"] = _first_slot(plan, wake, sleep, profile, _rest_from(rules, wake))
     r.metrics = metrics(plan)
     return r
 
@@ -464,11 +464,14 @@ def _novelty(plan: Plan) -> Check:
     return Check(None if note.startswith("해당 없음") else False, note)
 
 
-def _first_slot(plan: Plan, wake, sleep, profile: Profile) -> Check:
-    """S6: 켜짐 '높음' 구간이 처음 시작되면 30분 안에 칸 (그때 이미 이어지고 있는 칸이어도 됨)."""
+def _first_slot(plan: Plan, wake, sleep, profile: Profile, rest_from: datetime | None = None) -> Check:
+    """S6: 켜짐 '높음' 구간이 처음 시작되면 30분 안에 칸 (그때 이미 이어지고 있는 칸이어도 됨).
+    첫 '높음'이 '오늘은 그만 볼래' 시각 이후면 칸을 넣을 수 없으니 해당 없음 (결정 D52)."""
     moment = first_high_moment(wake, sleep, profile)
     if moment is None:
         return Check(None, "해당 없음: 켜짐 '높음' 시각이 없음")
+    if rest_from is not None and moment >= rest_from:
+        return Check(None, f"해당 없음: 첫 '높음' {moment:%H:%M} 이 '그만 볼래' {rest_from:%H:%M} 뒤")
     limit = moment + timedelta(minutes=config.FIRST_SLOT_WITHIN_MIN)
     hit = [e for e in plan.entries if e.start <= limit and e.end > moment]
     detail = f"'높음' 시작 {moment:%H:%M}" + (f", 칸 {hit[0].start:%H:%M}" if hit else "")
