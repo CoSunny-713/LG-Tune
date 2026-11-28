@@ -98,3 +98,46 @@ def test_same_seed_same_result():
     assert oe.run(2, seed=3, history_days=(21,), workers=1) == oe.run(
         2, seed=3, history_days=(21,), workers=1
     )
+
+
+def test_exposure_corrected_genre_removes_airing_bias():
+    """진단(offline_diag): 뉴스가 편성의 대부분이라 많이 봤어도, 노출 대비로는 드물게 나오는 사극을 더 좋아함."""
+    from datetime import date, datetime
+
+    from app.engine import offline_diag as od
+    from app.models.db import Program, WatchLog
+
+    day = date(2026, 12, 1)
+
+    def prog(pid, genre, hour):
+        start = datetime(2026, 12, 1, hour)
+        return Program(id=pid, channel_id=pid, title=pid, series_key=pid, genre=genre, genres=[genre],
+                       start=start, end=start.replace(minute=59), cast=[])  # fmt: skip
+
+    progs = [prog(f"n{h}{c}", "뉴스", h) for h in range(9, 13) for c in "abcde"] + [prog(f"s{h}", "사극", h) for h in range(9, 13)]  # fmt: skip
+
+    def log(genre, hour):
+        return WatchLog(senior_id="x", channel_id="c", series_key=genre, genre=genre, genres=[genre], cast=[],
+                        started_at=datetime(2026, 12, 1, hour, 10), watched_min=40, how_started="chosen")  # fmt: skip
+
+    logs = [log("뉴스", 9), log("뉴스", 10), log("뉴스", 11), log("사극", 12)]
+    today = date(2026, 12, 2)
+    assert od.raw_genre(logs, today)["뉴스"] > od.raw_genre(logs, today)["사극"]
+    fixed = od.exposure_corrected_genre(logs, {day: progs}, today)
+    assert fixed["사극"] > fixed["뉴스"], fixed
+
+
+def test_pick_top_skips_overlapping_programs():
+    from datetime import datetime
+
+    from app.engine import offline_diag as od
+    from app.models.db import Program
+
+    def prog(pid, h, m, length):
+        start = datetime(2026, 12, 1, h, m)
+        return Program(id=pid, channel_id=pid, title=pid, series_key=pid, genre="교양", genres=["교양"],
+                       start=start, end=start.replace(hour=h + length), cast=[])  # fmt: skip
+
+    progs = [prog("a", 9, 0, 1), prog("b", 9, 30, 1), prog("c", 11, 0, 1)]
+    score = {"a": 0.9, "b": 0.8, "c": 0.5}
+    assert od.pick_top(progs, lambda p: score[p.id], 2) == {"a", "c"}
