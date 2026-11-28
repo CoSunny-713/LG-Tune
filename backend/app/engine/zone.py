@@ -81,7 +81,7 @@ def build_zone_plan(i: DayInputs, topic: ZoneTopic, now: datetime) -> Plan:
             dropped[p.id] = "고정 비움 시간"
         else:
             scored[p.id] = (p, score_program(p, i.profile, family))
-    usable_lgs = [c for c in lgs if not i.rules.blocks(None, genres_of(c))]
+    usable_lgs = [c for c in lgs if not i.rules.blocks(c.id, genres_of(c))]
     allowed_any = allowed_any or bool(usable_lgs)
 
     # 같은 회차는 점수 높은 것 하나만 (같으면 이른 시작 → ID)

@@ -28,13 +28,14 @@ from ..engine.quality import Report, check_plan
 from ..engine.rules import RuleSet
 from ..engine.service import (
     DayInputs,
+    FeedbackRejected,
     ProgramNotFound,
     SeniorNotFound,
     load_inputs,
-    make_schedule,
     now_next,
     record_feedback,
-    save_and_respond,
+    schedule_for_day,
+    to_items,
 )
 from ..engine.zone import ZoneTopic, build_zone_plan
 from ..models.db import (
@@ -91,14 +92,32 @@ def get_session() -> Iterator[Session]:
     yield from open_session(settings.mymode_db_path)
 
 
+FIRST_DAY, LAST_DAY = date(2000, 1, 1), date(2100, 12, 31)  # 이 밖의 날짜는 받지 않음 (레드팀 M1)
+
+
+def check_day(day: date) -> date:
+    if not (FIRST_DAY <= day <= LAST_DAY):
+        raise HTTPException(422, f"받을 수 없는 날짜예요: {day}")
+    return day
+
+
+def check_at(at: datetime) -> datetime:
+    """가상 시각 검사: 한국 시간·시간대 표기 없음 (명세 1절), 2000~2100년."""
+    if at.tzinfo is not None:
+        raise HTTPException(422, "시각에 시간대를 붙이지 말아 주세요 (한국 시간, 예: 2026-12-01T19:30:00)")
+    check_day(at.date())
+    return at
+
+
 @router.get("/{senior_id}", response_model=ScheduleResponse)
 def get_schedule(
     senior_id: str,
     session: Annotated[Session, Depends(get_session)],
     day: Annotated[date | None, Query(alias="date")] = None,
 ) -> ScheduleResponse:
+    # 그날 마지막 반응 시각으로 지금 칸 고정 (평가로 고정한 칸을 깨지 않게, 레드팀 H1·D64). 반응 없으면 전체 새로 짬
     try:
-        return make_schedule(session, senior_id, day or DEMO_DATE)
+        return schedule_for_day(session, senior_id, check_day(day or DEMO_DATE))
     except SeniorNotFound:
         raise HTTPException(404, f"없는 어르신이에요: {senior_id}") from None
 
@@ -111,7 +130,7 @@ def get_now_next(
 ) -> NowNextResponse:
     """지금·다음 방송: 저장된 하루표에서 꺼내기만 (다시 안 짬)."""
     try:
-        return now_next(session, senior_id, at)
+        return now_next(session, senior_id, check_at(at))
     except SeniorNotFound:
         raise HTTPException(404, f"없는 어르신이에요: {senior_id}") from None
 
@@ -123,10 +142,13 @@ def post_feedback(
     session: Annotated[Session, Depends(get_session)],
 ) -> ScheduleResponse:
     """칸 반응(수락·다음에·됐다·좋아요·싫어요) 기록 → at 전에 시작한 칸은 그대로 두고 뒤만 다시 짠 하루표."""
+    check_at(req.at)
     try:
         return record_feedback(session, senior_id, req)
     except SeniorNotFound:
         raise HTTPException(404, f"없는 어르신이에요: {senior_id}") from None
+    except FeedbackRejected as e:
+        raise HTTPException(422, str(e)) from None
     except ProgramNotFound:
         raise HTTPException(404, f"없는 방송이에요: {req.program_id}") from None
 
@@ -201,9 +223,9 @@ def view_schedule(
         day,
         inputs.numbered_channels,
     )
-    schedule = save_and_respond(
-        session, senior_id, day, plan, "확인 화면"
-    )  # 하루표 API 와 같은 결과·같은 저장
+    schedule = ScheduleResponse(
+        senior_id=senior_id, date=day.isoformat(), items=to_items(session, plan)
+    )  # 하루 전체를 새로 짠 판정용 결과. 저장은 안 함 (저장본·지금 칸 고정을 깨지 않게, D64)
     data = build_view_data(session, inputs, plan, report, schedule, limit)
     # JSON 안의 "<" 를 \u003c 로 바꿔 </script> 가 데이터 중간에서 태그를 닫지 못하게 함
     blob = json.dumps(data, ensure_ascii=False).replace("<", r"\u003c")

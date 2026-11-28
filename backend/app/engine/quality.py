@@ -215,7 +215,7 @@ def _rest_from(rules: RuleSet, wake) -> datetime | None:
 def _rules_kept(plan, programs, senior, profile, f: Facts, numbered=None) -> Check:
     allowed = f.allowed
     for e in plan.entries:
-        series = getattr(e.source, "series_key", None)
+        series = getattr(e.source, "series_key", None) or e.program_id  # LG 콘텐츠는 id 로 막음 (레드팀 H4)
         if f.blocks(series, genres_of(e.source)):
             return Check(False, f"'안 볼래' 위반: {e.title}")
         if not allowed(e.start):
@@ -353,7 +353,7 @@ def _not_empty(plan, programs, lg_contents, senior, profile, f: Facts, numbered)
     lgs = [
         c
         for c in lg_contents
-        if not f.blocks(None, [c.genre])
+        if not f.blocks(c.id, [c.genre])
         and c.duration_min <= profile.daily_budget_min
         and any(
             c.duration_min <= room and score_lg(c, profile, t).score >= lg_floor - 1e-9
