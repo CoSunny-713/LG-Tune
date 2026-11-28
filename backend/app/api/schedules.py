@@ -418,3 +418,8 @@ def view_zone(
 from .report import router as report_router
 
 router.include_router(report_router)
+
+# ZONE 저장·API (Z2, api/zones.py): 같은 방법으로 등록
+from .zones import router as zones_router
+
+router.include_router(zones_router)

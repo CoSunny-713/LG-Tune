@@ -168,6 +168,36 @@ class PlanVersion(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
 
 
+class Zone(Base):
+    """관심사 ZONE (요리·송미란 …). 주제 4칸 중 하나라도 맞는 방송·VOD 를 모아 따로 편성 (D58·D63)."""
+
+    __tablename__ = "zones"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    senior_id: Mapped[str] = mapped_column(ForeignKey("seniors.id"), index=True)
+    name: Mapped[str] = mapped_column(String)  # "요리 ZONE" (바꿀 수 있음)
+    genres: Mapped[list[str]] = mapped_column(default=list)  # 장르 ZONE
+    series: Mapped[list[str]] = mapped_column(default=list)  # 시리즈 ZONE (series_key)
+    cast: Mapped[list[str]] = mapped_column(default=list)  # 인물 ZONE
+    keywords: Mapped[list[str]] = mapped_column(default=list)  # 제목에서만 찾음
+    origin: Mapped[str] = mapped_column(String, default="user")  # user(직접 요청) | suggested(제안 승인)
+    favorite: Mapped[bool] = mapped_column(default=False)
+    active: Mapped[bool] = mapped_column(default=True)  # 지우기 = False (기록 보존)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+
+
+class ZoneRejection(Base):
+    """ZONE 제안 거절. 거절 날짜부터 14일(config.ZONE_REJECT_DAYS) 동안 같은 주제는 다시 제안 안 함."""
+
+    __tablename__ = "zone_rejections"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    senior_id: Mapped[str] = mapped_column(ForeignKey("seniors.id"), index=True)
+    kind: Mapped[str] = mapped_column(String)  # genre | cast
+    value: Mapped[str] = mapped_column(String)
+    date: Mapped[str] = mapped_column(String)  # YYYY-MM-DD (가상 날짜)
+
+
 def make_engine(db_path: str | Path) -> Engine:
     path = Path(db_path)
     if str(path) != ":memory:":

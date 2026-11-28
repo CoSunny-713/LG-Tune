@@ -136,3 +136,4 @@ FIRST_SLOT_WITHIN_MIN = 30
 ZONE_SUGGEST_DAYS = 14  # 최근 며칠 기록을 볼지
 ZONE_SUGGEST_MIN_DAYS = 3  # 그 주제를 직접 골라 본 날 수
 ZONE_SUGGEST_MIN_MINUTES = 120  # 그 주제 직접 고른 시청 합 (분)
+ZONE_REJECT_DAYS = 14  # 제안을 거절하면 며칠 동안 같은 주제를 다시 제안 안 함 (⚠ 근거 데이터 없음, 나중 조정)

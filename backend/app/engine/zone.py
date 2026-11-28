@@ -172,11 +172,16 @@ def _fill_with_lg(
     return out
 
 
-def suggest_zones(logs: list[WatchLog], existing: list[ZoneTopic], today: date) -> list[ZoneTopic]:
+def suggest_zones(
+    logs: list[WatchLog],
+    existing: list[ZoneTopic],
+    today: date,
+    rejected: dict[tuple[str, str], date] | None = None,
+) -> list[ZoneTopic]:
     """반복 시청 → ZONE 제안 (하루 1개). 최근 ZONE_SUGGEST_DAYS 일 동안 직접 고른(chosen) 기록만 세서,
     장르·출연자별로 본 날 ≥ ZONE_SUGGEST_MIN_DAYS 이고 시청 합 ≥ ZONE_SUGGEST_MIN_MINUTES 인 것 중 합 1위
     (같으면 이름 순). 첫날 관심사·틀어만 놓기·5분 미만·취소는 안 셈. 이미 같은 주제 ZONE 이 있으면 뺌.
-    거절 기록(14일 동안 다시 제안 안 함)은 Z2(DB)에서."""
+    rejected = {(종류 genre|cast, 값): 마지막 거절 날짜} — 거절 뒤 ZONE_REJECT_DAYS 일 동안은 다시 제안 안 함 (Z2)."""
     days: dict[tuple[str, str], set[date]] = {}
     minutes: dict[tuple[str, str], float] = {}
     for lg in logs:
@@ -201,6 +206,7 @@ def suggest_zones(logs: list[WatchLog], existing: list[ZoneTopic], today: date) 
         if len(days[k]) >= config.ZONE_SUGGEST_MIN_DAYS
         and minutes[k] >= config.ZONE_SUGGEST_MIN_MINUTES
         and k not in have
+        and not (k in (rejected or {}) and (today - rejected[k]).days < config.ZONE_REJECT_DAYS)
     ]
     if not ok:
         return []
