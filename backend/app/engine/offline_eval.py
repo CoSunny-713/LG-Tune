@@ -356,8 +356,10 @@ def run(
     workers: int | None = None,
     loyalty: str = "높음",
     half_life: float | None = None,
+    who: list[tuple[str, int]] | None = None,
 ) -> dict:
-    who = people(n, seed, types)
+    """who 를 주면 n·types 대신 그 사람들만 평가 (진단 표를 본표와 같은 사람으로 맞출 때)."""
+    who = who if who is not None else people(n, seed, types)
     workers = max(1, min(workers or os.cpu_count() or 1, len(who)))
     if workers == 1:
         return summarize(_evaluate_chunk(who, history_days, loyalty, half_life), history_days)
@@ -549,12 +551,15 @@ def report(n: int, seed: int, workers: int | None, loyalties: list[str], diag: b
         lines += ["", "## 채널 충성도 높음 vs 낮음 (같은 칸 수 기준)", *loyalty_table(by_loyalty)]
     if diag:
         kind = "취향 바뀜"
-        size = max(len(TYPES), n // len(TYPES))
+        same = [person for person in people(n, seed) if person[0] == kind]  # 본표의 '취향 바뀜'과 같은 사람들
         by_hl = {
-            hl: run(size, seed, history_days=(MAIN_HISTORY,), types=[kind], workers=workers, half_life=hl)
+            hl: run(history_days=(MAIN_HISTORY,), workers=workers, half_life=hl, who=same)
             for hl in HALF_LIVES
         }
-        lines += ["", f"## 진단: '{kind}' {size}명, 반감기만 바꿔 보기 (충성도 높음, 엔진 기본값은 그대로)"]
+        lines += [
+            "",
+            f"## 진단: '{kind}' {len(same)}명(본표와 같은 사람), 반감기만 바꿔 보기 (충성도 높음, 엔진 기본값은 그대로)",
+        ]
         lines += half_life_table(by_hl, kind)
     return lines
 
