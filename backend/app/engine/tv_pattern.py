@@ -69,6 +69,24 @@ def usual_channel_by_hour(logs: list[WatchLog], today: date) -> dict[int, str]:
     return {h: min(chs, key=lambda ch: (-chs[ch], ch)) for h, chs in minutes.items()}
 
 
+def continued_share_by_hour(logs: list[WatchLog], today: date) -> dict[int, float]:
+    """시각 → 그 시각 켜짐 분 중 '이어 봄(how_started=continued)' 기록의 비율 (틀어 두는 시각 판정, 결정 D41).
+    usual_channel_by_hour 와 같은 셈법(기록별 분). 패턴을 모르면 빈 사전."""
+    if len(on_minutes_by_day(logs, today)) < config.PATTERN_MIN_DAYS:
+        return {}
+    total: dict[int, int] = defaultdict(int)
+    cont: dict[int, int] = defaultdict(int)
+    for log in logs:
+        if not _valid(log, today):
+            continue
+        start = log.started_at.hour * 60 + log.started_at.minute
+        for m in range(start, start + round(log.watched_min)):
+            total[(m // 60) % 24] += 1
+            if log.how_started == "continued":
+                cont[(m // 60) % 24] += 1
+    return {h: cont[h] / n for h, n in total.items()}
+
+
 def tier_of(on_ratio: dict[int, float], hour: int) -> str:
     """그 시각의 켜짐 단계. 패턴을 모르면 '중간'(보수적)."""
     if not on_ratio:
