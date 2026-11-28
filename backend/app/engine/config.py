@@ -25,6 +25,10 @@ REJECT_REASONS = ("skipped", "help_cancel")
 REJECT_WINDOW_DAYS = 14
 REJECT_COUNT = 3
 PAUSE_DAYS = 7
+# 평가 반영 (F1, D59) ⚠ 임시값: 좋아요·싫어요 1건 = 시리즈 합에 ±1.0 × 반감기 (끝까지 직접 본 것 1번과 같은 크기)
+RATING_WEIGHT = {"like": 1.0, "dislike": -1.0}
+# 쉬어가기 셈 무게 (F1, D59) ⚠ 임시값: '다음에'는 '지금은 아님'이라 절반. feedback 이 없으면 REJECT_REASONS = 1.0
+REJECT_FEEDBACK_WEIGHT = {"next": 0.5, "help": 1.0, "dislike": 1.0}
 # 시간대 습관은 1시간 단위. 그 시각 기록의 반감기 무게 합이 이보다 적으면 4구간(아침·낮·저녁·밤) 값으로
 TIMESLOT_HOUR_MIN_WEIGHT = 3.0
 
