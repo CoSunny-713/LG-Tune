@@ -35,19 +35,24 @@ def test_signals_without_cache_say_not_measured(monkeypatch, tmp_path):
 
 
 def test_personal_signal_follows_baselines():
-    row = lambda kind, better: {
-        "kind": kind,
-        "better": better,
-        "engine_hit": 0.4,
-        "usual_hit": 0.3,
-        "seed_hit": 0.2,
-        "engine_prec": 0.2,
-        "usual_prec": 0.1,
-    }
+    def row(kind, engine_hit=0.2, fair=True):
+        r = {
+            "kind": kind,
+            "fair": fair,
+            "engine_hit": engine_hit,
+            "trunc_hit": 0.19,
+            "engine_prec": 0.2,
+            "trunc_prec": 0.1,
+            "engine_top2": 0.7,
+            "seed_top2": 0.7,
+        }
+        return {**r, "better": report._better(r)}
+
     sig = lambda rows: report._signal_personal({"rows": rows})["state"]
-    assert sig([row("전체", True), row("A", True)]) == "green"
-    assert sig([row("전체", True), row("A", False)]) == "yellow"
-    assert sig([row("전체", False)]) == "red"
+    assert sig([row("전체"), row("A")]) == "green"
+    assert sig([row("전체"), row("A", engine_hit=0.16)]) == "yellow"  # 같은 칸 수에서 평소 채널에 짐
+    assert sig([row("전체", engine_hit=0.16)]) == "red"
+    assert sig([row("전체", fair=False)]) == "gray"  # 옛 지표(같은 칸 수 없음) → 재측정 필요
 
 
 def test_scorecard_page_renders(monkeypatch, tmp_path):

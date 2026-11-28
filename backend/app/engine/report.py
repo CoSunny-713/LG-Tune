@@ -305,6 +305,16 @@ def _signal_personal(offline: dict | None) -> dict:
     if offline is None:
         return {**base, "state": "gray", "headline": "측정 안 됨", "lines": []}
     rows = offline["rows"]
+    if not rows or not all(r.get("fair") for r in rows):
+        return {
+            **base,
+            "state": "gray",
+            "headline": "측정 기준 바뀜 — 재측정 필요",
+            "lines": [
+                "같은 칸 수 비교·상위 2 장르 지표(E-eval2b)로 다시 재야 함",
+                "E-eval2b 가 들어온 뒤 --refresh 를 다시 돌리면 채워져요",
+            ],
+        }
     total = next((r for r in rows if r["kind"] == "전체"), None)
     worse = [r["kind"] for r in rows if r["kind"] != "전체" and not r["better"]]
     if total is None or not total["better"]:
@@ -316,15 +326,17 @@ def _signal_personal(offline: dict | None) -> dict:
     lines = []
     if total:
         lines.append(
-            f"넣은 방송 중 실제 본 비율: 엔진 {_pct(total['engine_prec'])} · 평소 채널 {_pct(total['usual_prec'])}"
+            f"같은 칸 수로 맞힌 비율: 엔진 {_pct(total['engine_hit'])} · 평소 채널 {_pct(total['trunc_hit'])}"
         )
         lines.append(
-            f"실제 본 방송 중 맞힌 비율: 엔진 {_pct(total['engine_hit'])} · 첫날 관심사 {_pct(total['seed_hit'])}"
-            f" (평소 채널 {_pct(total['usual_hit'])}는 하루 칸 수가 달라 직접 비교 안 함)"
+            f"넣은 방송 중 본 비율: 엔진 {_pct(total['engine_prec'])} · 평소 채널 {_pct(total['trunc_prec'])}"
+        )
+        lines.append(
+            f"좋아하는 장르 상위 2개 맞힘: 엔진 {_pct(total['engine_top2'])} · 첫날 관심사 {_pct(total['seed_top2'])}"
         )
     if worse:
         lines.append("기준선보다 못한 유형: " + ", ".join(worse))
-    lines.append("기준(임시): 본 비율 ≥ 평소 채널, 맞힌 비율 ≥ 첫날 관심사. 같은 칸 수 비교는 E-eval2b 에서")
+    lines.append("기준(임시, 11/28): 세 가지 모두 기준선 이상이어야 ✔")
     return {**base, "state": state, "headline": head, "lines": lines}
 
 
@@ -336,30 +348,39 @@ def _pct(v) -> str:
 
 
 def _offline_rows(summary: dict) -> list[dict]:
+    """offline_eval 요약에서 화면에 쓸 숫자만. 같은 칸 수 기준선(usual_trunc)·상위2 장르(top2)는 E-eval2b 부터 있음."""
     rows = []
     for kind, s in summary.items():
-        e, u, f = s["engine"], s["usual_channel"], s["seed_only"]
+        e, f = s["engine"], s["seed_only"]
+        t = s.get("usual_trunc")
         rows.append(
             {
                 "kind": kind,
                 "n": s["n"],
+                "fair": t is not None and e.get("top2") is not None,  # 같은 칸 수·상위2 지표가 있나
                 "engine_hit": e["hit_rate"],
-                "usual_hit": u["hit_rate"],
-                "seed_hit": f["hit_rate"],
+                "trunc_hit": (t or {}).get("hit_rate"),
                 "engine_prec": e["precision"],
-                "usual_prec": u["precision"],
+                "trunc_prec": (t or {}).get("precision"),
+                "engine_top2": e.get("top2"),
+                "seed_top2": f.get("top2"),
                 "engine_per_day": e["planned_per_day"],
-                "usual_per_day": u["planned_per_day"],
             }
         )
     return rows
 
 
-def _better(row: dict) -> bool:
-    """평소 채널은 칸을 훨씬 많이 넣어 '맞힌 비율'이 부풀어서, 같은 칸 수 비교(E-eval2b) 전까지는
-    평소 채널과는 '넣은 방송 중 본 비율'로, 첫날 관심사와는 '맞힌 비율'로 비교 (표시용 임시 기준, 11/28)."""
+def _better(row: dict) -> bool | None:
+    """표시용 임시 기준 (11/28 개인화 목표): 같은 칸 수로 자른 평소 채널보다 맞힌 비율·넣은 방송 중 본 비율이
+    같거나 높고, 상위 2 장르 일치가 첫날 관심사 이상. 같은 칸 수 지표가 없으면 판단 안 함(None)."""
+    if not row.get("fair"):
+        return None
     ge = lambda a, b: a is not None and (b is None or a >= b - 1e-9)
-    return ge(row["engine_prec"], row["usual_prec"]) and ge(row["engine_hit"], row["seed_hit"])
+    return (
+        ge(row["engine_hit"], row["trunc_hit"])
+        and ge(row["engine_prec"], row["trunc_prec"])
+        and ge(row["engine_top2"], row["seed_top2"])
+    )
 
 
 def _mark(ok) -> str:

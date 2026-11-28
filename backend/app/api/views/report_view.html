@@ -391,24 +391,35 @@
   (function () {
     var box = $("offline"), O = D.offline;
     if (!O) { box.appendChild(naBox()); return; }
+    if (!(O.rows || []).length || !O.rows.every(function (r) { return r.fair; })) {
+      var nb = el("div", "na-box");
+      nb.appendChild(document.createTextNode("· 측정 기준 바뀜 — 같은 칸 수 비교·상위 2 장르 지표로 다시 재야 해요. 새 평가가 들어온 뒤 "));
+      nb.appendChild(el("code", null, "cd backend && uv run python -m app.engine.report --refresh"));
+      nb.appendChild(document.createTextNode(" 를 다시 돌리면 채워져요."));
+      box.appendChild(nb); return;
+    }
     var ex = el("ul", "plain mute");
     ex.style.cssText = "font-size:14px;margin:0 0 8px";
     ["엔진: 지금 하루표 엔진이 고른 방송.",
-     "평소 채널 그대로: 그 시간에 평소 보던 채널을 그대로 틀어 두는 방법 (가장 단순한 비교 기준).",
-     "첫날 관심사만: 처음 가입할 때 고른 관심 장르만 보고 고르는 방법 (시청 기록을 안 씀).",
-     "'맞힌 비율' = 그 사람이 실제로 본 방송 중 하루표가 미리 넣어 둔 비율. 다음날 실제 시청 기록과 비교했어요 (" + O.n + "명, " + fmtAt(O.at) + ").",
-     "주의: '평소 채널 그대로'는 하루에 칸을 훨씬 많이 넣어서 맞힌 비율이 저절로 높아요. 그래서 판정은 '넣은 방송 중 실제 본 비율'로 평소 채널과, '맞힌 비율'로 첫날 관심사와 비교해요 (임시 기준)."
+     "평소 채널 (같은 칸 수): 평소 보던 채널을 그대로 틀어 두되, 엔진과 같은 칸 수만 (많이 켜는 시각부터).",
+     "첫날 관심사: 처음 가입할 때 고른 관심 장르만 (시청 기록을 안 씀).",
+     "'맞힌 비율' = 그 사람이 실제로 본 방송 중 하루표가 미리 넣어 둔 비율. 숨겨 둔 다음 주 시청 기록과 비교했어요 (" + O.n + "명, " + fmtAt(O.at) + ").",
+     "판정(임시): 맞힌 비율·넣은 방송 중 본 비율이 평소 채널 이상 + 좋아하는 장르 상위 2개 맞힘이 첫날 관심사 이상."
     ].forEach(function (s) { ex.appendChild(el("li", null, s)); });
     box.appendChild(ex);
     var t = el("table");
-    add(t, add(el("thead"), add(el("tr"), el("th", null, "유형"), el("th", "num", "엔진이 맞힌 비율"), el("th", "num", "평소 채널 그대로"),
-      el("th", "num", "첫날 관심사만"), el("th", "num", "하루 방송 칸 수 (엔진 / 평소 채널)"), el("th", "num", "하루표 방송 중 실제 본 비율 (엔진 / 평소 채널)"), el("th", null, "판정"))));
+    add(t, add(el("thead"), add(el("tr"), el("th", null, "유형"), el("th", "num", "맞힌 비율 (엔진 / 평소 채널)"),
+      el("th", "num", "넣은 방송 중 본 비율 (엔진 / 평소 채널)"), el("th", "num", "좋아하는 장르 상위 2개 맞힘 (엔진 / 첫날 관심사)"),
+      el("th", "num", "하루 방송 칸 수"), el("th", null, "판정"))));
     var tb = el("tbody");
-    (O.rows || []).forEach(function (r) {
+    O.rows.forEach(function (r) {
       var res = el("td"); add(res, markEl(r.better === true ? true : r.better === false ? false : null),
         document.createTextNode(r.better === true ? " 엔진이 더 나음" : r.better === false ? " 엔진이 더 낫지 않음" : " 판단 못 함"));
-      add(tb, add(el("tr"), el("td", null, r.kind + (r.n ? " (" + r.n + "명)" : "")), el("td", "num", pct(r.engine_hit)),
-        el("td", "num", pct(r.usual_hit)), el("td", "num", pct(r.seed_hit)), el("td", "num", num1(r.engine_per_day) + " / " + num1(r.usual_per_day)), el("td", "num", pct(r.engine_prec) + " / " + pct(r.usual_prec)), res));
+      add(tb, add(el("tr"), el("td", null, r.kind + (r.n ? " (" + r.n + "명)" : "")),
+        el("td", "num", pct(r.engine_hit) + " / " + pct(r.trunc_hit)),
+        el("td", "num", pct(r.engine_prec) + " / " + pct(r.trunc_prec)),
+        el("td", "num", pct(r.engine_top2) + " / " + pct(r.seed_top2)),
+        el("td", "num", num1(r.engine_per_day)), res));
     });
     t.appendChild(tb);
     box.appendChild(t);
