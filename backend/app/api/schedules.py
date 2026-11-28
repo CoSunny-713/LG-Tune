@@ -33,6 +33,7 @@ from ..engine.service import (
     SeniorNotFound,
     load_inputs,
     now_next,
+    plan_day_of,
     record_feedback,
     schedule_for_day,
     to_items,
@@ -114,10 +115,24 @@ def get_schedule(
     senior_id: str,
     session: Annotated[Session, Depends(get_session)],
     day: Annotated[date | None, Query(alias="date")] = None,
+    at: Annotated[
+        datetime | None,
+        Query(
+            description="가상 시각 (선택). 주면 이 시각 전에 시작한 칸은 그대로 둠. 없으면 마지막 반응 시각까지만 고정"
+        ),
+    ] = None,
 ) -> ScheduleResponse:
-    # 그날 마지막 반응 시각으로 지금 칸 고정 (평가로 고정한 칸을 깨지 않게, 레드팀 H1·D64). 반응 없으면 전체 새로 짬
+    # 그날 마지막 반응 시각(·at)까지 지금 칸 고정 (레드팀 H1·D64, at 은 D65). 둘 다 없으면 전체 새로 짬
+    if at is not None:
+        check_at(at)
+        senior = session.get(Senior, senior_id)
+        if senior is None:
+            raise HTTPException(404, f"없는 어르신이에요: {senior_id}")
+        if day is not None and plan_day_of(senior, at) != day:
+            raise HTTPException(422, f"at({at:%Y-%m-%d %H:%M})이 date({day}) 하루표 시각이 아니에요")
+        day = plan_day_of(senior, at)
     try:
-        return schedule_for_day(session, senior_id, check_day(day or DEMO_DATE))
+        return schedule_for_day(session, senior_id, check_day(day or DEMO_DATE), at)
     except SeniorNotFound:
         raise HTTPException(404, f"없는 어르신이에요: {senior_id}") from None
 

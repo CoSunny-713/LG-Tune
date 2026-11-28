@@ -414,10 +414,13 @@ def record_feedback(session: Session, senior_id: str, req: FeedbackRequest) -> S
     return make_schedule(session, senior_id, day, reason=f"평가: {req.action}", now=req.at)
 
 
-def schedule_for_day(session: Session, senior_id: str, day: date) -> ScheduleResponse:
+def schedule_for_day(
+    session: Session, senior_id: str, day: date, at: datetime | None = None
+) -> ScheduleResponse:
     """하루표 GET (레드팀 H1, D64): 그날 하루표 칸에 반응한 기록(how_started=plan)이 있으면 마지막 반응 시각을
     now 로 지금 칸 고정해서 다시 짬 → 반응 때 고정한 지난 칸·지금 칸은 그대로, 관심사·규칙이 바뀌면 그 뒤만 반영.
-    반응이 없으면 하루 전체를 새로 짬 (전과 같음). 같은 입력이면 같은 결과 (M6)."""
+    반응이 없으면 하루 전체를 새로 짬 (전과 같음). 같은 입력이면 같은 결과 (M6).
+    at(가상 시각, D65)을 주면 at 전에 시작한 칸도 고정 (마지막 반응과 at 중 늦은 쪽까지)."""
     senior = session.get(Senior, senior_id)
     if senior is None:
         raise SeniorNotFound(senior_id)
@@ -432,7 +435,8 @@ def schedule_for_day(session: Session, senior_id: str, day: date) -> ScheduleRes
         )
         .order_by(WatchLog.started_at.desc())
     )
-    return make_schedule(session, senior_id, day, now=last)
+    now = max((t for t in (last, at) if t is not None), default=None)
+    return make_schedule(session, senior_id, day, now=now)
 
 
 def saved_items_response(session: Session, senior_id: str, day: date) -> ScheduleResponse:
