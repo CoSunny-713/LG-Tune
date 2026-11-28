@@ -56,6 +56,9 @@ class Plan:
     notes: dict[str, str] = field(default_factory=dict)  # 기준표 목표 코드(S1…) → 못 지킨 이유·해당 없음 설명
     day: date | None = None
     rests: list[tuple[datetime, datetime]] = field(default_factory=list)  # 쉬는 시간 (켜짐 '낮음' 빈 시간)
+    idle: list[tuple[datetime, datetime, str]] = field(
+        default_factory=list
+    )  # '높음·중간' 인데 20분 이상 빈 곳 + 이유 (E6b·D61, 관리자 확인 화면용)
 
     def picks(self) -> list[Entry]:
         return [e for e in self.entries if e.kind == "pick"]

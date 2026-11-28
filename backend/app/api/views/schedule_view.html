@@ -249,8 +249,16 @@
   var counts = { pick: 0, fill: 0, lg: 0 };
   var rows = data.items.map(function (it) { return { at: it.start, item: it }; })
     .concat(data.rests.map(function (r) { return { at: r.start, rest: r }; }))
+    .concat((data.idle || []).map(function (r) { return { at: r.start, idle: r }; }))
     .sort(function (a, b) { return a.at < b.at ? -1 : (a.at > b.at ? 1 : 0); });
   rows.forEach(function (row) {
+    if (row.idle) {
+      var tri = el("tr", "row-rest");
+      tri.appendChild(el("td", "time", span(row.idle.start, row.idle.end)));
+      var tdi = el("td", null, "빈 시간 — " + row.idle.why); tdi.colSpan = 5;
+      tri.appendChild(tdi); $("plan").appendChild(tri);
+      return;
+    }
     if (row.rest) {
       var tr0 = el("tr", "row-rest");
       tr0.appendChild(el("td", "time", span(row.rest.start, row.rest.end)));
