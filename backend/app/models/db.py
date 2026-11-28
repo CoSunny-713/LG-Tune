@@ -22,7 +22,9 @@ from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, creat
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
-Feedback = Literal["none", "next", "help"]  # 기록용. 엔진은 점수로 깎지 않음 (확실한 거절은 user_rules)
+# like·dislike = 시리즈 점수 ±1 (D59) / next(0.5)·help·dislike = 쉬어가기 무게 / none = 영향 없음
+# (확실한 거절은 user_rules)
+Feedback = Literal["none", "next", "help", "like", "dislike"]
 HowStarted = Literal[
     "chosen", "continued", "plan"
 ]  # 직접 고름(말·리모컨) / 앞 방송에서 이어짐 / 하루표 추천으로

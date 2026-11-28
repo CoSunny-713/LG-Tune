@@ -20,13 +20,22 @@ from sqlalchemy import func, inspect, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from ..contracts.rest import ScheduleResponse
+from ..contracts.rest import FeedbackRequest, NowNextResponse, ScheduleResponse
 from ..engine import planner as P
 from ..engine.genres import genres_of
 from ..engine.plan import Plan
 from ..engine.quality import Report, check_plan
 from ..engine.rules import RuleSet
-from ..engine.service import DayInputs, SeniorNotFound, load_inputs, make_schedule, save_and_respond
+from ..engine.service import (
+    DayInputs,
+    ProgramNotFound,
+    SeniorNotFound,
+    load_inputs,
+    make_schedule,
+    now_next,
+    record_feedback,
+    save_and_respond,
+)
 from ..engine.zone import ZoneTopic, build_zone_plan
 from ..models.db import (
     Base,
@@ -92,6 +101,34 @@ def get_schedule(
         return make_schedule(session, senior_id, day or DEMO_DATE)
     except SeniorNotFound:
         raise HTTPException(404, f"없는 어르신이에요: {senior_id}") from None
+
+
+@router.get("/{senior_id}/now", response_model=NowNextResponse)
+def get_now_next(
+    senior_id: str,
+    session: Annotated[Session, Depends(get_session)],
+    at: Annotated[datetime, Query(description="가상 시각 (필수, 예: 2026-12-01T19:30:00)")],
+) -> NowNextResponse:
+    """지금·다음 방송: 저장된 하루표에서 꺼내기만 (다시 안 짬)."""
+    try:
+        return now_next(session, senior_id, at)
+    except SeniorNotFound:
+        raise HTTPException(404, f"없는 어르신이에요: {senior_id}") from None
+
+
+@router.post("/{senior_id}/feedback", response_model=ScheduleResponse)
+def post_feedback(
+    senior_id: str,
+    req: FeedbackRequest,
+    session: Annotated[Session, Depends(get_session)],
+) -> ScheduleResponse:
+    """칸 반응(수락·다음에·됐다·좋아요·싫어요) 기록 → at 전에 시작한 칸은 그대로 두고 뒤만 다시 짠 하루표."""
+    try:
+        return record_feedback(session, senior_id, req)
+    except SeniorNotFound:
+        raise HTTPException(404, f"없는 어르신이에요: {senior_id}") from None
+    except ProgramNotFound:
+        raise HTTPException(404, f"없는 방송이에요: {req.program_id}") from None
 
 
 # ── 개발용 엔진 확인 화면 ──

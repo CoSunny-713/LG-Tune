@@ -2,6 +2,7 @@
 
 - make_schedule(): 하루표 API 용 (판정 없이 빠르게)
 - plan_day(): 확인 화면·테스트용 (기준표 판정까지)
+- now_next() / record_feedback(): 지금·다음 꺼내기, 칸 반응 기록 후 지금 칸 고정으로 다시 짜기 (D62)
 """
 
 from dataclasses import dataclass, replace
@@ -10,7 +11,7 @@ from datetime import date, datetime, time, timedelta
 from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.orm import Session
 
-from ..contracts.rest import ScheduleItem, ScheduleResponse
+from ..contracts.rest import FeedbackRequest, NowNextResponse, ScheduleItem, ScheduleResponse
 from ..models.db import Channel, LgContent, PlanItem, PlanVersion, Program, Senior, UserRule, WatchLog
 from . import config
 from .plan import Entry, Plan
@@ -256,3 +257,122 @@ def record_version(
 def _title(session: Session, program_id: str) -> str:
     p = session.get(Program, program_id) or session.get(LgContent, program_id)
     return p.title if p else program_id
+
+
+# ── 지금·다음 + 평가 보내기 (F2, D62) ──
+
+FEEDBACK_LOG = {  # action → (feedback, end_reason). how_started 는 전부 plan (하루표 칸에 대한 반응)
+    "accept": ("none", "completed"),
+    "later": ("next", "skipped"),
+    "no": ("help", "help_cancel"),
+    "like": ("like", "completed"),
+    "dislike": ("dislike", "completed"),
+}
+
+
+class ProgramNotFound(LookupError):
+    pass
+
+
+def plan_day_of(senior: Senior, at: datetime) -> date:
+    """가상 시각이 속한 하루표 날짜: 전날 취침(자정 넘는 분) 전이면 전날 하루표."""
+    prev = at.date() - timedelta(days=1)
+    return prev if at < wake_and_sleep(senior, prev)[1] else at.date()
+
+
+def now_next(session: Session, senior_id: str, at: datetime) -> NowNextResponse:
+    """저장된 하루표에서 지금 칸·다음 칸·그다음 2칸을 꺼낸다 (다시 안 짬 → 지금 칸이 흔들리지 않음).
+    그날 저장본이 없으면 한 번 짜서 저장."""
+    senior = session.get(Senior, senior_id)
+    if senior is None:
+        raise SeniorNotFound(senior_id)
+    day = plan_day_of(senior, at)
+    items = saved_items(session, senior_id, day)
+    if items is None:
+        items = make_schedule(session, senior_id, day).items
+    now = next((x for x in items if x.start <= at < x.end), None)
+    later = [x for x in items if x.start > at]
+    return NowNextResponse(
+        senior_id=senior_id, at=at, now=now, next=later[0] if later else None, upcoming=later[1:3]
+    )
+
+
+def saved_items(session: Session, senior_id: str, day: date) -> list[ScheduleItem] | None:
+    """plan_items 저장본 → ScheduleItem 목록 (시작 순). 저장본이 없으면 None."""
+    rows = list(
+        session.scalars(
+            select(PlanItem)
+            .where(PlanItem.senior_id == senior_id, PlanItem.date == day.isoformat())
+            .order_by(PlanItem.start, PlanItem.program_id)
+        )
+    )
+    if not rows:
+        return None
+    numbers = {c.id: c.number for c in session.scalars(select(Channel))}
+    out = []
+    for x in rows:
+        e = _locked_entry(session, x)
+        if e is None or x.start is None or x.end is None:
+            continue
+        out.append(
+            ScheduleItem(
+                program_id=x.program_id,
+                channel_id=e.channel_id,
+                channel_number=numbers.get(e.channel_id),
+                title=e.title,
+                start=x.start,
+                end=x.end,
+                score=round(x.score, 3),
+                reason=x.reason,
+                kind=x.kind,
+            )
+        )
+    return out
+
+
+def record_feedback(session: Session, senior_id: str, req: FeedbackRequest) -> ScheduleResponse:
+    """칸 반응을 시청 기록 한 줄로 남기고 (later 면 오늘만 빼기 규칙도), 지금 칸 고정으로 뒤만 다시 짠다.
+    그날 기록은 그날 취향 계산에 안 들어가므로 좋아요·싫어요·수락은 다음 날부터, '다음에'는 바로 반영."""
+    senior = session.get(Senior, senior_id)
+    if senior is None:
+        raise SeniorNotFound(senior_id)
+    src = session.get(Program, req.program_id) or session.get(LgContent, req.program_id)
+    if src is None:
+        raise ProgramNotFound(req.program_id)
+    day = plan_day_of(senior, req.at)
+    if isinstance(src, Program):
+        channel, series, genres = src.channel_id, src.series_key, list(src.genres or [src.genre])
+        minutes = (src.end - src.start).total_seconds() / 60
+    else:
+        channel, series, genres = src.source, src.id, [src.genre]
+        minutes = float(src.duration_min)
+    feedback, end_reason = FEEDBACK_LOG[req.action]
+    watched = req.watched_min if req.watched_min is not None else (minutes if req.action == "accept" else 0.0)
+    session.add(
+        WatchLog(
+            senior_id=senior_id,
+            channel_id=channel,
+            series_key=series,
+            genre=genres[0],
+            genres=genres,
+            cast=list(src.cast or []),
+            started_at=req.at,
+            watched_min=watched,
+            feedback=feedback,
+            how_started="plan",
+            cancelled=False,
+            end_reason=end_reason,
+        )
+    )
+    if req.action == "later":
+        session.add(
+            UserRule(
+                senior_id=senior_id,
+                kind="skip_today",
+                target_type="series",
+                target=series,
+                date=day.isoformat(),
+            )
+        )
+    session.commit()
+    return make_schedule(session, senior_id, day, reason=f"평가: {req.action}", now=req.at)

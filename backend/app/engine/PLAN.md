@@ -230,6 +230,7 @@ Codex 활용 (항상, 코드는 고치지 말고 의견만 받기)
 | D59 | 평가 반영 (F1): feedback like·dislike = 시리즈 합에 ±1.0 × 같은 반감기(본 날 순위), 5분 필터 밖·취소와 60일 넘음만 뺌, 시리즈 합 0 미만은 0, 출연자·장르엔 안 넣음. feedback=next 기록은 시리즈 합에서 뺌. 쉬어가기 = 14일 안 거절 무게 합 ≥3 (next 0.5 · help 1.0 · dislike 1.0, feedback 없으면 skipped·help_cancel 1.0). ⚠ 숫자 임시값 | 2026-11-28 설계/평가_지금다음_설계.md 추천안 C (코디네이터 전달) |
 | D60 | 지금 칸 고정 (F2 엔진 부분): make_schedule(now=가상 시각) 이면 저장된 plan_items 중 now 전에 시작한 칸(지난 칸 + 지금 칸)은 그대로, lock_end = max(now, 지금 칸 끝) 이후 시작만 다시 짬. 고정 칸 시간은 하루 상한(방송 칸은 집중 상한도)에서 빼고, 고정 칸 시리즈는 다시 안 넣음(RuleSet.locked_series). RuleSet.not_before = 이 시각 전 시작 금지. 저장본이 없으면 처음부터. now 없으면 지금과 같음. API(지금·다음·평가 보내기)는 공용 계약이라 다음 단계 | 2026-11-28 설계/평가_지금다음_설계.md 4절 추천안 (가상 시각 필수) |
 | D61 | 빈칸 이유 (E6b, 관리자 확인 화면용): Plan.idle = 켜짐 '높음·중간' 시각 중 칸·쉬는 시간이 아닌 곳이 20분 이상이면 (시작, 끝, 이유). 이유 = 고정 비움 시간 / '중간'은 앞 방송에 이어 20분까지만 / 하루 시간 상한 다 씀 / 남은 하루 시간보다 긴 방송만 / LG 조건 / 이어 볼 방송·맞는 LG 없음. 채우기가 끝난 하루표와 남은 하루 시간으로 판정(칸은 안 바꿈). '그만 볼래' 뒤는 뺌. 자녀·부모님 화면엔 안 띄움 | 2026-11-28 E4_E5_E6 설계 3절 + 사용자 '빈칸 이유는 우선순위 낮음·관리자용' |
+| D62 | 지금·다음 API + 평가 보내기 (F2): GET /{id}/now?at= 는 저장된 plan_items 에서 꺼내기만(저장본 없으면 한 번 짬), at 필수. POST /{id}/feedback: accept→how_started=plan / later→feedback=next·skipped + skip_today / no→help·help_cancel / like·dislike→feedback. 그다음 make_schedule(now=at). 그날 기록은 그날 취향에 안 들어감(기존 규칙 유지) → 좋아요·싫어요는 다음 날부터, '다음에'는 바로. 날짜 = 전날 취침 전이면 전날 하루표. 공용(contracts 추가만·db.py 주석·명세 5절)은 사용자 fork 브랜치 안에서 허용 | 2026-11-28 평가_지금다음_설계 5절 + 사용자 '내 브랜치 안이면 공용도 OK' |
 
 ## A 담당 메모 (가족 화면)
 - [ ] 설치 때 **자녀가 부모님 관심사(장르 2~3개, 좋아하는 프로그램·출연자)를 고르는 화면** → `seniors.pref_source = "child"`, `seed_prefs`
@@ -273,6 +274,7 @@ Codex 활용 (항상, 코드는 고치지 말고 의견만 받기)
 | 2026-11-28 | F1 평가 점수 반영 (D59): preference.rating_by_series·reject_weight, config RATING_WEIGHT·REJECT_FEEDBACK_WEIGHT. 테스트 11개(설계 7절 1~9 + 출연자·장르 안 바뀜·취소 무시), 고치기 전 5개 실패. 가상 어르신은 평가를 안 만들어 offline_eval 전후 같음, compare 🔴 0·숫자 같음, 페르소나 '자주 다음에' 그대로(feedback 없는 건너뜀은 1.0) | (이 PR) | — |
 | 2026-11-28 | 지금 칸 고정 (D60, F2 엔진 부분): service.replan_after·_locked_entry, rules.RuleSet(not_before, locked_series). 테스트 6개(지금 칸 그대로·지난 칸 그대로·지금 칸 끝나기 전 새 칸 없음·같은 시리즈 다시 안 넣음·같은 now 두 번 같음·now 없으면 기존과 같음). 하루표 그대로: compare 🔴 0 | (이 PR) | — |
 | 2026-11-28 | 빈칸 이유 (D61): gaps.idle_gaps → Plan.idle, 확인 화면(/view)에 '빈 시간 — 이유' 줄. 테스트 7개(이유 종류 4개·칸 안 바뀜·페르소나 22+샘플·무작위 50에서 20분↑ 빈 곳 전부 칸·쉬는 시간·이유로 덮임). 샘플: s1 중간 20분 4곳·점심 비움 1곳, s2 하루 상한 1곳·중간 1곳, s3 중간 3곳(패턴 모름). 하루표 그대로: compare 🔴 0 | (이 PR) | /api/schedules/s1/view |
+| 2026-11-28 | 지금·다음 API + 평가 보내기 (D62): service.now_next·record_feedback, schedules GET /now·POST /feedback, contracts NowNextResponse·FeedbackRequest 추가 + pnpm gen, db.py Feedback 주석, 명세 2·5절. 테스트 13개(지금·다음·빈 시간·마지막 뒤·at 필수·저장본 없을 때·조회는 안 다시 짬·싫어요 뒤 지난/지금 칸 그대로·다음에→skip_today·행동별 기록·없는 방송·하루표 그대로) | (이 PR) | /api/schedules/s1/now?at=2026-12-01T20:00 |
 
 ## 시연 후 (지금 안 함)
 - 평일·주말 시청 패턴 분리 (지금은 섞어서 읽음 — 페르소나 테스트로 에러 없는 것만 확인)
