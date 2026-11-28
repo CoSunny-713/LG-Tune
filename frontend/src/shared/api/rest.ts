@@ -596,6 +596,8 @@ export interface operations {
         parameters: {
             query?: {
                 date?: string | null;
+                /** @description 가상 시각 (선택). 주면 이 시각 전에 시작한 칸은 그대로 둠. 없으면 마지막 반응 시각까지만 고정 */
+                at?: string | null;
             };
             header?: never;
             path: {
