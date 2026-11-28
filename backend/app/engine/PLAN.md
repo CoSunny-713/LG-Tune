@@ -232,6 +232,7 @@ Codex 활용 (항상, 코드는 고치지 말고 의견만 받기)
 | D61 | 빈칸 이유 (E6b, 관리자 확인 화면용): Plan.idle = 켜짐 '높음·중간' 시각 중 칸·쉬는 시간이 아닌 곳이 20분 이상이면 (시작, 끝, 이유). 이유 = 고정 비움 시간 / '중간'은 앞 방송에 이어 20분까지만 / 하루 시간 상한 다 씀 / 남은 하루 시간보다 긴 방송만 / LG 조건 / 이어 볼 방송·맞는 LG 없음. 채우기가 끝난 하루표와 남은 하루 시간으로 판정(칸은 안 바꿈). '그만 볼래' 뒤는 뺌. 자녀·부모님 화면엔 안 띄움 | 2026-11-28 E4_E5_E6 설계 3절 + 사용자 '빈칸 이유는 우선순위 낮음·관리자용' |
 | D62 | 지금·다음 API + 평가 보내기 (F2): GET /{id}/now?at= 는 저장된 plan_items 에서 꺼내기만(저장본 없으면 한 번 짬), at 필수. POST /{id}/feedback: accept→how_started=plan / later→feedback=next·skipped + skip_today / no→help·help_cancel / like·dislike→feedback. 그다음 make_schedule(now=at). 그날 기록은 그날 취향에 안 들어감(기존 규칙 유지) → 좋아요·싫어요는 다음 날부터, '다음에'는 바로. 날짜 = 전날 취침 전이면 전날 하루표. 공용(contracts 추가만·db.py 주석·명세 5절)은 사용자 fork 브랜치 안에서 허용 | 2026-11-28 평가_지금다음_설계 5절 + 사용자 '내 브랜치 안이면 공용도 OK' |
 | D63 | ZONE Z2 (저장·API): zones 표(주제 4칸·origin·favorite·active) + zone_rejections 표(제안 거절·지운 주제, ZONE_REJECT_DAYS=14일 다시 제안 안 함 ⚠ 근거 데이터 없음). 경로는 /api/schedules/{id}/zones… (schedules 라우터에 붙임 → main.py 안 고침). ZONE 편성표 응답은 ScheduleResponse 그대로, 저장 안 함. 새 표만 추가라 옛 DB 도 그대로 열림 (create_all 이 새 표만 만듦) | 2026-11-28 ZONE_설계 3·6·7절 + 사용자 '내 브랜치 안이면 공용도 OK' |
+| D64 | 레드팀 고침: ① 하루표 GET = 그날 마지막 칸 반응(how_started=plan) 시각으로 지금 칸 고정해서 다시 짬, 반응 없으면 전체 (관심사·규칙 변경은 그 뒤만 반영). /view 는 저장 안 함 ② ZONE 이름 공백·주제 칸 20개·40자 넘음 → commit 전 422 ③ 평가: 그 어르신의 그날 저장 하루표 칸만, at 은 그날 기상~취침, 본 시간 ≤ 칸 길이, 같은 (칸 시리즈·행동)은 그날 1번 ④ LG 도 id 로 exclude·skip_today, 채점 M2 도 LG id 대조, 고정 LG 다시 안 넣음 ⑤ 시간대 붙은 시각·2000~2100년 밖·없는 날짜 → 422 | 2026-11-28 review/엔진_레드팀_1128.md 3절 |
 
 ## A 담당 메모 (가족 화면)
 - [ ] 설치 때 **자녀가 부모님 관심사(장르 2~3개, 좋아하는 프로그램·출연자)를 고르는 화면** → `seniors.pref_source = "child"`, `seed_prefs`
@@ -277,6 +278,7 @@ Codex 활용 (항상, 코드는 고치지 말고 의견만 받기)
 | 2026-11-28 | 빈칸 이유 (D61): gaps.idle_gaps → Plan.idle, 확인 화면(/view)에 '빈 시간 — 이유' 줄. 테스트 7개(이유 종류 4개·칸 안 바뀜·페르소나 22+샘플·무작위 50에서 20분↑ 빈 곳 전부 칸·쉬는 시간·이유로 덮임). 샘플: s1 중간 20분 4곳·점심 비움 1곳, s2 하루 상한 1곳·중간 1곳, s3 중간 3곳(패턴 모름). 하루표 그대로: compare 🔴 0 | (이 PR) | /api/schedules/s1/view |
 | 2026-11-28 | 지금·다음 API + 평가 보내기 (D62): service.now_next·record_feedback, schedules GET /now·POST /feedback, contracts NowNextResponse·FeedbackRequest 추가 + pnpm gen, db.py Feedback 주석, 명세 2·5절. 테스트 13개(지금·다음·빈 시간·마지막 뒤·at 필수·저장본 없을 때·조회는 안 다시 짬·싫어요 뒤 지난/지금 칸 그대로·다음에→skip_today·행동별 기록·없는 방송·하루표 그대로) | (이 PR) | /api/schedules/s1/now?at=2026-12-01T20:00 |
 | 2026-11-28 | ZONE Z2 (D63): api/zones.py (목록+제안·만들기·이름/즐겨찾기·지우기·제안 거절·ZONE 편성표), models Zone·ZoneRejection, contracts Zone 모양 6개 + pnpm gen, zone.suggest_zones(rejected=), service.to_items 분리, 명세 2·5절. 테스트 11개 | (이 PR) | /api/schedules/s1/zones |
+| 2026-11-28 | 레드팀 고침 (D64): service.schedule_for_day·FeedbackRejected·중복 평가 묶기, schedules check_at·check_day, zones 이름·주제 상한, LG id 막기(gaps·planner·zone·goal_report·quality M2). 테스트 23개(test_redteam_fixes 19 · test_engine_lg_rules 4: LG 규칙 2·M2 가 LG 위반 잡기·평가 뒤 다시 짠 하루표 72번 채점). 레드팀 t1~t8 다시 돌려 전부 막힘 | (이 PR) | |
 
 ## 시연 후 (지금 안 함)
 - 평일·주말 시청 패턴 분리 (지금은 섞어서 읽음 — 페르소나 테스트로 에러 없는 것만 확인)

@@ -265,7 +265,7 @@ def idle_gaps(
             return IDLE_LONG
         lg_floor = floor * config.LG_SCORE_RATIO
         if any(
-            not rules.blocks(None, genres_of(c)) and score_lg(c, profile, t).score >= lg_floor
+            not rules.blocks(c.id, genres_of(c)) and score_lg(c, profile, t).score >= lg_floor
             for c in lg_contents
         ):
             return IDLE_LG
@@ -543,7 +543,7 @@ def _novelty_room(
     LG 칸 수(S10) 안에 들어가나. 들어가면 None, 안 들어가면 '해당 없음' 이유 (숫자 근거). 새 장르 방송은 planner 가
     먼저 봤고 남은 시간에 맞는 게 없어서 여기 온 것이라 LG 만 본다."""
     names = "·".join(novelty_genres)
-    pool = [c for c in lg_contents if c.genre in novelty_genres and not rules.blocks(None, genres_of(c))]
+    pool = [c for c in lg_contents if c.genre in novelty_genres and not rules.blocks(c.id, genres_of(c))]
     if not pool:
         return f"해당 없음: 새로 추천할 장르({names})의 LG 콘텐츠가 없고, 그 장르 방송은 남은 자리·하루 시간에 안 맞음"
     shortest = min(c.duration_min for c in pool)
@@ -588,7 +588,7 @@ def _choose_lg(
                 rules.allows_start(slot.start)
                 and not in_break(slot.start, breaks)
                 and c.duration_min <= slot.minutes
-                and not rules.blocks(None, genres_of(c))
+                and not rules.blocks(c.id, genres_of(c))
                 and c.duration_min <= budget
             )
         return (
@@ -596,7 +596,7 @@ def _choose_lg(
             and rules.allows_start(slot.start)  # "그만 볼래" 뒤에 시작하지 않게
             and not in_break(slot.start, breaks)  # 고정 비움 시간에 시작하지 않게
             and c.duration_min <= slot.minutes
-            and not rules.blocks(None, genres_of(c))
+            and not rules.blocks(c.id, genres_of(c))
             and len(preset) + len(chosen) + 1 < n_picks  # S10: LG 칸 수 < 방송 칸 수
             and sum(e.minutes for e in chosen) + c.duration_min
             <= budget  # 하루 총 시간 (미리 넣은 LG 는 이미 뺌)

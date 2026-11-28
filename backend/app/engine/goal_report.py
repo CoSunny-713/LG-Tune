@@ -95,7 +95,7 @@ def free_programs(case, plan, rules, t0, t1, rest, sleep, breaks):
 
 def lg_ok(c, plan: Plan, rules, profile: Profile, t: datetime) -> bool:
     floor = plan.floor * config.LG_SCORE_RATIO - 1e-9
-    return not rules.blocks(None, [c.genre]) and score_lg(c, profile, t).score >= floor
+    return not rules.blocks(c.id, [c.genre]) and score_lg(c, profile, t).score >= floor
 
 
 def classify_s6(case, plan, profile, rules, wake, sleep) -> str:
@@ -127,7 +127,7 @@ def classify_s6(case, plan, profile, rules, wake, sleep) -> str:
             return "D"
     if progs:
         return "E"
-    weak = [c for c in case["lgs"] if c.id not in lg_used and not rules.blocks(None, [c.genre])]
+    weak = [c for c in case["lgs"] if c.id not in lg_used and not rules.blocks(c.id, [c.genre])]
     return "F2" if any(c.duration_min <= min(left, minutes(moment, nxt)) for c in weak) else "F"
 
 
@@ -163,7 +163,7 @@ def classify_s5(case, plan, profile, rules, wake, sleep) -> str:
         for p, t in free_programs(case, plan, rules, wake, sleep, rest, sleep, breaks)
         if p.genre in genres and t == p.start and p.start.hour in plan.hours
     ]
-    lgs = [c for c in case["lgs"] if c.genre in genres and not rules.blocks(None, [c.genre])]
+    lgs = [c for c in case["lgs"] if c.genre in genres and not rules.blocks(c.id, [c.genre])]
     if not (progs or lgs):
         return "none"
     left = budget_left(plan)

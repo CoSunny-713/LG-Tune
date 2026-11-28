@@ -30,9 +30,32 @@ from ..engine.service import SeniorNotFound, load_inputs, plan_day_of, to_items
 from ..engine.zone import ZoneTopic, build_zone_plan, suggest_zones
 from ..models.db import Senior, WatchLog, ZoneRejection
 from ..models.db import Zone as ZoneRow
-from .schedules import DEMO_DATE, get_session  # schedules 맨 아래에서 이 파일을 import (그 전에 정의됨)
+from .schedules import (
+    DEMO_DATE,
+    check_at,
+    check_day,
+    get_session,
+)  # schedules 맨 아래에서 이 파일을 import (그 전에 정의됨)
 
 router = APIRouter()
+
+
+TOPIC_MAX_ITEMS, TOPIC_MAX_LEN = 20, 40  # 주제 칸마다 개수·글자 상한 (레드팀 H2·L2)
+
+
+def _name(text: str) -> str:
+    """공백만 있는 이름은 commit 전에 422 (저장 뒤 응답 검사에서 500 나고 목록이 계속 깨지던 것, 레드팀 H2)."""
+    name = text.strip()
+    if not name:
+        raise HTTPException(422, "ZONE 이름을 적어 주세요")
+    return name
+
+
+def _clean(values: list[str]) -> list[str]:
+    out = [x.strip() for x in values if x.strip()]
+    if len(out) > TOPIC_MAX_ITEMS or any(len(x) > TOPIC_MAX_LEN for x in out):
+        raise HTTPException(422, f"주제는 칸마다 {TOPIC_MAX_ITEMS}개·{TOPIC_MAX_LEN}자까지예요")
+    return out
 
 
 def _senior(session: Session, senior_id: str) -> Senior:
@@ -113,17 +136,17 @@ def list_zones(
     day: Annotated[date | None, Query(alias="date")] = None,
 ) -> ZoneListResponse:
     _senior(session, senior_id)
-    return _list(session, senior_id, day or DEMO_DATE)
+    return _list(session, senior_id, check_day(day or DEMO_DATE))
 
 
 @router.post("/{senior_id}/zones", response_model=Zone, status_code=201)
 def create_zone(senior_id: str, req: ZoneCreate, session: Annotated[Session, Depends(get_session)]) -> Zone:
     _senior(session, senior_id)
-    clean = lambda xs: [x.strip() for x in xs if x.strip()]
-    topic = {k: clean(getattr(req, k)) for k in ("genres", "series", "cast", "keywords")}
+    name = _name(req.name)
+    topic = {k: _clean(getattr(req, k)) for k in ("genres", "series", "cast", "keywords")}
     if not any(topic.values()):
         raise HTTPException(422, "장르·시리즈·출연자·키워드 중 하나는 있어야 해요")
-    z = ZoneRow(senior_id=senior_id, name=req.name.strip(), origin=req.origin, **topic)
+    z = ZoneRow(senior_id=senior_id, name=name, origin=req.origin, **topic)
     session.add(z)
     session.commit()
     return _out(z)
@@ -135,7 +158,7 @@ def update_zone(
 ) -> Zone:
     z = _zone(session, senior_id, zone_id)
     if req.name is not None:
-        z.name = req.name.strip()
+        z.name = _name(req.name)
     if req.favorite is not None:
         z.favorite = req.favorite
     session.commit()
@@ -152,7 +175,7 @@ def delete_zone(
     """지우기 = active False. 그 장르·출연자는 거절과 똑같이 14일 동안 다시 제안 안 함 (지운 다음 날 또 제안 X)."""
     z = _zone(session, senior_id, zone_id)
     z.active = False
-    on = (day or DEMO_DATE).isoformat()
+    on = check_day(day or DEMO_DATE).isoformat()
     for kind, values in (("genre", z.genres), ("cast", z.cast)):
         for v in values or []:
             session.add(ZoneRejection(senior_id=senior_id, kind=kind, value=v, date=on))
@@ -165,9 +188,13 @@ def reject_suggestion(
     senior_id: str, req: ZoneRejectRequest, session: Annotated[Session, Depends(get_session)]
 ) -> ZoneListResponse:
     _senior(session, senior_id)
-    session.add(ZoneRejection(senior_id=senior_id, kind=req.kind, value=req.value, date=req.date))
+    try:
+        on = check_day(date.fromisoformat(req.date))
+    except ValueError:
+        raise HTTPException(422, f"없는 날짜예요: {req.date}") from None
+    session.add(ZoneRejection(senior_id=senior_id, kind=req.kind, value=req.value, date=on.isoformat()))
     session.commit()
-    return _list(session, senior_id, date.fromisoformat(req.date))
+    return _list(session, senior_id, on)
 
 
 @router.get("/{senior_id}/zones/{zone_id}/schedule", response_model=ScheduleResponse)
@@ -178,6 +205,7 @@ def zone_schedule(
     at: Annotated[datetime, Query(description="가상 시각 (필수). 이때부터 취침까지 짬")],
 ) -> ScheduleResponse:
     """ZONE 편성표: 들어온 그때 계산해서 보여 줌. 하루표 저장(plan_items)은 안 바뀜."""
+    check_at(at)
     z = _zone(session, senior_id, zone_id)
     day = plan_day_of(_senior(session, senior_id), at)
     try:

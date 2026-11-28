@@ -388,7 +388,7 @@ def _lg_for_swapped(
             if lg.genre != g
             and lg.id not in used
             and lg.duration_min <= c.minutes
-            and not rules.blocks(None, genres_of(lg))
+            and not rules.blocks(lg.id, genres_of(lg))
             and free(c.start, lg.duration_min)
             and share_ok(lg.duration_min)
         ]

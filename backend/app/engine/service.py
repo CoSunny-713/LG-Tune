@@ -122,7 +122,8 @@ def replan_after(session: Session, i: DayInputs, now: datetime) -> Plan:
         return build_plan(i.programs, i.lg_contents, i.senior, i.profile, rules, i.day, i.numbered_channels)
     lock_end = max([now, *(x.end for x in locked)])
     entries = [e for e in (_locked_entry(session, x) for x in locked) if e is not None]
-    series = {e.source.series_key for e in entries if isinstance(e.source, Program)}
+    series = {e.source.series_key if isinstance(e.source, Program) else e.program_id for e in entries}
+    # 고정 칸 시리즈·LG 콘텐츠는 다시 안 넣음 (M4 · 같은 LG 1번)
     minutes = lambda kinds: sum(e.minutes for e in entries if e.kind in kinds)
     prof = i.profile
     profile = replace(
@@ -335,9 +336,15 @@ def saved_items(session: Session, senior_id: str, day: date) -> list[ScheduleIte
     return out
 
 
+class FeedbackRejected(ValueError):
+    """평가를 받을 수 없음 (그날 하루표 칸이 아님 · 기상~취침 밖) → API 422."""
+
+
 def record_feedback(session: Session, senior_id: str, req: FeedbackRequest) -> ScheduleResponse:
     """칸 반응을 시청 기록 한 줄로 남기고 (later 면 오늘만 빼기 규칙도), 지금 칸 고정으로 뒤만 다시 짠다.
-    그날 기록은 그날 취향 계산에 안 들어가므로 좋아요·싫어요·수락은 다음 날부터, '다음에'는 바로 반영."""
+    그날 기록은 그날 취향 계산에 안 들어가므로 좋아요·싫어요·수락은 다음 날부터, '다음에'는 바로 반영.
+    레드팀 H3 (D64): 그 어르신의 그날 저장 하루표 칸만 받음 · at 은 그날 기상~취침 안 · 본 시간은 칸 길이까지 ·
+    같은 (칸, 행동)은 그 하루표 날짜에 1번만 셈 (연타는 기록 없이 지금 하루표 그대로 돌려줌)."""
     senior = session.get(Senior, senior_id)
     if senior is None:
         raise SeniorNotFound(senior_id)
@@ -345,13 +352,37 @@ def record_feedback(session: Session, senior_id: str, req: FeedbackRequest) -> S
     if src is None:
         raise ProgramNotFound(req.program_id)
     day = plan_day_of(senior, req.at)
+    wake, sleep = wake_and_sleep(senior, day)
+    if not (wake <= req.at < sleep):
+        raise FeedbackRejected(f"기상~취침 밖 시각이에요: {req.at:%Y-%m-%d %H:%M}")
+    slot = session.scalars(
+        select(PlanItem).where(
+            PlanItem.senior_id == senior_id,
+            PlanItem.date == day.isoformat(),
+            PlanItem.program_id == req.program_id,
+        )
+    ).first()
+    if slot is None or slot.start is None or slot.end is None:
+        raise FeedbackRejected(f"그날 하루표에 없는 칸이에요: {req.program_id}")
     if isinstance(src, Program):
         channel, series, genres = src.channel_id, src.series_key, list(src.genres or [src.genre])
-        minutes = (src.end - src.start).total_seconds() / 60
     else:
         channel, series, genres = src.source, src.id, [src.genre]
-        minutes = float(src.duration_min)
+    minutes = (slot.end - slot.start).total_seconds() / 60
     feedback, end_reason = FEEDBACK_LOG[req.action]
+    duplicate = session.scalars(
+        select(WatchLog).where(
+            WatchLog.senior_id == senior_id,
+            WatchLog.series_key == series,
+            WatchLog.feedback == feedback,
+            WatchLog.end_reason == end_reason,
+            WatchLog.how_started == "plan",
+            WatchLog.started_at >= wake,
+            WatchLog.started_at < sleep,
+        )
+    ).first()
+    if duplicate is not None:
+        return saved_items_response(session, senior_id, day)
     watched = req.watched_min if req.watched_min is not None else (minutes if req.action == "accept" else 0.0)
     session.add(
         WatchLog(
@@ -362,7 +393,7 @@ def record_feedback(session: Session, senior_id: str, req: FeedbackRequest) -> S
             genres=genres,
             cast=list(src.cast or []),
             started_at=req.at,
-            watched_min=watched,
+            watched_min=min(watched, minutes),
             feedback=feedback,
             how_started="plan",
             cancelled=False,
@@ -381,3 +412,32 @@ def record_feedback(session: Session, senior_id: str, req: FeedbackRequest) -> S
         )
     session.commit()
     return make_schedule(session, senior_id, day, reason=f"평가: {req.action}", now=req.at)
+
+
+def schedule_for_day(session: Session, senior_id: str, day: date) -> ScheduleResponse:
+    """하루표 GET (레드팀 H1, D64): 그날 하루표 칸에 반응한 기록(how_started=plan)이 있으면 마지막 반응 시각을
+    now 로 지금 칸 고정해서 다시 짬 → 반응 때 고정한 지난 칸·지금 칸은 그대로, 관심사·규칙이 바뀌면 그 뒤만 반영.
+    반응이 없으면 하루 전체를 새로 짬 (전과 같음). 같은 입력이면 같은 결과 (M6)."""
+    senior = session.get(Senior, senior_id)
+    if senior is None:
+        raise SeniorNotFound(senior_id)
+    wake, sleep = wake_and_sleep(senior, day)
+    last = session.scalar(
+        select(WatchLog.started_at)
+        .where(
+            WatchLog.senior_id == senior_id,
+            WatchLog.how_started == "plan",
+            WatchLog.started_at >= wake,
+            WatchLog.started_at < sleep,
+        )
+        .order_by(WatchLog.started_at.desc())
+    )
+    return make_schedule(session, senior_id, day, now=last)
+
+
+def saved_items_response(session: Session, senior_id: str, day: date) -> ScheduleResponse:
+    """그날 저장본 그대로 (없으면 처음 짜서 저장). 하루표 GET 이 지금 칸 고정을 깨지 않게 (레드팀 H1, D64)."""
+    items = saved_items(session, senior_id, day)
+    if items is None:
+        return make_schedule(session, senior_id, day)
+    return ScheduleResponse(senior_id=senior_id, date=day.isoformat(), items=items)
