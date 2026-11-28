@@ -127,3 +127,8 @@ NEAR_GENRES = {  # 가까운 장르 (예시 표. 바꿔도 됨)
 
 # 기준표 S6. 켜짐 '높음' 구간이 처음 시작되면 이 시간(분) 안에 칸
 FIRST_SLOT_WITHIN_MIN = 30
+
+# ZONE 제안 (Z1, D58) — ⚠ 근거 데이터 없음, E-eval 도구로 나중에 조정
+ZONE_SUGGEST_DAYS = 14  # 최근 며칠 기록을 볼지
+ZONE_SUGGEST_MIN_DAYS = 3  # 그 주제를 직접 골라 본 날 수
+ZONE_SUGGEST_MIN_MINUTES = 120  # 그 주제 직접 고른 시청 합 (분)

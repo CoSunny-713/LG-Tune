@@ -9,7 +9,8 @@ API 약속(contracts)에 안 들어가게 include_in_schema=False. 엔진은 고
 
 import json
 from collections.abc import Iterator
-from datetime import date
+from dataclasses import asdict
+from datetime import date, datetime, time
 from pathlib import Path
 from typing import Annotated
 
@@ -26,6 +27,7 @@ from ..engine.plan import Plan
 from ..engine.quality import Report, check_plan
 from ..engine.rules import RuleSet
 from ..engine.service import DayInputs, SeniorNotFound, load_inputs, make_schedule, save_and_respond
+from ..engine.zone import ZoneTopic, build_zone_plan
 from ..models.db import (
     Base,
     PlanVersion,
@@ -327,6 +329,51 @@ def _rule_detail(p: Program, rules: RuleSet) -> str:
     if rules.blocks(p.series_key, []):  # 장르 빼고 시리즈만으로도 막히는지
         return f"뺀 프로그램 ({p.series_key})"
     return f"뺀 장르 ({', '.join(g for g in genres_of(p) if rules.blocks(None, [g]))})"
+
+
+@router.get("/{senior_id}/zone/view", include_in_schema=False)
+def view_zone(
+    senior_id: str,
+    session: Annotated[Session, Depends(get_session)],
+    genres: str = "",
+    series: str = "",
+    cast: str = "",
+    keywords: str = "",
+    day: Annotated[date | None, Query(alias="date")] = None,
+    now: Annotated[str | None, Query(pattern=r"^\d{2}:\d{2}$")] = None,
+) -> dict:
+    """개발용(약속 밖): ZONE 편성표 확인 (Z1, D58). 하루표 저장(plan_items)은 안 바뀜. 값은 쉼표로 여러 개."""
+    day = day or DEMO_DATE
+    try:
+        inputs = load_inputs(session, senior_id, day)
+    except SeniorNotFound:
+        raise HTTPException(404, f"없는 어르신이에요: {senior_id}") from None
+    split = lambda text: tuple(x.strip() for x in text.split(",") if x.strip())
+    topic = ZoneTopic(
+        name="ZONE", genres=split(genres), series=split(series), cast=split(cast), keywords=split(keywords)
+    )
+    at = datetime.combine(day, time.fromisoformat(now or inputs.senior.wake_time))
+    plan = build_zone_plan(inputs, topic, at)
+    return {
+        "senior_id": senior_id,
+        "now": at.isoformat(),
+        "topic": asdict(topic),
+        "items": [
+            {
+                "start": e.start.isoformat(),
+                "end": e.end.isoformat(),
+                "kind": e.kind,
+                "program_id": e.program_id,
+                "title": e.title,
+                "channel_id": e.channel_id,
+                "score": round(e.score, 3),
+                "reason": e.reason,
+            }
+            for e in plan.entries
+        ],
+        "notes": plan.notes,
+        "dropped": plan.dropped,
+    }
 
 
 # 합격표 화면 (관리자용, api/report.py): 이 라우터에 붙여서 main.py 를 고치지 않고 등록
