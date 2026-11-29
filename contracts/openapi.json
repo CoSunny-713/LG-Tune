@@ -1009,6 +1009,345 @@
         }
       }
     },
+    "/api/commands": {
+      "post": {
+        "tags": [
+          "commands"
+        ],
+        "summary": "Post Command",
+        "operationId": "post_command_api_commands_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommandRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{senior_id}/memos": {
+      "get": {
+        "tags": [
+          "commands"
+        ],
+        "summary": "Get Memos",
+        "operationId": "get_memos_api_schedules__senior_id__memos_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "commands"
+        ],
+        "summary": "Clear Memos",
+        "operationId": "clear_memos_api_schedules__senior_id__memos_delete",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{senior_id}/memos/{memo_id}": {
+      "delete": {
+        "tags": [
+          "commands"
+        ],
+        "summary": "Delete Memo",
+        "operationId": "delete_memo_api_schedules__senior_id__memos__memo_id__delete",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "memo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Memo Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{senior_id}/memos/consolidate": {
+      "post": {
+        "tags": [
+          "commands"
+        ],
+        "summary": "Consolidate",
+        "operationId": "consolidate_api_schedules__senior_id__memos_consolidate_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{senior_id}/memos/{memo_id}/approve": {
+      "post": {
+        "tags": [
+          "commands"
+        ],
+        "summary": "Approve",
+        "description": "date = 승인한 (가상) 날. 관심사 장르 추가면 그날부터 맛보기 (PUT interests 와 같음, D73).",
+        "operationId": "approve_api_schedules__senior_id__memos__memo_id__approve_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "memo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Memo Id"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{senior_id}/memos/{memo_id}/reject": {
+      "post": {
+        "tags": [
+          "commands"
+        ],
+        "summary": "Reject",
+        "operationId": "reject_api_schedules__senior_id__memos__memo_id__reject_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "memo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Memo Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/healthz": {
       "get": {
         "summary": "Healthz",
@@ -1203,6 +1542,30 @@
         ],
         "title": "CategoryZoneListResponse"
       },
+      "ChannelTarget": {
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "title": "Channel Id"
+          },
+          "channel_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "channel_id"
+        ],
+        "title": "ChannelTarget"
+      },
       "ChatRequest": {
         "properties": {
           "text": {
@@ -1239,6 +1602,131 @@
           "fallback"
         ],
         "title": "ChatResponse"
+      },
+      "CommandRequest": {
+        "properties": {
+          "senior_id": {
+            "type": "string",
+            "title": "Senior Id"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Text",
+            "description": "음성 인식 결과 문장"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At",
+            "description": "가상 시각 (시간대 표기 없음)"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "description": "음성 인식 신뢰도. 낮으면 실행 전에 되묻기",
+            "default": 1.0
+          },
+          "program_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program Id",
+            "description": "'이거'가 가리키는 지금 방송. 없으면 하루표 지금 칸"
+          },
+          "confirm": {
+            "type": "boolean",
+            "title": "Confirm",
+            "description": "되물음·확인 질문에 '네' 하고 같은 문장을 다시 보낼 때 true",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "senior_id",
+          "text",
+          "at"
+        ],
+        "title": "CommandRequest",
+        "description": "음성 명령 (D74). 음성 인식(C 담당 voice)이 만든 문장을 보냄. 리모컨 마이크 버튼 → 말 → 이 요청."
+      },
+      "CommandResponse": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "exclude",
+              "pin",
+              "skip_today",
+              "rest_day",
+              "undo",
+              "change_channel",
+              "prefer",
+              "memo",
+              "question",
+              "chat"
+            ],
+            "title": "Kind"
+          },
+          "reply": {
+            "type": "string",
+            "title": "Reply"
+          },
+          "needs_confirm": {
+            "type": "boolean",
+            "title": "Needs Confirm",
+            "default": false
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScheduleResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "하루표가 바뀌었으면 바뀐 하루표"
+          },
+          "channel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChannelTarget"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "memo_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Memo Ids",
+            "description": "저장했거나 답에 쓴 기억"
+          },
+          "turn_id": {
+            "type": "integer",
+            "title": "Turn Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "reply",
+          "turn_id"
+        ],
+        "title": "CommandResponse",
+        "description": "reply 는 TV 가 읽어 줄 한 문장. needs_confirm 이면 아무것도 안 바뀜 (확인 후 confirm=true 로 다시)."
       },
       "FeedbackRequest": {
         "properties": {
@@ -1452,6 +1940,122 @@
           "genre_choices"
         ],
         "title": "InterestsResponse"
+      },
+      "Memo": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "taste",
+              "routine",
+              "person",
+              "request",
+              "qa",
+              "proposal"
+            ],
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "slots": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Slots"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/MemoEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "proposed",
+              "applied",
+              "deleted"
+            ],
+            "title": "Status"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "voice",
+              "family",
+              "consolidation"
+            ],
+            "title": "Source"
+          },
+          "pinned": {
+            "type": "boolean",
+            "title": "Pinned",
+            "default": false
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "status",
+          "source",
+          "created_at"
+        ],
+        "title": "Memo",
+        "description": "어르신 기억 한 줄 (가족 화면용). kind=proposal 은 밤 정리가 만든 제안 (승인하면 관심사·고정 비움에 반영)."
+      },
+      "MemoEvidence": {
+        "properties": {
+          "turn": {
+            "type": "integer",
+            "title": "Turn"
+          },
+          "at": {
+            "type": "string",
+            "title": "At",
+            "description": "말한 가상 시각 YYYY-MM-DDTHH:MM"
+          }
+        },
+        "type": "object",
+        "required": [
+          "turn",
+          "at"
+        ],
+        "title": "MemoEvidence"
+      },
+      "MemoListResponse": {
+        "properties": {
+          "senior_id": {
+            "type": "string",
+            "title": "Senior Id"
+          },
+          "memos": {
+            "items": {
+              "$ref": "#/components/schemas/Memo"
+            },
+            "type": "array",
+            "title": "Memos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "senior_id",
+          "memos"
+        ],
+        "title": "MemoListResponse"
       },
       "NowNextResponse": {
         "properties": {
@@ -1946,7 +2550,7 @@
           "usable"
         ],
         "title": "VoiceInfo",
-        "description": "안내 목소리 1개 (D74). usable=false 면 why 에 이유 (동의·계약·녹음 없음)."
+        "description": "안내 목소리 1개 (D75). usable=false 면 why 에 이유 (동의·계약·녹음 없음)."
       },
       "VoiceListResponse": {
         "properties": {

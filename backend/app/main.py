@@ -11,6 +11,7 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import TypeAdapter, ValidationError
 
+from .api.commands import router as commands_router
 from .api.schedules import router as schedules_router
 from .chat.service import ChatService, get_chat_service
 from .contracts.rest import (
@@ -27,6 +28,7 @@ from .settings import settings
 
 app = FastAPI(title="LG TUNE", version="0.1.0")
 app.include_router(schedules_router)
+app.include_router(commands_router)  # 음성 명령·기억 (B, D74)
 _client_event = TypeAdapter(ClientEvent)
 
 

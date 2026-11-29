@@ -277,6 +277,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Command */
+        post: operations["post_command_api_commands_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/memos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Memos */
+        get: operations["get_memos_api_schedules__senior_id__memos_get"];
+        put?: never;
+        post?: never;
+        /** Clear Memos */
+        delete: operations["clear_memos_api_schedules__senior_id__memos_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/memos/{memo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Memo */
+        delete: operations["delete_memo_api_schedules__senior_id__memos__memo_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/memos/consolidate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Consolidate */
+        post: operations["consolidate_api_schedules__senior_id__memos_consolidate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/memos/{memo_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve
+         * @description date = 승인한 (가상) 날. 관심사 장르 추가면 그날부터 맛보기 (PUT interests 와 같음, D73).
+         */
+        post: operations["approve_api_schedules__senior_id__memos__memo_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/memos/{memo_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject */
+        post: operations["reject_api_schedules__senior_id__memos__memo_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -400,6 +506,13 @@ export interface components {
              */
             categories: components["schemas"]["CategoryZone"][];
         };
+        /** ChannelTarget */
+        ChannelTarget: {
+            /** Channel Id */
+            channel_id: string;
+            /** Channel Number */
+            channel_number?: number | null;
+        };
         /**
          * ChatRequest
          * @description 글자로 AI 친구에게 말 걸기 (음성 연결 전 1단계).
@@ -423,6 +536,70 @@ export interface components {
              * @description true = AI가 제때 답하지 못해 고정 멘트로 답함
              */
             fallback: boolean;
+        };
+        /**
+         * CommandRequest
+         * @description 음성 명령 (D74). 음성 인식(C 담당 voice)이 만든 문장을 보냄. 리모컨 마이크 버튼 → 말 → 이 요청.
+         */
+        CommandRequest: {
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * Text
+             * @description 음성 인식 결과 문장
+             */
+            text: string;
+            /**
+             * At
+             * Format: date-time
+             * @description 가상 시각 (시간대 표기 없음)
+             */
+            at: string;
+            /**
+             * Confidence
+             * @description 음성 인식 신뢰도. 낮으면 실행 전에 되묻기
+             * @default 1
+             */
+            confidence: number;
+            /**
+             * Program Id
+             * @description '이거'가 가리키는 지금 방송. 없으면 하루표 지금 칸
+             */
+            program_id?: string | null;
+            /**
+             * Confirm
+             * @description 되물음·확인 질문에 '네' 하고 같은 문장을 다시 보낼 때 true
+             * @default false
+             */
+            confirm: boolean;
+        };
+        /**
+         * CommandResponse
+         * @description reply 는 TV 가 읽어 줄 한 문장. needs_confirm 이면 아무것도 안 바뀜 (확인 후 confirm=true 로 다시).
+         */
+        CommandResponse: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "exclude" | "pin" | "skip_today" | "rest_day" | "undo" | "change_channel" | "prefer" | "memo" | "question" | "chat";
+            /** Reply */
+            reply: string;
+            /**
+             * Needs Confirm
+             * @default false
+             */
+            needs_confirm: boolean;
+            /** @description 하루표가 바뀌었으면 바뀐 하루표 */
+            schedule?: components["schemas"]["ScheduleResponse"] | null;
+            channel?: components["schemas"]["ChannelTarget"] | null;
+            /**
+             * Memo Ids
+             * @description 저장했거나 답에 쓴 기억
+             */
+            memo_ids?: number[];
+            /** Turn Id */
+            turn_id: number;
         };
         /**
          * FeedbackRequest
@@ -531,6 +708,64 @@ export interface components {
              * @description 고를 수 있는 장르 (편성표에 있는 것, 이름순). 기본값 아님
              */
             genre_choices: string[];
+        };
+        /**
+         * Memo
+         * @description 어르신 기억 한 줄 (가족 화면용). kind=proposal 은 밤 정리가 만든 제안 (승인하면 관심사·고정 비움에 반영).
+         */
+        Memo: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "taste" | "routine" | "person" | "request" | "qa" | "proposal";
+            /** Text */
+            text: string;
+            /** Slots */
+            slots?: {
+                [key: string]: unknown;
+            };
+            /** Evidence */
+            evidence?: components["schemas"]["MemoEvidence"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "proposed" | "applied" | "deleted";
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "voice" | "family" | "consolidation";
+            /**
+             * Pinned
+             * @default false
+             */
+            pinned: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** MemoEvidence */
+        MemoEvidence: {
+            /** Turn */
+            turn: number;
+            /**
+             * At
+             * @description 말한 가상 시각 YYYY-MM-DDTHH:MM
+             */
+            at: string;
+        };
+        /** MemoListResponse */
+        MemoListResponse: {
+            /** Senior Id */
+            senior_id: string;
+            /** Memos */
+            memos: components["schemas"]["Memo"][];
         };
         /**
          * NowNextResponse
@@ -774,7 +1009,7 @@ export interface components {
         };
         /**
          * VoiceInfo
-         * @description 안내 목소리 1개 (D74). usable=false 면 why 에 이유 (동의·계약·녹음 없음).
+         * @description 안내 목소리 1개 (D75). usable=false 면 why 에 이유 (동의·계약·녹음 없음).
          */
         VoiceInfo: {
             /** Voice Id */
@@ -1550,6 +1785,228 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TtsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_command_api_commands_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommandRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_memos_api_schedules__senior_id__memos_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_memos_api_schedules__senior_id__memos_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_memo_api_schedules__senior_id__memos__memo_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+                memo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    consolidate_api_schedules__senior_id__memos_consolidate_post: {
+        parameters: {
+            query?: {
+                date?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_api_schedules__senior_id__memos__memo_id__approve_post: {
+        parameters: {
+            query?: {
+                date?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+                memo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_api_schedules__senior_id__memos__memo_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+                memo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoListResponse"];
                 };
             };
             /** @description Validation Error */

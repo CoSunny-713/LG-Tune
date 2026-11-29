@@ -1,4 +1,4 @@
-"""안내 음성 API (D74, engine/tts.py). schedules 라우터에 붙여서 main.py 를 고치지 않고 등록.
+"""안내 음성 API (D75, engine/tts.py). schedules 라우터에 붙여서 main.py 를 고치지 않고 등록.
 
 - GET  /api/schedules/{senior_id}/voices        목소리 목록 + 지금 고른 것
 - PUT  /api/schedules/{senior_id}/voice         목소리 고르기 {voice_id}

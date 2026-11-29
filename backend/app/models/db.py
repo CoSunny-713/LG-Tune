@@ -201,6 +201,47 @@ class ZoneRejection(Base):
     date: Mapped[str] = mapped_column(String)  # YYYY-MM-DD (가상 날짜)
 
 
+class ConversationTurn(Base):
+    """음성 대화 한 마디 (D74, 설계/음성_기억_설계.md 10절). 원문은 건강 단어·번호를 가린 뒤 저장, 30일 뒤 삭제.
+    effect_*: 이 말로 생긴 규칙·메모 ("방금 거 취소"가 끄는 대상)."""
+
+    __tablename__ = "conversation_turns"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    senior_id: Mapped[str] = mapped_column(ForeignKey("seniors.id"), index=True)
+    role: Mapped[str] = mapped_column(String)  # user | assistant
+    text: Mapped[str] = mapped_column(String)  # 가린 문장
+    masked: Mapped[bool] = mapped_column(default=False)
+    kind: Mapped[str] = mapped_column(String, default="chat")  # 해석 결과 (voice_parse.Intent.kind)
+    confidence: Mapped[float] = mapped_column(Float, default=1.0)  # 음성 인식 신뢰도
+    effect_type: Mapped[str | None] = mapped_column(String, nullable=True)  # rule | memo
+    effect_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    undone: Mapped[bool] = mapped_column(default=False)
+    at: Mapped[datetime] = mapped_column(DateTime)  # 가상 시각
+
+
+class SeniorMemo(Base):
+    """어르신 기억(메모) 한 줄 (D74). 표(seed_prefs·user_rules·feedback)에 못 담는 말만. 하루표를 직접 바꾸지 않음 —
+    밤 정리가 '제안'(status=proposed)을 만들고 가족이 승인하면 기존 칸(seed_prefs·fixed_breaks)에 반영.
+    evidence 가 없으면 답할 때 안 씀 (근거 없으면 말 안 함)."""
+
+    __tablename__ = "senior_memos"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    senior_id: Mapped[str] = mapped_column(ForeignKey("seniors.id"), index=True)
+    kind: Mapped[str] = mapped_column(String)  # taste | routine | person | request | qa | proposal
+    text: Mapped[str] = mapped_column(String)  # 한 줄 정리 "요리를 좋아하신다고 하심"
+    slots: Mapped[dict[str, Any]] = mapped_column(default=dict)  # {"genre":"요리","like":true} 등
+    evidence: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON, default=list
+    )  # [{"turn": id, "at": "YYYY-MM-DDTHH:MM"}]
+    confidence: Mapped[float] = mapped_column(Float, default=1.0)
+    pinned: Mapped[bool] = mapped_column(default=False)  # 가족이 고정 → 만료 안 됨
+    status: Mapped[str] = mapped_column(String, default="active")  # active | proposed | applied | deleted
+    source: Mapped[str] = mapped_column(String, default="voice")  # voice | family | consolidation
+    created_at: Mapped[datetime] = mapped_column(DateTime)  # 가상 시각
+
+
 def make_engine(db_path: str | Path) -> Engine:
     path = Path(db_path)
     if str(path) != ":memory:":

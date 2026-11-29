@@ -572,7 +572,7 @@ from .zones import router as zones_router
 
 router.include_router(zones_router)
 
-# 안내 음성 TTS·목소리 선택 (D74, api/voice.py): 같은 방법으로 등록
+# 안내 음성 TTS·목소리 선택 (D75, api/voice.py): 같은 방법으로 등록
 from .voice import router as voice_router
 
 router.include_router(voice_router)

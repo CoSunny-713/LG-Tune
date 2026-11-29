@@ -115,6 +115,69 @@ class PreferRequest(BaseModel):
     at: datetime = Field(description="가상 시각. 이 시각 전에 시작한 칸은 다시 짜도 안 바뀜")
 
 
+CommandKind = Literal[
+    "exclude", "pin", "skip_today", "rest_day", "undo", "change_channel", "prefer", "memo", "question", "chat"
+]
+
+
+class CommandRequest(BaseModel):
+    """음성 명령 (D74). 음성 인식(C 담당 voice)이 만든 문장을 보냄. 리모컨 마이크 버튼 → 말 → 이 요청."""
+
+    senior_id: str
+    text: str = Field(min_length=1, max_length=200, description="음성 인식 결과 문장")
+    at: datetime = Field(description="가상 시각 (시간대 표기 없음)")
+    confidence: float = Field(
+        default=1.0, ge=0, le=1, description="음성 인식 신뢰도. 낮으면 실행 전에 되묻기"
+    )
+    program_id: str | None = Field(
+        default=None, description="'이거'가 가리키는 지금 방송. 없으면 하루표 지금 칸"
+    )
+    confirm: bool = Field(
+        default=False, description="되물음·확인 질문에 '네' 하고 같은 문장을 다시 보낼 때 true"
+    )
+
+
+class ChannelTarget(BaseModel):
+    channel_id: str
+    channel_number: int | None = None
+
+
+class CommandResponse(BaseModel):
+    """reply 는 TV 가 읽어 줄 한 문장. needs_confirm 이면 아무것도 안 바뀜 (확인 후 confirm=true 로 다시)."""
+
+    kind: CommandKind
+    reply: str
+    needs_confirm: bool = False
+    schedule: ScheduleResponse | None = Field(default=None, description="하루표가 바뀌었으면 바뀐 하루표")
+    channel: ChannelTarget | None = None
+    memo_ids: list[int] = Field(default_factory=list, description="저장했거나 답에 쓴 기억")
+    turn_id: int
+
+
+class MemoEvidence(BaseModel):
+    turn: int
+    at: str = Field(description="말한 가상 시각 YYYY-MM-DDTHH:MM")
+
+
+class Memo(BaseModel):
+    """어르신 기억 한 줄 (가족 화면용). kind=proposal 은 밤 정리가 만든 제안 (승인하면 관심사·고정 비움에 반영)."""
+
+    id: int
+    kind: Literal["taste", "routine", "person", "request", "qa", "proposal"]
+    text: str
+    slots: dict = Field(default_factory=dict)
+    evidence: list[MemoEvidence] = Field(default_factory=list)
+    status: Literal["active", "proposed", "applied", "deleted"]
+    source: Literal["voice", "family", "consolidation"]
+    pinned: bool = False
+    created_at: datetime
+
+
+class MemoListResponse(BaseModel):
+    senior_id: str
+    memos: list[Memo]
+
+
 class ZoneTopicBody(BaseModel):
     """ZONE 주제: 4칸 중 하나라도 맞으면 후보 (합집합)."""
 
@@ -194,7 +257,7 @@ class CategoryZoneListResponse(BaseModel):
 
 
 class VoiceInfo(BaseModel):
-    """안내 목소리 1개 (D74). usable=false 면 why 에 이유 (동의·계약·녹음 없음)."""
+    """안내 목소리 1개 (D75). usable=false 면 why 에 이유 (동의·계약·녹음 없음)."""
 
     voice_id: str
     name: str
