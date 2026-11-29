@@ -227,3 +227,13 @@ def test_quality_m5_rejects_prefer_reason_without_rule():
     assert (
         evaluate(p, programs=BASE, senior=senior(), profile=profile(), rules=no_rule).must["M5"].ok is False
     )
+
+
+def test_prefer_slot_is_outside_daily_budget_and_does_not_push_out_usual_shows():
+    """말로 한 시간대 요청은 더하기: 2시간 뉴스를 넣어도 상한 안의 평소 방송은 그대로 (D70)."""
+    progs = [prog("news", "06:00", "08:00", genre="뉴스"), prog("fav", "19:00", "20:00", key="fav")]
+    small = profile()
+    small.daily_budget_min = 60
+    p = plan(progs, [prefer()], prof=small)
+    assert ids(p) == ["news", "fav"]
+    assert p.budget_min == 60 and "상한 밖" in p.notes.get("S3", "")
