@@ -99,7 +99,7 @@ def evaluate(
     r.goals["S9"] = _lg(plan, profile)
     r.goals["S10"] = _lg_count(plan)
     r.goals["S8"] = Check(True, f"채널 전환 {_switches(plan.entries)}번")
-    r.goals["S4"] = _streak(plan)
+    r.goals["S4"] = _streak(plan, profile)
     r.goals["S5"] = _novelty(plan)
     r.goals["S6"] = _first_slot(plan, f)
     r.metrics = metrics(plan)
@@ -495,9 +495,12 @@ def _counted_for_share(plan: Plan) -> list[Entry]:
 
 def _genre_share(plan: Plan, profile: Profile) -> Check:
     counted = _counted_for_share(plan)
-    if len(counted) < config.GENRE_SHARE_MIN_COUNT:
+    if (
+        sum(1 for e in counted if e.role != NOVELTY) < config.GENRE_SHARE_MIN_COUNT
+    ):  # 새로 추천은 3칸에 안 셈 (D72)
         return Check(
-            None, f"해당 없음: 대표 방송·챙겨 줘 말고 고른 방송이 {config.GENRE_SHARE_MIN_COUNT}개 미만"
+            None,
+            f"해당 없음: 대표 방송·챙겨 줘·새로 추천 말고 고른 방송이 {config.GENRE_SHARE_MIN_COUNT}개 미만",
         )
     shares = genre_minutes_share(counted)
     over = {g: s for g, s in shares.items() if s > genre_cap(g, profile) + 1e-9}
@@ -557,11 +560,21 @@ def _switches(entries: list[Entry]) -> int:
     return sum(1 for a, b in itertools.pairwise(entries) if a.channel_id != b.channel_id)
 
 
-def _streak(plan: Plan) -> Check:
+def _streak(plan: Plan, profile: Profile) -> Check:
+    """S4. 그 장르를 실제로 2/3 넘게 보는 분의 그 장르 줄은 '해당 없음' (D71, 시청 비율은 원자료 값 그대로 비교)."""
     genres = [e.source.genre for e in plan.picks()]
+    limit = config.STREAK_MAX / (config.STREAK_MAX + 1)
+    exempt = []
     for i in range(len(genres) - config.STREAK_MAX):
+        g = genres[i]
         if len(set(genres[i : i + config.STREAK_MAX + 1])) == 1:
-            return Check(False, f"{genres[i]} {config.STREAK_MAX + 1}연속 — {plan.notes.get('S4', '')}")
+            share = profile.genre_watch_share.get(g, 0.0)
+            if share > limit + 1e-9:
+                exempt.append(f"{g} 실제 시청 {share:.0%}")
+                continue
+            return Check(False, f"{g} {config.STREAK_MAX + 1}연속 — {plan.notes.get('S4', '')}")
+    if exempt:
+        return Check(None, f"해당 없음: 3연속 장르를 2/3 넘게 보심 ({', '.join(dict.fromkeys(exempt))})")
     return Check(True)
 
 

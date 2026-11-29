@@ -126,6 +126,52 @@ def make_schedule(
     return out
 
 
+def real_schedule(first_day: date = FIRST_DAY, days: int = DAYS) -> list[Program]:
+    """실제 편성표 스냅샷(U+tv 4일, epg_snapshot)을 days 일로 돌려 씀: n일째 = 스냅샷 (n-1)%4 번째 날.
+    날을 넘는 방송은 그날 자정에서 자름 (다음 날 첫 방송과 겹치지 않게). 4일 주기라 같은 방송이 4일마다 돌아옴."""
+    from .epg_snapshot import read_snapshot
+
+    rows = read_snapshot()["programs"]
+    snap_days = sorted({datetime.fromisoformat(r["start"]).date() for r in rows})
+    by_day: dict[date, list[dict]] = {d: [] for d in snap_days}
+    for r in rows:
+        by_day[datetime.fromisoformat(r["start"]).date()].append(r)
+    out = []
+    for n in range(days):
+        day = first_day + timedelta(days=n)
+        src = snap_days[n % len(snap_days)]
+        shift = day - src
+        midnight = datetime.combine(day + timedelta(days=1), datetime.min.time())
+        for r in by_day[src]:
+            start = datetime.fromisoformat(r["start"]) + shift
+            end = min(datetime.fromisoformat(r["end"]) + shift, midnight)
+            if end <= start:
+                continue
+            out.append(
+                Program(
+                    id=f"{r['channel_id']}-{start:%Y%m%d-%H%M}",
+                    channel_id=r["channel_id"],
+                    title=r["title"],
+                    series_key=r["series_key"],
+                    genre=r["genre"],
+                    genres=list(r.get("genres") or []),
+                    start=start,
+                    end=end,
+                    cast=list(r.get("cast") or []),
+                    cast_roles=dict(r.get("cast_roles") or {}),
+                    episode=r.get("episode"),
+                    is_new=r.get("is_new", False),
+                    is_live=r.get("is_live", False),
+                )
+            )
+    return out
+
+
+def schedule_for(epg: str = "sample") -> list[Program]:
+    """평가 편성: 'sample' = 샘플 하루 28일 복제, 'real' = 실제 편성표 4일 돌려 씀."""
+    return real_schedule() if epg == "real" else make_schedule()
+
+
 def day_no(d: date) -> int:
     return (d - FIRST_DAY).days + 1
 

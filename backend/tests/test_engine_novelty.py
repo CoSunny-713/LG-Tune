@@ -78,3 +78,20 @@ def test_room_but_diversity_and_lg_rules_block_both_stays_failure():
 def test_persona_news_and_historical_is_not_failure():
     _, report = persona_plan("뉴스·사극 위주")
     assert report.goals["S5"].ok is not False, report.goals["S5"].detail
+
+
+def test_novelty_does_not_switch_on_the_genre_share_rule():
+    """실제 편성표 점검(11/29 D72): 고른 방송 2칸(트로트 60%만 보는 분)에 새로 추천 1칸을 더하면 '3칸 이상'이 되어
+    S2 판정이 켜지고 트로트 비율 초과로 막혔음. 새로 추천은 비율을 낮추는 칸 → 3칸 셀 때는 빼고 셈."""
+    progs = three_trot_shows()[:2] + [
+        prog("new", "18:00", "19:00", key="new", genre=NEAR, ch="EBS1", cast=())
+    ]
+    prof = trot_lover()
+    prof.timeslot = {}  # 새 장르 방송은 취향 점수 0 → 보통 칸이 아니라 새로 추천 후보로만
+    prof.genre_watch_share = {"트로트": 0.6}
+    prof.series = {"t1": 1.0, "t2": 1.0}
+    plan, res = s5(progs, [], prof)
+    assert res.ok is True, res.detail
+    assert [e.program_id for e in plan.entries if e.role == "novelty"] == ["new"]
+    _, report = check_plan(progs, [], senior(), prof, RuleSet([], DAY), DAY)
+    assert report.goals["S2"].ok is None, report.goals["S2"].detail

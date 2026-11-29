@@ -15,7 +15,7 @@
 """
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 
 from ..models.db import LgContent, Program, Senior
@@ -222,6 +222,18 @@ def build_plan(
     fixed += [(c, PREFER) for c, _ in prefers]
     for key in prefer_genre:
         dropped.pop(key, None)  # 시청 시간대 밖·기준점 아래였어도 규칙으로 들어감
+    # 말로 한 시간대 요청은 '더하기': 그 칸 시간은 하루 상한 밖 (평소 보던 방송을 밀어내지 않게, D70)
+    base_budget = profile.daily_budget_min
+    extra = sum(c.minutes for c, _ in prefers)
+    if extra:
+        focus_b = profile.focus_budget_min
+        profile = replace(
+            profile,
+            daily_budget_min=base_budget + extra,
+            focus_budget_min=None if focus_b is None else focus_b + extra,
+        )
+        d.profile = profile
+        d.budget_left += extra
     rep = _representative(eligible, fixed, d)
     if rep:
         fixed.append((rep, REPRESENTATIVE))
@@ -296,10 +308,13 @@ def build_plan(
     for e in entries:
         r = explain(e, knows_taste, favorite, profile.trial_genres)
         e.reason, e.basis = r.text, r.basis
+    if extra:
+        note = f"시간대 규칙 칸 {extra}분은 하루 상한 밖 (D70)"
+        d.notes["S3"] = f"{d.notes['S3']} · {note}" if d.notes.get("S3") else note
     return Plan(
         entries=entries,
         floor=floor,
-        budget_min=profile.daily_budget_min,
+        budget_min=base_budget,
         hours=hours,
         knows_taste=knows_taste,
         favorite_genre=favorite,
@@ -339,11 +354,17 @@ def _why_empty(eligible: list, usable: list, d: "_Day", profile: Profile, cap: f
 def _novelty_keeping_diversity(
     choices: list[Candidate], chosen: list[Candidate], fixed: list[tuple[Candidate, str]], d: _Day
 ) -> Candidate | None:
-    """새로 추천 후보 중, 넣어도 다양성(S2·S4 — S5 보다 높은 목표) 위반이 늘지 않는 첫 번째."""
+    """새로 추천 후보 중, 넣어도 다양성(S2·S4 — S5 보다 높은 목표) 위반이 늘지 않는 첫 번째.
+    새로 추천까지 3칸 이상인데 새로 추천한 장르 자체가 상한을 넘게 되면 넣지 않음 (S2 가 '해당 없음'이어도, D72)."""
     before = _violations(chosen, fixed, d).count()
     for c in choices:
         after = _violations(chosen, [*fixed, (c, NOVELTY)], d).count()
-        if after[0] <= before[0] and after[1] <= before[1]:
+        with_c = [*chosen, *(x for x, role in fixed if role == NOVELTY), c]
+        own_over = (
+            len(with_c) >= config.GENRE_SHARE_MIN_COUNT
+            and genre_minutes_share(with_c).get(c.genre, 0.0) > genre_cap(c.genre, d.profile) + 1e-9
+        )
+        if after[0] <= before[0] and after[1] <= before[1] and not own_over:
             return c
     return None
 
@@ -522,13 +543,13 @@ class _Violations:
 
 
 def _violations(chosen: list[Candidate], fixed: list[tuple[Candidate, str]], d: _Day) -> _Violations:
-    """다양성 위반. 비율은 대표 방송·챙겨 줘를 빼고 셈, 3연속은 모든 방송 칸으로 셈."""
+    """다양성 위반. 비율은 대표 방송·챙겨 줘를 빼고 셈 (새로 추천은 비율엔 넣고 '3칸 미만 해당 없음'엔 안 셈), 3연속은 모든 방송 칸으로 셈."""
     counted = chosen + [c for c, role in fixed if role == NOVELTY]
     in_order = sorted(chosen + [c for c, _ in fixed], key=lambda c: c.start)
     return _Violations(
-        over_share_genres(counted, d.profile),
-        long_runs(in_order),
-        streak_breakers(in_order, {c.key for c, _ in fixed}),
+        over_share_genres(counted, d.profile, len(chosen)),  # 새로 추천은 비율엔 넣고 '3칸'엔 안 셈 (D72)
+        long_runs(in_order, d.profile),
+        streak_breakers(in_order, {c.key for c, _ in fixed}, d.profile),
     )
 
 

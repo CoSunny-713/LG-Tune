@@ -10,7 +10,7 @@
 - 진단 (엔진은 그대로): 취향 추정에 들어간 시청의 how_started 비중·5분 미만 이탈 비중, 반감기 바꿔 보기
   (평가 프로세스 안에서만 config.HALF_LIFE_VIEW_DAYS 를 바꿔 시험하고 되돌림 — 엔진 기본값은 그대로)
 - 실행: cd backend && uv run python -m app.engine.offline_eval [--n 200] [--seed 0] [--workers 프로세스 수]
-  [--loyalty 둘다|높음|낮음] [--no-diag]  (표는 마크다운. 사람마다 나눠 여러 프로세스로 돌림, 결과는 한 프로세스와 같음)
+  [--loyalty 둘다|높음|낮음] [--no-diag] [--epg sample|real]  (표는 마크다운. 사람마다 나눠 여러 프로세스로 돌림, 결과는 한 프로세스와 같음)
 """
 
 import json
@@ -38,7 +38,7 @@ from . import config
 from .planner import build_plan
 from .preference import weigh_logs
 from .service import load_inputs
-from .sim import FIRST_DAY, LOYALTY, TYPES, SimSenior, day_no, make_schedule, make_senior, standard_genres
+from .sim import FIRST_DAY, LOYALTY, TYPES, SimSenior, day_no, make_senior, schedule_for, standard_genres
 
 EVAL_DAYS = [FIRST_DAY + timedelta(days=d) for d in range(21, 28)]  # 22~28일
 HISTORY = (3, 7, 14, 21)  # 학습 곡선: 평가 직전 며칠치 기록을 주나
@@ -138,12 +138,23 @@ def _copy_log(w: WatchLog, sid: str) -> WatchLog:
     )
 
 
-def build_db(sims: list[SimSenior], schedule: list[Program], history_days: tuple[int, ...]) -> Session:
-    """메모리 DB: 채널·LG(샘플) + 28일 편성 + 어르신마다 (기록 n일 사본들 + 기록 없는 사본)."""
+def build_db(
+    sims: list[SimSenior], schedule: list[Program], history_days: tuple[int, ...], epg: str = "sample"
+) -> Session:
+    """메모리 DB: 채널·LG + 28일 편성 + 어르신마다 (기록 n일 사본들 + 기록 없는 사본).
+    epg='real' 이면 채널은 스냅샷 채널, LG채널은 실제 목록 (LG VOD 샘플은 그대로 — apply_snapshot 과 같은 규칙)."""
     session = make_session_factory(_engine())()
     read = lambda name: json.loads((SAMPLE_DIR / name).read_text(encoding="utf-8"))
-    session.add_all(Channel(**c) for c in read("channels.json"))
-    session.add_all(LgContent(**c) for c in read("lg_contents.json"))
+    lgs = read("lg_contents.json")
+    channels = read("channels.json")
+    if epg == "real":
+        from .epg_snapshot import read_snapshot
+
+        snap = read_snapshot()
+        channels = snap["channels"]
+        lgs = [c for c in lgs if c.get("source") != "LG채널"] + snap["lg_contents"]
+    session.add_all(Channel(**c) for c in channels)
+    session.add_all(LgContent(**c) for c in lgs)
     session.add_all(schedule)
     for sim in sims:
         for days in history_days:
@@ -240,9 +251,12 @@ def _ranks(values: list[float]) -> list[float]:
 
 
 def evaluate(
-    sims: list[SimSenior], schedule: list[Program], history_days: tuple[int, ...] = HISTORY
+    sims: list[SimSenior],
+    schedule: list[Program],
+    history_days: tuple[int, ...] = HISTORY,
+    epg: str = "sample",
 ) -> list[PersonResult]:
-    session = build_db(sims, schedule, history_days)
+    session = build_db(sims, schedule, history_days, epg)
     by_day: dict[date, list[Program]] = defaultdict(list)
     for p in schedule:
         by_day[p.start.date()].append(p)
@@ -333,17 +347,21 @@ def people(n: int, seed: int, types: list[str] | None = None) -> list[tuple[str,
 
 
 def _evaluate_chunk(
-    chunk: list[tuple[str, int]], history_days: tuple[int, ...], loyalty: str, half_life: float | None
+    chunk: list[tuple[str, int]],
+    history_days: tuple[int, ...],
+    loyalty: str,
+    half_life: float | None,
+    epg: str = "sample",
 ) -> list[PersonResult]:
     """프로세스 하나가 맡은 사람들: 같은 seed 로 다시 만들어 평가 (결과는 한 프로세스로 돌릴 때와 같음).
     half_life 를 주면 이 평가 동안만 엔진의 반감기 설정값을 바꿈 (진단용, 끝나면 되돌림)."""
-    schedule = make_schedule()
+    schedule = schedule_for(epg)
     sims = [make_senior(kind, s, schedule, loyalty) for kind, s in chunk]
     default = config.HALF_LIFE_VIEW_DAYS
     try:
         if half_life is not None:
             config.HALF_LIFE_VIEW_DAYS = half_life
-        return evaluate(sims, schedule, history_days)
+        return evaluate(sims, schedule, history_days, epg)
     finally:
         config.HALF_LIFE_VIEW_DAYS = default
 
@@ -357,12 +375,13 @@ def run(
     loyalty: str = "높음",
     half_life: float | None = None,
     who: list[tuple[str, int]] | None = None,
+    epg: str = "sample",
 ) -> dict:
     """who 를 주면 n·types 대신 그 사람들만 평가 (진단 표를 본표와 같은 사람으로 맞출 때)."""
     who = who if who is not None else people(n, seed, types)
     workers = max(1, min(workers or os.cpu_count() or 1, len(who)))
     if workers == 1:
-        return summarize(_evaluate_chunk(who, history_days, loyalty, half_life), history_days)
+        return summarize(_evaluate_chunk(who, history_days, loyalty, half_life, epg), history_days)
     chunks = [who[i::workers] for i in range(workers)]
     with ProcessPoolExecutor(workers) as pool:
         parts = list(
@@ -372,6 +391,7 @@ def run(
                 [history_days] * workers,
                 [loyalty] * workers,
                 [half_life] * workers,
+                [epg] * workers,
             )
         )
     order = {person: i for i, person in enumerate(who)}  # 사람 순서대로 다시 모음
@@ -532,14 +552,17 @@ def half_life_table(by_half_life: dict[float, dict], kind: str = "취향 바뀜"
     return _table(header, rows)
 
 
-def report(n: int, seed: int, workers: int | None, loyalties: list[str], diag: bool) -> list[str]:
+def report(
+    n: int, seed: int, workers: int | None, loyalties: list[str], diag: bool, epg: str = "sample"
+) -> list[str]:
+    source = "실제 편성표 U+tv 4일 스냅샷을 28일로 돌려 씀" if epg == "real" else "샘플 하루 편성을 28일 복제"
     lines = [
-        f"가상 어르신 {n}명 (seed {seed}), 기록 1~21일 → 22~28일 하루표 vs 실제 직접 고른 시청",
+        f"가상 어르신 {n}명 (seed {seed}), 기록 1~21일 → 22~28일 하루표 vs 실제 직접 고른 시청 · 편성: {source}",
         "② 첫날 관심사 = 처음 취향 상위 2개, 30% 는 하나가 틀림 (70% 정확) — 실제보다 유리할 수 있음",
     ]
     by_loyalty = {}
     for loyalty in loyalties:
-        summary = run(n, seed, workers=workers, loyalty=loyalty)
+        summary = run(n, seed, workers=workers, loyalty=loyalty, epg=epg)
         by_loyalty[loyalty] = summary
         lines += ["", f"## 채널 충성도 {loyalty}", "", "### 같은 칸 수 기준 (기록 21일)"]
         lines += equal_slots_table(summary)
@@ -553,7 +576,7 @@ def report(n: int, seed: int, workers: int | None, loyalties: list[str], diag: b
         kind = "취향 바뀜"
         same = [person for person in people(n, seed) if person[0] == kind]  # 본표의 '취향 바뀜'과 같은 사람들
         by_hl = {
-            hl: run(history_days=(MAIN_HISTORY,), workers=workers, half_life=hl, who=same)
+            hl: run(history_days=(MAIN_HISTORY,), workers=workers, half_life=hl, who=same, epg=epg)
             for hl in HALF_LIVES
         }
         lines += [
@@ -575,7 +598,8 @@ def main() -> None:
     workers = int(value("--workers", "0")) or None
     loyalty = value("--loyalty", "둘다")
     loyalties = list(LOYALTY) if loyalty == "둘다" else [loyalty]
-    print("\n".join(report(n, seed, workers, loyalties, diag="--no-diag" not in args)))
+    epg = value("--epg", "sample")
+    print("\n".join(report(n, seed, workers, loyalties, diag="--no-diag" not in args, epg=epg)))
 
 
 if __name__ == "__main__":

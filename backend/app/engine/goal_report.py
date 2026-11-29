@@ -12,7 +12,7 @@ from tests.test_engine_random import DAY, NUMBERED, make_rules, on_random_days
 
 from . import config
 from .breaks import after_breaks, in_break, parse_breaks
-from .diversity import genre_cap, genre_minutes_share
+from .diversity import genre_cap, genre_minutes_share, streak_exempt
 from .gaps import first_high_moment
 from .genres import genres_of, same_episode
 from .plan import REPRESENTATIVE, RULED, Entry, Plan
@@ -60,10 +60,11 @@ def minutes(a: datetime, b: datetime) -> float:
 
 
 def rest_from(case: dict, wake: datetime) -> datetime | None:
+    day = case.get("day", DAY)  # 실제 편성표 점검(real_check)은 날짜·번호표를 case 에 넣어 줌
     times = [
-        r.from_time for r in case["rules"] if r.active and r.kind == "rest_day" and r.date == DAY.isoformat()
+        r.from_time for r in case["rules"] if r.active and r.kind == "rest_day" and r.date == day.isoformat()
     ]
-    return min((rest_moment(DAY, t, case["senior"].wake_time) for t in times if t), default=None)
+    return min((rest_moment(day, t, case["senior"].wake_time) for t in times if t), default=None)
 
 
 def budget_left(plan: Plan) -> float:
@@ -80,12 +81,13 @@ def joinable(p, t: datetime) -> bool:
 def free_programs(case, plan, rules, t0, t1, rest, sleep, breaks):
     """t0~t1 사이에 시작하거나 이어 볼 수 있는 방송 (규칙·번호·비움·같은 회차 확인) → [(방송, 시작 시각)]."""
     used = [e.source for e in plan.entries if e.kind != "lg"]
+    numbered = case.get("numbered", NUMBERED)
     out = []
     for p in case["programs"]:
         t = after_breaks(max(p.start, t0), breaks)  # 고정 비움 안이면 끝난 뒤에 이어 보기
         if not (t <= t1 and t < p.end and t < sleep and joinable(p, t)):
             continue
-        if p.channel_id not in NUMBERED or rules.blocks(p.series_key, genres_of(p)) or in_break(t, breaks):
+        if p.channel_id not in numbered or rules.blocks(p.series_key, genres_of(p)) or in_break(t, breaks):
             continue
         if (rest and t >= rest) or any(same_episode(p, u) for u in used):
             continue
@@ -146,11 +148,15 @@ def breaks_diversity(plan: Plan, profile: Profile, p) -> bool:
     picks = sorted([*plan.picks(), e], key=lambda x: x.start)
     genres = [x.source.genre for x in picks]
     k = config.STREAK_MAX + 1
-    if any(len(set(genres[i : i + k])) == 1 for i in range(len(genres) - k + 1)):
+    if any(
+        len(set(genres[i : i + k])) == 1 and not streak_exempt(genres[i], profile)
+        for i in range(len(genres) - k + 1)
+    ):
         return True
     counted = [x for x in picks if x.role not in (REPRESENTATIVE, *RULED)]
-    if len(counted) < config.GENRE_SHARE_MIN_COUNT:
-        return False
+    if sum(1 for x in counted if x is not e and x.role != "novelty") < config.GENRE_SHARE_MIN_COUNT:  # D72
+        own = genre_minutes_share(counted).get(p.genre, 0.0) > genre_cap(p.genre, profile) + 1e-9
+        return len(counted) >= config.GENRE_SHARE_MIN_COUNT and own
     return any(s > genre_cap(g, profile) + 1e-9 for g, s in genre_minutes_share(counted).items())
 
 

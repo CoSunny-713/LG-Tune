@@ -62,6 +62,8 @@ def test_prefer_adds_morning_news_and_saves_rule(client, db):
     items = r.json()["items"]
     got = news_in_window(items)
     assert [i["program_id"] for i in got] == [MORNING_NEWS] and "뉴스" in got[0]["reason"]
+    picks = lambda xs: {i["program_id"] for i in xs if i["kind"] == "pick"}
+    assert picks(before) <= picks(items), "평소 보던 방송 칸은 그대로 (시간대 칸은 하루 상한 밖, D70)"
     (row,) = rules_in_db(db)
     assert (row.target_type, row.target, row.from_time, row.to_time, row.active) == (
         "genre",
