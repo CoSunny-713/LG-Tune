@@ -530,9 +530,23 @@ def test_one_genre_takes_at_most_half_unless_the_viewer_watches_more():
 def test_no_three_same_genre_in_a_row():
     progs = [prog(f"t{i}", f"{10 + i}:00", f"{11 + i}:00", genre="트로트") for i in range(3)]
     progs += [prog("d", "11:00", "12:00", genre="다큐", ch="EBS1")]
-    prof = profile(genre={"트로트": 1.0, "다큐": 0.7}, watch_share={"트로트": 1.0})
+    prof = profile(
+        genre={"트로트": 1.0, "다큐": 0.7}, watch_share={"트로트": 2 / 3}
+    )  # 2/3 까지는 3연속 막음 (D71)
     genres = [e.source.genre for e in picks(plan(progs, prof))]
     assert all(not (a == b == c) for a, b, c in zip(genres, genres[1:], genres[2:])), genres
+
+
+def test_streak_limit_lifts_for_a_genre_watched_over_two_thirds():
+    """실제 편성표 점검(11/29): 스포츠를 87% 보는 분은 S2 상한도 87% → 3연속을 막으면 S2 가 허락한 칸을 못 채움.
+    그 장르를 실제로 2/3(=STREAK_MAX/(STREAK_MAX+1)) 넘게 보는 분은 그 장르 3연속을 허용 (S4 해당 없음)."""
+    progs = [prog(f"s{i}", f"{10 + i}:00", f"{11 + i}:00", genre="스포츠") for i in range(3)]
+    progs += [prog("d", "11:00", "12:00", genre="다큐", ch="EBS1")]
+    prof = profile(genre={"스포츠": 1.0, "다큐": 0.2}, watch_share={"스포츠": 1.0})
+    p = plan(progs, prof)
+    assert [e.program_id for e in picks(p)] == ["s0", "s1", "s2"], "덜 좋아하는 다큐로 억지로 끊지 않음"
+    _, report = check_plan(progs, [], senior(), prof, RuleSet([], DAY), DAY)
+    assert report.goals["S4"].ok is None, report.goals["S4"].detail
 
 
 # ───────── S9 LG 콘텐츠 ─────────
