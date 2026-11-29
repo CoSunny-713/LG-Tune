@@ -139,6 +139,20 @@ class ZoneRejectRequest(BaseModel):
     date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$", description="거절한 날 (가상 날짜)")
 
 
+class InterestsBody(BaseModel):
+    """자녀가 고른 관심사 → 엔진 첫 취향(seed_prefs). 칸 전부 비어도 됨 (기본 장르 없음)."""
+
+    genres: list[str] = Field(default_factory=list, description="예: ['트로트']. 고르지 않으면 []")
+    series: list[str] = Field(default_factory=list, description="series_key")
+    cast: list[str] = Field(default_factory=list, description="좋아하는 가수·배우")
+
+
+class InterestsResponse(InterestsBody):
+    senior_id: str
+    pref_source: str = Field(description="child = 자녀가 고름, none = 아무것도 안 고름")
+    genre_choices: list[str] = Field(description="고를 수 있는 장르 (편성표에 있는 것, 이름순). 기본값 아님")
+
+
 class ChatRequest(BaseModel):
     """글자로 AI 친구에게 말 걸기 (음성 연결 전 1단계)."""
 

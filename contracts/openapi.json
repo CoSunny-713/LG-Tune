@@ -191,6 +191,100 @@
         }
       }
     },
+    "/api/schedules/{senior_id}/interests": {
+      "get": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "Get Interests",
+        "description": "지금 저장된 관심사 + 고를 수 있는 장르.",
+        "operationId": "get_interests_api_schedules__senior_id__interests_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterestsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "Put Interests",
+        "description": "관심사 통째로 바꾸기 (언제든). 다음 하루표 계산부터 바로 반영. 다 비우면 기본값 없이 기록만으로.",
+        "operationId": "put_interests_api_schedules__senior_id__interests_put",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterestsBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterestsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/schedules/{senior_id}/zones": {
       "get": {
         "tags": [
@@ -786,6 +880,89 @@
           "tts"
         ],
         "title": "Health"
+      },
+      "InterestsBody": {
+        "properties": {
+          "genres": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Genres",
+            "description": "예: ['트로트']. 고르지 않으면 []"
+          },
+          "series": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Series",
+            "description": "series_key"
+          },
+          "cast": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cast",
+            "description": "좋아하는 가수·배우"
+          }
+        },
+        "type": "object",
+        "title": "InterestsBody",
+        "description": "자녀가 고른 관심사 → 엔진 첫 취향(seed_prefs). 칸 전부 비어도 됨 (기본 장르 없음)."
+      },
+      "InterestsResponse": {
+        "properties": {
+          "genres": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Genres",
+            "description": "예: ['트로트']. 고르지 않으면 []"
+          },
+          "series": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Series",
+            "description": "series_key"
+          },
+          "cast": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cast",
+            "description": "좋아하는 가수·배우"
+          },
+          "senior_id": {
+            "type": "string",
+            "title": "Senior Id"
+          },
+          "pref_source": {
+            "type": "string",
+            "title": "Pref Source",
+            "description": "child = 자녀가 고름, none = 아무것도 안 고름"
+          },
+          "genre_choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Genre Choices",
+            "description": "고를 수 있는 장르 (편성표에 있는 것, 이름순). 기본값 아님"
+          }
+        },
+        "type": "object",
+        "required": [
+          "senior_id",
+          "pref_source",
+          "genre_choices"
+        ],
+        "title": "InterestsResponse"
       },
       "NowNextResponse": {
         "properties": {

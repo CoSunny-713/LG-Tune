@@ -61,6 +61,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schedules/{senior_id}/interests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Interests
+         * @description 지금 저장된 관심사 + 고를 수 있는 장르.
+         */
+        get: operations["get_interests_api_schedules__senior_id__interests_get"];
+        /**
+         * Put Interests
+         * @description 관심사 통째로 바꾸기 (언제든). 다음 하루표 계산부터 바로 반영. 다 비우면 기본값 없이 기록만으로.
+         */
+        put: operations["put_interests_api_schedules__senior_id__interests_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/schedules/{senior_id}/zones": {
         parameters: {
             query?: never;
@@ -281,6 +305,57 @@ export interface components {
             stt: string;
             /** Tts */
             tts: string;
+        };
+        /**
+         * InterestsBody
+         * @description 자녀가 고른 관심사 → 엔진 첫 취향(seed_prefs). 칸 전부 비어도 됨 (기본 장르 없음).
+         */
+        InterestsBody: {
+            /**
+             * Genres
+             * @description 예: ['트로트']. 고르지 않으면 []
+             */
+            genres?: string[];
+            /**
+             * Series
+             * @description series_key
+             */
+            series?: string[];
+            /**
+             * Cast
+             * @description 좋아하는 가수·배우
+             */
+            cast?: string[];
+        };
+        /** InterestsResponse */
+        InterestsResponse: {
+            /**
+             * Genres
+             * @description 예: ['트로트']. 고르지 않으면 []
+             */
+            genres?: string[];
+            /**
+             * Series
+             * @description series_key
+             */
+            series?: string[];
+            /**
+             * Cast
+             * @description 좋아하는 가수·배우
+             */
+            cast?: string[];
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * Pref Source
+             * @description child = 자녀가 고름, none = 아무것도 안 고름
+             */
+            pref_source: string;
+            /**
+             * Genre Choices
+             * @description 고를 수 있는 장르 (편성표에 있는 것, 이름순). 기본값 아님
+             */
+            genre_choices: string[];
         };
         /**
          * NowNextResponse
@@ -683,6 +758,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScheduleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_interests_api_schedules__senior_id__interests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterestsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_interests_api_schedules__senior_id__interests_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterestsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterestsResponse"];
                 };
             };
             /** @description Validation Error */
