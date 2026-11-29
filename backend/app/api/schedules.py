@@ -25,9 +25,11 @@ from ..contracts.rest import (
     InterestsBody,
     InterestsResponse,
     NowNextResponse,
+    PreferRequest,
     ScheduleResponse,
 )
 from ..engine import planner as P
+from ..engine.epg_snapshot import apply_snapshot
 from ..engine.genres import genres_of
 from ..engine.plan import Plan
 from ..engine.quality import Report, check_plan
@@ -36,12 +38,15 @@ from ..engine.service import (
     DayInputs,
     FeedbackRejected,
     ProgramNotFound,
+    RuleNotFound,
     SeniorNotFound,
+    clear_prefer,
     load_inputs,
     now_next,
     plan_day_of,
     record_feedback,
     schedule_for_day,
+    set_prefer,
     to_items,
 )
 from ..engine.zone import ZoneTopic, build_zone_plan
@@ -63,8 +68,9 @@ DEMO_DATE = date(2026, 12, 1)  # 시연일
 router = APIRouter(prefix="/api/schedules", tags=["schedules"])
 
 
-def open_session(db_path: str | Path) -> Iterator[Session]:
+def open_session(db_path: str | Path, with_epg: bool = False) -> Iterator[Session]:
     """db_path 의 DB 를 열어 세션을 준다. 표가 없으면 만들고, 어르신이 한 명도 없으면 샘플을 넣는다.
+    with_epg 면 실제 편성표 스냅샷(engine/epg_snapshot, D68)을 샘플 위에 덮어 쓴다 (이미 있으면 그대로).
     DB 구조가 바뀐 뒤의 옛날 DB 파일이면 'pnpm sample' 로 다시 만들라고 안내한다."""
     engine = make_engine(db_path)
     try:
@@ -79,6 +85,8 @@ def open_session(db_path: str | Path) -> Iterator[Session]:
         with make_session_factory(engine)() as session:
             if session.scalar(select(func.count()).select_from(Senior)) == 0:
                 load_sample(session)
+            if with_epg:
+                apply_snapshot(session)
             yield session
     finally:
         engine.dispose()  # 요청마다 파일 연결을 닫음 (Windows 파일 잠금 방지)
@@ -96,7 +104,8 @@ def missing_columns(engine: Engine) -> list[str]:
 
 
 def get_session() -> Iterator[Session]:
-    yield from open_session(settings.mymode_db_path)
+    """개발·시연 DB. 테스트 프로필이 아니면 실제 편성표 스냅샷을 씀 (테스트는 공통 샘플만)."""
+    yield from open_session(settings.mymode_db_path, with_epg=settings.profile != "test")
 
 
 FIRST_DAY, LAST_DAY = date(2000, 1, 1), date(2100, 12, 31)  # 이 밖의 날짜는 받지 않음 (레드팀 M1)
@@ -219,7 +228,7 @@ def get_interests(senior_id: str, session: Annotated[Session, Depends(get_sessio
 def put_interests(
     senior_id: str, req: InterestsBody, session: Annotated[Session, Depends(get_session)]
 ) -> InterestsResponse:
-    """관심사 통째로 바꾸기 (언제든). 바꾼 날 하루표부터 반영, 며칠은 고른 장르 맛보기 1칸 (D68).
+    """관심사 통째로 바꾸기 (언제든). 바꾼 날 하루표부터 반영, 며칠은 고른 장르 맛보기 1칸 (D71).
     다 비우면 기본값 없이 기록만으로."""
     senior = _senior_or_404(session, senior_id)
     try:
@@ -232,6 +241,42 @@ def put_interests(
     senior.seed_prefs = {**seed, "set_on": set_on}  # 새 dict 로 바꿔 넣어야 JSON 칸 변경이 저장됨
     session.commit()
     return _interests_response(session, senior)
+
+
+@router.post("/{senior_id}/rules/prefer", response_model=ScheduleResponse)
+def post_prefer(
+    senior_id: str,
+    req: PreferRequest,
+    session: Annotated[Session, Depends(get_session)],
+) -> ScheduleResponse:
+    """시간대 장르 규칙 ("아침엔 뉴스", D69) 저장 → at 전에 시작한 칸은 그대로 두고 뒤만 다시 짠 하루표."""
+    check_at(req.at)
+    genre = req.genre.strip()
+    if not genre:
+        raise HTTPException(422, "장르를 말해 주세요")
+    if req.from_time == req.to_time:
+        raise HTTPException(422, "시작과 끝 시각이 같아요")
+    try:
+        return set_prefer(session, senior_id, genre, req.from_time, req.to_time, req.at)
+    except SeniorNotFound:
+        raise HTTPException(404, f"없는 어르신이에요: {senior_id}") from None
+
+
+@router.delete("/{senior_id}/rules/prefer", response_model=ScheduleResponse)
+def delete_prefer(
+    senior_id: str,
+    genre: str,
+    at: datetime,
+    session: Annotated[Session, Depends(get_session)],
+) -> ScheduleResponse:
+    """시간대 장르 규칙 끄기 (기록은 남김) → at 뒤만 다시 짠 하루표. 켜진 규칙이 없으면 404."""
+    check_at(at)
+    try:
+        return clear_prefer(session, senior_id, genre.strip(), at)
+    except SeniorNotFound:
+        raise HTTPException(404, f"없는 어르신이에요: {senior_id}") from None
+    except RuleNotFound:
+        raise HTTPException(404, f"켜진 시간대 규칙이 없어요: {genre}") from None
 
 
 # ── 개발용 엔진 확인 화면 ──

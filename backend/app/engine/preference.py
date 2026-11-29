@@ -74,7 +74,7 @@ class Profile:
     genre_seen_share: dict[str, float] = field(
         default_factory=dict
     )  # 장르 목록 기준, 시청 시간 중 그 장르가 든 비율
-    trial_genres: tuple[str, ...] = ()  # 관심사 맛보기 장르 (D68): 바꾼 뒤 며칠, 새로 추천 칸에 먼저
+    trial_genres: tuple[str, ...] = ()  # 관심사 맛보기 장르 (D71): 바꾼 뒤 며칠, 새로 추천 칸에 먼저
     timeslot_seen: set[str] | None = (
         None  # 실제 시청 기록이 있는 시간대(아침·낮·저녁·밤). None = 손으로 만든 취향표
     )
@@ -255,7 +255,7 @@ def _normalize(d: dict[str, float]) -> dict[str, float]:
 
 
 def find_trial_genres(source: str, seed: dict, seen_share: dict[str, float], today: date) -> tuple[str, ...]:
-    """관심사 맛보기 장르 (D68): 바꾼 날부터 TRIAL_DAYS 안이고, 아직 거의 안 보는 고른 장르 (고른 순서)."""
+    """관심사 맛보기 장르 (D71): 바꾼 날부터 TRIAL_DAYS 안이고, 아직 거의 안 보는 고른 장르 (고른 순서)."""
     days, set_on = config.TRIAL_DAYS.get(source), seed.get("set_on")
     if not days or not set_on or not 0 <= (today - date.fromisoformat(set_on)).days < days:
         return ()

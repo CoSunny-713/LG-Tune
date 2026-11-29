@@ -75,12 +75,36 @@ export interface paths {
         get: operations["get_interests_api_schedules__senior_id__interests_get"];
         /**
          * Put Interests
-         * @description 관심사 통째로 바꾸기 (언제든). 바꾼 날 하루표부터 반영, 며칠은 고른 장르 맛보기 1칸 (D68).
+         * @description 관심사 통째로 바꾸기 (언제든). 바꾼 날 하루표부터 반영, 며칠은 고른 장르 맛보기 1칸 (D71).
          *     다 비우면 기본값 없이 기록만으로.
          */
         put: operations["put_interests_api_schedules__senior_id__interests_put"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/rules/prefer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Prefer
+         * @description 시간대 장르 규칙 ("아침엔 뉴스", D69) 저장 → at 전에 시작한 칸은 그대로 두고 뒤만 다시 짠 하루표.
+         */
+        post: operations["post_prefer_api_schedules__senior_id__rules_prefer_post"];
+        /**
+         * Delete Prefer
+         * @description 시간대 장르 규칙 끄기 (기록은 남김) → at 뒤만 다시 짠 하루표. 켜진 규칙이 없으면 404.
+         */
+        delete: operations["delete_prefer_api_schedules__senior_id__rules_prefer_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -400,7 +424,7 @@ export interface components {
         };
         /**
          * InterestsBody
-         * @description 관심사 → 엔진 취향(seed_prefs). 칸 전부 비어도 됨 (기본 장르 없음). 바꾼 뒤 며칠은 고른 장르 맛보기 1칸 (D68).
+         * @description 관심사 → 엔진 취향(seed_prefs). 칸 전부 비어도 됨 (기본 장르 없음). 바꾼 뒤 며칠은 고른 장르 맛보기 1칸 (D71).
          */
         InterestsBody: {
             /**
@@ -518,6 +542,34 @@ export interface components {
             date: string;
             /** Items */
             items: components["schemas"]["PlanItem"][];
+        };
+        /**
+         * PreferRequest
+         * @description 시간대 장르 규칙 ("아침엔 뉴스", D70): from_time~to_time 에 시작하는 그 장르 방송 1편을 매일 넣음.
+         *     같은 장르를 다시 보내면 시간대만 바뀜.
+         */
+        PreferRequest: {
+            /**
+             * Genre
+             * @description 장르 (예: '뉴스')
+             */
+            genre: string;
+            /**
+             * From Time
+             * @description 시작 HH:MM (포함)
+             */
+            from_time: string;
+            /**
+             * To Time
+             * @description 끝 HH:MM (미포함). 시작보다 이르면 다음 날 그 시각
+             */
+            to_time: string;
+            /**
+             * At
+             * Format: date-time
+             * @description 가상 시각. 이 시각 전에 시작한 칸은 다시 짜도 안 바뀜
+             */
+            at: string;
         };
         /**
          * ScheduleItem
@@ -924,6 +976,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InterestsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_prefer_api_schedules__senior_id__rules_prefer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_prefer_api_schedules__senior_id__rules_prefer_delete: {
+        parameters: {
+            query: {
+                genre: string;
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleResponse"];
                 };
             };
             /** @description Validation Error */

@@ -144,6 +144,7 @@ def _fill_with_lg(
     picks: list[Entry], lgs: list[LgContent], i: DayInputs, now: datetime, sleep: datetime, breaks
 ) -> list[Entry]:
     """방송 사이 빈 시간(지금 ~ 취침)이 SHORT_GAP_MIN 분 이상이면 주제 LG/VOD 를 점수 순으로 (같은 콘텐츠 1번).
+    LG채널(실시간)은 빈 시간이 길이보다 짧아도 들어가고 빈 시간만큼만 봄 (D68, 사용자 11/29: ZONE 빈 시간은 LG채널 관련 분야로).
     점수가 같으면 ID 순. 고정 비움 시간에는 시작하지 않음 (끝난 뒤로 미룸)."""
     out: list[Entry] = []
     used: set[str] = set()
@@ -158,12 +159,13 @@ def _fill_with_lg(
             fits = [
                 (c, score_lg(c, i.profile, t))
                 for c in lgs
-                if c.id not in used and c.duration_min <= room + 1e-9
+                if c.id not in used and (c.duration_min <= room + 1e-9 or c.source == "LG채널")
             ]
             if not fits:
                 break
             c, s = min(fits, key=lambda cs: (-cs[1].score, cs[0].id))
-            end = t + timedelta(minutes=c.duration_min)
+            # LG채널은 계속 트는 실시간 채널이라 빈 시간이 짧으면 그만큼만 봄 (D68). VOD 는 한 편 길이 그대로
+            end = t + timedelta(minutes=min(c.duration_min, room))
             out.append(Entry(c.id, c.source, c.title, t, end, s.score, "lg", scored=s, source=c))
             used.add(c.id)
             t = end

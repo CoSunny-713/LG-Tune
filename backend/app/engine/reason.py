@@ -6,7 +6,7 @@
 
 from dataclasses import dataclass
 
-from .plan import BACKGROUND, NOVELTY, PIN, REPRESENTATIVE, Entry
+from .plan import BACKGROUND, NOVELTY, PIN, PREFER, REPRESENTATIVE, Entry
 
 KEEP_ON = "평소 이 시간엔 TV 를 켜 두셔서"
 
@@ -47,7 +47,7 @@ def explain(
         return Reason("채널을 그대로 두고 이어서 봐요", "fill")
     if e.role == NOVELTY:
         what = "콘텐츠" if e.kind == "lg" else "방송"
-        if genre in trial:  # 관심사 맛보기 (D68)
+        if genre in trial:  # 관심사 맛보기 (D71)
             return Reason(f"관심사로 고르신 {genre} 맛보기 " + ieyo(what), f"trial:{genre}")
         return Reason(
             f"새로 추천해 드려요 — 좋아하시는 {wa(favorite or '')} 가까운 {genre} " + ieyo(what),
@@ -57,6 +57,10 @@ def explain(
         return _lg_reason(e, genre)
     if e.role == PIN:
         return Reason("매일 챙겨 드리기로 한 " + ieyo("방송"), "pin")
+    if e.role == PREFER:
+        return Reason(
+            f"이 시간엔 {e.rule_genre} 보시기로 하셔서 챙긴 " + ieyo("방송"), f"prefer:{e.rule_genre}"
+        )
     if e.role == REPRESENTATIVE:
         return Reason(f"오늘 꼭 챙겨 보실 {e.title} 새 회차예요", "representative")
     if not knows_taste:

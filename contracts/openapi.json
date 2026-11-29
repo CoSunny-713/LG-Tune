@@ -238,7 +238,7 @@
           "schedules"
         ],
         "summary": "Put Interests",
-        "description": "관심사 통째로 바꾸기 (언제든). 바꾼 날 하루표부터 반영, 며칠은 고른 장르 맛보기 1칸 (D68).\n다 비우면 기본값 없이 기록만으로.",
+        "description": "관심사 통째로 바꾸기 (언제든). 바꾼 날 하루표부터 반영, 며칠은 고른 장르 맛보기 1칸 (D71).\n다 비우면 기본값 없이 기록만으로.",
         "operationId": "put_interests_api_schedules__senior_id__interests_put",
         "parameters": [
           {
@@ -268,6 +268,119 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/InterestsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{senior_id}/rules/prefer": {
+      "post": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "Post Prefer",
+        "description": "시간대 장르 규칙 (\"아침엔 뉴스\", D69) 저장 → at 전에 시작한 칸은 그대로 두고 뒤만 다시 짠 하루표.",
+        "operationId": "post_prefer_api_schedules__senior_id__rules_prefer_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "Delete Prefer",
+        "description": "시간대 장르 규칙 끄기 (기록은 남김) → at 뒤만 다시 짠 하루표. 켜진 규칙이 없으면 404.",
+        "operationId": "delete_prefer_api_schedules__senior_id__rules_prefer_delete",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "genre",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Genre"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "At"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleResponse"
                 }
               }
             }
@@ -1127,7 +1240,7 @@
           "date"
         ],
         "title": "InterestsBody",
-        "description": "관심사 → 엔진 취향(seed_prefs). 칸 전부 비어도 됨 (기본 장르 없음). 바꾼 뒤 며칠은 고른 장르 맛보기 1칸 (D68)."
+        "description": "관심사 → 엔진 취향(seed_prefs). 칸 전부 비어도 됨 (기본 장르 없음). 바꾼 뒤 며칠은 고른 장르 맛보기 1칸 (D71)."
       },
       "InterestsResponse": {
         "properties": {
@@ -1328,6 +1441,44 @@
           "items"
         ],
         "title": "PlanResponse"
+      },
+      "PreferRequest": {
+        "properties": {
+          "genre": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Genre",
+            "description": "장르 (예: '뉴스')"
+          },
+          "from_time": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "From Time",
+            "description": "시작 HH:MM (포함)"
+          },
+          "to_time": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "To Time",
+            "description": "끝 HH:MM (미포함). 시작보다 이르면 다음 날 그 시각"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At",
+            "description": "가상 시각. 이 시각 전에 시작한 칸은 다시 짜도 안 바뀜"
+          }
+        },
+        "type": "object",
+        "required": [
+          "genre",
+          "from_time",
+          "to_time",
+          "at"
+        ],
+        "title": "PreferRequest",
+        "description": "시간대 장르 규칙 (\"아침엔 뉴스\", D70): from_time~to_time 에 시작하는 그 장르 방송 1편을 매일 넣음.\n같은 장르를 다시 보내면 시간대만 바뀜."
       },
       "ScheduleItem": {
         "properties": {

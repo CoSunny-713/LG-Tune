@@ -29,8 +29,9 @@ HowStarted = Literal[
     "chosen", "continued", "plan"
 ]  # 직접 고름(말·리모컨) / 앞 방송에서 이어짐 / 하루표 추천으로
 RuleKind = Literal[
-    "exclude", "pin", "skip_today", "rest_day", "unpause"
+    "exclude", "pin", "skip_today", "rest_day", "unpause", "prefer"
 ]  # 앞으로 빼기 / 항상 챙기기 / 오늘만 넘기기 / 오늘은 그만 / 쉬어가기 되돌리기(그날까지의 반복 거절은 잊음)
+# / 시간대 장르("아침엔 뉴스": target_type=genre, from_time~to_time 에 시작하는 그 장르 1편, D70)
 EndReason = Literal["completed", "skipped", "help_cancel", "channel_change", "power_off"]  # 시청이 끝난 이유
 CastRole = Literal["host", "lead", "regular", "guest"]  # 진행자·주연 / 고정 출연 / 손님
 PrefSource = Literal[
@@ -132,6 +133,8 @@ class UserRule(Base):
     target: Mapped[str] = mapped_column(String, default="")  # series_key 또는 장르
     date: Mapped[str | None] = mapped_column(String, nullable=True)  # skip_today·rest_day 는 그날만
     from_time: Mapped[str | None] = mapped_column(String, nullable=True)  # rest_day: 이 시각(HH:MM)부터 쉬기
+    # prefer: from_time~to_time(HH:MM, 끝 미포함, 끝이 더 이르면 다음 날) 에 시작
+    to_time: Mapped[str | None] = mapped_column(String, nullable=True)
     active: Mapped[bool] = mapped_column(default=True)  # "방금 거 취소" → False
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
 
