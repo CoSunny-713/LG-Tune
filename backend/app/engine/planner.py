@@ -15,7 +15,7 @@
 """
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 
 from ..models.db import LgContent, Program, Senior
@@ -222,6 +222,18 @@ def build_plan(
     fixed += [(c, PREFER) for c, _ in prefers]
     for key in prefer_genre:
         dropped.pop(key, None)  # 시청 시간대 밖·기준점 아래였어도 규칙으로 들어감
+    # 말로 한 시간대 요청은 '더하기': 그 칸 시간은 하루 상한 밖 (평소 보던 방송을 밀어내지 않게, D70)
+    base_budget = profile.daily_budget_min
+    extra = sum(c.minutes for c, _ in prefers)
+    if extra:
+        focus_b = profile.focus_budget_min
+        profile = replace(
+            profile,
+            daily_budget_min=base_budget + extra,
+            focus_budget_min=None if focus_b is None else focus_b + extra,
+        )
+        d.profile = profile
+        d.budget_left += extra
     rep = _representative(eligible, fixed, d)
     if rep:
         fixed.append((rep, REPRESENTATIVE))
@@ -295,10 +307,13 @@ def build_plan(
     for e in entries:
         r = explain(e, knows_taste, favorite)
         e.reason, e.basis = r.text, r.basis
+    if extra:
+        note = f"시간대 규칙 칸 {extra}분은 하루 상한 밖 (D70)"
+        d.notes["S3"] = f"{d.notes['S3']} · {note}" if d.notes.get("S3") else note
     return Plan(
         entries=entries,
         floor=floor,
-        budget_min=profile.daily_budget_min,
+        budget_min=base_budget,
         hours=hours,
         knows_taste=knows_taste,
         favorite_genre=favorite,
