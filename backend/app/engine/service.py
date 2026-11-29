@@ -15,10 +15,12 @@ from ..contracts.rest import FeedbackRequest, NowNextResponse, ScheduleItem, Sch
 from ..models.db import Channel, LgContent, PlanItem, PlanVersion, Program, Senior, UserRule, WatchLog
 from . import config
 from .plan import Entry, Plan
-from .planner import build_plan, wake_and_sleep
+from .planner import BUDGET, build_plan, wake_and_sleep
 from .preference import Profile, build_profile
 from .quality import Report, check_plan
+from .reason import explain
 from .rules import RuleSet
+from .scoring import score_program
 
 
 class SeniorNotFound(LookupError):
@@ -93,7 +95,12 @@ def plan_day(session: Session, senior_id: str, day: date) -> tuple[Plan, Report]
 
 
 def make_schedule(
-    session: Session, senior_id: str, day: date, reason: str = "하루표 조회", now: datetime | None = None
+    session: Session,
+    senior_id: str,
+    day: date,
+    reason: str = "하루표 조회",
+    now: datetime | None = None,
+    freed: tuple[datetime, datetime] | None = None,
 ) -> ScheduleResponse:
     """하루표 API 응답을 만들고 plan_items 에 저장한다 (같은 날 것은 새로 덮어씀).
     now(가상 시각)를 주면 그 전에 시작한 칸은 그대로 두고 뒤만 다시 짬 (D60). 없으면 하루 전체를 새로 짬."""
@@ -101,11 +108,13 @@ def make_schedule(
     if now is None:
         plan = build_plan(i.programs, i.lg_contents, i.senior, i.profile, i.rules, i.day, i.numbered_channels)
     else:
-        plan = replan_after(session, i, now)
+        plan = replan_after(session, i, now, freed)
     return save_and_respond(session, senior_id, day, plan, reason)
 
 
-def replan_after(session: Session, i: DayInputs, now: datetime) -> Plan:
+def replan_after(
+    session: Session, i: DayInputs, now: datetime, freed: tuple[datetime, datetime] | None = None
+) -> Plan:
     """지금 칸 고정 (D60): 저장된 하루표에서 now 전에 시작한 칸(지난 칸 + 지금 칸)은 그대로 두고,
     lock_end = max(now, 지금 칸 끝) 이후에 시작하는 칸만 다시 짠다. 고정 칸 시간은 하루 상한에서 빼고,
     고정 칸 시리즈는 다시 넣지 않는다 (M4). 저장본이 없으면 처음부터 짬."""
@@ -138,7 +147,56 @@ def replan_after(session: Session, i: DayInputs, now: datetime) -> Plan:
     rest.entries = sorted(
         entries + [e for e in rest.entries if e.start >= lock_end], key=lambda e: (e.start, e.program_id)
     )
+    if freed is not None:
+        _replace_freed(rest, i, profile, lock_end, freed)
     return rest
+
+
+def _replace_freed(
+    plan: Plan, i: DayInputs, profile: Profile, lock_end: datetime, freed: tuple[datetime, datetime]
+) -> None:
+    """'다음에'로 빠진 칸 자리 대신 채우기 (결정 D66). 빠진 칸 시간에 방송 칸이 없으면, 하루 상한(S3) 때문에만
+    빠진 방송 중 그 시간과 겹치는 1편을 상한 + REPLACE_OVER_CAP_MIN 분 안에서 넣는다 (점수 높은 순 → 시작 → ID).
+    다른 칸과 겹치거나 이미 나온 시리즈면 안 넣음 (M1·M4). 넘긴 분은 확인 화면 S3 메모에 남김."""
+    extra = config.REPLACE_OVER_CAP_MIN
+    start, end = freed
+    if extra <= 0 or any(e.kind == "pick" and e.start < end and start < e.end for e in plan.entries):
+        return
+    after = [e for e in plan.entries if e.start >= lock_end]
+    spent = sum(e.minutes for e in after)
+    spent_picks = sum(e.minutes for e in after if e.kind == "pick")
+    focus = profile.focus_budget_min
+    series = {getattr(e.source, "series_key", None) for e in plan.entries}
+    best = None
+    for p in i.programs:
+        if plan.dropped.get(p.id) != BUDGET or p.start < lock_end or not (p.start < end and start < p.end):
+            continue
+        if plan.scores.get(p.id, 0.0) < plan.floor or p.series_key in series:
+            continue
+        if any(e.start < p.end and p.start < e.end for e in plan.entries):
+            continue
+        m = round((p.end - p.start).total_seconds() / 60)
+        if spent + m > profile.daily_budget_min + extra:
+            continue
+        if focus is not None and spent_picks + m > focus + extra:
+            continue
+        key = (-plan.scores[p.id], p.start, p.id)
+        if best is None or key < best[0]:
+            best = (key, p)
+    if best is None:
+        return
+    p = best[1]
+    s = score_program(p, profile, i.senior.family_picks or [])
+    e = Entry(p.id, p.channel_id, p.title, p.start, p.end, s.score, "pick", scored=s, source=p)
+    r = explain(e, plan.knows_taste, plan.favorite_genre)
+    e.reason, e.basis = r.text, r.basis
+    plan.entries = sorted([*plan.entries, e], key=lambda x: (x.start, x.program_id))
+    plan.dropped.pop(p.id, None)
+    over = spent + e.minutes - profile.daily_budget_min
+    if over > 0:
+        plan.notes["S3"] = (
+            f"'다음에'로 빠진 칸 대신 {p.title} — 하루 상한 {over:.0f}분 넘김 (D66, 최대 {extra}분)"
+        )
 
 
 def _locked_entry(session: Session, x: PlanItem) -> Entry | None:
@@ -411,7 +469,8 @@ def record_feedback(session: Session, senior_id: str, req: FeedbackRequest) -> S
             )
         )
     session.commit()
-    return make_schedule(session, senior_id, day, reason=f"평가: {req.action}", now=req.at)
+    freed = (slot.start, slot.end) if req.action == "later" and slot.start > req.at else None
+    return make_schedule(session, senior_id, day, reason=f"평가: {req.action}", now=req.at, freed=freed)
 
 
 def schedule_for_day(

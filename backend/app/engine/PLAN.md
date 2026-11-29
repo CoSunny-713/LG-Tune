@@ -234,6 +234,7 @@ Codex 활용 (항상, 코드는 고치지 말고 의견만 받기)
 | D63 | ZONE Z2 (저장·API): zones 표(주제 4칸·origin·favorite·active) + zone_rejections 표(제안 거절·지운 주제, ZONE_REJECT_DAYS=14일 다시 제안 안 함 ⚠ 근거 데이터 없음). 경로는 /api/schedules/{id}/zones… (schedules 라우터에 붙임 → main.py 안 고침). ZONE 편성표 응답은 ScheduleResponse 그대로, 저장 안 함. 새 표만 추가라 옛 DB 도 그대로 열림 (create_all 이 새 표만 만듦) | 2026-11-28 ZONE_설계 3·6·7절 + 사용자 '내 브랜치 안이면 공용도 OK' |
 | D64 | 레드팀 고침: ① 하루표 GET = 그날 마지막 칸 반응(how_started=plan) 시각으로 지금 칸 고정해서 다시 짬, 반응 없으면 전체 (관심사·규칙 변경은 그 뒤만 반영). /view 는 저장 안 함 ② ZONE 이름 공백·주제 칸 20개·40자 넘음 → commit 전 422 ③ 평가: 그 어르신의 그날 저장 하루표 칸만, at 은 그날 기상~취침, 본 시간 ≤ 칸 길이, 같은 (칸 시리즈·행동)은 그날 1번 ④ LG 도 id 로 exclude·skip_today, 채점 M2 도 LG id 대조, 고정 LG 다시 안 넣음 ⑤ 시간대 붙은 시각·2000~2100년 밖·없는 날짜 → 422 | 2026-11-28 review/엔진_레드팀_1128.md 3절 |
 | D65 | 하루표 GET 에 선택 파라미터 at (가상 시각): 주면 max(at, 마지막 반응 시각)까지 시작한 칸 고정, 없으면 D64 그대로. date 와 at 날짜가 다르면 422, at 만 주면 at 의 하루표 날짜. 공용(contracts 쿼리 추가 + pnpm gen, 명세 5절)은 사용자 fork 허용 | 2026-11-28 레드팀 후속 (H1 남은 약점) |
+| D66 | '다음에'로 빠진 칸 자리 대신 채우기: 다시 짠 뒤 빠진 칸 시간에 방송 칸이 없으면, 하루 상한(S3)만으로 빠진 방송 중 그 시간과 겹치는 1편을 상한 + `REPLACE_OVER_CAP_MIN`(30분) 안에서 넣음 (점수→시작→ID, 겹침·같은 시리즈 X, 집중 시청 상한도 +30분). 넘긴 분은 확인 화면 S3 메모. '됐다'는 칸이 안 빠져서 해당 없음 | 시연 mock 에서 s1 13:10 16:30 '다음에' → 대신 1위 TVC 90분이 남은 80분에 10분 모자라 14:00~20:30 빔. 상한은 평균 켜짐 시간이라 10분 정확도보다 대체 방송이 체감에 중요 (사용자 11/29 선택) | — | 상한 엄수(오후 빔) / 남은 상한만큼 잘라 넣기(방송 중간에 끝남) |
 
 ## A 담당 메모 (가족 화면)
 - [ ] 설치 때 **자녀가 부모님 관심사(장르 2~3개, 좋아하는 프로그램·출연자)를 고르는 화면** → `seniors.pref_source = "child"`, `seed_prefs`
@@ -281,6 +282,7 @@ Codex 활용 (항상, 코드는 고치지 말고 의견만 받기)
 | 2026-11-28 | ZONE Z2 (D63): api/zones.py (목록+제안·만들기·이름/즐겨찾기·지우기·제안 거절·ZONE 편성표), models Zone·ZoneRejection, contracts Zone 모양 6개 + pnpm gen, zone.suggest_zones(rejected=), service.to_items 분리, 명세 2·5절. 테스트 11개 | (이 PR) | /api/schedules/s1/zones |
 | 2026-11-28 | 레드팀 고침 (D64): service.schedule_for_day·FeedbackRejected·중복 평가 묶기, schedules check_at·check_day, zones 이름·주제 상한, LG id 막기(gaps·planner·zone·goal_report·quality M2). 테스트 23개(test_redteam_fixes 19 · test_engine_lg_rules 4: LG 규칙 2·M2 가 LG 위반 잡기·평가 뒤 다시 짠 하루표 72번 채점). 레드팀 t1~t8 다시 돌려 전부 막힘 | (이 PR) | |
 | 2026-11-28 | 하루표 GET at (D65): service.schedule_for_day(at=), schedules get_schedule at 쿼리, 테스트 7개(at 전 칸 고정·없으면 그대로·같은 at 같은 결과·at 만·시간대/범위/다른 날 422) | (이 PR) | /api/schedules/s1?at=2026-12-01T20:00 |
+| 2026-11-29 | '다음에' 빈자리 대신 채우기 (D66): service._replace_freed, config.REPLACE_OVER_CAP_MIN, 테스트 5개(대신 들어감·초과 ≤30분·겹침 없음·고정 칸 그대로·0이면 예전대로) | (이 PR) | POST /api/schedules/s1/feedback |
 
 ## 시연 후 (지금 안 함)
 - 평일·주말 시청 패턴 분리 (지금은 섞어서 읽음 — 페르소나 테스트로 에러 없는 것만 확인)
