@@ -140,16 +140,24 @@ class ZoneRejectRequest(BaseModel):
 
 
 class InterestsBody(BaseModel):
-    """자녀가 고른 관심사 → 엔진 첫 취향(seed_prefs). 칸 전부 비어도 됨 (기본 장르 없음)."""
+    """관심사 → 엔진 취향(seed_prefs). 칸 전부 비어도 됨 (기본 장르 없음). 바꾼 뒤 며칠은 관심사를 더 믿음 (D67)."""
 
     genres: list[str] = Field(default_factory=list, description="예: ['트로트']. 고르지 않으면 []")
     series: list[str] = Field(default_factory=list, description="series_key")
     cast: list[str] = Field(default_factory=list, description="좋아하는 가수·배우")
+    by: Literal["family", "senior"] = Field(
+        "family", description="바꾼 사람. senior(어르신 본인)가 family(가족)보다 더 세고 오래 반영"
+    )
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$", description="바꾼 날 (가상 날짜). 이날 하루표부터 반영")
 
 
-class InterestsResponse(InterestsBody):
+class InterestsResponse(BaseModel):
     senior_id: str
-    pref_source: str = Field(description="child = 자녀가 고름, none = 아무것도 안 고름")
+    genres: list[str]
+    series: list[str]
+    cast: list[str]
+    pref_source: str = Field(description="child = 가족이 고름, self = 어르신이 고름, none = 아무것도 안 고름")
+    set_on: str | None = Field(description="마지막으로 바꾼 날. 없으면 null")
     genre_choices: list[str] = Field(description="고를 수 있는 장르 (편성표에 있는 것, 이름순). 기본값 아님")
 
 

@@ -197,6 +197,7 @@ def _interests_response(session: Session, senior: Senior) -> InterestsResponse:
         series=list(seed.get("series") or []),
         cast=list(seed.get("cast") or []),
         pref_source=senior.pref_source,
+        set_on=seed.get("set_on"),
         genre_choices=sorted(choices),
     )
 
@@ -218,11 +219,17 @@ def get_interests(senior_id: str, session: Annotated[Session, Depends(get_sessio
 def put_interests(
     senior_id: str, req: InterestsBody, session: Annotated[Session, Depends(get_session)]
 ) -> InterestsResponse:
-    """관심사 통째로 바꾸기 (언제든). 다음 하루표 계산부터 바로 반영. 다 비우면 기본값 없이 기록만으로."""
+    """관심사 통째로 바꾸기 (언제든). 바꾼 날 하루표부터 반영, 며칠은 관심사를 더 믿음 (D67).
+    다 비우면 기본값 없이 기록만으로."""
     senior = _senior_or_404(session, senior_id)
-    seed = {k: _clean_interests(getattr(req, k)) for k in ("series", "cast", "genres")}
-    senior.seed_prefs = seed  # 새 dict 로 바꿔 넣어야 JSON 칸 변경이 저장됨
-    senior.pref_source = "child" if any(seed.values()) else "none"
+    try:
+        set_on = check_day(date.fromisoformat(req.date)).isoformat()
+    except ValueError:
+        raise HTTPException(422, f"받을 수 없는 날짜예요: {req.date}") from None
+    seed: dict = {k: _clean_interests(getattr(req, k)) for k in ("series", "cast", "genres")}
+    picked = any(seed.values())
+    senior.pref_source = ("self" if req.by == "senior" else "child") if picked else "none"
+    senior.seed_prefs = {**seed, "set_on": set_on}  # 새 dict 로 바꿔 넣어야 JSON 칸 변경이 저장됨
     session.commit()
     return _interests_response(session, senior)
 

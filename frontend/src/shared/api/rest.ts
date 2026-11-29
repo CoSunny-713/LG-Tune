@@ -75,7 +75,8 @@ export interface paths {
         get: operations["get_interests_api_schedules__senior_id__interests_get"];
         /**
          * Put Interests
-         * @description 관심사 통째로 바꾸기 (언제든). 다음 하루표 계산부터 바로 반영. 다 비우면 기본값 없이 기록만으로.
+         * @description 관심사 통째로 바꾸기 (언제든). 바꾼 날 하루표부터 반영, 며칠은 관심사를 더 믿음 (D67).
+         *     다 비우면 기본값 없이 기록만으로.
          */
         put: operations["put_interests_api_schedules__senior_id__interests_put"];
         post?: never;
@@ -308,7 +309,7 @@ export interface components {
         };
         /**
          * InterestsBody
-         * @description 자녀가 고른 관심사 → 엔진 첫 취향(seed_prefs). 칸 전부 비어도 됨 (기본 장르 없음).
+         * @description 관심사 → 엔진 취향(seed_prefs). 칸 전부 비어도 됨 (기본 장르 없음). 바꾼 뒤 며칠은 관심사를 더 믿음 (D67).
          */
         InterestsBody: {
             /**
@@ -326,31 +327,39 @@ export interface components {
              * @description 좋아하는 가수·배우
              */
             cast?: string[];
+            /**
+             * By
+             * @description 바꾼 사람. senior(어르신 본인)가 family(가족)보다 더 세고 오래 반영
+             * @default family
+             * @enum {string}
+             */
+            by: "family" | "senior";
+            /**
+             * Date
+             * @description 바꾼 날 (가상 날짜). 이날 하루표부터 반영
+             */
+            date: string;
         };
         /** InterestsResponse */
         InterestsResponse: {
-            /**
-             * Genres
-             * @description 예: ['트로트']. 고르지 않으면 []
-             */
-            genres?: string[];
-            /**
-             * Series
-             * @description series_key
-             */
-            series?: string[];
-            /**
-             * Cast
-             * @description 좋아하는 가수·배우
-             */
-            cast?: string[];
             /** Senior Id */
             senior_id: string;
+            /** Genres */
+            genres: string[];
+            /** Series */
+            series: string[];
+            /** Cast */
+            cast: string[];
             /**
              * Pref Source
-             * @description child = 자녀가 고름, none = 아무것도 안 고름
+             * @description child = 가족이 고름, self = 어르신이 고름, none = 아무것도 안 고름
              */
             pref_source: string;
+            /**
+             * Set On
+             * @description 마지막으로 바꾼 날. 없으면 null
+             */
+            set_on: string | null;
             /**
              * Genre Choices
              * @description 고를 수 있는 장르 (편성표에 있는 것, 이름순). 기본값 아님
