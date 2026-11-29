@@ -139,6 +139,25 @@ class ZoneRejectRequest(BaseModel):
     date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$", description="거절한 날 (가상 날짜)")
 
 
+class CategoryZone(BaseModel):
+    """카테고리 기본 ZONE 하나 (음악·여행·운동 …). 오늘 편성은 at 때 새로 짬."""
+
+    key: str = Field(description="예: 'music'. 편성표 요청 경로에 씀")
+    name: str = Field(description="예: '음악'")
+    item_count: int = Field(description="at ~ 취침 편성 칸 수")
+    minutes: int = Field(description="편성 칸 시간 합 (분)")
+    taste: float = Field(description="편성 칸 평균 취향 점수 (순서 기준, 칸 없으면 0)")
+    empty_reason: str | None = Field(default=None, description="칸이 없을 때 이유")
+
+
+class CategoryZoneListResponse(BaseModel):
+    senior_id: str
+    at: datetime
+    categories: list[CategoryZone] = Field(
+        description="취향 순 (평균 점수 높은 순, 칸 없는 카테고리는 맨 뒤)"
+    )
+
+
 class ChatRequest(BaseModel):
     """글자로 AI 친구에게 말 걸기 (음성 연결 전 1단계)."""
 
