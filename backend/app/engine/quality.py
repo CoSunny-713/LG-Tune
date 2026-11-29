@@ -308,6 +308,7 @@ def _basis_holds(b: str, e: Entry, plan: Plan, senior: Senior, profile: Profile,
             bool(getattr(src, "is_new", False))
             and profile.series.get(series, 0) == max(profile.series.values(), default=0)
         ),
+        "trial": lambda: arg == src.genre and arg in ((senior.seed_prefs or {}).get("genres") or []),
         "novelty": lambda: arg == src.genre and arg in config.NEAR_GENRES.get(plan.favorite_genre or "", []),
         "lg": lambda: arg in genres_of(src) and e.kind == "lg",
         "unknown_taste": lambda: not plan.knows_taste and bool(src.is_new or src.is_live),

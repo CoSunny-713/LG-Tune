@@ -225,7 +225,8 @@ def build_plan(
         and not any(overlaps(c, t) for t in taken)
         and not any(same_episode(c, t) for t in taken)
     ]
-    choices = novelty_choices(free, novel_genres, room)
+    total_left = profile.daily_budget_min - sum(c.minutes for c, _ in fixed) - sum(c.minutes for c in chosen)
+    choices = novelty_choices(free, novel_genres, room, profile.trial_genres, total_left)
     novel = _novelty_keeping_diversity(choices, chosen, fixed, d)
     if novel:
         fixed.append((novel, NOVELTY))
@@ -262,7 +263,7 @@ def build_plan(
         d.notes["M9"] = _why_empty(eligible, usable, d, profile, min(focus, profile.daily_budget_min))
     favorite = profile.favorite_genre()
     for e in entries:
-        r = explain(e, knows_taste, favorite)
+        r = explain(e, knows_taste, favorite, profile.trial_genres)
         e.reason, e.basis = r.text, r.basis
     return Plan(
         entries=entries,

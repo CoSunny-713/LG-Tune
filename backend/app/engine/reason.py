@@ -34,7 +34,9 @@ def wa(word: str) -> str:
     return f"{word}과" if has_batchim(word) else f"{word}와"
 
 
-def explain(e: Entry, knows_taste: bool = True, favorite: str | None = None) -> Reason:
+def explain(
+    e: Entry, knows_taste: bool = True, favorite: str | None = None, trial: tuple[str, ...] = ()
+) -> Reason:
     """칸의 역할·종류·점수 내역에서 이유와 근거를 만든다."""
     genre = getattr(e.source, "genre", "")
     if e.kind == "fill" and e.fill_why and e.fill_why != "habit":
@@ -45,6 +47,8 @@ def explain(e: Entry, knows_taste: bool = True, favorite: str | None = None) -> 
         return Reason("채널을 그대로 두고 이어서 봐요", "fill")
     if e.role == NOVELTY:
         what = "콘텐츠" if e.kind == "lg" else "방송"
+        if genre in trial:  # 관심사 맛보기 (D67)
+            return Reason(f"관심사로 고르신 {genre} 맛보기 " + ieyo(what), f"trial:{genre}")
         return Reason(
             f"새로 추천해 드려요 — 좋아하시는 {wa(favorite or '')} 가까운 {genre} " + ieyo(what),
             f"novelty:{genre}",

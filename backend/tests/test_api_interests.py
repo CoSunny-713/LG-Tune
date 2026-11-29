@@ -3,7 +3,8 @@
 - GET/PUT /api/schedules/{id}/interests
 - 아무것도 안 고르면 기본 장르 없이 빈 값 (pref_source=none)
 - 언제든 통째로 바꿀 수 있고, 바꾼 뒤 하루표가 실제로 달라진다
-- 바꾼 뒤 며칠은 관심사를 더 믿음 (D67): 기록 많은 s1 도 다음 날 하루표에 보임, 어르신(senior)이 가족보다 세고 오래, 기간 지나면 기록 위주
+- 관심사 맛보기 (D67): 취향 비중은 그대로(기록이 늘 큼), 바꾼 뒤 며칠은 새 장르를 '새로 추천' 1칸에 먼저.
+  기록 많은 s1 도 다음 날 하루표에 보임, 어르신(14일)이 가족(7일)보다 오래, 기간 지나면 원래대로
 판정은 응답·DB 를 직접 본다.
 """
 
@@ -97,9 +98,9 @@ def test_limits_and_unknown(client):
     assert client.put(URL.format("s1"), json={"date": DAY, "by": "robot"}).status_code == 422
 
 
-def count_genre(client, sid, genre):
+def trial_items(client, sid):
     items = client.get(f"/api/schedules/{sid}", params={"date": DAY}).json()["items"]
-    return sum(genre in GENRES.get(i["program_id"], []) for i in items if i["kind"] != "lg")
+    return [i for i in items if i["reason"].startswith("관심사로 고르신")]
 
 
 def put(client, sid, genre, by, day):
@@ -115,35 +116,41 @@ def test_who_changed_sets_source(client):
 
 
 @pytest.mark.parametrize("by", ["family", "senior"])
-def test_rich_history_still_shows_next_day(client, by):
-    """기록 107개 s1: 예전엔 관심사를 바꿔도 하루표 0칸 변화. 이제 바꾼 다음 날 고른 장르가 보임."""
-    put(client, "s1", "시사", by, "2026-11-01")  # 30일 전 → 기간 끝, 기록 위주
-    assert count_genre(client, "s1", "시사") == 0
-    put(client, "s1", "시사", by, "2026-11-30")  # 어제 바꿈
-    assert count_genre(client, "s1", "시사") >= 1
+def test_rich_history_gets_one_trial_slot(client, by):
+    """기록 107개 s1: 취향 비중은 기록 위주 그대로라 예전엔 0칸 변화. 이제 다음 날 고른 장르 맛보기 1칸."""
+    put(client, "s1", "스포츠", by, "2026-11-01")  # 30일 전 → 맛보기 끝
+    assert trial_items(client, "s1") == []
+    put(client, "s1", "스포츠", by, "2026-11-30")  # 어제 바꿈
+    trial = trial_items(client, "s1")
+    assert len(trial) == 1 and "스포츠" in GENRES[trial[0]["program_id"]]
+
+
+def test_already_watched_genre_no_trial(client):
+    """이미 많이 보는 장르(트로트)는 맛보기 안 함 — 하루표에 이미 나옴."""
+    put(client, "s1", "트로트", "family", DAY)
+    assert trial_items(client, "s1") == []
 
 
 def test_senior_lasts_longer_than_family(client):
-    """10일 전 바꿈: 가족(10일)은 끝나 기록 위주로 돌아오고, 어르신(21일)은 아직 반영."""
-    put(client, "s1", "시사", "family", "2026-11-01")
-    expired = count_genre(client, "s1", "시사")
-    put(client, "s1", "시사", "family", "2026-11-21")
-    assert count_genre(client, "s1", "시사") == expired
-    put(client, "s1", "시사", "senior", "2026-11-21")
-    assert count_genre(client, "s1", "시사") > expired
+    """10일 전 바꿈: 가족(7일)은 끝났고, 어르신(14일)은 아직 맛보기."""
+    put(client, "s1", "스포츠", "family", "2026-11-21")
+    assert trial_items(client, "s1") == []
+    put(client, "s1", "스포츠", "senior", "2026-11-21")
+    assert len(trial_items(client, "s1")) == 1
 
 
-def test_interest_cap_curve():
+def test_trial_genres_window():
     from datetime import date
 
-    from app.engine.preference import interest_cap
+    from app.engine.preference import find_trial_genres
 
-    d = date(2026, 12, 1)
-    assert interest_cap("child", None, d) == 1.0  # 바꾼 날 모름 (예전 데이터·시뮬레이션) → 그대로
-    assert interest_cap("none", "2026-12-01", d) == 1.0
-    assert interest_cap("child", "2026-12-01", d) == 0.2  # 바꾼 날
-    assert interest_cap("child", "2026-11-27", d) == 0.2  # 앞 절반 유지
-    assert 0.2 < interest_cap("child", "2026-11-24", d) < 1.0  # 뒤 절반 올라감
-    assert interest_cap("child", "2026-11-21", d) == 1.0  # 10일 → 끝
-    assert interest_cap("self", "2026-11-21", d) == 0.1  # 어르신은 아직 앞 절반
-    assert interest_cap("self", "2026-12-02", d) == 1.0  # 미래 날짜 → 무시
+    d, seed = date(2026, 12, 1), {"genres": ["스포츠", "트로트"], "set_on": "2026-12-01"}
+    seen = {"트로트": 0.4}
+    assert find_trial_genres("child", seed, seen, d) == ("스포츠",)  # 이미 보는 트로트는 빠짐
+    assert find_trial_genres("none", seed, seen, d) == ()
+    assert find_trial_genres("child", {"genres": ["스포츠"]}, seen, d) == ()  # 바꾼 날 모름 (예전 데이터)
+    assert find_trial_genres("child", {**seed, "set_on": "2026-11-24"}, seen, d) == ()  # 가족 7일 끝
+    assert find_trial_genres("self", {**seed, "set_on": "2026-11-18"}, seen, d) == (
+        "스포츠",
+    )  # 어르신 13일째
+    assert find_trial_genres("child", {**seed, "set_on": "2026-12-02"}, seen, d) == ()  # 미래 날짜 무시
