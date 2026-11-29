@@ -14,7 +14,8 @@ from datetime import date, datetime, time
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse
 from sqlalchemy import func, inspect, select
 from sqlalchemy.engine import Engine
@@ -31,6 +32,8 @@ from ..contracts.rest import (
 from ..engine import planner as P
 from ..engine.epg_snapshot import apply_snapshot
 from ..engine.genres import genres_of
+from ..engine.ingest import import_and_plan
+from ..engine.ingest.table import MAX_BYTES
 from ..engine.plan import Plan
 from ..engine.quality import Report, check_plan
 from ..engine.rules import RuleSet
@@ -123,6 +126,91 @@ def check_at(at: datetime) -> datetime:
         raise HTTPException(422, "시각에 시간대를 붙이지 말아 주세요 (한국 시간, 예: 2026-12-01T19:30:00)")
     check_day(at.date())
     return at
+
+
+# ---------- 실제 데이터 넣기 (약속 밖 운영용, engine/ingest) ----------
+# 파일 내용을 요청 본문에 그대로 담아 보냄 (CSV 또는 JSON). 예:
+#   curl -X POST "localhost:8000/api/schedules/import/watch-logs?plan_date=2026-12-01" \
+#        -H "Content-Type: text/csv" --data-binary @settop_logs.csv
+
+
+async def _body(request: Request) -> bytes:
+    size = request.headers.get("content-length")
+    if size and size.isdigit() and int(size) > MAX_BYTES:
+        raise HTTPException(413, f"파일이 너무 커요. {MAX_BYTES // 1024 // 1024}MB 이하로 나눠 주세요")
+    return await request.body()
+
+
+def _fmt(request: Request, fmt: str | None) -> str | None:
+    if fmt:
+        if fmt not in ("csv", "json"):
+            raise HTTPException(422, "format 은 csv 또는 json 이에요")
+        return fmt
+    ctype = request.headers.get("content-type", "")
+    return "json" if "json" in ctype else "csv" if "csv" in ctype else None
+
+
+def _mapping(raw: str | None) -> dict[str, str] | None:
+    if not raw:
+        return None
+    try:
+        m = json.loads(raw)
+    except json.JSONDecodeError:
+        m = None
+    if not isinstance(m, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in m.items()):
+        raise HTTPException(
+            422, 'mapping 은 {"원본칸": "표준칸"} 모양 JSON 이에요 (예: {"가구ID": "senior_id"})'
+        )
+    return m
+
+
+@router.post("/import/epg", include_in_schema=False)
+async def import_epg_api(
+    request: Request,
+    session: Annotated[Session, Depends(get_session)],
+    fmt: Annotated[str | None, Query(alias="format")] = None,
+    tz: str | None = None,
+    mapping: str | None = None,
+    dry_run: bool = False,
+) -> dict:
+    """편성표(방송 목록) 넣기. 필수 칸: 채널·제목·시작 (끝 또는 길이 없으면 다음 방송 시작). 결과표를 돌려줌."""
+    out = import_and_plan(
+        session,
+        epg=await _body(request),
+        fmt=_fmt(request, fmt),
+        mapping=_mapping(mapping),
+        tz=tz,
+        dry_run=dry_run,
+    )
+    return jsonable_encoder(out)
+
+
+@router.post("/import/watch-logs", include_in_schema=False)
+async def import_watch_logs_api(
+    request: Request,
+    session: Annotated[Session, Depends(get_session)],
+    fmt: Annotated[str | None, Query(alias="format")] = None,
+    tz: str | None = None,
+    mapping: str | None = None,
+    plan_date: date | None = None,
+    dry_run: bool = False,
+    create_missing_seniors: bool = False,
+) -> dict:
+    """시청 기록 넣기. 필수 칸: 어르신·채널·시작·(끝 또는 본 시간). plan_date 를 주면 기록이 들어간 어르신의
+    그날 하루표까지 바로 짜서 같이 돌려줌. dry_run 이면 검사·미리보기만 하고 DB 는 그대로."""
+    if plan_date is not None:
+        check_day(plan_date)
+    out = import_and_plan(
+        session,
+        watch=await _body(request),
+        plan_date=plan_date,
+        fmt=_fmt(request, fmt),
+        mapping=_mapping(mapping),
+        tz=tz,
+        dry_run=dry_run,
+        create_missing_seniors=create_missing_seniors,
+    )
+    return jsonable_encoder(out)
 
 
 @router.get("/{senior_id}", response_model=ScheduleResponse)
