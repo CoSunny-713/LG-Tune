@@ -47,7 +47,7 @@ def explain(
         return Reason("채널을 그대로 두고 이어서 봐요", "fill")
     if e.role == NOVELTY:
         what = "콘텐츠" if e.kind == "lg" else "방송"
-        if genre in trial:  # 관심사 맛보기 (D67)
+        if genre in trial:  # 관심사 맛보기 (D68)
             return Reason(f"관심사로 고르신 {genre} 맛보기 " + ieyo(what), f"trial:{genre}")
         return Reason(
             f"새로 추천해 드려요 — 좋아하시는 {wa(favorite or '')} 가까운 {genre} " + ieyo(what),

@@ -7,6 +7,8 @@
 - DELETE /zones/{id}             지우기 (active=False, 기록 보존) — 그 주제는 14일 동안 다시 제안 안 함
 - POST   /zones/suggestion/reject  제안 거절 → 14일 동안 같은 주제 제안 안 함
 - GET    /zones/{id}/schedule?at=  ZONE 편성표 (그때 계산, 하루표 plan_items 안 바뀜)
+- GET    /zones/categories?at=   카테고리 기본 ZONE 목록 (취향 순, D67)
+- GET    /zones/categories/{key}/schedule?at=  카테고리 ZONE 오늘 편성표
 """
 
 from datetime import date, datetime, timedelta
@@ -17,6 +19,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..contracts.rest import (
+    CategoryZone,
+    CategoryZoneListResponse,
     ScheduleResponse,
     Zone,
     ZoneCreate,
@@ -214,3 +218,60 @@ def zone_schedule(
         raise HTTPException(404, f"없는 어르신이에요: {senior_id}") from None
     plan = build_zone_plan(inputs, _topic(z), at)
     return ScheduleResponse(senior_id=senior_id, date=day.isoformat(), items=to_items(session, plan))
+
+
+def _category_topic(key: str) -> ZoneTopic:
+    c = next((c for c in config.CATEGORY_ZONES if c["key"] == key), None)
+    if c is None:
+        raise HTTPException(404, f"없는 카테고리예요: {key}")
+    return ZoneTopic(name=c["name"], genres=tuple(c["genres"]), keywords=tuple(c["keywords"]))
+
+
+def _inputs_at(session: Session, senior_id: str, at: datetime):
+    check_at(at)
+    day = plan_day_of(_senior(session, senior_id), at)
+    try:
+        return load_inputs(session, senior_id, day)
+    except SeniorNotFound:
+        raise HTTPException(404, f"없는 어르신이에요: {senior_id}") from None
+
+
+@router.get("/{senior_id}/zones/categories", response_model=CategoryZoneListResponse)
+def list_category_zones(
+    senior_id: str,
+    session: Annotated[Session, Depends(get_session)],
+    at: Annotated[datetime, Query(description="가상 시각 (필수). 이때부터 취침까지로 칸을 셈")],
+) -> CategoryZoneListResponse:
+    """카테고리 기본 ZONE 목록 (D67). 순서 = 오늘 편성 칸 평균 취향 점수 높은 순 → 칸 없는 건 맨 뒤 (같으면 config 순)."""
+    inputs = _inputs_at(session, senior_id, at)
+    out = []
+    for c in config.CATEGORY_ZONES:
+        plan = build_zone_plan(inputs, _category_topic(c["key"]), at)
+        n = len(plan.entries)
+        out.append(
+            CategoryZone(
+                key=c["key"],
+                name=c["name"],
+                item_count=n,
+                minutes=sum(e.minutes for e in plan.entries),
+                taste=round(sum(e.score for e in plan.entries) / n, 3) if n else 0.0,
+                empty_reason=plan.notes.get("ZONE") if not n else None,
+            )
+        )
+    order = {c["key"]: k for k, c in enumerate(config.CATEGORY_ZONES)}
+    out.sort(key=lambda z: (z.item_count == 0, -z.taste, order[z.key]))
+    return CategoryZoneListResponse(senior_id=senior_id, at=at, categories=out)
+
+
+@router.get("/{senior_id}/zones/categories/{key}/schedule", response_model=ScheduleResponse)
+def category_zone_schedule(
+    senior_id: str,
+    key: str,
+    session: Annotated[Session, Depends(get_session)],
+    at: Annotated[datetime, Query(description="가상 시각 (필수). 이때부터 취침까지 짬")],
+) -> ScheduleResponse:
+    """카테고리 ZONE 오늘 편성표: 들어온 그때 계산. 하루표 저장(plan_items)은 안 바뀜."""
+    topic = _category_topic(key)
+    inputs = _inputs_at(session, senior_id, at)
+    plan = build_zone_plan(inputs, topic, at)
+    return ScheduleResponse(senior_id=senior_id, date=inputs.day.isoformat(), items=to_items(session, plan))

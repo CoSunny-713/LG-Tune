@@ -219,7 +219,7 @@ def get_interests(senior_id: str, session: Annotated[Session, Depends(get_sessio
 def put_interests(
     senior_id: str, req: InterestsBody, session: Annotated[Session, Depends(get_session)]
 ) -> InterestsResponse:
-    """관심사 통째로 바꾸기 (언제든). 바꾼 날 하루표부터 반영, 며칠은 관심사를 더 믿음 (D67).
+    """관심사 통째로 바꾸기 (언제든). 바꾼 날 하루표부터 반영, 며칠은 고른 장르 맛보기 1칸 (D68).
     다 비우면 기본값 없이 기록만으로."""
     senior = _senior_or_404(session, senior_id)
     try:
