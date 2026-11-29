@@ -145,19 +145,21 @@ ZONE_REJECT_DAYS = 14  # 제안을 거절하면 며칠 동안 같은 주제를 �
 # 카테고리 기본 ZONE (결정 D67, 11/29 사용자): 모두에게 같은 카테고리 목록. 안 내용은 그분 취향 점수로, 목록 순서는
 # 오늘 편성 칸 평균 점수 순. 주제는 ZoneTopic 과 같은 합집합 (장르 또는 제목 키워드). 기본 장르가 아님 (순서·내용은 사람마다 다름)
 CATEGORY_ZONES = (
+    # genres 는 대표 장르 또는 세부 태그 (실제 편성표 epg_snapshot/classify.py 가 붙임, D68).
+    # keywords 는 태그 없는 데이터용 보조. 실제 제목에서 엉뚱하게 걸린 것(개그콘서트·건강한가요·비디오 여행·노래요리사·어린이동물티비) 빼고 좁힘
     {
         "key": "music",
         "name": "음악",
-        "genres": ("트로트",),
-        "keywords": ("노래", "가요", "음악", "콘서트", "클래식", "오페라", "국악"),
+        "genres": ("트로트", "가요", "클래식", "오페라", "국악"),
+        "keywords": ("노래", "클래식", "오페라", "국악"),
     },
-    {"key": "travel", "name": "여행", "genres": (), "keywords": ("여행", "기행", "한 바퀴")},
+    {"key": "travel", "name": "여행", "genres": ("여행",), "keywords": ("기행", "한 바퀴")},
     {
         "key": "exercise",
         "name": "운동",
-        "genres": ("스포츠",),
+        "genres": ("스포츠", "운동"),
         "keywords": ("체조", "운동", "걷기", "스트레칭"),
     },
-    {"key": "cooking", "name": "요리", "genres": ("요리",), "keywords": ("밥상", "요리", "집밥")},
-    {"key": "nature", "name": "자연·동물", "genres": (), "keywords": ("자연", "동물")},
+    {"key": "cooking", "name": "요리", "genres": ("요리",), "keywords": ("밥상", "집밥")},
+    {"key": "nature", "name": "자연·동물", "genres": ("자연·동물",), "keywords": ("자연", "동물 ")},
 )

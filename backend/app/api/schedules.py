@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from ..contracts.rest import FeedbackRequest, NowNextResponse, ScheduleResponse
 from ..engine import planner as P
+from ..engine.epg_snapshot import apply_snapshot
 from ..engine.genres import genres_of
 from ..engine.plan import Plan
 from ..engine.quality import Report, check_plan
@@ -57,8 +58,9 @@ DEMO_DATE = date(2026, 12, 1)  # 시연일
 router = APIRouter(prefix="/api/schedules", tags=["schedules"])
 
 
-def open_session(db_path: str | Path) -> Iterator[Session]:
+def open_session(db_path: str | Path, with_epg: bool = False) -> Iterator[Session]:
     """db_path 의 DB 를 열어 세션을 준다. 표가 없으면 만들고, 어르신이 한 명도 없으면 샘플을 넣는다.
+    with_epg 면 실제 편성표 스냅샷(engine/epg_snapshot, D68)을 샘플 위에 덮어 쓴다 (이미 있으면 그대로).
     DB 구조가 바뀐 뒤의 옛날 DB 파일이면 'pnpm sample' 로 다시 만들라고 안내한다."""
     engine = make_engine(db_path)
     try:
@@ -73,6 +75,8 @@ def open_session(db_path: str | Path) -> Iterator[Session]:
         with make_session_factory(engine)() as session:
             if session.scalar(select(func.count()).select_from(Senior)) == 0:
                 load_sample(session)
+            if with_epg:
+                apply_snapshot(session)
             yield session
     finally:
         engine.dispose()  # 요청마다 파일 연결을 닫음 (Windows 파일 잠금 방지)
@@ -90,7 +94,8 @@ def missing_columns(engine: Engine) -> list[str]:
 
 
 def get_session() -> Iterator[Session]:
-    yield from open_session(settings.mymode_db_path)
+    """개발·시연 DB. 테스트 프로필이 아니면 실제 편성표 스냅샷을 씀 (테스트는 공통 샘플만)."""
+    yield from open_session(settings.mymode_db_path, with_epg=settings.profile != "test")
 
 
 FIRST_DAY, LAST_DAY = date(2000, 1, 1), date(2100, 12, 31)  # 이 밖의 날짜는 받지 않음 (레드팀 M1)
