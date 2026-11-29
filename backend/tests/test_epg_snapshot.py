@@ -1,6 +1,6 @@
 """실제 편성표 스냅샷 (D68): 데이터 모양 + 샘플 위에 덮었을 때 필수 규칙(M) 위반 0 + 카테고리 ZONE 이 다 참."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from itertools import pairwise
 
 import pytest
@@ -110,5 +110,33 @@ def test_category_zone_api_with_real_epg(tmp_path):
             "/api/schedules/s1/zones/categories/music/schedule", params={"at": "2026-12-01T09:00"}
         ).json()["items"]
         assert music
+    finally:
+        app.dependency_overrides.pop(get_session, None)
+
+
+def test_zone_short_gaps_filled_by_lg_channel(tmp_path):
+    """ZONE 빈 시간이 LG채널 길이(60분)보다 짧아도 관련 LG채널로 그만큼 채움 (D68)."""
+    from app.api.schedules import get_session, open_session
+    from app.main import app
+
+    def on_tmp():
+        yield from open_session(tmp_path / "g.db", with_epg=True)
+
+    app.dependency_overrides[get_session] = on_tmp
+    try:
+        c = TestClient(app)
+        items = c.get(
+            "/api/schedules/s1/zones/categories/music/schedule", params={"at": "2026-12-01T13:10"}
+        ).json()["items"]
+        lg = [i for i in items if i["kind"] == "lg"]
+        assert any(
+            datetime.fromisoformat(i["end"]) - datetime.fromisoformat(i["start"]) < timedelta(minutes=60)
+            for i in lg
+        )
+        music_lg = {"트롯챔피언", "태군노래자랑", "essential;", "SMTOWN"}
+        used = {i["title"] for i in lg}
+        for a, b in pairwise(items):
+            gap = (datetime.fromisoformat(b["start"]) - datetime.fromisoformat(a["end"])).total_seconds() / 60
+            assert gap < config.SHORT_GAP_MIN or music_lg <= used, (a["title"], b["title"], gap)
     finally:
         app.dependency_overrides.pop(get_session, None)
