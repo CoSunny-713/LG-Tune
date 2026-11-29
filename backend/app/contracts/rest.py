@@ -153,7 +153,7 @@ class ZoneRejectRequest(BaseModel):
 
 
 class InterestsBody(BaseModel):
-    """관심사 → 엔진 취향(seed_prefs). 칸 전부 비어도 됨 (기본 장르 없음). 바꾼 뒤 며칠은 고른 장르 맛보기 1칸 (D71)."""
+    """관심사 → 엔진 취향(seed_prefs). 칸 전부 비어도 됨 (기본 장르 없음). 바꾼 뒤 며칠은 고른 장르 맛보기 1칸 (D73)."""
 
     genres: list[str] = Field(default_factory=list, description="예: ['트로트']. 고르지 않으면 []")
     series: list[str] = Field(default_factory=list, description="series_key")

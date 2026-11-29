@@ -75,7 +75,7 @@ export interface paths {
         get: operations["get_interests_api_schedules__senior_id__interests_get"];
         /**
          * Put Interests
-         * @description 관심사 통째로 바꾸기 (언제든). 바꾼 날 하루표부터 반영, 며칠은 고른 장르 맛보기 1칸 (D71).
+         * @description 관심사 통째로 바꾸기 (언제든). 바꾼 날 하루표부터 반영, 며칠은 고른 장르 맛보기 1칸 (D73).
          *     다 비우면 기본값 없이 기록만으로.
          */
         put: operations["put_interests_api_schedules__senior_id__interests_put"];
@@ -424,7 +424,7 @@ export interface components {
         };
         /**
          * InterestsBody
-         * @description 관심사 → 엔진 취향(seed_prefs). 칸 전부 비어도 됨 (기본 장르 없음). 바꾼 뒤 며칠은 고른 장르 맛보기 1칸 (D71).
+         * @description 관심사 → 엔진 취향(seed_prefs). 칸 전부 비어도 됨 (기본 장르 없음). 바꾼 뒤 며칠은 고른 장르 맛보기 1칸 (D73).
          */
         InterestsBody: {
             /**
