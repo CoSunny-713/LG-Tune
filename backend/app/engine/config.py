@@ -170,3 +170,12 @@ CATEGORY_ZONES = (
     {"key": "cooking", "name": "요리", "genres": ("요리",), "keywords": ("밥상", "집밥")},
     {"key": "nature", "name": "자연·동물", "genres": ("자연·동물",), "keywords": ("자연", "동물 ")},
 )
+
+# ── 음성 명령·기억 (D73, 설계/음성_기억_설계.md) ──
+VOICE_CONFIRM_BELOW = 0.6  # 음성 인식 신뢰도가 이보다 낮으면 실행 전에 되묻기 (임시값, 실측 후 조정)
+MEMO_MAX_READ = 50  # 답할 때 통째로 읽는 메모 수 (검색 없음)
+MEMO_KEEP_DAYS = 90  # 고정 안 한 메모는 마지막으로 말한 뒤 90일이면 지움
+TURN_KEEP_DAYS = 30  # 대화 원문 보관
+MEMO_PROPOSE_WINDOW_DAYS = 7  # 관심사 장르 제안: 이 기간 안에
+MEMO_PROPOSE_MIN_MENTIONS = 2  # 이만큼 말하면 제안
+MEMO_BREAK_MIN = 30  # 식사·약 시간 → 고정 비움 길이(분) 제안
