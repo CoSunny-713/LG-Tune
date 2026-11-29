@@ -28,7 +28,7 @@ from .settings import settings
 
 app = FastAPI(title="LG TUNE", version="0.1.0")
 app.include_router(schedules_router)
-app.include_router(commands_router)  # 음성 명령·기억 (B, D73)
+app.include_router(commands_router)  # 음성 명령·기억 (B, D74)
 _client_event = TypeAdapter(ClientEvent)
 
 

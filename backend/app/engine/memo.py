@@ -1,4 +1,4 @@
-"""어르신 기억(메모) — 저장·답하기·밤 정리·가족 승인 (D73, 설계/음성_기억_설계.md 2·3·9·10절).
+"""어르신 기억(메모) — 저장·답하기·밤 정리·가족 승인 (D74, 설계/음성_기억_설계.md 2·3·9·10절).
 
 - 저장: 말 한 마디 → 같은 내용 메모가 있으면 근거(말한 시각)만 더함. 없으면 새로
 - 답하기(ask_memory): 검색 없이 켜진 메모를 통째로 읽고(최대 MAX_READ) 질문 종류별 틀에 맞춰 답.
@@ -246,7 +246,7 @@ def clear_memory(session: Session, senior_id: str) -> None:
     session.commit()
 
 
-def approve(session: Session, senior_id: str, memo_id: int) -> None:
+def approve(session: Session, senior_id: str, memo_id: int, day: date | None = None) -> None:
     """제안 승인 → 관심사(seed_prefs.genres) 또는 고정 비움(fixed_breaks)에 더함. 모순 알림은 승인 대상 아님."""
     m = _get(session, senior_id, memo_id)
     if m.kind != "proposal" or m.status != "proposed":
@@ -258,9 +258,9 @@ def approve(session: Session, senior_id: str, memo_id: int) -> None:
         genres = list(seed.get("genres") or [])
         if m.slots["genre"] not in genres:
             genres.append(m.slots["genre"])
-        senior.seed_prefs = {**seed, "genres": genres}
-        if senior.pref_source == "none":
-            senior.pref_source = "child"  # 가족이 승인한 관심사
+        # 가족이 관심사를 바꾼 것과 같음 (PUT interests, D73): 바꾼 날(set_on) → 그날부터 맛보기
+        senior.seed_prefs = {**seed, "genres": genres, **({"set_on": day.isoformat()} if day else {})}
+        senior.pref_source = "child" if senior.pref_source == "none" else senior.pref_source
     elif action == "add_break":
         breaks = list(senior.fixed_breaks or [])
         if m.slots["range"] not in breaks:

@@ -1,4 +1,4 @@
-"""음성 명령 실행 (D73) — POST /api/commands 의 본체.
+"""음성 명령 실행 (D74) — POST /api/commands 의 본체.
 
 말 → (가림) 대화 저장 → 해석(voice_parse) → 되묻기·확인 → 실행 → 답 저장.
 - 규칙(exclude·pin·skip_today·rest_day·prefer)은 기존 user_rules·평가·set_prefer 를 그대로 쓰고 at 뒤만 다시 짬

@@ -1,4 +1,4 @@
-"""음성 명령·기억 API (D73, 설계/음성_기억_설계.md 3·4·10절).
+"""음성 명령·기억 API (D74, 설계/음성_기억_설계.md 3·4·10절).
 
 판정은 응답·DB 를 직접 비교 (엔진 함수 재사용 X). 샘플 어르신 s1 (기상 06:00, 관심사 트로트·드라마, 고정 비움 12:00-12:30).
 """
@@ -179,9 +179,10 @@ def test_consolidate_proposes_genre_after_two_mentions_and_approve_updates_seed(
     assert p["status"] == "proposed" and p["slots"] == {"action": "add_genre", "genre": "요리"}
     qa = [m for m in ms if m["kind"] == "qa"]
     assert qa and qa[0]["text"].startswith("Q: 어떤 걸 좋아하셔? A: 요리")
-    r = client.post(f"/api/schedules/s1/memos/{p['id']}/approve")
+    r = client.post(f"/api/schedules/s1/memos/{p['id']}/approve", params={"date": "2026-11-30"})
     assert r.status_code == 200
-    assert "요리" in db_session(db).get(Senior, "s1").seed_prefs["genres"]
+    seed = db_session(db).get(Senior, "s1").seed_prefs
+    assert "요리" in seed["genres"] and seed["set_on"] == "2026-11-30", "관심사를 바꾼 것과 같음 → 맛보기"
     again = client.post("/api/schedules/s1/memos/consolidate", params={"date": "2026-11-30"}).json()["memos"]
     assert len([m for m in again if m["kind"] == "proposal"]) == 1, "같은 제안 다시 안 냄"
 

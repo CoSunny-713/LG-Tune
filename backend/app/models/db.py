@@ -202,7 +202,7 @@ class ZoneRejection(Base):
 
 
 class ConversationTurn(Base):
-    """음성 대화 한 마디 (D73, 설계/음성_기억_설계.md 10절). 원문은 건강 단어·번호를 가린 뒤 저장, 30일 뒤 삭제.
+    """음성 대화 한 마디 (D74, 설계/음성_기억_설계.md 10절). 원문은 건강 단어·번호를 가린 뒤 저장, 30일 뒤 삭제.
     effect_*: 이 말로 생긴 규칙·메모 ("방금 거 취소"가 끄는 대상)."""
 
     __tablename__ = "conversation_turns"
@@ -221,7 +221,7 @@ class ConversationTurn(Base):
 
 
 class SeniorMemo(Base):
-    """어르신 기억(메모) 한 줄 (D73). 표(seed_prefs·user_rules·feedback)에 못 담는 말만. 하루표를 직접 바꾸지 않음 —
+    """어르신 기억(메모) 한 줄 (D74). 표(seed_prefs·user_rules·feedback)에 못 담는 말만. 하루표를 직접 바꾸지 않음 —
     밤 정리가 '제안'(status=proposed)을 만들고 가족이 승인하면 기존 칸(seed_prefs·fixed_breaks)에 반영.
     evidence 가 없으면 답할 때 안 씀 (근거 없으면 말 안 함)."""
 

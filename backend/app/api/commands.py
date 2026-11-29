@@ -1,4 +1,4 @@
-"""음성 명령·기억 API (B, D73). 설계/음성_기억_설계.md
+"""음성 명령·기억 API (B, D74). 설계/음성_기억_설계.md
 
 - POST   /api/commands                                  말 한 마디 → CommandResponse
 - GET    /api/schedules/{id}/memos                      가족 화면: 기억 목록 (지운 것 빼고, 제안 먼저)
@@ -118,9 +118,14 @@ def _decide(session: Session, senior_id: str, memo_id: int, fn) -> MemoListRespo
 
 @router.post("/api/schedules/{senior_id}/memos/{memo_id}/approve", response_model=MemoListResponse)
 def approve(
-    senior_id: str, memo_id: int, session: Annotated[Session, Depends(get_session)]
+    senior_id: str,
+    memo_id: int,
+    session: Annotated[Session, Depends(get_session)],
+    day: Annotated[date | None, Query(alias="date")] = None,
 ) -> MemoListResponse:
-    return _decide(session, senior_id, memo_id, M.approve)
+    """date = 승인한 (가상) 날. 관심사 장르 추가면 그날부터 맛보기 (PUT interests 와 같음, D73)."""
+    d = check_day(day or DEMO_DATE)
+    return _decide(session, senior_id, memo_id, lambda s, sid, mid: M.approve(s, sid, mid, d))
 
 
 @router.post("/api/schedules/{senior_id}/memos/{memo_id}/reject", response_model=MemoListResponse)
