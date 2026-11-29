@@ -5,7 +5,7 @@
 | pin | "이거 매일 챙겨 줘" | 항상 |
 | skip_today | "다른 거 틀어 줘" | 그날만 |
 | rest_day | "오늘은 그만 볼래" | 그날 from_time 이후 |
-| prefer | "아침엔 뉴스" | 항상 (그 시간대에 시작하는 그 장르 1편, D69) |
+| prefer | "아침엔 뉴스" | 항상 (그 시간대에 시작하는 그 장르 1편, D70) |
 """
 
 from dataclasses import dataclass

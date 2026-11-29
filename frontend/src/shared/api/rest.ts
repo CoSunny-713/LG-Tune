@@ -461,7 +461,7 @@ export interface components {
         };
         /**
          * PreferRequest
-         * @description 시간대 장르 규칙 ("아침엔 뉴스", D69): from_time~to_time 에 시작하는 그 장르 방송 1편을 매일 넣음.
+         * @description 시간대 장르 규칙 ("아침엔 뉴스", D70): from_time~to_time 에 시작하는 그 장르 방송 1편을 매일 넣음.
          *     같은 장르를 다시 보내면 시간대만 바뀜.
          */
         PreferRequest: {

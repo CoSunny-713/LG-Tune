@@ -13,7 +13,7 @@ from .scoring import Scored
 # 칸의 역할
 NORMAL = "normal"  # 점수로 고른 방송
 PIN = "pin"  # "매일 챙겨 줘"
-PREFER = "prefer"  # "아침엔 뉴스" — 시간대 장르 규칙 (D69)
+PREFER = "prefer"  # "아침엔 뉴스" — 시간대 장르 규칙 (D70)
 RULED = (PIN, PREFER)  # 규칙으로 넣은 칸: 기준점·시청 시간대와 상관없이 넣음
 REPRESENTATIVE = "representative"  # 오늘의 대표 방송 (기준표 S1)
 NOVELTY = "novelty"  # 새로 추천 (기준표 S5)

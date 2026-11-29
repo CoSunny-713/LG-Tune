@@ -106,7 +106,7 @@ HHMM = r"^([01]\d|2[0-3]):[0-5]\d$"
 
 
 class PreferRequest(BaseModel):
-    """시간대 장르 규칙 ("아침엔 뉴스", D69): from_time~to_time 에 시작하는 그 장르 방송 1편을 매일 넣음.
+    """시간대 장르 규칙 ("아침엔 뉴스", D70): from_time~to_time 에 시작하는 그 장르 방송 1편을 매일 넣음.
     같은 장르를 다시 보내면 시간대만 바뀜."""
 
     genre: str = Field(min_length=1, max_length=20, description="장르 (예: '뉴스')")

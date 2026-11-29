@@ -31,7 +31,7 @@ HowStarted = Literal[
 RuleKind = Literal[
     "exclude", "pin", "skip_today", "rest_day", "unpause", "prefer"
 ]  # 앞으로 빼기 / 항상 챙기기 / 오늘만 넘기기 / 오늘은 그만 / 쉬어가기 되돌리기(그날까지의 반복 거절은 잊음)
-# / 시간대 장르("아침엔 뉴스": target_type=genre, from_time~to_time 에 시작하는 그 장르 1편, D69)
+# / 시간대 장르("아침엔 뉴스": target_type=genre, from_time~to_time 에 시작하는 그 장르 1편, D70)
 EndReason = Literal["completed", "skipped", "help_cancel", "channel_change", "power_off"]  # 시청이 끝난 이유
 CastRole = Literal["host", "lead", "regular", "guest"]  # 진행자·주연 / 고정 출연 / 손님
 PrefSource = Literal[

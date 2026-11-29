@@ -405,7 +405,7 @@ class RuleNotFound(LookupError):
 def set_prefer(
     session: Session, senior_id: str, genre: str, from_time: str, to_time: str, at: datetime
 ) -> ScheduleResponse:
-    """시간대 장르 규칙 저장 (D69): 같은 장르의 켜진 규칙은 끄고(기록은 남김) 새로 저장 → at 뒤만 다시 짠 하루표."""
+    """시간대 장르 규칙 저장 (D70): 같은 장르의 켜진 규칙은 끄고(기록은 남김) 새로 저장 → at 뒤만 다시 짠 하루표."""
     senior = session.get(Senior, senior_id)
     if senior is None:
         raise SeniorNotFound(senior_id)

@@ -1,4 +1,4 @@
-"""시간대 장르 규칙 prefer — "아침엔 뉴스" (결정 D69).
+"""시간대 장르 규칙 prefer — "아침엔 뉴스" (결정 D70).
 
 - user_rules kind=prefer, target_type=genre, target=장르, from_time~to_time (그 시간대에 **시작**)
 - 규칙이라 점수·기준점·시청 시간대와 상관없이, 그 시간대에 그 장르 방송 1편을 넣는다 (챙겨 줘와 같은 방식)

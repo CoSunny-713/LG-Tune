@@ -123,7 +123,7 @@ def resolve_pins(scored: list[tuple[Program, Scored]], rules: RuleSet) -> list[C
 def resolve_prefers(
     usable: list[tuple[Program, Scored]], rules: RuleSet, fixed: list[Candidate]
 ) -> list[tuple[Candidate, str]]:
-    """시간대 장르 규칙 확정 ("아침엔 뉴스", D69 — 챙겨 줘와 같은 방식, 기준점·시청 시간대와 상관없음):
+    """시간대 장르 규칙 확정 ("아침엔 뉴스", D70 — 챙겨 줘와 같은 방식, 기준점·시청 시간대와 상관없음):
     규칙마다 그 시간대에 시작하는 그 장르 방송 중 pin_rank 순서로 1편. 이미 넣은 칸(챙겨 줘·앞 규칙)이 그 시간대
     그 장르면 건너뜀. 넣은 칸과 겹치거나 같은 회차면 다음 순서."""
     taken = list(fixed)

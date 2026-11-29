@@ -1,4 +1,4 @@
-"""시간대 장르 규칙 API (결정 D69) — "아침엔 뉴스".
+"""시간대 장르 규칙 API (결정 D70) — "아침엔 뉴스".
 
 - POST   /api/schedules/{id}/rules/prefer {genre, from_time, to_time, at} → 바뀐 ScheduleResponse
   같은 장르를 다시 보내면 시간대만 바뀜 (옛 규칙은 끔). at 전에 시작한 칸은 그대로 (지금 칸 고정)
