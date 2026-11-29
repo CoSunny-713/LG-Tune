@@ -305,3 +305,4 @@ Codex 활용 (항상, 코드는 고치지 말고 의견만 받기)
 
 ## 다음 후보 (⑨에서 채움)
 - [x] (E-eval 에서 함) 취향 일치율(taste_match) 분모에서 "새로 추천"·"채널 유지" 칸 빼기 — E2 뒤 s1 86→71%, s3 100→50% 로 떨어진 건 이 칸들이 분모에 들어가서
+| D74 | **안내 음성 TTS + 목소리 선택**: 엔진 어댑터 fake(기본·테스트)/qwen(Qwen3-TTS 1.7B Base, Apache-2.0, 한국어, 3초~ 녹음 복제). API `GET /voices`·`PUT /voice`·`POST /tts`(+ WAV 파일). 같은 문장 캐시(엔진·모델·목소리·녹음 해시·문장). 목소리 종류 basic/own(본인 동의 필수)/licensed(계약 번호 없으면 거절). 설정은 TUNE_TTS_*(공용 settings.py 안 고침). 결제는 없음(price_won·limited 표시만) | 사용자 11/29: "ElevenLabs 오픈소스판"으로, 내 목소리 먼저, 사용자마다 목소리 사서 바꾸기, 발표는 트로트 가수 한정판. 확인 결과 ElevenLabs 리버스 엔지니어링 오픈소스는 없음(Voicebox 등은 Qwen3-TTS·Chatterbox 를 묶은 앱) | 실제 가수 목소리는 본인 계약 없이 만들지 않음 → 발표는 계약 전제 사업 모델로만. qwen 은 GPU PC 필요(클라우드 테스트는 fake) | Voicebox 앱 연동(API 모양 미확인) · Chatterbox(MIT, 워터마크 강제) · OmniVoice(가중치 라이선스 미확인) · 유료 API(타입캐스트·일레븐랩스) |
