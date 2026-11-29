@@ -537,6 +537,125 @@
         }
       }
     },
+    "/api/schedules/{senior_id}/zones/categories": {
+      "get": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "List Category Zones",
+        "description": "카테고리 기본 ZONE 목록 (D67). 순서 = 오늘 편성 칸 평균 취향 점수 높은 순 → 칸 없는 건 맨 뒤 (같으면 config 순).",
+        "operationId": "list_category_zones_api_schedules__senior_id__zones_categories_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "가상 시각 (필수). 이때부터 취침까지로 칸을 셈",
+              "title": "At"
+            },
+            "description": "가상 시각 (필수). 이때부터 취침까지로 칸을 셈"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryZoneListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{senior_id}/zones/categories/{key}/schedule": {
+      "get": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "Category Zone Schedule",
+        "description": "카테고리 ZONE 오늘 편성표: 들어온 그때 계산. 하루표 저장(plan_items)은 안 바뀜.",
+        "operationId": "category_zone_schedule_api_schedules__senior_id__zones_categories__key__schedule_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "가상 시각 (필수). 이때부터 취침까지 짬",
+              "title": "At"
+            },
+            "description": "가상 시각 (필수). 이때부터 취침까지 짬"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/healthz": {
       "get": {
         "summary": "Healthz",
@@ -652,6 +771,85 @@
   },
   "components": {
     "schemas": {
+      "CategoryZone": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "예: 'music'. 편성표 요청 경로에 씀"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "예: '음악'"
+          },
+          "item_count": {
+            "type": "integer",
+            "title": "Item Count",
+            "description": "at ~ 취침 편성 칸 수"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes",
+            "description": "편성 칸 시간 합 (분)"
+          },
+          "taste": {
+            "type": "number",
+            "title": "Taste",
+            "description": "편성 칸 평균 취향 점수 (순서 기준, 칸 없으면 0)"
+          },
+          "empty_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empty Reason",
+            "description": "칸이 없을 때 이유"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "item_count",
+          "minutes",
+          "taste"
+        ],
+        "title": "CategoryZone",
+        "description": "카테고리 기본 ZONE 하나 (음악·여행·운동 …). 오늘 편성은 at 때 새로 짬."
+      },
+      "CategoryZoneListResponse": {
+        "properties": {
+          "senior_id": {
+            "type": "string",
+            "title": "Senior Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryZone"
+            },
+            "type": "array",
+            "title": "Categories",
+            "description": "취향 순 (평균 점수 높은 순, 칸 없는 카테고리는 맨 뒤)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "senior_id",
+          "at",
+          "categories"
+        ],
+        "title": "CategoryZoneListResponse"
+      },
       "ChatRequest": {
         "properties": {
           "text": {

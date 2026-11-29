@@ -137,6 +137,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schedules/{senior_id}/zones/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Category Zones
+         * @description 카테고리 기본 ZONE 목록 (D67). 순서 = 오늘 편성 칸 평균 취향 점수 높은 순 → 칸 없는 건 맨 뒤 (같으면 config 순).
+         */
+        get: operations["list_category_zones_api_schedules__senior_id__zones_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/zones/categories/{key}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Category Zone Schedule
+         * @description 카테고리 ZONE 오늘 편성표: 들어온 그때 계산. 하루표 저장(plan_items)은 안 바뀜.
+         */
+        get: operations["category_zone_schedule_api_schedules__senior_id__zones_categories__key__schedule_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -209,6 +249,57 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * CategoryZone
+         * @description 카테고리 기본 ZONE 하나 (음악·여행·운동 …). 오늘 편성은 at 때 새로 짬.
+         */
+        CategoryZone: {
+            /**
+             * Key
+             * @description 예: 'music'. 편성표 요청 경로에 씀
+             */
+            key: string;
+            /**
+             * Name
+             * @description 예: '음악'
+             */
+            name: string;
+            /**
+             * Item Count
+             * @description at ~ 취침 편성 칸 수
+             */
+            item_count: number;
+            /**
+             * Minutes
+             * @description 편성 칸 시간 합 (분)
+             */
+            minutes: number;
+            /**
+             * Taste
+             * @description 편성 칸 평균 취향 점수 (순서 기준, 칸 없으면 0)
+             */
+            taste: number;
+            /**
+             * Empty Reason
+             * @description 칸이 없을 때 이유
+             */
+            empty_reason?: string | null;
+        };
+        /** CategoryZoneListResponse */
+        CategoryZoneListResponse: {
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Categories
+             * @description 취향 순 (평균 점수 높은 순, 칸 없는 카테고리는 맨 뒤)
+             */
+            categories: components["schemas"]["CategoryZone"][];
+        };
         /**
          * ChatRequest
          * @description 글자로 AI 친구에게 말 걸기 (음성 연결 전 1단계).
@@ -877,6 +968,75 @@ export interface operations {
             path: {
                 senior_id: string;
                 zone_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_category_zones_api_schedules__senior_id__zones_categories_get: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수). 이때부터 취침까지로 칸을 셈 */
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryZoneListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    category_zone_schedule_api_schedules__senior_id__zones_categories__key__schedule_get: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수). 이때부터 취침까지 짬 */
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+                key: string;
             };
             cookie?: never;
         };
