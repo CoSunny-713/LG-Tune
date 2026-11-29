@@ -59,6 +59,14 @@ def test_sports_channels_and_bracket_titles_kept(data):
         assert any(ball in p["genres"] for p in data["programs"]), ball
 
 
+def test_exercise_and_sports_zones_split():
+    """운동(따라 하기)과 스포츠 중계(경기)는 다른 ZONE (D69)."""
+    by = {c["key"]: set(c["genres"]) for c in config.CATEGORY_ZONES}
+    assert by["exercise"] == {"운동"}
+    assert {"스포츠", "야구", "축구", "농구", "배구"} <= by["sports"]
+    assert not by["exercise"] & by["sports"]
+
+
 def test_every_category_zone_has_real_programs(data):
     for c in config.CATEGORY_ZONES:
         hits = [p for p in data["programs"] if set(p["genres"]) & set(c["genres"])]
