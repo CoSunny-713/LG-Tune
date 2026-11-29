@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from ..contracts.rest import FeedbackRequest, NowNextResponse, ScheduleItem, ScheduleResponse
 from ..models.db import Channel, LgContent, PlanItem, PlanVersion, Program, Senior, UserRule, WatchLog
 from . import config
+from .genres import genres_of
 from .plan import Entry, Plan
 from .planner import BUDGET, build_plan, wake_and_sleep
 from .preference import Profile, build_profile
@@ -143,6 +144,9 @@ def replan_after(
         else max(0.0, prof.focus_budget_min - minutes(("pick",))),
     )
     rules = RuleSet(i.rules.rows, i.day, i.senior.wake_time, not_before=lock_end, locked_series=series)
+    rules.drop_prefers_met(
+        [(e.start, genres_of(e.source)) for e in entries]
+    )  # 고정 칸이 이미 채운 시간대 규칙
     rest = build_plan(i.programs, i.lg_contents, i.senior, profile, rules, i.day, i.numbered_channels)
     rest.entries = sorted(
         entries + [e for e in rest.entries if e.start >= lock_end], key=lambda e: (e.start, e.program_id)
@@ -392,6 +396,64 @@ def saved_items(session: Session, senior_id: str, day: date) -> list[ScheduleIte
             )
         )
     return out
+
+
+class RuleNotFound(LookupError):
+    """끌 규칙이 없음 → API 404."""
+
+
+def set_prefer(
+    session: Session, senior_id: str, genre: str, from_time: str, to_time: str, at: datetime
+) -> ScheduleResponse:
+    """시간대 장르 규칙 저장 (D69): 같은 장르의 켜진 규칙은 끄고(기록은 남김) 새로 저장 → at 뒤만 다시 짠 하루표."""
+    senior = session.get(Senior, senior_id)
+    if senior is None:
+        raise SeniorNotFound(senior_id)
+    for r in _active_prefers(session, senior_id, genre):
+        r.active = False
+    session.add(
+        UserRule(
+            senior_id=senior_id,
+            kind="prefer",
+            target_type="genre",
+            target=genre,
+            from_time=from_time,
+            to_time=to_time,
+        )
+    )
+    session.commit()
+    day = plan_day_of(senior, at)
+    return make_schedule(
+        session, senior_id, day, reason=f"시간대 규칙: {from_time}~{to_time} {genre}", now=at
+    )
+
+
+def clear_prefer(session: Session, senior_id: str, genre: str, at: datetime) -> ScheduleResponse:
+    """시간대 장르 규칙 끄기 (기록은 남김) → at 뒤만 다시 짠 하루표. 켜진 규칙이 없으면 RuleNotFound."""
+    senior = session.get(Senior, senior_id)
+    if senior is None:
+        raise SeniorNotFound(senior_id)
+    rows = _active_prefers(session, senior_id, genre)
+    if not rows:
+        raise RuleNotFound(genre)
+    for r in rows:
+        r.active = False
+    session.commit()
+    day = plan_day_of(senior, at)
+    return make_schedule(session, senior_id, day, reason=f"시간대 규칙 끔: {genre}", now=at)
+
+
+def _active_prefers(session: Session, senior_id: str, genre: str) -> list[UserRule]:
+    return list(
+        session.scalars(
+            select(UserRule).where(
+                UserRule.senior_id == senior_id,
+                UserRule.kind == "prefer",
+                UserRule.target == genre,
+                UserRule.active.is_(True),
+            )
+        )
+    )
 
 
 class FeedbackRejected(ValueError):

@@ -14,7 +14,7 @@ from . import config
 from .diversity import genre_cap, genre_minutes_share
 from .gaps import hour_marks
 from .genres import genres_of, same_episode
-from .plan import NOVELTY, PIN, REPRESENTATIVE, Entry, Plan
+from .plan import NOVELTY, PIN, REPRESENTATIVE, RULED, Entry, Plan
 from .planner import build_plan
 from .preference import Profile, band_of
 from .rules import RuleSet
@@ -123,6 +123,7 @@ class Facts:
     pinned: frozenset[str]
     rest_from: datetime | None
     on_ratio: dict[int, float]
+    prefers: tuple[tuple[str, datetime, datetime], ...] = ()  # (장르, 시작 이상, 끝 미만) — "아침엔 뉴스"
 
     @classmethod
     def of(cls, senior: Senior, rules, profile: Profile, day: date) -> "Facts":
@@ -152,6 +153,7 @@ class Facts:
             - blocked_series,
             rest_from=_rest_from(rules, wake),
             on_ratio=dict(profile.on_ratio),
+            prefers=_prefers(rows, day),
         )
 
     def blocks(self, series: str | None, genres: list[str]) -> bool:
@@ -159,6 +161,9 @@ class Facts:
 
     def is_pinned(self, series: str | None) -> bool:
         return series in self.pinned
+
+    def prefer_holds(self, genre: str, start: datetime, genres: list[str]) -> bool:
+        return genre in genres and any(g == genre and a <= start < b for g, a, b in self.prefers)
 
     def allowed(self, start: datetime) -> bool:
         """'오늘은 그만 볼래' 전에 시작."""
@@ -198,6 +203,18 @@ def _no_overlap(entries: list[Entry]) -> Check:
         if b.start < a.end:
             return Check(False, f"겹침: {a.title} · {b.title}")
     return Check(True)
+
+
+def _prefers(rows, day: date) -> tuple[tuple[str, datetime, datetime], ...]:
+    """시간대 장르 규칙을 규칙 행에서 직접 (엔진 RuleSet 안 씀). 끝이 시작보다 이르거나 같으면 다음 날."""
+    out = set()
+    for r in rows:
+        if r.kind != "prefer" or r.target_type != "genre" or not (r.from_time and r.to_time):
+            continue
+        a = datetime.combine(day, time.fromisoformat(r.from_time))
+        b = datetime.combine(day, time.fromisoformat(r.to_time))
+        out.add((r.target, a, b if b > a else b + timedelta(days=1)))
+    return tuple(sorted(out, key=lambda x: (x[1], x[2], x[0])))
 
 
 def _rest_from(rules: RuleSet, wake) -> datetime | None:
@@ -243,6 +260,26 @@ def _rules_kept(plan, programs, senior, profile, f: Facts, numbered=None) -> Che
         beaten = any(q.start < p.end and p.start < q.end and rank(q) < rank(p) for q in in_plan)
         if not (same_ep or beaten):
             return Check(False, f"'챙겨 줘' 빠짐: {p.title} {p.start:%H:%M}")
+    # 시간대 장르("아침엔 뉴스"): 그 시간대에 넣을 수 있는 그 장르 방송이 있으면 하루표에 그 장르 칸이 있어야 함.
+    # 넣을 수 있는 방송이 전부 챙겨 줘 칸과 겹칠 때만 빠져도 됨 (챙겨 줘가 먼저)
+    pins = [e for e in plan.entries if e.role == PIN]
+    for genre, a, b in f.prefers:
+        if any(genre in genres_of(e.source) and a <= e.start < b for e in plan.entries):
+            continue
+        can = [
+            p
+            for p in programs
+            if genre in genres_of(p)
+            and a <= p.start < b
+            and f.in_day(p.start)
+            and allowed(p.start)
+            and not f.blocks(p.series_key, genres_of(p))
+            and (numbered is None or p.channel_id in numbered)
+            and not f.in_break(p.start)
+            and not any(e.start < p.end and p.start < e.end for e in pins)
+        ]
+        if can:
+            return Check(False, f"'{genre}' 시간대 규칙 빠짐: {a:%H:%M}~{b:%H:%M} ({can[0].title} 가능)")
     return Check(True, f"챙겨 줘 {len(in_plan)}개 포함")
 
 
@@ -252,7 +289,7 @@ def _inside_hours(plan: Plan, f: Facts) -> Check:
             return Check(False, f"고정 비움 시간에 시작: {e.title} {e.start:%H:%M}")
         if not f.in_day(e.start):
             return Check(False, f"기상~취침 밖 시작: {e.title} {e.start:%H:%M}")
-        if e.role != PIN and not f.viewing(e.start.hour):
+        if e.role not in RULED and not f.viewing(e.start.hour):
             return Check(False, f"시청 시간대 밖 시작: {e.title} {e.start:%H:%M}")
     return Check(True)
 
@@ -304,6 +341,7 @@ def _basis_holds(b: str, e: Entry, plan: Plan, senior: Senior, profile: Profile,
         ),
         "family": lambda: series in (senior.family_picks or []),
         "pin": lambda: f.is_pinned(series),
+        "prefer": lambda: f.prefer_holds(arg, e.start, genres_of(src)),
         "representative": lambda: (
             bool(getattr(src, "is_new", False))
             and profile.series.get(series, 0) == max(profile.series.values(), default=0)
@@ -450,8 +488,8 @@ def _representative(plan: Plan) -> Check:
 
 
 def _counted_for_share(plan: Plan) -> list[Entry]:
-    """장르 비율에 세는 칸: 방송 칸 중 대표 방송·챙겨 줘 제외."""
-    return [e for e in plan.picks() if e.role not in (REPRESENTATIVE, PIN)]
+    """장르 비율에 세는 칸: 방송 칸 중 대표 방송·챙겨 줘·시간대 장르 규칙 제외."""
+    return [e for e in plan.picks() if e.role not in (REPRESENTATIVE, *RULED)]
 
 
 def _genre_share(plan: Plan, profile: Profile) -> Check:

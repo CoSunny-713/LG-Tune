@@ -237,6 +237,7 @@ Codex 활용 (항상, 코드는 고치지 말고 의견만 받기)
 | D66 | '다음에'로 빠진 칸 자리 대신 채우기: 다시 짠 뒤 빠진 칸 시간에 방송 칸이 없으면, 하루 상한(S3)만으로 빠진 방송 중 그 시간과 겹치는 1편을 상한 + `REPLACE_OVER_CAP_MIN`(30분) 안에서 넣음 (점수→시작→ID, 겹침·같은 시리즈 X, 집중 시청 상한도 +30분). 넘긴 분은 확인 화면 S3 메모. '됐다'는 칸이 안 빠져서 해당 없음 | 시연 mock 에서 s1 13:10 16:30 '다음에' → 대신 1위 TVC 90분이 남은 80분에 10분 모자라 14:00~20:30 빔. 상한은 평균 켜짐 시간이라 10분 정확도보다 대체 방송이 체감에 중요 (사용자 11/29 선택) | — | 상한 엄수(오후 빔) / 남은 상한만큼 잘라 넣기(방송 중간에 끝남) |
 | D67 | 카테고리 기본 ZONE: 자녀가 만드는 ZONE 외에 카테고리 ZONE(음악·여행·운동·요리·자연·동물, config `CATEGORY_ZONES`, 장르 또는 제목 키워드 합집합)이 처음부터 있음. 들어온 그때 build_zone_plan 으로 오늘 편성표를 짬(저장 X). 목록 순서 = at~취침 칸 평균 취향 점수, 칸 없는 건 맨 뒤. 기존 사용자 ZONE API 그대로. API 2개 추가(contracts 추가만) | 사용자 11/29: ZONE 은 기초 카테고리 몇 개를 깔아 두고 매일 자동 편성 (LG 채널 비슷한 기능의 자동화 버전) | — | 사용자 생성 ZONE 만 (자녀가 다 만들어야 함) |
 | D68 | 시연·개발 DB 는 **실제 편성표 스냅샷**(U+tv 21채널 4일 2,103편 + LG채널 실제 채널 32개, `engine/epg_snapshot`)을 공통 샘플 위에 덮어 씀. 장르는 U+ 코드가 거의 다 "뉴스/정보"라 제목·채널 규칙(classify.py)으로 대표 장르 + 세부 태그(가요·클래식·오페라·국악·여행·자연·동물·요리·운동). 클래식·오페라·국악·어린이는 표준 장르 밖으로 따로 둠(트로트에 합치면 트로트 좋아하는 분께 클래식이 올라감). 카테고리 ZONE genres 에 태그 추가, keywords 좁힘. ZONE 빈 시간은 LG채널(실시간)이 길이보다 짧아도 그만큼 채움. 테스트·compare 는 공통 샘플 그대로 | 사용자 11/29: 데이터 담당 대신 우리가 찾기. 샘플은 음악=트로트뿐, 요리·자연 몇 시간씩 빔 | 원본 응답은 Git X(수집본은 프로젝트 파일), 하루 1회·필요 채널만·비상업. LG채널 길이 60분은 가정 | 공통 샘플 programs.json 교체(테스트·compare 전부 흔들림), 장르 코드 그대로(못 씀) |
+| D69 | 시간대 장르 규칙 **prefer** ("아침엔 뉴스"): user_rules kind=prefer·target_type=genre·from_time~to_time(새 칸 `to_time`). 그 시간대에 **시작**하는 그 장르 방송 1편을 규칙으로 넣음 — 챙겨 줘(pin)와 같은 방식(점수·기준점·시청 시간대 무관, pin_rank 순서). exclude·skip_today·rest_day·고정 비움·번호 없음이 먼저, pin 과 겹치면 다음 순서, 이미 그 시간대 그 장르 칸이면 안 넣음. 지금 칸 고정 뒤엔 고정 칸이 채운 규칙 빼고 다시 짬. M2·M3·M5 판정은 규칙 행에서 직접. API `POST·DELETE /api/schedules/{id}/rules/prefer` | 사용자 11/29: "아침엔 뉴스 하면 반영돼야지" (설계/음성_기억_설계.md 3절 안 B) | 시간대 습관 점수에 섞기(새 알고리즘) 대신 규칙. 시간대당 1편(그 시간 전부 뉴스로 채우기 X). ZONE 편성표엔 적용 안 함 | 점수 섞기(C안, 비추천) · 메모로만(A안) |
 
 ## A 담당 메모 (가족 화면)
 - [ ] 설치 때 **자녀가 부모님 관심사(장르 2~3개, 좋아하는 프로그램·출연자)를 고르는 화면** → `seniors.pref_source = "child"`, `seed_prefs`
@@ -287,6 +288,7 @@ Codex 활용 (항상, 코드는 고치지 말고 의견만 받기)
 | 2026-11-29 | '다음에' 빈자리 대신 채우기 (D66): service._replace_freed, config.REPLACE_OVER_CAP_MIN, 테스트 5개(대신 들어감·초과 ≤30분·겹침 없음·고정 칸 그대로·0이면 예전대로) | (이 PR) | POST /api/schedules/s1/feedback |
 | 2026-11-29 | 카테고리 기본 ZONE (D67): api/zones.py 목록·편성표 2개, config.CATEGORY_ZONES, contracts CategoryZone·CategoryZoneListResponse + pnpm gen, 명세 5절, 테스트 9개 | (이 PR) | /api/schedules/s1/zones/categories?at=2026-12-01T13:10 |
 | 2026-11-29 | 실제 편성표 스냅샷 (D68): engine/epg_snapshot (classify·build·loader·JSON), api/schedules.py open_session(with_epg), config.CATEGORY_ZONES 태그, 테스트 26개 | (이 PR) | /api/schedules/s1/zones/categories?at=2026-12-01T09:00 |
+| 2026-11-29 | 시간대 장르 규칙 prefer (D69): rules.PreferWindow, planner.resolve_prefers, plan.PREFER·RULED, reason, quality M2·M3·M5, service.set_prefer·clear_prefer, api POST·DELETE rules/prefer, models to_time·RuleKind, contracts PreferRequest, 명세, 테스트 25개 | (이 PR) | POST /api/schedules/s1/rules/prefer {genre:뉴스, from_time:06:00, to_time:09:00, at:2026-12-01T05:00} |
 
 ## 시연 후 (지금 안 함)
 - 평일·주말 시청 패턴 분리 (지금은 섞어서 읽음 — 페르소나 테스트로 에러 없는 것만 확인)

@@ -20,7 +20,7 @@ from sqlalchemy import func, inspect, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from ..contracts.rest import FeedbackRequest, NowNextResponse, ScheduleResponse
+from ..contracts.rest import FeedbackRequest, NowNextResponse, PreferRequest, ScheduleResponse
 from ..engine import planner as P
 from ..engine.epg_snapshot import apply_snapshot
 from ..engine.genres import genres_of
@@ -31,12 +31,15 @@ from ..engine.service import (
     DayInputs,
     FeedbackRejected,
     ProgramNotFound,
+    RuleNotFound,
     SeniorNotFound,
+    clear_prefer,
     load_inputs,
     now_next,
     plan_day_of,
     record_feedback,
     schedule_for_day,
+    set_prefer,
     to_items,
 )
 from ..engine.zone import ZoneTopic, build_zone_plan
@@ -171,6 +174,42 @@ def post_feedback(
         raise HTTPException(422, str(e)) from None
     except ProgramNotFound:
         raise HTTPException(404, f"없는 방송이에요: {req.program_id}") from None
+
+
+@router.post("/{senior_id}/rules/prefer", response_model=ScheduleResponse)
+def post_prefer(
+    senior_id: str,
+    req: PreferRequest,
+    session: Annotated[Session, Depends(get_session)],
+) -> ScheduleResponse:
+    """시간대 장르 규칙 ("아침엔 뉴스", D69) 저장 → at 전에 시작한 칸은 그대로 두고 뒤만 다시 짠 하루표."""
+    check_at(req.at)
+    genre = req.genre.strip()
+    if not genre:
+        raise HTTPException(422, "장르를 말해 주세요")
+    if req.from_time == req.to_time:
+        raise HTTPException(422, "시작과 끝 시각이 같아요")
+    try:
+        return set_prefer(session, senior_id, genre, req.from_time, req.to_time, req.at)
+    except SeniorNotFound:
+        raise HTTPException(404, f"없는 어르신이에요: {senior_id}") from None
+
+
+@router.delete("/{senior_id}/rules/prefer", response_model=ScheduleResponse)
+def delete_prefer(
+    senior_id: str,
+    genre: str,
+    at: datetime,
+    session: Annotated[Session, Depends(get_session)],
+) -> ScheduleResponse:
+    """시간대 장르 규칙 끄기 (기록은 남김) → at 뒤만 다시 짠 하루표. 켜진 규칙이 없으면 404."""
+    check_at(at)
+    try:
+        return clear_prefer(session, senior_id, genre.strip(), at)
+    except SeniorNotFound:
+        raise HTTPException(404, f"없는 어르신이에요: {senior_id}") from None
+    except RuleNotFound:
+        raise HTTPException(404, f"켜진 시간대 규칙이 없어요: {genre}") from None
 
 
 # ── 개발용 엔진 확인 화면 ──

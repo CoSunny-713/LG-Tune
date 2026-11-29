@@ -25,7 +25,7 @@ from .diversity import genre_cap, genre_minutes_share, long_runs, over_share_gen
 from .gaps import fill_gaps, first_high_moment, first_viewing_moment, idle_gaps
 from .genres import genres_of, same_episode
 from .novelty import novelty_choices, novelty_genres
-from .plan import NORMAL, NOVELTY, PIN, REPRESENTATIVE, Entry, Plan
+from .plan import NORMAL, NOVELTY, PIN, PREFER, REPRESENTATIVE, Entry, Plan
 from .preference import Profile
 from .reason import explain
 from .rules import RuleSet
@@ -120,6 +120,30 @@ def resolve_pins(scored: list[tuple[Program, Scored]], rules: RuleSet) -> list[C
     return sorted(kept, key=lambda c: c.start)
 
 
+def resolve_prefers(
+    usable: list[tuple[Program, Scored]], rules: RuleSet, fixed: list[Candidate]
+) -> list[tuple[Candidate, str]]:
+    """시간대 장르 규칙 확정 ("아침엔 뉴스", D69 — 챙겨 줘와 같은 방식, 기준점·시청 시간대와 상관없음):
+    규칙마다 그 시간대에 시작하는 그 장르 방송 중 pin_rank 순서로 1편. 이미 넣은 칸(챙겨 줘·앞 규칙)이 그 시간대
+    그 장르면 건너뜀. 넣은 칸과 겹치거나 같은 회차면 다음 순서."""
+    taken = list(fixed)
+    kept: list[tuple[Candidate, str]] = []
+    for w in rules.prefers:
+        if any(w.holds(c.start, genres_of(c.payload[0])) for c in taken):
+            continue
+        cands = sorted(
+            ((p, s) for p, s in usable if w.holds(p.start, genres_of(p))), key=lambda ps: pin_rank(*ps)
+        )
+        for p, s in cands:
+            if any(same_episode(t, p) or overlaps(p, t) for t in taken):
+                continue
+            c = _candidate(p, s, 0.0)
+            taken.append(c)
+            kept.append((c, w.genre))
+            break
+    return sorted(kept, key=lambda cg: cg[0].start)
+
+
 @dataclass
 class _Day:
     """하루표를 짜는 동안 쓰는 값 묶음."""
@@ -193,6 +217,11 @@ def build_plan(
         if rules.is_pinned(p.series_key) and p.id not in kept_pins:
             same = any(same_episode(c, p) for c, _ in fixed)
             dropped[p.id] = SAME_SERIES if same else PIN_CLASH
+    prefers = resolve_prefers(usable, rules, [c for c, _ in fixed])
+    prefer_genre = {c.key: g for c, g in prefers}
+    fixed += [(c, PREFER) for c, _ in prefers]
+    for key in prefer_genre:
+        dropped.pop(key, None)  # 시청 시간대 밖·기준점 아래였어도 규칙으로 들어감
     rep = _representative(eligible, fixed, d)
     if rep:
         fixed.append((rep, REPRESENTATIVE))
@@ -236,7 +265,9 @@ def build_plan(
 
     # 6) 빈 시간 → 7) 이유
     picks = sorted(
-        [_entry(c, role) for c, role in fixed] + [_entry(c, NORMAL) for c in chosen], key=lambda e: e.start
+        [_entry(c, role, prefer_genre.get(c.key, "")) for c, role in fixed]
+        + [_entry(c, NORMAL) for c in chosen],
+        key=lambda e: e.start,
     )
     need_lg_novelty = novel_genres if (knows_taste and not novel) else []
     preset_lg = _lg_for_swapped(swapped, lg_contents, picks, profile, rules, floor)
@@ -633,6 +664,18 @@ def _record_unchosen(pool: list[Candidate], chosen: list[Candidate], fixed, d: _
             d.dropped[c.key] = BUDGET_AND_DIVERSITY
 
 
-def _entry(c: Candidate, role: str) -> Entry:
+def _entry(c: Candidate, role: str, rule_genre: str = "") -> Entry:
     p, s = c.payload
-    return Entry(p.id, p.channel_id, p.title, p.start, p.end, s.score, "pick", scored=s, source=p, role=role)
+    return Entry(
+        p.id,
+        p.channel_id,
+        p.title,
+        p.start,
+        p.end,
+        s.score,
+        "pick",
+        scored=s,
+        source=p,
+        role=role,
+        rule_genre=rule_genre,
+    )
