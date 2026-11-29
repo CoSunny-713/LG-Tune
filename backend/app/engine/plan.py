@@ -13,6 +13,8 @@ from .scoring import Scored
 # 칸의 역할
 NORMAL = "normal"  # 점수로 고른 방송
 PIN = "pin"  # "매일 챙겨 줘"
+PREFER = "prefer"  # "아침엔 뉴스" — 시간대 장르 규칙 (D70)
+RULED = (PIN, PREFER)  # 규칙으로 넣은 칸: 기준점·시청 시간대와 상관없이 넣음
 REPRESENTATIVE = "representative"  # 오늘의 대표 방송 (기준표 S1)
 NOVELTY = "novelty"  # 새로 추천 (기준표 S5)
 BACKGROUND = "background"  # 배경 편성: TV 를 켜 두는 시각의 빈 시간을 앞 채널·취향 LG 로 이어 줌
@@ -33,6 +35,7 @@ class Entry:
     reason: str = ""  # 화면에 보여 줄 이유 (reason.py 가 채움)
     basis: str = ""  # 이유의 근거 코드 (예: "cast:송미란") — 기준표 M5 검사용
     fill_why: str = ""  # 빈 시간 채우기에서 고른 까닭 (series·cast·genre·habit, gaps.FILL_ORDER)
+    rule_genre: str = ""  # PREFER 칸: 어떤 시간대 장르 규칙으로 넣었나 (이유 문구·M5 근거)
 
     @property
     def minutes(self) -> int:

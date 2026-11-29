@@ -6,7 +6,7 @@
 
 from dataclasses import dataclass
 
-from .plan import BACKGROUND, NOVELTY, PIN, REPRESENTATIVE, Entry
+from .plan import BACKGROUND, NOVELTY, PIN, PREFER, REPRESENTATIVE, Entry
 
 KEEP_ON = "평소 이 시간엔 TV 를 켜 두셔서"
 
@@ -53,6 +53,10 @@ def explain(e: Entry, knows_taste: bool = True, favorite: str | None = None) -> 
         return _lg_reason(e, genre)
     if e.role == PIN:
         return Reason("매일 챙겨 드리기로 한 " + ieyo("방송"), "pin")
+    if e.role == PREFER:
+        return Reason(
+            f"이 시간엔 {e.rule_genre} 보시기로 하셔서 챙긴 " + ieyo("방송"), f"prefer:{e.rule_genre}"
+        )
     if e.role == REPRESENTATIVE:
         return Reason(f"오늘 꼭 챙겨 보실 {e.title} 새 회차예요", "representative")
     if not knows_taste:

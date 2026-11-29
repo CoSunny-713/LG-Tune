@@ -15,7 +15,7 @@ from .breaks import after_breaks, in_break, parse_breaks
 from .diversity import genre_cap, genre_minutes_share
 from .gaps import first_high_moment
 from .genres import genres_of, same_episode
-from .plan import PIN, REPRESENTATIVE, Entry, Plan
+from .plan import REPRESENTATIVE, RULED, Entry, Plan
 from .planner import wake_and_sleep
 from .preference import Profile, build_profile
 from .quality import check_plan
@@ -148,7 +148,7 @@ def breaks_diversity(plan: Plan, profile: Profile, p) -> bool:
     k = config.STREAK_MAX + 1
     if any(len(set(genres[i : i + k])) == 1 for i in range(len(genres) - k + 1)):
         return True
-    counted = [x for x in picks if x.role not in (REPRESENTATIVE, PIN)]
+    counted = [x for x in picks if x.role not in (REPRESENTATIVE, *RULED)]
     if len(counted) < config.GENRE_SHARE_MIN_COUNT:
         return False
     return any(s > genre_cap(g, profile) + 1e-9 for g, s in genre_minutes_share(counted).items())

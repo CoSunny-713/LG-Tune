@@ -102,6 +102,19 @@ class FeedbackRequest(BaseModel):
     watched_min: float | None = Field(default=None, ge=0, description="본 시간(분). 모르면 비움")
 
 
+HHMM = r"^([01]\d|2[0-3]):[0-5]\d$"
+
+
+class PreferRequest(BaseModel):
+    """시간대 장르 규칙 ("아침엔 뉴스", D70): from_time~to_time 에 시작하는 그 장르 방송 1편을 매일 넣음.
+    같은 장르를 다시 보내면 시간대만 바뀜."""
+
+    genre: str = Field(min_length=1, max_length=20, description="장르 (예: '뉴스')")
+    from_time: str = Field(pattern=HHMM, description="시작 HH:MM (포함)")
+    to_time: str = Field(pattern=HHMM, description="끝 HH:MM (미포함). 시작보다 이르면 다음 날 그 시각")
+    at: datetime = Field(description="가상 시각. 이 시각 전에 시작한 칸은 다시 짜도 안 바뀜")
+
+
 class ZoneTopicBody(BaseModel):
     """ZONE 주제: 4칸 중 하나라도 맞으면 후보 (합집합)."""
 
