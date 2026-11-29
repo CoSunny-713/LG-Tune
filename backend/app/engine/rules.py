@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
 from ..models.db import UserRule
+from .breaks import parse_hhmm
 
 
 @dataclass(frozen=True)
@@ -26,10 +27,12 @@ class PreferWindow:
         return self.genre in genres and self.start <= start < self.end
 
 
-def prefer_window(day: date, genre: str, from_time: str, to_time: str) -> PreferWindow:
-    """시간대 → 날짜+시각. 끝이 시작보다 이르거나 같으면 다음 날 그 시각 (예 23:00~01:00)."""
-    a = datetime.combine(day, time.fromisoformat(from_time))
-    b = datetime.combine(day, time.fromisoformat(to_time))
+def prefer_window(day: date, genre: str, from_time: str, to_time: str) -> PreferWindow | None:
+    """시간대 → 날짜+시각. 끝이 시작보다 이르거나 같으면 다음 날 그 시각 (예 23:00~01:00). 시각이 깨져 있으면 None (규칙 무시)."""
+    ta, tb = parse_hhmm(from_time), parse_hhmm(to_time)
+    if ta is None or tb is None:
+        return None
+    a, b = datetime.combine(day, ta), datetime.combine(day, tb)
     return PreferWindow(genre, a, b if b > a else b + timedelta(days=1))
 
 
@@ -52,13 +55,15 @@ class RuleSet:
         self._blocked_genres = {r.target for r in blocking if r.target_type == "genre"}
         self._pinned = {r.target for r in on if r.kind == "pin" and r.target_type == "series"}
         rest = [r.from_time for r in on if r.kind == "rest_day" and r.date == today and r.from_time]
-        self._rest_from = min((rest_moment(day, t, wake_time) for t in rest), default=None)
+        moments = [m for m in (rest_moment(day, t, wake_time) for t in rest) if m is not None]
+        self._rest_from = min(moments, default=None)  # 시각이 깨진 '그만 볼래'는 무시
         self.not_before = not_before
         prefers = [
             r for r in on if r.kind == "prefer" and r.target_type == "genre" and r.from_time and r.to_time
         ]
+        windows = {prefer_window(day, r.target, r.from_time, r.to_time) for r in prefers}
         self.prefers = sorted(
-            {prefer_window(day, r.target, r.from_time, r.to_time) for r in prefers},
+            (w for w in windows if w is not None),
             key=lambda w: (w.start, w.end, w.genre),
         )
 
@@ -81,9 +86,14 @@ class RuleSet:
         return self._rest_from is None or start < self._rest_from
 
 
-def rest_moment(day: date, from_time: str, wake_time: str | None = None) -> datetime:
-    """'그만 볼래' 시각 → 날짜+시각. 기상 시각보다 이르면 다음 날 (예: 기상 06:00, 00:30 → 다음 날 00:30)."""
-    at = datetime.combine(day, time.fromisoformat(from_time))
-    if wake_time and at.time() < time.fromisoformat(wake_time):
+def rest_moment(day: date, from_time: str, wake_time: str | None = None) -> datetime | None:
+    """'그만 볼래' 시각 → 날짜+시각. 기상 시각보다 이르면 다음 날 (예: 기상 06:00, 00:30 → 다음 날 00:30).
+    시각이 깨져 있으면 None. 기상 시각이 깨져 있으면 기본 06:00 (wake_and_sleep 과 같음)."""
+    t = parse_hhmm(from_time)
+    if t is None:
+        return None
+    at = datetime.combine(day, t)
+    wake = (parse_hhmm(wake_time) or time(6, 0)) if wake_time is not None else None
+    if wake is not None and at.time() < wake:
         at += timedelta(days=1)
     return at

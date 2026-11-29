@@ -20,7 +20,7 @@ from datetime import date, datetime, time, timedelta
 
 from ..models.db import LgContent, Program, Senior
 from . import config
-from .breaks import in_break, parse_breaks
+from .breaks import in_break, parse_breaks, parse_hhmm
 from .diversity import genre_cap, genre_minutes_share, long_runs, over_share_genres, streak_breakers
 from .gaps import fill_gaps, first_high_moment, first_viewing_moment, idle_gaps
 from .genres import genres_of, same_episode
@@ -72,13 +72,14 @@ DROP_REASONS = (
 )
 
 
-def _at(day: date, hhmm: str) -> datetime:
-    return datetime.combine(day, time.fromisoformat(hhmm))
+DEFAULT_WAKE, DEFAULT_SLEEP = time(6, 0), time(22, 0)  # DB 기본값과 같음 (models.db Senior)
 
 
 def wake_and_sleep(senior: Senior, day: date) -> tuple[datetime, datetime]:
-    """그날의 기상·취침 시각. 취침이 기상보다 이르면(예 01:00) 다음 날 그 시각 (11/28 결정)."""
-    wake, sleep = _at(day, senior.wake_time), _at(day, senior.sleep_time)
+    """그날의 기상·취침 시각. 취침이 기상보다 이르면(예 01:00) 다음 날 그 시각 (11/28 결정).
+    값이 깨져 있으면(25:00, 빈 값) 하루표를 못 짜는 대신 DB 기본값 06:00·22:00 으로 짠다."""
+    wake = datetime.combine(day, parse_hhmm(senior.wake_time) or DEFAULT_WAKE)
+    sleep = datetime.combine(day, parse_hhmm(senior.sleep_time) or DEFAULT_SLEEP)
     return wake, sleep if sleep > wake else sleep + timedelta(days=1)
 
 

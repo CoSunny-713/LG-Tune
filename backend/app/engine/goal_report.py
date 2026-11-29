@@ -64,7 +64,10 @@ def rest_from(case: dict, wake: datetime) -> datetime | None:
     times = [
         r.from_time for r in case["rules"] if r.active and r.kind == "rest_day" and r.date == day.isoformat()
     ]
-    return min((rest_moment(day, t, case["senior"].wake_time) for t in times if t), default=None)
+    moments = [
+        m for m in (rest_moment(day, t, case["senior"].wake_time) for t in times if t) if m is not None
+    ]
+    return min(moments, default=None)
 
 
 def budget_left(plan: Plan) -> float:
