@@ -256,6 +256,40 @@ class CategoryZoneListResponse(BaseModel):
     )
 
 
+class VoiceInfo(BaseModel):
+    """안내 목소리 1개 (D75). usable=false 면 why 에 이유 (동의·계약·녹음 없음)."""
+
+    voice_id: str
+    name: str
+    kind: Literal["basic", "own", "licensed"]
+    price_won: int = Field(0, description="판매가. 0 = 무료. 결제 기능은 아직 없음")
+    limited: bool = Field(False, description="한정판 표시")
+    usable: bool
+    why: str | None = None
+
+
+class VoiceListResponse(BaseModel):
+    senior_id: str
+    selected: str = Field(description="이 어르신 안내에 쓰는 목소리")
+    voices: list[VoiceInfo]
+
+
+class VoiceSelectRequest(BaseModel):
+    voice_id: str = Field(min_length=1, max_length=64)
+
+
+class TtsRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=200, description="읽을 안내 문장")
+    voice_id: str | None = Field(None, max_length=64, description="비우면 어르신이 고른 목소리")
+
+
+class TtsResponse(BaseModel):
+    text: str
+    voice_id: str
+    audio_url: str = Field(description="WAV 파일 경로 (GET)")
+    cached: bool = Field(description="같은 문장·목소리로 만든 파일을 다시 씀")
+
+
 class ChatRequest(BaseModel):
     """글자로 AI 친구에게 말 걸기 (음성 연결 전 1단계)."""
 

@@ -226,6 +226,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schedules/{senior_id}/voices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Voices */
+        get: operations["list_voices_api_schedules__senior_id__voices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Select Voice */
+        put: operations["select_voice_api_schedules__senior_id__voice_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/tts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Speak */
+        post: operations["speak_api_schedules__senior_id__tts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/commands": {
         parameters: {
             query?: never;
@@ -913,6 +964,36 @@ export interface components {
              */
             ok: boolean;
         };
+        /** TtsRequest */
+        TtsRequest: {
+            /**
+             * Text
+             * @description 읽을 안내 문장
+             */
+            text: string;
+            /**
+             * Voice Id
+             * @description 비우면 어르신이 고른 목소리
+             */
+            voice_id?: string | null;
+        };
+        /** TtsResponse */
+        TtsResponse: {
+            /** Text */
+            text: string;
+            /** Voice Id */
+            voice_id: string;
+            /**
+             * Audio Url
+             * @description WAV 파일 경로 (GET)
+             */
+            audio_url: string;
+            /**
+             * Cached
+             * @description 같은 문장·목소리로 만든 파일을 다시 씀
+             */
+            cached: boolean;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -925,6 +1006,54 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /**
+         * VoiceInfo
+         * @description 안내 목소리 1개 (D75). usable=false 면 why 에 이유 (동의·계약·녹음 없음).
+         */
+        VoiceInfo: {
+            /** Voice Id */
+            voice_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "basic" | "own" | "licensed";
+            /**
+             * Price Won
+             * @description 판매가. 0 = 무료. 결제 기능은 아직 없음
+             * @default 0
+             */
+            price_won: number;
+            /**
+             * Limited
+             * @description 한정판 표시
+             * @default false
+             */
+            limited: boolean;
+            /** Usable */
+            usable: boolean;
+            /** Why */
+            why?: string | null;
+        };
+        /** VoiceListResponse */
+        VoiceListResponse: {
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * Selected
+             * @description 이 어르신 안내에 쓰는 목소리
+             */
+            selected: string;
+            /** Voices */
+            voices: components["schemas"]["VoiceInfo"][];
+        };
+        /** VoiceSelectRequest */
+        VoiceSelectRequest: {
+            /** Voice Id */
+            voice_id: string;
         };
         /** Zone */
         Zone: {
@@ -1555,6 +1684,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScheduleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_voices_api_schedules__senior_id__voices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    select_voice_api_schedules__senior_id__voice_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceSelectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    speak_api_schedules__senior_id__tts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TtsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TtsResponse"];
                 };
             };
             /** @description Validation Error */

@@ -27,3 +27,7 @@ Thumbs.db
 
 # pytest 임시 폴더
 .pytest_tmp/
+
+# 안내 음성: 녹음·목소리 목록(개인정보)·만든 음성 캐시
+backend/data/voices/
+backend/data/tts_cache/
