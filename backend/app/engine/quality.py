@@ -5,6 +5,7 @@ check_plan() 은 하루표를 세 번 짠다: 원래대로 / 입력 순서를 �
 """
 
 import itertools
+import re
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
@@ -21,6 +22,17 @@ from .rules import RuleSet
 from .scoring import score_lg, score_program
 
 TASTE_BASIS = ("series", "cast:", "genre:", "timeslot", "representative")
+
+
+def _clock(text) -> time | None:
+    """판정용 시각 읽기 (엔진 breaks.parse_hhmm 안 씀 — 자기 채점 금지). H:MM·HH:MM·HH:MM:SS, 24:00=00:00, 깨지면 None."""
+    m = re.fullmatch(r"\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*", text) if isinstance(text, str) else None
+    if not m:
+        return None
+    h, mi, se = int(m[1]), int(m[2]), int(m[3] or 0)
+    if h == 24 and mi == 0 and se == 0:
+        return time(0, 0)
+    return time(h, mi, se) if h < 24 and mi < 60 and se < 60 else None
 
 
 @dataclass
@@ -117,7 +129,7 @@ class Facts:
 
     wake: datetime
     sleep: datetime
-    breaks: tuple[tuple[time, time], ...]
+    breaks: tuple[tuple[time, time | None], ...]  # 끝 None = 자정까지
     blocked_series: frozenset[str]
     blocked_genres: frozenset[str]
     pinned: frozenset[str]
@@ -127,18 +139,23 @@ class Facts:
 
     @classmethod
     def of(cls, senior: Senior, rules, profile: Profile, day: date) -> "Facts":
-        wake = datetime.combine(day, time.fromisoformat(senior.wake_time))
-        sleep = datetime.combine(day, time.fromisoformat(senior.sleep_time))
+        wake = datetime.combine(day, _clock(senior.wake_time) or time(6, 0))  # 깨진 값은 DB 기본값
+        sleep = datetime.combine(day, _clock(senior.sleep_time) or time(22, 0))
         if sleep <= wake:  # 취침이 기상보다 이르면 다음 날 (D50)
             sleep += timedelta(days=1)
         breaks = []
         for text in senior.fixed_breaks or []:
-            try:
-                a, b = (time.fromisoformat(x.strip()) for x in text.split("-"))
-            except ValueError:
+            ab = [_clock(x) for x in text.split("-")] if isinstance(text, str) else []
+            if len(ab) != 2 or None in ab or ab[0] == ab[1]:
                 continue
+            a, b = ab
             if a < b:
                 breaks.append((a, b))
+            elif (24 * 60 - a.hour * 60 - a.minute) + b.hour * 60 + b.minute <= 360:
+                # 자정 넘김 (23:30-00:30, 6시간 이하만): 자정 전 조각은 끝=None 으로 표시
+                breaks.append((a, None))
+                if b != time(0, 0):
+                    breaks.append((time(0, 0), b))
         rows = [r for r in getattr(rules, "rows", []) if r.active]
         today = day.isoformat()
         blocking = [r for r in rows if r.kind == "exclude" or (r.kind == "skip_today" and r.date == today)]
@@ -146,7 +163,7 @@ class Facts:
         return cls(
             wake=wake,
             sleep=sleep,
-            breaks=tuple(sorted(breaks)),
+            breaks=tuple(sorted(breaks, key=lambda x: x[0])),
             blocked_series=blocked_series,
             blocked_genres=frozenset(r.target for r in blocking if r.target_type == "genre"),
             pinned=frozenset(r.target for r in rows if r.kind == "pin" and r.target_type == "series")
@@ -172,13 +189,20 @@ class Facts:
     def in_day(self, start: datetime) -> bool:
         return self.wake <= start < self.sleep
 
+    def _break_at(self, dt: datetime):
+        return next(((a, b) for a, b in self.breaks if a <= dt.time() and (b is None or dt.time() < b)), None)
+
     def in_break(self, dt: datetime) -> bool:
-        return any(a <= dt.time() < b for a, b in self.breaks)
+        return self._break_at(dt) is not None
 
     def after_breaks(self, dt: datetime) -> datetime:
-        for a, b in self.breaks:
-            if a <= dt.time() < b:
-                return datetime.combine(dt.date(), b)
+        while (hit := self._break_at(dt)) is not None:
+            b = hit[1]
+            dt = (
+                datetime.combine(dt.date() + timedelta(days=1), time(0, 0))
+                if b is None
+                else datetime.combine(dt.date(), b)
+            )
         return dt
 
     def viewing(self, hour: int) -> bool:
@@ -211,8 +235,10 @@ def _prefers(rows, day: date) -> tuple[tuple[str, datetime, datetime], ...]:
     for r in rows:
         if r.kind != "prefer" or r.target_type != "genre" or not (r.from_time and r.to_time):
             continue
-        a = datetime.combine(day, time.fromisoformat(r.from_time))
-        b = datetime.combine(day, time.fromisoformat(r.to_time))
+        ta, tb = _clock(r.from_time), _clock(r.to_time)
+        if ta is None or tb is None:
+            continue  # 시각이 깨진 규칙은 없는 것으로
+        a, b = datetime.combine(day, ta), datetime.combine(day, tb)
         out.add((r.target, a, b if b > a else b + timedelta(days=1)))
     return tuple(sorted(out, key=lambda x: (x[1], x[2], x[0])))
 
@@ -224,7 +250,10 @@ def _rest_from(rules: RuleSet, wake) -> datetime | None:
     moments = []
     for r in getattr(rules, "rows", []):
         if r.active and r.kind == "rest_day" and r.date == day.isoformat() and r.from_time:
-            at = datetime.combine(day, time.fromisoformat(r.from_time))
+            t = _clock(r.from_time)
+            if t is None:
+                continue
+            at = datetime.combine(day, t)
             moments.append(at + timedelta(days=1) if at < wake else at)
     return min(moments, default=None)
 
