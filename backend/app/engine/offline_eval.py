@@ -352,18 +352,24 @@ def _evaluate_chunk(
     loyalty: str,
     half_life: float | None,
     epg: str = "sample",
+    graph: dict | None = None,
 ) -> list[PersonResult]:
     """프로세스 하나가 맡은 사람들: 같은 seed 로 다시 만들어 평가 (결과는 한 프로세스로 돌릴 때와 같음).
     half_life 를 주면 이 평가 동안만 엔진의 반감기 설정값을 바꿈 (진단용, 끝나면 되돌림)."""
     schedule = schedule_for(epg)
     sims = [make_senior(kind, s, schedule, loyalty) for kind, s in chunk]
     default = config.HALF_LIFE_VIEW_DAYS
+    graph_default = {k: getattr(config, k) for k in (graph or {})}
     try:
         if half_life is not None:
             config.HALF_LIFE_VIEW_DAYS = half_life
+        for k, v in (graph or {}).items():  # 그래프 설정(D77, GRAPH_*)도 이 평가 동안만
+            setattr(config, k, v)
         return evaluate(sims, schedule, history_days, epg)
     finally:
         config.HALF_LIFE_VIEW_DAYS = default
+        for k, v in graph_default.items():
+            setattr(config, k, v)
 
 
 def run(
@@ -376,12 +382,13 @@ def run(
     half_life: float | None = None,
     who: list[tuple[str, int]] | None = None,
     epg: str = "sample",
+    graph: dict | None = None,
 ) -> dict:
     """who 를 주면 n·types 대신 그 사람들만 평가 (진단 표를 본표와 같은 사람으로 맞출 때)."""
     who = who if who is not None else people(n, seed, types)
     workers = max(1, min(workers or os.cpu_count() or 1, len(who)))
     if workers == 1:
-        return summarize(_evaluate_chunk(who, history_days, loyalty, half_life, epg), history_days)
+        return summarize(_evaluate_chunk(who, history_days, loyalty, half_life, epg, graph), history_days)
     chunks = [who[i::workers] for i in range(workers)]
     with ProcessPoolExecutor(workers) as pool:
         parts = list(
@@ -392,6 +399,7 @@ def run(
                 [loyalty] * workers,
                 [half_life] * workers,
                 [epg] * workers,
+                [graph] * workers,
             )
         )
     order = {person: i for i, person in enumerate(who)}  # 사람 순서대로 다시 모음
