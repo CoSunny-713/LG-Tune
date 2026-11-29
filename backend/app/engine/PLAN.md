@@ -240,6 +240,7 @@ Codex 활용 (항상, 코드는 고치지 말고 의견만 받기)
 | D69 | 카테고리 ZONE 에서 **운동(따라 하는 체조·요가·걷기)과 스포츠 중계(경기 보기)를 나눔** → 6개. 운동 genres=(운동,), 스포츠 중계 genres=(스포츠, 야구, 축구, 농구, 배구) | 사용자 11/29 결정 카드. 섞으면 운동 ZONE 이 당구·골프로 차서 의미가 흐려짐 | 운동은 실제 방송이 적음(4일 29편, 새벽·밤 위주), LG채널에 운동 채널 없음 → 낮엔 대부분 빔 | 운동에 스포츠 섞기(지금까지) |
 | D68 | 시연·개발 DB 는 **실제 편성표 스냅샷**(U+tv 21채널 4일 2,103편 + LG채널 실제 채널 32개, `engine/epg_snapshot`)을 공통 샘플 위에 덮어 씀. 장르는 U+ 코드가 거의 다 "뉴스/정보"라 제목·채널 규칙(classify.py)으로 대표 장르 + 세부 태그(가요·클래식·오페라·국악·여행·자연·동물·요리·운동). 클래식·오페라·국악·어린이는 표준 장르 밖으로 따로 둠(트로트에 합치면 트로트 좋아하는 분께 클래식이 올라감). 카테고리 ZONE genres 에 태그 추가, keywords 좁힘. ZONE 빈 시간은 LG채널(실시간)이 길이보다 짧아도 그만큼 채움. 테스트·compare 는 공통 샘플 그대로 | 사용자 11/29: 데이터 담당 대신 우리가 찾기. 샘플은 음악=트로트뿐, 요리·자연 몇 시간씩 빔 | 원본 응답은 Git X(수집본은 프로젝트 파일), 하루 1회·필요 채널만·비상업. LG채널 길이 60분은 가정 | 공통 샘플 programs.json 교체(테스트·compare 전부 흔들림), 장르 코드 그대로(못 씀) |
 | D70 | 시간대 장르 규칙 **prefer** ("아침엔 뉴스"): user_rules kind=prefer·target_type=genre·from_time~to_time(새 칸 `to_time`). 그 시간대에 **시작**하는 그 장르 방송 1편을 규칙으로 넣음 — 챙겨 줘(pin)와 같은 방식(점수·기준점·시청 시간대 무관, pin_rank 순서). exclude·skip_today·rest_day·고정 비움·번호 없음이 먼저, pin 과 겹치면 다음 순서, 이미 그 시간대 그 장르 칸이면 안 넣음. 지금 칸 고정 뒤엔 고정 칸이 채운 규칙 빼고 다시 짬. **그 칸 시간은 하루 상한 밖**(샘플 s1에 06~08시 뉴스 2시간을 상한 안에 넣었더니 노래교실·일일드라마가 밀려남 → 말로 한 요청은 더하기, S3 메모에 남김). M2·M3·M5 판정은 규칙 행에서 직접. API `POST·DELETE /api/schedules/{id}/rules/prefer` | 사용자 11/29: "아침엔 뉴스 하면 반영돼야지" (설계/음성_기억_설계.md 3절 안 B) | 시간대 습관 점수에 섞기(새 알고리즘) 대신 규칙. 시간대당 1편(그 시간 전부 뉴스로 채우기 X). ZONE 편성표엔 적용 안 함 | 점수 섞기(C안, 비추천) · 메모로만(A안) |
+| D72 | **실제 편성표 출연진 = 스카이라이프에서만 옮김.** 출연자 선호(0.25·역할 무게·이유 "○○ 님이 나와요")는 이미 엔진에 있는데 U+ 스냅샷 출연진이 0편이라 실제 편성표에선 안 돌았음 → 같은 채널·시작 10분 안·제목 겹침인 스카이라이프 방송의 출연진만 옮김(`cast_basis: skylife`). 역할은 출처 없음 → 비움(무게 1.0). 장르·새 회차는 안 바꿈(평가 재측정과 충돌 방지). 스카이라이프로 대체는 X: 우리 26채널 중 7개(가요TV·토마토클래식·국악방송·LOVE NATURE·BBC Lifestyle·헬스메디·시니어TV) 없음 | 사용자 11/29: 팀원 정리본에서 우리 엔진에 없는 것만(출연자 선호, iptv-org 검토) | 출연진 채움 비율은 지상파 30~45%·연예 채널 70~90%(iptv-org 테스트 자료 2024-06 기준). TMDB 는 클라우드에서 막혀 있고 역할 근거로만 가치 → 안 씀 | TMDB 로 역할 붙이기 · 스카이라이프로 스냅샷 대체 · 출연진 추정 |
 
 ## A 담당 메모 (가족 화면)
 - [ ] 설치 때 **자녀가 부모님 관심사(장르 2~3개, 좋아하는 프로그램·출연자)를 고르는 화면** → `seniors.pref_source = "child"`, `seed_prefs`
@@ -293,6 +294,7 @@ Codex 활용 (항상, 코드는 고치지 말고 의견만 받기)
 | 2026-11-29 | 스포츠 채널 5개 + 종목 태그, '['로 시작하는 제목(대진표·말머리)이 통째로 빠지던 정리 버그 수정 | (이 PR) | 데이터만 |
 | 2026-11-29 | 실제 편성표 스냅샷 (D68): engine/epg_snapshot (classify·build·loader·JSON), api/schedules.py open_session(with_epg), config.CATEGORY_ZONES 태그, 테스트 26개 | (이 PR) | /api/schedules/s1/zones/categories?at=2026-12-01T09:00 |
 | 2026-11-29 | 시간대 장르 규칙 prefer (D70): rules.PreferWindow, planner.resolve_prefers, plan.PREFER·RULED, reason, quality M2·M3·M5, service.set_prefer·clear_prefer, api POST·DELETE rules/prefer, models to_time·RuleKind, contracts PreferRequest, 명세, 테스트 25개 | (이 PR) | POST /api/schedules/s1/rules/prefer {genre:뉴스, from_time:06:00, to_time:09:00, at:2026-12-01T05:00} |
+| 2026-11-29 | 스카이라이프 출연진 보강 (D72): epg_snapshot/skylife.py (parse·enrich·fetch), 명세_반영대기 7절 출처 2줄, 테스트 6개 | (이 PR) | `uv run python -m app.engine.epg_snapshot.skylife fetch <폴더> && ... enrich <폴더>` |
 
 ## 시연 후 (지금 안 함)
 - 평일·주말 시청 패턴 분리 (지금은 섞어서 읽음 — 페르소나 테스트로 에러 없는 것만 확인)
