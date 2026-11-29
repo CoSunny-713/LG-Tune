@@ -61,6 +61,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schedules/{senior_id}/interests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Interests
+         * @description 지금 저장된 관심사 + 고를 수 있는 장르.
+         */
+        get: operations["get_interests_api_schedules__senior_id__interests_get"];
+        /**
+         * Put Interests
+         * @description 관심사 통째로 바꾸기 (언제든). 바꾼 날 하루표부터 반영, 며칠은 고른 장르 맛보기 1칸 (D73).
+         *     다 비우면 기본값 없이 기록만으로.
+         */
+        put: operations["put_interests_api_schedules__senior_id__interests_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/schedules/{senior_id}/rules/prefer": {
         parameters: {
             query?: never;
@@ -396,6 +421,65 @@ export interface components {
             stt: string;
             /** Tts */
             tts: string;
+        };
+        /**
+         * InterestsBody
+         * @description 관심사 → 엔진 취향(seed_prefs). 칸 전부 비어도 됨 (기본 장르 없음). 바꾼 뒤 며칠은 고른 장르 맛보기 1칸 (D73).
+         */
+        InterestsBody: {
+            /**
+             * Genres
+             * @description 예: ['트로트']. 고르지 않으면 []
+             */
+            genres?: string[];
+            /**
+             * Series
+             * @description series_key
+             */
+            series?: string[];
+            /**
+             * Cast
+             * @description 좋아하는 가수·배우
+             */
+            cast?: string[];
+            /**
+             * By
+             * @description 바꾼 사람. senior(어르신 본인)면 맛보기가 family(가족)보다 오래 감
+             * @default family
+             * @enum {string}
+             */
+            by: "family" | "senior";
+            /**
+             * Date
+             * @description 바꾼 날 (가상 날짜). 이날 하루표부터 반영
+             */
+            date: string;
+        };
+        /** InterestsResponse */
+        InterestsResponse: {
+            /** Senior Id */
+            senior_id: string;
+            /** Genres */
+            genres: string[];
+            /** Series */
+            series: string[];
+            /** Cast */
+            cast: string[];
+            /**
+             * Pref Source
+             * @description child = 가족이 고름, self = 어르신이 고름, none = 아무것도 안 고름
+             */
+            pref_source: string;
+            /**
+             * Set On
+             * @description 마지막으로 바꾼 날. 없으면 null
+             */
+            set_on: string | null;
+            /**
+             * Genre Choices
+             * @description 고를 수 있는 장르 (편성표에 있는 것, 이름순). 기본값 아님
+             */
+            genre_choices: string[];
         };
         /**
          * NowNextResponse
@@ -826,6 +910,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScheduleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_interests_api_schedules__senior_id__interests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterestsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_interests_api_schedules__senior_id__interests_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterestsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterestsResponse"];
                 };
             };
             /** @description Validation Error */

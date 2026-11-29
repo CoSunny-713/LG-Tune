@@ -20,7 +20,14 @@ from sqlalchemy import func, inspect, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from ..contracts.rest import FeedbackRequest, NowNextResponse, PreferRequest, ScheduleResponse
+from ..contracts.rest import (
+    FeedbackRequest,
+    InterestsBody,
+    InterestsResponse,
+    NowNextResponse,
+    PreferRequest,
+    ScheduleResponse,
+)
 from ..engine import planner as P
 from ..engine.epg_snapshot import apply_snapshot
 from ..engine.genres import genres_of
@@ -174,6 +181,66 @@ def post_feedback(
         raise HTTPException(422, str(e)) from None
     except ProgramNotFound:
         raise HTTPException(404, f"없는 방송이에요: {req.program_id}") from None
+
+
+# ── 관심사 (자녀 폰 → 엔진 첫 취향 seed_prefs) ──
+
+INTEREST_MAX_ITEMS, INTEREST_MAX_LEN = 20, 40  # 칸마다 개수·글자 상한 (ZONE 주제와 같은 기준)
+
+
+def _clean_interests(values: list[str]) -> list[str]:
+    """앞뒤 공백·빈 값·중복 제거 (고른 순서 유지). 상한 넘으면 422."""
+    out = list(dict.fromkeys(x.strip() for x in values if x.strip()))
+    if len(out) > INTEREST_MAX_ITEMS or any(len(x) > INTEREST_MAX_LEN for x in out):
+        raise HTTPException(422, f"관심사는 칸마다 {INTEREST_MAX_ITEMS}개·{INTEREST_MAX_LEN}자까지예요")
+    return out
+
+
+def _interests_response(session: Session, senior: Senior) -> InterestsResponse:
+    seed = senior.seed_prefs or {}
+    choices = {g for gs in session.scalars(select(Program.genres)) for g in gs or []}
+    choices |= set(session.scalars(select(Program.genre).distinct()))
+    return InterestsResponse(
+        senior_id=senior.id,
+        genres=list(seed.get("genres") or []),
+        series=list(seed.get("series") or []),
+        cast=list(seed.get("cast") or []),
+        pref_source=senior.pref_source,
+        set_on=seed.get("set_on"),
+        genre_choices=sorted(choices),
+    )
+
+
+def _senior_or_404(session: Session, senior_id: str) -> Senior:
+    senior = session.get(Senior, senior_id)
+    if senior is None:
+        raise HTTPException(404, f"없는 어르신이에요: {senior_id}")
+    return senior
+
+
+@router.get("/{senior_id}/interests", response_model=InterestsResponse)
+def get_interests(senior_id: str, session: Annotated[Session, Depends(get_session)]) -> InterestsResponse:
+    """지금 저장된 관심사 + 고를 수 있는 장르."""
+    return _interests_response(session, _senior_or_404(session, senior_id))
+
+
+@router.put("/{senior_id}/interests", response_model=InterestsResponse)
+def put_interests(
+    senior_id: str, req: InterestsBody, session: Annotated[Session, Depends(get_session)]
+) -> InterestsResponse:
+    """관심사 통째로 바꾸기 (언제든). 바꾼 날 하루표부터 반영, 며칠은 고른 장르 맛보기 1칸 (D73).
+    다 비우면 기본값 없이 기록만으로."""
+    senior = _senior_or_404(session, senior_id)
+    try:
+        set_on = check_day(date.fromisoformat(req.date)).isoformat()
+    except ValueError:
+        raise HTTPException(422, f"받을 수 없는 날짜예요: {req.date}") from None
+    seed: dict = {k: _clean_interests(getattr(req, k)) for k in ("series", "cast", "genres")}
+    picked = any(seed.values())
+    senior.pref_source = ("self" if req.by == "senior" else "child") if picked else "none"
+    senior.seed_prefs = {**seed, "set_on": set_on}  # 새 dict 로 바꿔 넣어야 JSON 칸 변경이 저장됨
+    session.commit()
+    return _interests_response(session, senior)
 
 
 @router.post("/{senior_id}/rules/prefer", response_model=ScheduleResponse)

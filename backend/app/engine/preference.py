@@ -74,6 +74,7 @@ class Profile:
     genre_seen_share: dict[str, float] = field(
         default_factory=dict
     )  # 장르 목록 기준, 시청 시간 중 그 장르가 든 비율
+    trial_genres: tuple[str, ...] = ()  # 관심사 맛보기 장르 (D73): 바꾼 뒤 며칠, 새로 추천 칸에 먼저
     timeslot_seen: set[str] | None = (
         None  # 실제 시청 기록이 있는 시간대(아침·낮·저녁·밤). None = 손으로 만든 취향표
     )
@@ -253,6 +254,14 @@ def _normalize(d: dict[str, float]) -> dict[str, float]:
     return {k: v / top for k, v in d.items()} if top > 0 else {}
 
 
+def find_trial_genres(source: str, seed: dict, seen_share: dict[str, float], today: date) -> tuple[str, ...]:
+    """관심사 맛보기 장르 (D73): 바꾼 날부터 TRIAL_DAYS 안이고, 아직 거의 안 보는 고른 장르 (고른 순서)."""
+    days, set_on = config.TRIAL_DAYS.get(source), seed.get("set_on")
+    if not days or not set_on or not 0 <= (today - date.fromisoformat(set_on)).days < days:
+        return ()
+    return tuple(g for g in seed.get("genres") or [] if seen_share.get(g, 0.0) < config.TRIAL_MAX_SEEN_SHARE)
+
+
 def _blend(history: dict[str, float], seed: dict[str, float], share: float) -> dict[str, float]:
     keys = history.keys() | seed.keys()
     return {k: share * history.get(k, 0.0) + (1 - share) * seed.get(k, 0.0) for k in keys}
@@ -347,6 +356,7 @@ def build_profile(
         continued_share=continued_share_by_hour(logs, today),
         left_on_series=_left_on_only(weighted, seed),
         genre_watch_share=genre_watch_share(logs, today),
-        genre_seen_share=genre_seen_share(logs, today),
+        genre_seen_share=(seen := genre_seen_share(logs, today)),
+        trial_genres=find_trial_genres(senior.pref_source, seed, seen, today),
         timeslot_seen={band for band, w in slot.items() if w > 0},
     )
