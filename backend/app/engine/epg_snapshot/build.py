@@ -20,7 +20,7 @@ LAST_MIN = 60  # 채널의 마지막 방송은 끝 시각을 모름 → 60분으
 SUFFIX = re.compile(r"\s+(\(?\d부\)?|특별판|베스트|미리보기|하이라이트|스페셜)$")
 SOURCE = {
     "출처": "LG유플러스 U+tv 채널 편성표 (lguplus.com/iptv/channel-guide, 편성표 조회 API)",
-    "수집": "2026-11-29 1회, 21채널 × 4일(2026-11-29~12-02), 요청 사이 0.4초. robots.txt 상 해당 경로 허용 확인",
+    "수집": "2026-11-29 1회, 26채널(스포츠 5개 포함) × 4일(2026-11-29~12-02), 요청 사이 0.4초. robots.txt 상 해당 경로 허용 확인",
     "용도": "비상업 시연·테스트용 고정 스냅샷. 원본 응답은 저장소에 올리지 않음",
     "참고 코드": "epg2xml (BSD-3-Clause) LG provider 의 API 주소·칸 이름 참고, 코드 복사 없음",
     "시작·끝": "U+ 는 시작 시각만 줌 → 끝 = 같은 채널 다음 방송 시작. 채널 마지막 방송은 60분으로 둠",
@@ -71,12 +71,16 @@ LG_CHANNELS = [
 
 
 def clean(title: str) -> str:
-    title = re.sub(r"\s*\[.*$", "", title)  # 잘린 [부제 ... 제거
+    title = re.sub(r"<재>|\(재\)", "", title)
+    title = re.sub(r"\s*\(\d+회\)", "", title)
+    title = re.sub(
+        r"\s+\[+[^\[\]]*\]*(\.\.)?$", "", title
+    )  # 맨 뒤 (잘린) [부제] 제거. 맨 앞 [대진·말머리]는 둠
     return re.sub(r"\s+", " ", title.replace("..", "")).strip()
 
 
 def series_of(title: str) -> str:
-    base = title
+    base = re.sub(r"^(\[[^\]]*\]\s*)+", "", title).strip() or title  # 맨 앞 [대진] 빼고 묶음
     while (s := SUFFIX.sub("", base).strip()) != base:
         base = s
     return base or title
@@ -101,6 +105,20 @@ def build(raw_dir: Path) -> dict:
                 "sub": next((x[1:].strip() for x in extra if x.startswith("s")), None),
             }
             rows.append((ch, start, info))
+
+    sports = raw_dir / "sports.txt"  # 스포츠 채널 추가 수집본 (같은 날, 'HHMM|원제목' 형식)
+    if sports.exists():
+        for line in sports.read_text(encoding="utf-8").splitlines():
+            head, body = line.split(":", 1)
+            ch, day = head.split()
+            for item in body.split(";"):
+                hhmm, raw = item.split("|", 1)
+                start = datetime.combine(DAYS[int(day)], datetime.min.time()) + timedelta(
+                    hours=int(hhmm[:2]), minutes=int(hhmm[2:])
+                )
+                ep = re.search(r"\((\d+)회\)", raw)
+                info = {"raw": raw, "rerun": "<재>" in raw, "ep": ep.group(1) if ep else None, "sub": None}
+                rows.append((ch, start, info))
 
     programs = []
     by_channel: dict[str, list[tuple[datetime, dict]]] = {}

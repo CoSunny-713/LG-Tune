@@ -1,7 +1,7 @@
 {
  "_출처": {
   "출처": "LG유플러스 U+tv 채널 편성표 (lguplus.com/iptv/channel-guide, 편성표 조회 API)",
-  "수집": "2026-11-29 1회, 21채널 × 4일(2026-11-29~12-02), 요청 사이 0.4초. robots.txt 상 해당 경로 허용 확인",
+  "수집": "2026-11-29 1회, 26채널(스포츠 5개 포함) × 4일(2026-11-29~12-02), 요청 사이 0.4초. robots.txt 상 해당 경로 허용 확인",
   "용도": "비상업 시연·테스트용 고정 스냅샷. 원본 응답은 저장소에 올리지 않음",
   "참고 코드": "epg2xml (BSD-3-Clause) LG provider 의 API 주소·칸 이름 참고, 코드 복사 없음",
   "시작·끝": "U+ 는 시작 시각만 줌 → 끝 = 같은 채널 다음 방송 시작. 채널 마지막 방송은 60분으로 둠",
@@ -114,6 +114,31 @@
    "id": "SENIORTV",
    "number": 188,
    "name": "시니어TV"
+  },
+  {
+   "id": "KBSN",
+   "number": 105,
+   "name": "KBSN스포츠"
+  },
+  {
+   "id": "MBCSPORTS",
+   "number": 106,
+   "name": "MBC스포츠+"
+  },
+  {
+   "id": "SBSSPORTS",
+   "number": 104,
+   "name": "SBS스포츠"
+  },
+  {
+   "id": "SPOTV",
+   "number": 107,
+   "name": "스포티비"
+  },
+  {
+   "id": "JTBCSPORTS",
+   "number": 102,
+   "name": "JTBC SPORTS"
   }
  ],
  "programs": [
@@ -190,6 +215,44 @@
    "is_new": true,
    "is_live": true,
    "genre_basis": "global:뉴스"
+  },
+  {
+   "id": "KBSN-20261129-0000",
+   "channel_id": "KBSN",
+   "title": "[정관장:IBK기업은행] HK흥국금융 26-27 V-리그",
+   "series_key": "HK흥국금융 26-27 V-리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-29T00:00:00",
+   "end": "2026-11-29T02:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
+   "id": "MBCSPORTS-20261129-0000",
+   "channel_id": "MBCSPORTS",
+   "title": "[우리은행:하나은행] KB스타뱅킹 2026-2027 여자프로농구",
+   "series_key": "KB스타뱅킹 2026-2027 여자프로농구",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "농구"
+   ],
+   "start": "2026-11-29T00:00:00",
+   "end": "2026-11-29T02:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:농구"
   },
   {
    "id": "TOMATO-20261129-0000",
@@ -339,6 +402,24 @@
    "genre_basis": "channel:HEALTHMEDI:아시아 헌터"
   },
   {
+   "id": "JTBCSPORTS-20261129-0020",
+   "channel_id": "JTBCSPORTS",
+   "title": "제20회 전국레슬링종합선수권대회",
+   "series_key": "제20회 전국레슬링종합선수권대회",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T00:20:00",
+   "end": "2026-11-29T03:20:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
+  },
+  {
    "id": "ANIMALPLANET-20261129-0027",
    "channel_id": "ANIMALPLANET",
    "title": "Super Animals S2",
@@ -411,6 +492,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "global:굿파트너"
+  },
+  {
+   "id": "SPOTV-20261129-0030",
+   "channel_id": "SPOTV",
+   "title": "스포타임 배드민턴",
+   "series_key": "스포타임 배드민턴",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T00:30:00",
+   "end": "2026-11-29T03:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
   },
   {
    "id": "KBSLIFE-20261129-0040",
@@ -927,6 +1026,42 @@
    "genre_basis": "channel:GUGAK:귀농"
   },
   {
+   "id": "KBSN-20261129-0200",
+   "channel_id": "KBSN",
+   "title": "2026 아이치 나고야 아시안게임",
+   "series_key": "2026 아이치 나고야 아시안게임",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T02:00:00",
+   "end": "2026-11-29T04:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:KBSN"
+  },
+  {
+   "id": "MBCSPORTS-20261129-0200",
+   "channel_id": "MBCSPORTS",
+   "title": "2026 AGC",
+   "series_key": "2026 AGC",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T02:00:00",
+   "end": "2026-11-29T04:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
+  },
+  {
    "id": "SENIORTV-20261129-0200",
    "channel_id": "SENIORTV",
    "title": "수호천사 김중연입니다",
@@ -961,6 +1096,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:INETTV:위험한 초대"
+  },
+  {
+   "id": "SBSSPORTS-20261129-0211",
+   "channel_id": "SBSSPORTS",
+   "title": "26-27 ISU 쇼트트랙 월드투어 4차 하이라이트",
+   "series_key": "26-27 ISU 쇼트트랙 월드투어 4차",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T02:11:00",
+   "end": "2026-11-29T03:16:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "1",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SBSSPORTS"
   },
   {
    "id": "BBCEARTH-20261129-0215",
@@ -1277,6 +1430,24 @@
    "genre_basis": "default:SENIORTV"
   },
   {
+   "id": "SPOTV-20261129-0300",
+   "channel_id": "SPOTV",
+   "title": "스포타임 배드민턴",
+   "series_key": "스포타임 배드민턴",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T03:00:00",
+   "end": "2026-11-29T05:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
+  },
+  {
    "id": "SILVERI-20261129-0310",
    "channel_id": "SILVERI",
    "title": "당당하라! 그대. 은퇴온도 36.5도",
@@ -1331,6 +1502,43 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:BBCEARTH:레이스"
+  },
+  {
+   "id": "SBSSPORTS-20261129-0316",
+   "channel_id": "SBSSPORTS",
+   "title": "PBA 연속득점",
+   "series_key": "PBA 연속득점",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T03:16:00",
+   "end": "2026-11-29T04:20:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SBSSPORTS"
+  },
+  {
+   "id": "JTBCSPORTS-20261129-0320",
+   "channel_id": "JTBCSPORTS",
+   "title": "하나은행 K리그1 2026 H/L",
+   "series_key": "하나은행 K리그1 2026 H/L",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-29T03:20:00",
+   "end": "2026-11-29T04:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
   },
   {
    "id": "LOVENATURE-20261129-0320",
@@ -1538,6 +1746,62 @@
    "genre_basis": "channel:GUGAK:서재"
   },
   {
+   "id": "JTBCSPORTS-20261129-0400",
+   "channel_id": "JTBCSPORTS",
+   "title": "[포항:광주] 하나은행 K리그1 2026 매치 리뷰",
+   "series_key": "하나은행 K리그1 2026 매치 리뷰",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-29T04:00:00",
+   "end": "2026-11-29T05:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "94",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
+  },
+  {
+   "id": "KBSN-20261129-0400",
+   "channel_id": "KBSN",
+   "title": "걸어서 세계속으로 트래블홀릭",
+   "series_key": "걸어서 세계속으로 트래블홀릭",
+   "genre": "다큐",
+   "genres": [
+    "다큐",
+    "여행"
+   ],
+   "start": "2026-11-29T04:00:00",
+   "end": "2026-11-29T05:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "63",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:걸어서 세계속으로"
+  },
+  {
+   "id": "MBCSPORTS-20261129-0400",
+   "channel_id": "MBCSPORTS",
+   "title": "[강동궁:원호수] 2024-2025 NH농협카드 PBA 챔피언십",
+   "series_key": "2024-2025 NH농협카드 PBA 챔피언십",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T04:00:00",
+   "end": "2026-11-29T05:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
+  },
+  {
    "id": "MOUNTAIN-20261129-0400",
    "channel_id": "MOUNTAIN",
    "title": "가족을 부탁해",
@@ -1704,6 +1968,25 @@
    "genre_basis": "default:INETTV"
   },
   {
+   "id": "SBSSPORTS-20261129-0420",
+   "channel_id": "SBSSPORTS",
+   "title": "[정관장:IBK기업은행] 26-27 V-리그 여자부",
+   "series_key": "26-27 V-리그 여자부",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-29T04:20:00",
+   "end": "2026-11-29T06:26:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
    "id": "ANIMALPLANET-20261129-0435",
    "channel_id": "ANIMALPLANET",
    "title": "Louisiana Law",
@@ -1851,6 +2134,24 @@
    "genre_basis": "global:세계테마기행"
   },
   {
+   "id": "JTBCSPORTS-20261129-0500",
+   "channel_id": "JTBCSPORTS",
+   "title": "26-27 IBSF 봅슬레이 스켈레톤 월드컵",
+   "series_key": "26-27 IBSF 봅슬레이 스켈레톤 월드컵",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T05:00:00",
+   "end": "2026-11-29T07:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
+  },
+  {
    "id": "KBS1-20261129-0500",
    "channel_id": "KBS1",
    "title": "KBS 재난방송센터",
@@ -1906,6 +2207,24 @@
    "genre_basis": "default:KBSLIFE"
   },
   {
+   "id": "KBSN-20261129-0500",
+   "channel_id": "KBSN",
+   "title": "한국인의 밥상",
+   "series_key": "한국인의 밥상",
+   "genre": "요리",
+   "genres": [
+    "요리"
+   ],
+   "start": "2026-11-29T05:00:00",
+   "end": "2026-11-29T06:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "284",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:밥상"
+  },
+  {
    "id": "MBC-20261129-0500",
    "channel_id": "MBC",
    "title": "푸른백세 어영차 바다야",
@@ -1922,6 +2241,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "global:백세"
+  },
+  {
+   "id": "MBCSPORTS-20261129-0500",
+   "channel_id": "MBCSPORTS",
+   "title": "[산체스:사파타] 2024-2025 NH농협카드 PBA 챔피언십",
+   "series_key": "2024-2025 NH농협카드 PBA 챔피언십",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T05:00:00",
+   "end": "2026-11-29T06:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
   },
   {
    "id": "MOUNTAIN-20261129-0500",
@@ -2164,6 +2501,25 @@
    "genre_basis": "channel:GAYOTV:선요가"
   },
   {
+   "id": "SPOTV-20261129-0530",
+   "channel_id": "SPOTV",
+   "title": "스포타임 메이저리그",
+   "series_key": "스포타임 메이저리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-11-29T05:30:00",
+   "end": "2026-11-29T07:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:메이저리그"
+  },
+  {
    "id": "KBS2-20261129-0540",
    "channel_id": "KBS2",
    "title": "생생정보 스페셜",
@@ -2331,6 +2687,25 @@
    "genre_basis": "global:밥상"
   },
   {
+   "id": "KBSN-20261129-0600",
+   "channel_id": "KBSN",
+   "title": "[정관장:IBK기업은행] HK흥국금융 26-27 V-리그",
+   "series_key": "HK흥국금융 26-27 V-리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-29T06:00:00",
+   "end": "2026-11-29T08:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
    "id": "MBC-20261129-0600",
    "channel_id": "MBC",
    "title": "기분 좋은 날",
@@ -2347,6 +2722,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:MBC"
+  },
+  {
+   "id": "MBCSPORTS-20261129-0600",
+   "channel_id": "MBCSPORTS",
+   "title": "7전 8큐",
+   "series_key": "7전 8큐",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T06:00:00",
+   "end": "2026-11-29T07:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "3",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
   },
   {
    "id": "MOUNTAIN-20261129-0600",
@@ -2495,6 +2888,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:INETTV"
+  },
+  {
+   "id": "SBSSPORTS-20261129-0626",
+   "channel_id": "SBSSPORTS",
+   "title": "2026 피겨 그랑프리 6차",
+   "series_key": "2026 피겨 그랑프리 6차",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T06:26:00",
+   "end": "2026-11-29T08:03:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SBSSPORTS"
   },
   {
    "id": "EBS1-20261129-0630",
@@ -2756,6 +3167,24 @@
    "genre_basis": "channel:GUGAK:명상요가"
   },
   {
+   "id": "JTBCSPORTS-20261129-0700",
+   "channel_id": "JTBCSPORTS",
+   "title": "26-27 IBSF 봅슬레이 스켈레톤 월드컵",
+   "series_key": "26-27 IBSF 봅슬레이 스켈레톤 월드컵",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T07:00:00",
+   "end": "2026-11-29T08:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
+  },
+  {
    "id": "KBS1-20261129-0700",
    "channel_id": "KBS1",
    "title": "KBS 뉴스",
@@ -2811,6 +3240,24 @@
    "genre_basis": "global:뉴스"
   },
   {
+   "id": "MBCSPORTS-20261129-0700",
+   "channel_id": "MBCSPORTS",
+   "title": "7전 8큐",
+   "series_key": "7전 8큐",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T07:00:00",
+   "end": "2026-11-29T08:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "4",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
+  },
+  {
    "id": "SBS-20261129-0700",
    "channel_id": "SBS",
    "title": "SBS 뉴스",
@@ -2846,6 +3293,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:SENIORTV:체조"
+  },
+  {
+   "id": "SPOTV-20261129-0700",
+   "channel_id": "SPOTV",
+   "title": "[인터밀란:제노아] [오늘 경기] 26-27 세리에A",
+   "series_key": "26-27 세리에A",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-29T07:00:00",
+   "end": "2026-11-29T09:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:세리에A"
   },
   {
    "id": "TVC-20261129-0700",
@@ -3159,6 +3625,24 @@
    "genre_basis": "channel:MOUNTAIN:자연인"
   },
   {
+   "id": "TVC-20261129-0730",
+   "channel_id": "TVC",
+   "title": "[건강 다큐] 채우는 것만으론 부족하다! 뼈의 균형을 지켜라",
+   "series_key": "채우는 것만으론 부족하다! 뼈의 균형을 지켜라",
+   "genre": "건강",
+   "genres": [
+    "건강"
+   ],
+   "start": "2026-11-29T07:30:00",
+   "end": "2026-11-29T08:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "20",
+   "is_new": true,
+   "is_live": false,
+   "genre_basis": "global:건강"
+  },
+  {
    "id": "SILVERI-20261129-0735",
    "channel_id": "SILVERI",
    "title": "엄마의 봄날",
@@ -3432,6 +3916,62 @@
    "genre_basis": "global:진단"
   },
   {
+   "id": "KBSN-20261129-0800",
+   "channel_id": "KBSN",
+   "title": "26-27 스페셜V",
+   "series_key": "26-27 스페셜V",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-29T08:00:00",
+   "end": "2026-11-29T08:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "24",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:스페셜V"
+  },
+  {
+   "id": "MBCSPORTS-20261129-0800",
+   "channel_id": "MBCSPORTS",
+   "title": "[삼성:KIA] 2026 신한 SOL KBO리그 플레이오프",
+   "series_key": "2026 신한 SOL KBO리그 플레이오프",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-11-29T08:00:00",
+   "end": "2026-11-29T10:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:KBO"
+  },
+  {
+   "id": "SBSSPORTS-20261129-0803",
+   "channel_id": "SBSSPORTS",
+   "title": "26-27 ISU 쇼트트랙 월드투어 4차",
+   "series_key": "26-27 ISU 쇼트트랙 월드투어 4차",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T08:03:00",
+   "end": "2026-11-29T11:25:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SBSSPORTS"
+  },
+  {
    "id": "BBCEARTH-20261129-0810",
    "channel_id": "BBCEARTH",
    "title": "에드워드 리와 류수영: 해산물에 빠지다",
@@ -3559,6 +4099,43 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "global:딩동댕"
+  },
+  {
+   "id": "JTBCSPORTS-20261129-0830",
+   "channel_id": "JTBCSPORTS",
+   "title": "[애틀랜타:보스턴] MATCH Rewind 2026 WTGL",
+   "series_key": "MATCH Rewind 2026 WTGL",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T08:30:00",
+   "end": "2026-11-29T10:40:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "4",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
+  },
+  {
+   "id": "KBSN-20261129-0830",
+   "channel_id": "KBSN",
+   "title": "우리동네 야구대장",
+   "series_key": "우리동네 야구대장",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-11-29T08:30:00",
+   "end": "2026-11-29T10:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:야구"
   },
   {
    "id": "TVC-20261129-0830",
@@ -3820,6 +4397,25 @@
    "genre_basis": "global:동네 한 바퀴"
   },
   {
+   "id": "SPOTV-20261129-0900",
+   "channel_id": "SPOTV",
+   "title": "[손흥민] 스포타임 풋볼 스페셜",
+   "series_key": "스포타임 풋볼",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-29T09:00:00",
+   "end": "2026-11-29T09:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:풋볼"
+  },
+  {
    "id": "SPORTSLIFE-20261129-0905",
    "channel_id": "SPORTSLIFE",
    "title": "PFL 시카고2",
@@ -4023,6 +4619,43 @@
    "genre_basis": "global:동물농장"
   },
   {
+   "id": "SPOTV-20261129-0930",
+   "channel_id": "SPOTV",
+   "title": "[손흥민 LAFC 프리뷰] 스포타임 킥오프쇼",
+   "series_key": "스포타임 킥오프쇼",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-29T09:30:00",
+   "end": "2026-11-29T10:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:손흥민"
+  },
+  {
+   "id": "TVC-20261129-0940",
+   "channel_id": "TVC",
+   "title": "[TV CHOSUN 메디컬 리포트] 연말 모임 대비, 체중관리법",
+   "series_key": "연말 모임 대비, 체중관리법",
+   "genre": "건강",
+   "genres": [
+    "건강"
+   ],
+   "start": "2026-11-29T09:40:00",
+   "end": "2026-11-29T10:50:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "2",
+   "is_new": true,
+   "is_live": false,
+   "genre_basis": "global:메디컬"
+  },
+  {
    "id": "KBS2-20261129-0945",
    "channel_id": "KBS2",
    "title": "1박 2일 스페셜",
@@ -4223,6 +4856,42 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:HEALTHMEDI"
+  },
+  {
+   "id": "KBSN-20261129-1000",
+   "channel_id": "KBSN",
+   "title": "2026 UG금융서비스 족구 코리아 디비전 J1리그",
+   "series_key": "2026 UG금융서비스 족구 코리아 디비전 J1리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T10:00:00",
+   "end": "2026-11-29T13:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:KBSN"
+  },
+  {
+   "id": "MBCSPORTS-20261129-1000",
+   "channel_id": "MBCSPORTS",
+   "title": "2026 NFL 하이라이트",
+   "series_key": "2026 NFL",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T10:00:00",
+   "end": "2026-11-29T11:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
   },
   {
    "id": "MOUNTAIN-20261129-1000",
@@ -4444,6 +5113,44 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:SPORTSLIFE:헌터"
+  },
+  {
+   "id": "SPOTV-20261129-1030",
+   "channel_id": "SPOTV",
+   "title": "스포타임 풋볼 하이라이트",
+   "series_key": "스포타임 풋볼",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-29T10:30:00",
+   "end": "2026-11-29T12:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:풋볼"
+  },
+  {
+   "id": "JTBCSPORTS-20261129-1040",
+   "channel_id": "JTBCSPORTS",
+   "title": "뭉쳐야 찬다 3",
+   "series_key": "뭉쳐야 찬다 3",
+   "genre": "예능",
+   "genres": [
+    "예능",
+    "축구"
+   ],
+   "start": "2026-11-29T10:40:00",
+   "end": "2026-11-29T12:45:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "15",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:뭉쳐야 찬다"
   },
   {
    "id": "MBC-20261129-1040",
@@ -4791,6 +5498,42 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "global:옥탑방"
+  },
+  {
+   "id": "SBSSPORTS-20261129-1125",
+   "channel_id": "SBSSPORTS",
+   "title": "휴온스 PBA 챔피언십 26-27",
+   "series_key": "휴온스 PBA 챔피언십 26-27",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T11:25:00",
+   "end": "2026-11-29T14:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
+  },
+  {
+   "id": "MBCSPORTS-20261129-1130",
+   "channel_id": "MBCSPORTS",
+   "title": "휴온스 PBA 챔피언십 2026-2027",
+   "series_key": "휴온스 PBA 챔피언십 2026-2027",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T11:30:00",
+   "end": "2026-11-29T14:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
   },
   {
    "id": "MOUNTAIN-20261129-1130",
@@ -5269,6 +6012,24 @@
    "genre_basis": "global:뉴스"
   },
   {
+   "id": "SPOTV-20261129-1230",
+   "channel_id": "SPOTV",
+   "title": "[우상혁 우승] 2025 육상 다이아몬드리그",
+   "series_key": "2025 육상 다이아몬드리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T12:30:00",
+   "end": "2026-11-29T13:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
+  },
+  {
    "id": "ANIMALPLANET-20261129-1235",
    "channel_id": "ANIMALPLANET",
    "title": "Feeding Time",
@@ -5340,6 +6101,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:TOMATO"
+  },
+  {
+   "id": "JTBCSPORTS-20261129-1245",
+   "channel_id": "JTBCSPORTS",
+   "title": "[포항:광주] 하나은행 K리그1 2026 매치 리뷰",
+   "series_key": "하나은행 K리그1 2026 매치 리뷰",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-29T12:45:00",
+   "end": "2026-11-29T13:45:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "94",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
   },
   {
    "id": "KBS2-20261129-1245",
@@ -5491,6 +6271,43 @@
    "genre_basis": "global:걸어서 세계속으로"
   },
   {
+   "id": "KBSN-20261129-1300",
+   "channel_id": "KBSN",
+   "title": "26-27 스페셜V",
+   "series_key": "26-27 스페셜V",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-29T13:00:00",
+   "end": "2026-11-29T13:45:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "24",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:스페셜V"
+  },
+  {
+   "id": "TVC-20261129-1300",
+   "channel_id": "TVC",
+   "title": "[TV CHOSUN 특집다큐] 청년, 다시 지역으로",
+   "series_key": "청년, 다시 지역으로",
+   "genre": "다큐",
+   "genres": [
+    "다큐"
+   ],
+   "start": "2026-11-29T13:00:00",
+   "end": "2026-11-29T14:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "2",
+   "is_new": true,
+   "is_live": false,
+   "genre_basis": "global:다큐"
+  },
+  {
    "id": "SENIORTV-20261129-1310",
    "channel_id": "SENIORTV",
    "title": "시니어 라이프 ON",
@@ -5639,6 +6456,25 @@
    "genre_basis": "global:챔피언"
   },
   {
+   "id": "SPOTV-20261129-1330",
+   "channel_id": "SPOTV",
+   "title": "스포타임 야구랭킹쇼",
+   "series_key": "스포타임 야구랭킹쇼",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-11-29T13:30:00",
+   "end": "2026-11-29T14:15:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:야구"
+  },
+  {
    "id": "LOVENATURE-20261129-1340",
    "channel_id": "LOVENATURE",
    "title": "Tales From Zambia 2",
@@ -5676,6 +6512,63 @@
    "genre_basis": "default:TOMATO"
   },
   {
+   "id": "JTBCSPORTS-20261129-1345",
+   "channel_id": "JTBCSPORTS",
+   "title": "[울산:전북] 하나은행 K리그1 2026",
+   "series_key": "하나은행 K리그1 2026",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-29T13:45:00",
+   "end": "2026-11-29T16:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "107",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
+  },
+  {
+   "id": "KBSN-20261129-1345",
+   "channel_id": "KBSN",
+   "title": "[삼성화재:현대캐피탈] HK흥국금융 26-27 V-리그",
+   "series_key": "HK흥국금융 26-27 V-리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-29T13:45:00",
+   "end": "2026-11-29T16:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
+   "id": "MBC-20261129-1345",
+   "channel_id": "MBC",
+   "title": "[울산FC:전북] MBC 스포츠 2026 K리그",
+   "series_key": "MBC 스포츠 2026 K리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-29T13:45:00",
+   "end": "2026-11-29T16:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": true,
+   "is_live": false,
+   "genre_basis": "global:K리그"
+  },
+  {
    "id": "MOUNTAIN-20261129-1345",
    "channel_id": "MOUNTAIN",
    "title": "나는 자연인이다",
@@ -5693,6 +6586,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:MOUNTAIN:자연인"
+  },
+  {
+   "id": "SPORTSLIFE-20261129-1345",
+   "channel_id": "SPORTSLIFE",
+   "title": "[전남:수원] (생)하나은행 K리그2 2026",
+   "series_key": "(생)하나은행 K리그2 2026",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-29T13:45:00",
+   "end": "2026-11-29T16:25:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "1",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
   },
   {
    "id": "BBCEARTH-20261129-1350",
@@ -5824,6 +6736,43 @@
    "genre_basis": "global:걸어서 세계속으로"
   },
   {
+   "id": "MBCSPORTS-20261129-1400",
+   "channel_id": "MBCSPORTS",
+   "title": "PBA 일발장타",
+   "series_key": "PBA 일발장타",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T14:00:00",
+   "end": "2026-11-29T14:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
+  },
+  {
+   "id": "SBSSPORTS-20261129-1400",
+   "channel_id": "SBSSPORTS",
+   "title": "[정관장:IBK기업은행] 26-27 V-리그 여자부",
+   "series_key": "26-27 V-리그 여자부",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-29T14:00:00",
+   "end": "2026-11-29T15:45:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
    "id": "TVC-20261129-1400",
    "channel_id": "TVC",
    "title": "시사팩트 플러스",
@@ -5896,6 +6845,25 @@
    "genre_basis": "channel:SILVERI:꽃보다 미소"
   },
   {
+   "id": "SPOTV-20261129-1415",
+   "channel_id": "SPOTV",
+   "title": "[LG트윈스 이벤트 매치] NOT THE END : 영구매치 with LG 러브기빙데이",
+   "series_key": "NOT THE END : 영구매치 with LG 러브기빙데이",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-11-29T14:15:00",
+   "end": "2026-11-29T18:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:트윈스"
+  },
+  {
    "id": "KBS1-20261129-1420",
    "channel_id": "KBS1",
    "title": "인생퀴즈",
@@ -5950,6 +6918,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:INETTV"
+  },
+  {
+   "id": "MBCSPORTS-20261129-1430",
+   "channel_id": "MBCSPORTS",
+   "title": "2026 KBO 시상식",
+   "series_key": "2026 KBO 시상식",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-11-29T14:30:00",
+   "end": "2026-11-29T16:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:KBO"
   },
   {
    "id": "LOVENATURE-20261129-1435",
@@ -6378,6 +7365,25 @@
    "genre_basis": "default:BBCLIFE"
   },
   {
+   "id": "SBSSPORTS-20261129-1545",
+   "channel_id": "SBSSPORTS",
+   "title": "[SOOP:한국도로공사] 26-27 V-리그 여자부",
+   "series_key": "26-27 V-리그 여자부",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-29T15:45:00",
+   "end": "2026-11-29T18:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
    "id": "EBS1-20261129-1550",
    "channel_id": "EBS1",
    "title": "특집 다큐- 청춘, 경로의 재구성",
@@ -6504,6 +7510,44 @@
    "genre_basis": "global:밥상"
   },
   {
+   "id": "JTBCSPORTS-20261129-1600",
+   "channel_id": "JTBCSPORTS",
+   "title": "하나은행 K리그1 2026 H/L",
+   "series_key": "하나은행 K리그1 2026 H/L",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-29T16:00:00",
+   "end": "2026-11-29T16:15:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
+  },
+  {
+   "id": "KBSN-20261129-1600",
+   "channel_id": "KBSN",
+   "title": "[BNK썸:삼성생명] KB스타뱅킹 26-27 여자프로농구",
+   "series_key": "KB스타뱅킹 26-27 여자프로농구",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "농구"
+   ],
+   "start": "2026-11-29T16:00:00",
+   "end": "2026-11-29T18:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:농구"
+  },
+  {
    "id": "MBC-20261129-1600",
    "channel_id": "MBC",
    "title": "복면가왕:황금마스크 미리보기",
@@ -6520,6 +7564,25 @@
    "is_new": true,
    "is_live": false,
    "genre_basis": "global:복면가왕"
+  },
+  {
+   "id": "MBCSPORTS-20261129-1600",
+   "channel_id": "MBCSPORTS",
+   "title": "[BNK 썸:삼성생명] KB스타뱅킹 2026-2027 여자프로농구",
+   "series_key": "KB스타뱅킹 2026-2027 여자프로농구",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "농구"
+   ],
+   "start": "2026-11-29T16:00:00",
+   "end": "2026-11-29T18:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:농구"
   },
   {
    "id": "MOUNTAIN-20261129-1600",
@@ -6577,13 +7640,33 @@
    "genre_basis": "default:ANIMALPLANET"
   },
   {
+   "id": "JTBCSPORTS-20261129-1615",
+   "channel_id": "JTBCSPORTS",
+   "title": "[인천:강원] 하나은행 K리그1 2026",
+   "series_key": "하나은행 K리그1 2026",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-29T16:15:00",
+   "end": "2026-11-29T18:40:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "108",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
+  },
+  {
    "id": "MBC-20261129-1615",
    "channel_id": "MBC",
    "title": "신인감독 김연경2 스페셜",
    "series_key": "신인감독 김연경2",
    "genre": "예능",
    "genres": [
-    "예능"
+    "예능",
+    "배구"
    ],
    "start": "2026-11-29T16:15:00",
    "end": "2026-11-29T18:05:00",
@@ -6592,7 +7675,7 @@
    "episode": null,
    "is_new": true,
    "is_live": false,
-   "genre_basis": "global:김연경"
+   "genre_basis": "global:신인감독 김연경"
   },
   {
    "id": "LOVENATURE-20261129-1625",
@@ -7258,6 +8341,43 @@
    "genre_basis": "default:GUGAK"
   },
   {
+   "id": "KBSN-20261129-1800",
+   "channel_id": "KBSN",
+   "title": "26-27 스페셜V",
+   "series_key": "26-27 스페셜V",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-29T18:00:00",
+   "end": "2026-11-29T18:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "25",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:스페셜V"
+  },
+  {
+   "id": "MBCSPORTS-20261129-1800",
+   "channel_id": "MBCSPORTS",
+   "title": "휴온스 LPBA 챔피언십 2026-2027",
+   "series_key": "휴온스 LPBA 챔피언십 2026-2027",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T18:00:00",
+   "end": "2026-11-29T20:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
+  },
+  {
    "id": "SBS-20261129-1800",
    "channel_id": "SBS",
    "title": "런닝맨",
@@ -7274,6 +8394,42 @@
    "is_new": true,
    "is_live": false,
    "genre_basis": "global:런닝맨"
+  },
+  {
+   "id": "SBSSPORTS-20261129-1800",
+   "channel_id": "SBSSPORTS",
+   "title": "26-27 ISU 쇼트트랙 월드투어 4차",
+   "series_key": "26-27 ISU 쇼트트랙 월드투어 4차",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T18:00:00",
+   "end": "2026-11-29T19:05:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SBSSPORTS"
+  },
+  {
+   "id": "SPOTV-20261129-1800",
+   "channel_id": "SPOTV",
+   "title": "스포 타임머신 AI 리마스터드",
+   "series_key": "스포 타임머신 AI 리마스터드",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T18:00:00",
+   "end": "2026-11-29T19:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
   },
   {
    "id": "ANIMALPLANET-20261129-1805",
@@ -7388,6 +8544,25 @@
    "genre_basis": "default:SENIORTV"
   },
   {
+   "id": "KBSN-20261129-1830",
+   "channel_id": "KBSN",
+   "title": "26-27 스페셜V 썰전",
+   "series_key": "26-27 스페셜V 썰전",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-29T18:30:00",
+   "end": "2026-11-29T19:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "1",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:스페셜V"
+  },
+  {
    "id": "MOUNTAIN-20261129-1830",
    "channel_id": "MOUNTAIN",
    "title": "딱이다 산악회",
@@ -7423,6 +8598,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:BBCLIFE"
+  },
+  {
+   "id": "JTBCSPORTS-20261129-1840",
+   "channel_id": "JTBCSPORTS",
+   "title": "[울산:전북] 하나은행 K리그1 2026 매치 리뷰",
+   "series_key": "하나은행 K리그1 2026 매치 리뷰",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-29T18:40:00",
+   "end": "2026-11-29T19:40:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "95",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
   },
   {
    "id": "KBSLIFE-20261129-1840",
@@ -7612,6 +8806,44 @@
    "genre_basis": "global:뉴스"
   },
   {
+   "id": "KBSN-20261129-1900",
+   "channel_id": "KBSN",
+   "title": "[SOOP:한국도로공사] HK흥국금융 26-27 V-리그",
+   "series_key": "HK흥국금융 26-27 V-리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-29T19:00:00",
+   "end": "2026-11-29T21:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
+   "id": "SPOTV-20261129-1900",
+   "channel_id": "SPOTV",
+   "title": "스포타임 손흥민 스페셜",
+   "series_key": "스포타임 손흥민",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-29T19:00:00",
+   "end": "2026-11-29T20:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:손흥민"
+  },
+  {
    "id": "TOMATO-20261129-1900",
    "channel_id": "TOMATO",
    "title": "클래식 시리즈",
@@ -7646,6 +8878,25 @@
    "is_new": true,
    "is_live": true,
    "genre_basis": "global:뉴스"
+  },
+  {
+   "id": "SBSSPORTS-20261129-1905",
+   "channel_id": "SBSSPORTS",
+   "title": "26-27 V-리그 클라이맥스",
+   "series_key": "26-27 V-리그 클라이맥스",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-29T19:05:00",
+   "end": "2026-11-29T19:55:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
   },
   {
    "id": "BBCLIFE-20261129-1910",
@@ -7778,6 +9029,25 @@
    "genre_basis": "channel:HEALTHMEDI:오지"
   },
   {
+   "id": "JTBCSPORTS-20261129-1940",
+   "channel_id": "JTBCSPORTS",
+   "title": "[포항:광주] 하나은행 K리그1 2026 매치 리뷰",
+   "series_key": "하나은행 K리그1 2026 매치 리뷰",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-29T19:40:00",
+   "end": "2026-11-29T20:40:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "94",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
+  },
+  {
    "id": "SILVERI-20261129-1940",
    "channel_id": "SILVERI",
    "title": "SHOW 스테이지 UP",
@@ -7871,6 +9141,24 @@
    "genre_basis": "global:뉴스"
   },
   {
+   "id": "SBSSPORTS-20261129-1955",
+   "channel_id": "SBSSPORTS",
+   "title": "휴온스 PBA 챔피언십 26-27",
+   "series_key": "휴온스 PBA 챔피언십 26-27",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T19:55:00",
+   "end": "2026-11-29T22:31:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
+  },
+  {
    "id": "ANIMALPLANET-20261129-2000",
    "channel_id": "ANIMALPLANET",
    "title": "Toucan Nation",
@@ -7945,6 +9233,24 @@
    "genre_basis": "global:드라마"
   },
   {
+   "id": "MBCSPORTS-20261129-2000",
+   "channel_id": "MBCSPORTS",
+   "title": "휴온스 PBA 챔피언십 2026-2027",
+   "series_key": "휴온스 PBA 챔피언십 2026-2027",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T20:00:00",
+   "end": "2026-11-29T22:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
+  },
+  {
    "id": "MOUNTAIN-20261129-2000",
    "channel_id": "MOUNTAIN",
    "title": "나는 자연인이다",
@@ -7980,6 +9286,25 @@
    "is_new": true,
    "is_live": true,
    "genre_basis": "global:뉴스"
+  },
+  {
+   "id": "SPOTV-20261129-2000",
+   "channel_id": "SPOTV",
+   "title": "스포타임 풋볼 스페셜",
+   "series_key": "스포타임 풋볼",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-29T20:00:00",
+   "end": "2026-11-29T21:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:풋볼"
   },
   {
    "id": "INETTV-20261129-2002",
@@ -8146,6 +9471,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:TOMATO"
+  },
+  {
+   "id": "JTBCSPORTS-20261129-2040",
+   "channel_id": "JTBCSPORTS",
+   "title": "[인천:강원] 하나은행 K리그1 2026 매치 리뷰",
+   "series_key": "하나은행 K리그1 2026 매치 리뷰",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-29T20:40:00",
+   "end": "2026-11-29T21:40:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "96",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
   },
   {
    "id": "SPORTSLIFE-20261129-2040",
@@ -8353,6 +9697,25 @@
    "genre_basis": "global:뉴스"
   },
   {
+   "id": "KBSN-20261129-2100",
+   "channel_id": "KBSN",
+   "title": "26-27 스페셜V 썰전",
+   "series_key": "26-27 스페셜V 썰전",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-29T21:00:00",
+   "end": "2026-11-29T21:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "1",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:스페셜V"
+  },
+  {
    "id": "LOVENATURE-20261129-2100",
    "channel_id": "LOVENATURE",
    "title": "Secrets of the Enchanted Waters 1",
@@ -8390,6 +9753,24 @@
    "genre_basis": "global:미운 우리 새끼"
   },
   {
+   "id": "SPOTV-20261129-2100",
+   "channel_id": "SPOTV",
+   "title": "런 더 시티 시즌1",
+   "series_key": "런 더 시티 시즌1",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T21:00:00",
+   "end": "2026-11-29T22:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "6",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
+  },
+  {
    "id": "EBS1-20261129-2110",
    "channel_id": "EBS1",
    "title": "세계테마기행 스페셜",
@@ -8415,7 +9796,8 @@
    "series_key": "신인감독 김연경2",
    "genre": "예능",
    "genres": [
-    "예능"
+    "예능",
+    "배구"
    ],
    "start": "2026-11-29T21:10:00",
    "end": "2026-11-29T23:35:00",
@@ -8424,7 +9806,7 @@
    "episode": null,
    "is_new": true,
    "is_live": false,
-   "genre_basis": "global:김연경"
+   "genre_basis": "global:신인감독 김연경"
   },
   {
    "id": "MOUNTAIN-20261129-2115",
@@ -8518,6 +9900,25 @@
    "genre_basis": "default:KBSLIFE"
   },
   {
+   "id": "KBSN-20261129-2130",
+   "channel_id": "KBSN",
+   "title": "[BNK썸:삼성생명] KB스타뱅킹 26-27 여자프로농구 하이라이트",
+   "series_key": "KB스타뱅킹 26-27 여자프로농구",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "농구"
+   ],
+   "start": "2026-11-29T21:30:00",
+   "end": "2026-11-29T22:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:농구"
+  },
+  {
    "id": "TVC-20261129-2130",
    "channel_id": "TVC",
    "title": "달리는 디너쇼 1부",
@@ -8535,6 +9936,25 @@
    "is_new": true,
    "is_live": false,
    "genre_basis": "global:디너쇼"
+  },
+  {
+   "id": "JTBCSPORTS-20261129-2140",
+   "channel_id": "JTBCSPORTS",
+   "title": "하나은행 K리그1 2026 H/L",
+   "series_key": "하나은행 K리그1 2026 H/L",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-29T21:40:00",
+   "end": "2026-11-29T22:20:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
   },
   {
    "id": "HEALTHMEDI-20261129-2150",
@@ -8721,6 +10141,24 @@
    "genre_basis": "channel:SILVERI:실버스타"
   },
   {
+   "id": "SPOTV-20261129-2200",
+   "channel_id": "SPOTV",
+   "title": "[우상혁 우승] 2025 육상 다이아몬드리그",
+   "series_key": "2025 육상 다이아몬드리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T22:00:00",
+   "end": "2026-11-29T23:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
+  },
+  {
    "id": "INETTV-20261129-2202",
    "channel_id": "INETTV",
    "title": "그 영화 그 음악",
@@ -8795,6 +10233,24 @@
    "genre_basis": "default:KBS1"
   },
   {
+   "id": "JTBCSPORTS-20261129-2220",
+   "channel_id": "JTBCSPORTS",
+   "title": "26-27 IBSF 봅슬레이 스켈레톤 월드컵",
+   "series_key": "26-27 IBSF 봅슬레이 스켈레톤 월드컵",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T22:20:00",
+   "end": "2026-11-29T23:50:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
+  },
+  {
    "id": "TOMATO-20261129-2225",
    "channel_id": "TOMATO",
    "title": "신작 시리즈",
@@ -8813,6 +10269,44 @@
    "genre_basis": "default:TOMATO"
   },
   {
+   "id": "KBSN-20261129-2230",
+   "channel_id": "KBSN",
+   "title": "[SOOP:한국도로공사] HK흥국금융 26-27 V-리그",
+   "series_key": "HK흥국금융 26-27 V-리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-29T22:30:00",
+   "end": "2026-11-30T00:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
+   "id": "MBCSPORTS-20261129-2230",
+   "channel_id": "MBCSPORTS",
+   "title": "2026 KBO 시상식",
+   "series_key": "2026 KBO 시상식",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-11-29T22:30:00",
+   "end": "2026-11-30T00:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:KBO"
+  },
+  {
    "id": "MOUNTAIN-20261129-2230",
    "channel_id": "MOUNTAIN",
    "title": "특종세상",
@@ -8829,6 +10323,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:MOUNTAIN"
+  },
+  {
+   "id": "SBSSPORTS-20261129-2231",
+   "channel_id": "SBSSPORTS",
+   "title": "[삼성화재:현대캐피탈] 26-27 V-리그 남자부",
+   "series_key": "26-27 V-리그 남자부",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-29T22:31:00",
+   "end": "2026-11-30T00:33:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
   },
   {
    "id": "KBS2-20261129-2235",
@@ -9107,6 +10620,25 @@
    "genre_basis": "channel:GUGAK:구술"
   },
   {
+   "id": "SPOTV-20261129-2300",
+   "channel_id": "SPOTV",
+   "title": "스포타임 야구랭킹쇼",
+   "series_key": "스포타임 야구랭킹쇼",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-11-29T23:00:00",
+   "end": "2026-11-30T00:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:야구"
+  },
+  {
    "id": "KBS1-20261129-2305",
    "channel_id": "KBS1",
    "title": "이현우의 체크인 콘서트",
@@ -9327,6 +10859,24 @@
    "genre_basis": "channel:MOUNTAIN:자연인"
   },
   {
+   "id": "JTBCSPORTS-20261129-2350",
+   "channel_id": "JTBCSPORTS",
+   "title": "26-27 IBSF 봅슬레이 스켈레톤 월드컵",
+   "series_key": "26-27 IBSF 봅슬레이 스켈레톤 월드컵",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-29T23:50:00",
+   "end": "2026-11-30T01:20:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
+  },
+  {
    "id": "SILVERI-20261129-2350",
    "channel_id": "SILVERI",
    "title": "가요 TOP10쇼",
@@ -9441,6 +10991,25 @@
    "genre_basis": "default:GAYOTV"
   },
   {
+   "id": "MBCSPORTS-20261130-0000",
+   "channel_id": "MBCSPORTS",
+   "title": "[BNK 썸:삼성생명] KB스타뱅킹 2026-2027 여자프로농구",
+   "series_key": "KB스타뱅킹 2026-2027 여자프로농구",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "농구"
+   ],
+   "start": "2026-11-30T00:00:00",
+   "end": "2026-11-30T02:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:농구"
+  },
+  {
    "id": "SENIORTV-20261130-0000",
    "channel_id": "SENIORTV",
    "title": "김홍근 교수의 마음치유 : 현재에 깨어있기",
@@ -9476,6 +11045,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:SILVERI"
+  },
+  {
+   "id": "SPOTV-20261130-0000",
+   "channel_id": "SPOTV",
+   "title": "런 더 시티 시즌1",
+   "series_key": "런 더 시티 시즌1",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T00:00:00",
+   "end": "2026-11-30T01:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "6",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
   },
   {
    "id": "TOMATO-20261130-0000",
@@ -9639,6 +11226,43 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:ARTE"
+  },
+  {
+   "id": "KBSN-20261130-0030",
+   "channel_id": "KBSN",
+   "title": "26-27 스페셜V",
+   "series_key": "26-27 스페셜V",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-30T00:30:00",
+   "end": "2026-11-30T01:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "25",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:스페셜V"
+  },
+  {
+   "id": "SBSSPORTS-20261130-0033",
+   "channel_id": "SBSSPORTS",
+   "title": "26-27 ISU 쇼트트랙 월드투어 4차 하이라이트",
+   "series_key": "26-27 ISU 쇼트트랙 월드투어 4차",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T00:33:00",
+   "end": "2026-11-30T01:34:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "2",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SBSSPORTS"
   },
   {
    "id": "GUGAK-20261130-0040",
@@ -9826,6 +11450,25 @@
    "genre_basis": "default:GUGAK"
   },
   {
+   "id": "KBSN-20261130-0100",
+   "channel_id": "KBSN",
+   "title": "2026 신한 SOL KBO리그 한국시리즈 하이라이트",
+   "series_key": "2026 신한 SOL KBO리그 한국시리즈",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-11-30T01:00:00",
+   "end": "2026-11-30T02:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:KBO"
+  },
+  {
    "id": "MOUNTAIN-20261130-0100",
    "channel_id": "MOUNTAIN",
    "title": "나는 자연인이다",
@@ -9843,6 +11486,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:MOUNTAIN:자연인"
+  },
+  {
+   "id": "SPOTV-20261130-0100",
+   "channel_id": "SPOTV",
+   "title": "스포타임 메이저리그",
+   "series_key": "스포타임 메이저리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-11-30T01:00:00",
+   "end": "2026-11-30T03:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:메이저리그"
   },
   {
    "id": "EBS1-20261130-0105",
@@ -9955,6 +11617,25 @@
    "genre_basis": "channel:HEALTHMEDI:아시아 헌터"
   },
   {
+   "id": "JTBCSPORTS-20261130-0120",
+   "channel_id": "JTBCSPORTS",
+   "title": "[인천:강원] 하나은행 K리그1 2026 매치 리뷰",
+   "series_key": "하나은행 K리그1 2026 매치 리뷰",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-30T01:20:00",
+   "end": "2026-11-30T02:20:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "96",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
+  },
+  {
    "id": "KBS2-20261130-0120",
    "channel_id": "KBS2",
    "title": "KBS 재난방송센터",
@@ -10008,6 +11689,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:BBCLIFE:미식"
+  },
+  {
+   "id": "SBSSPORTS-20261130-0134",
+   "channel_id": "SBSSPORTS",
+   "title": "[SOOP:한국도로공사] 26-27 V-리그 여자부",
+   "series_key": "26-27 V-리그 여자부",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-30T01:34:00",
+   "end": "2026-11-30T03:36:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
   },
   {
    "id": "LOVENATURE-20261130-0135",
@@ -10213,6 +11913,43 @@
    "genre_basis": "channel:GUGAK:귀농"
   },
   {
+   "id": "KBSN-20261130-0200",
+   "channel_id": "KBSN",
+   "title": "HK흥국금융 26-27 V-리그 최고의 세트",
+   "series_key": "HK흥국금융 26-27 V-리그 최고의 세트",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-30T02:00:00",
+   "end": "2026-11-30T03:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "3",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
+   "id": "MBCSPORTS-20261130-0200",
+   "channel_id": "MBCSPORTS",
+   "title": "2026 AGC",
+   "series_key": "2026 AGC",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T02:00:00",
+   "end": "2026-11-30T04:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
+  },
+  {
    "id": "SENIORTV-20261130-0200",
    "channel_id": "SENIORTV",
    "title": "시니어 놀이터",
@@ -10303,6 +12040,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "global:동물농장"
+  },
+  {
+   "id": "JTBCSPORTS-20261130-0220",
+   "channel_id": "JTBCSPORTS",
+   "title": "하나은행 K리그1 2026 H/L",
+   "series_key": "하나은행 K리그1 2026 H/L",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-30T02:20:00",
+   "end": "2026-11-30T03:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
   },
   {
    "id": "LOVENATURE-20261130-0225",
@@ -10506,6 +12262,43 @@
    "genre_basis": "channel:GUGAK:인생낭독"
   },
   {
+   "id": "JTBCSPORTS-20261130-0300",
+   "channel_id": "JTBCSPORTS",
+   "title": "[보스턴:뉴욕] 2026 WTGL",
+   "series_key": "2026 WTGL",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T03:00:00",
+   "end": "2026-11-30T05:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "5",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
+  },
+  {
+   "id": "KBSN-20261130-0300",
+   "channel_id": "KBSN",
+   "title": "2026 북중미 월드컵 베스트골 26",
+   "series_key": "2026 북중미 월드컵 베스트골 26",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-30T03:00:00",
+   "end": "2026-11-30T04:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:월드컵 베스트골"
+  },
+  {
    "id": "MOUNTAIN-20261130-0300",
    "channel_id": "MOUNTAIN",
    "title": "조선왕조실록을 듣다",
@@ -10522,6 +12315,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:MOUNTAIN"
+  },
+  {
+   "id": "SPOTV-20261130-0300",
+   "channel_id": "SPOTV",
+   "title": "런 더 시티 시즌1",
+   "series_key": "런 더 시티 시즌1",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T03:00:00",
+   "end": "2026-11-30T04:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "6",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
   },
   {
    "id": "KBSLIFE-20261130-0305",
@@ -10652,6 +12463,24 @@
    "genre_basis": "global:3쿠션"
   },
   {
+   "id": "SBSSPORTS-20261130-0336",
+   "channel_id": "SBSSPORTS",
+   "title": "[조건휘:마르티네스] NH농협카드 PBA 챔피언십 26-27",
+   "series_key": "NH농협카드 PBA 챔피언십 26-27",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T03:36:00",
+   "end": "2026-11-30T06:46:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
+  },
+  {
    "id": "ANIMALPLANET-20261130-0340",
    "channel_id": "ANIMALPLANET",
    "title": "The Snake Catcher",
@@ -10744,6 +12573,43 @@
    "genre_basis": "channel:GUGAK:서재"
   },
   {
+   "id": "KBSN-20261130-0400",
+   "channel_id": "KBSN",
+   "title": "걸어서 세계속으로 트래블홀릭",
+   "series_key": "걸어서 세계속으로 트래블홀릭",
+   "genre": "다큐",
+   "genres": [
+    "다큐",
+    "여행"
+   ],
+   "start": "2026-11-30T04:00:00",
+   "end": "2026-11-30T05:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "64",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:걸어서 세계속으로"
+  },
+  {
+   "id": "MBCSPORTS-20261130-0400",
+   "channel_id": "MBCSPORTS",
+   "title": "[강동궁:이승진] 2024-2025 NH농협카드 PBA 챔피언십",
+   "series_key": "2024-2025 NH농협카드 PBA 챔피언십",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T04:00:00",
+   "end": "2026-11-30T05:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
+  },
+  {
    "id": "MOUNTAIN-20261130-0400",
    "channel_id": "MOUNTAIN",
    "title": "풍경일기",
@@ -10798,6 +12664,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:SILVERI"
+  },
+  {
+   "id": "SPOTV-20261130-0400",
+   "channel_id": "SPOTV",
+   "title": "스포타임 배드민턴",
+   "series_key": "스포타임 배드민턴",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T04:00:00",
+   "end": "2026-11-30T06:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
   },
   {
    "id": "BBCLIFE-20261130-0405",
@@ -11096,6 +12980,24 @@
    "genre_basis": "global:세계테마기행"
   },
   {
+   "id": "JTBCSPORTS-20261130-0500",
+   "channel_id": "JTBCSPORTS",
+   "title": "2026 WTGL 하이라이트",
+   "series_key": "2026 WTGL",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T05:00:00",
+   "end": "2026-11-30T05:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
+  },
+  {
    "id": "KBS1-20261130-0500",
    "channel_id": "KBS1",
    "title": "생활의 발견 스페셜",
@@ -11150,6 +13052,24 @@
    "genre_basis": "global:안녕하세요"
   },
   {
+   "id": "KBSN-20261130-0500",
+   "channel_id": "KBSN",
+   "title": "한국인의 밥상",
+   "series_key": "한국인의 밥상",
+   "genre": "요리",
+   "genres": [
+    "요리"
+   ],
+   "start": "2026-11-30T05:00:00",
+   "end": "2026-11-30T06:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "285",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:밥상"
+  },
+  {
    "id": "MBC-20261130-0500",
    "channel_id": "MBC",
    "title": "테마기행 길",
@@ -11167,6 +13087,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "global:테마기행 길"
+  },
+  {
+   "id": "MBCSPORTS-20261130-0500",
+   "channel_id": "MBCSPORTS",
+   "title": "[김가영:임정숙] 2024-2025 NH농협카드 LPBA 챔피언십",
+   "series_key": "2024-2025 NH농협카드 LPBA 챔피언십",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T05:00:00",
+   "end": "2026-11-30T06:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
   },
   {
    "id": "MOUNTAIN-20261130-0500",
@@ -11368,6 +13306,24 @@
    "is_new": true,
    "is_live": false,
    "genre_basis": "default:EBS1"
+  },
+  {
+   "id": "JTBCSPORTS-20261130-0530",
+   "channel_id": "JTBCSPORTS",
+   "title": "[모터 시티:애틀랜타] 2026 WTGL",
+   "series_key": "2026 WTGL",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T05:30:00",
+   "end": "2026-11-30T07:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "6",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
   },
   {
    "id": "EBS1-20261130-0550",
@@ -11594,6 +13550,25 @@
    "genre_basis": "default:KBSLIFE"
   },
   {
+   "id": "KBSN-20261130-0600",
+   "channel_id": "KBSN",
+   "title": "[삼성화재:현대캐피탈] HK흥국금융 26-27 V-리그",
+   "series_key": "HK흥국금융 26-27 V-리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-30T06:00:00",
+   "end": "2026-11-30T08:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
    "id": "MBC-20261130-0600",
    "channel_id": "MBC",
    "title": "MBC 뉴스투데이 1부",
@@ -11610,6 +13585,24 @@
    "is_new": true,
    "is_live": true,
    "genre_basis": "global:뉴스"
+  },
+  {
+   "id": "MBCSPORTS-20261130-0600",
+   "channel_id": "MBCSPORTS",
+   "title": "7전 8큐",
+   "series_key": "7전 8큐",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T06:00:00",
+   "end": "2026-11-30T07:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "5",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
   },
   {
    "id": "MOUNTAIN-20261130-0600",
@@ -11647,6 +13640,25 @@
    "is_new": true,
    "is_live": false,
    "genre_basis": "default:SBS"
+  },
+  {
+   "id": "SPOTV-20261130-0600",
+   "channel_id": "SPOTV",
+   "title": "[권종오 기자] 스포 타임머신 AI 리마스터드 축구 국가대표 특집",
+   "series_key": "스포 타임머신 AI 리마스터드 축구 국가대표 특집",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-30T06:00:00",
+   "end": "2026-11-30T07:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:축구"
   },
   {
    "id": "TVC-20261130-0600",
@@ -11853,6 +13865,24 @@
    "genre_basis": "channel:MOUNTAIN:오지"
   },
   {
+   "id": "SBSSPORTS-20261130-0646",
+   "channel_id": "SBSSPORTS",
+   "title": "26-27 ISU 쇼트트랙 월드투어 메달 모음",
+   "series_key": "26-27 ISU 쇼트트랙 월드투어 메달 모음",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T06:46:00",
+   "end": "2026-11-30T07:13:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SBSSPORTS"
+  },
+  {
    "id": "SILVERI-20261130-0650",
    "channel_id": "SILVERI",
    "title": "유행인가요",
@@ -12001,6 +14031,24 @@
    "genre_basis": "default:LOVENATURE"
   },
   {
+   "id": "MBCSPORTS-20261130-0700",
+   "channel_id": "MBCSPORTS",
+   "title": "7전 8큐",
+   "series_key": "7전 8큐",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T07:00:00",
+   "end": "2026-11-30T08:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "6",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
+  },
+  {
    "id": "SENIORTV-20261130-0700",
    "channel_id": "SENIORTV",
    "title": "국가대표와 함께하는 5분 국민체조",
@@ -12018,6 +14066,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:SENIORTV:체조"
+  },
+  {
+   "id": "SPOTV-20261130-0700",
+   "channel_id": "SPOTV",
+   "title": "[코모:유벤투스] [오늘 경기] 26-27 세리에A",
+   "series_key": "26-27 세리에A",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-30T07:00:00",
+   "end": "2026-11-30T09:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:세리에A"
   },
   {
    "id": "TVC-20261130-0700",
@@ -12091,6 +14158,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "global:다큐"
+  },
+  {
+   "id": "SBSSPORTS-20261130-0713",
+   "channel_id": "SBSSPORTS",
+   "title": "[SOOP:한국도로공사] 26-27 V-리그 여자부",
+   "series_key": "26-27 V-리그 여자부",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-30T07:13:00",
+   "end": "2026-11-30T09:03:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
   },
   {
    "id": "EBS1-20261130-0715",
@@ -12184,6 +14270,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:GUGAK:명상요가"
+  },
+  {
+   "id": "JTBCSPORTS-20261130-0730",
+   "channel_id": "JTBCSPORTS",
+   "title": "2027년 레슬링 국가대표 1차 선발대회",
+   "series_key": "2027년 레슬링 국가대표 1차 선발대회",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T07:30:00",
+   "end": "2026-11-30T10:40:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
   },
   {
    "id": "KBS2-20261130-0730",
@@ -12478,6 +14582,44 @@
    "genre_basis": "default:GUGAK"
   },
   {
+   "id": "KBSN-20261130-0800",
+   "channel_id": "KBSN",
+   "title": "26-27 스페셜V",
+   "series_key": "26-27 스페셜V",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-30T08:00:00",
+   "end": "2026-11-30T08:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "25",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:스페셜V"
+  },
+  {
+   "id": "MBCSPORTS-20261130-0800",
+   "channel_id": "MBCSPORTS",
+   "title": "[삼성:KIA] 2026 신한 SOL KBO리그 플레이오프",
+   "series_key": "2026 신한 SOL KBO리그 플레이오프",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-11-30T08:00:00",
+   "end": "2026-11-30T10:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:KBO"
+  },
+  {
    "id": "INETTV-20261130-0810",
    "channel_id": "INETTV",
    "title": "가요110년사 회상(1907년~SD시대)",
@@ -12605,6 +14747,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:TOMATO"
+  },
+  {
+   "id": "KBSN-20261130-0830",
+   "channel_id": "KBSN",
+   "title": "[SOOP:한국도로공사] HK흥국금융 26-27 V-리그",
+   "series_key": "HK흥국금융 26-27 V-리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-30T08:30:00",
+   "end": "2026-11-30T10:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
   },
   {
    "id": "EBS1-20261130-0835",
@@ -12917,6 +15078,43 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "global:프로VS프로"
+  },
+  {
+   "id": "SPOTV-20261130-0900",
+   "channel_id": "SPOTV",
+   "title": "[BNK 썸:삼성생명] 26-27 여자프로농구",
+   "series_key": "26-27 여자프로농구",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "농구"
+   ],
+   "start": "2026-11-30T09:00:00",
+   "end": "2026-11-30T10:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:농구"
+  },
+  {
+   "id": "SBSSPORTS-20261130-0903",
+   "channel_id": "SBSSPORTS",
+   "title": "26-27 ISU 쇼트트랙 월드투어 4차",
+   "series_key": "26-27 ISU 쇼트트랙 월드투어 4차",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T09:03:00",
+   "end": "2026-11-30T12:24:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SBSSPORTS"
   },
   {
    "id": "INETTV-20261130-0908",
@@ -13320,6 +15518,24 @@
    "genre_basis": "channel:KBSLIFE:남도지오그래피"
   },
   {
+   "id": "MBCSPORTS-20261130-1000",
+   "channel_id": "MBCSPORTS",
+   "title": "[라스베이거스:클리블랜드] 2026 NFL",
+   "series_key": "2026 NFL",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T10:00:00",
+   "end": "2026-11-30T13:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
+  },
+  {
    "id": "MOUNTAIN-20261130-1000",
    "channel_id": "MOUNTAIN",
    "title": "주말여행 산이 좋다",
@@ -13468,6 +15684,25 @@
    "genre_basis": "channel:SENIORTV:동치미"
   },
   {
+   "id": "KBSN-20261130-1030",
+   "channel_id": "KBSN",
+   "title": "2026 신한 SOL KBO리그 한국시리즈 하이라이트",
+   "series_key": "2026 신한 SOL KBO리그 한국시리즈",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-11-30T10:30:00",
+   "end": "2026-11-30T11:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:KBO"
+  },
+  {
    "id": "MOUNTAIN-20261130-1030",
    "channel_id": "MOUNTAIN",
    "title": "김석훈의 어! 여기봐라 시즌1",
@@ -13506,6 +15741,25 @@
    "genre_basis": "global:가장 아름다운 여행"
   },
   {
+   "id": "SPOTV-20261130-1030",
+   "channel_id": "SPOTV",
+   "title": "스포타임 풋볼 하이라이트",
+   "series_key": "스포타임 풋볼",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-30T10:30:00",
+   "end": "2026-11-30T12:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:풋볼"
+  },
+  {
    "id": "EBS1-20261130-1035",
    "channel_id": "EBS1",
    "title": "최고의 요리비결",
@@ -13522,6 +15776,24 @@
    "is_new": true,
    "is_live": false,
    "genre_basis": "global:요리비결"
+  },
+  {
+   "id": "JTBCSPORTS-20261130-1040",
+   "channel_id": "JTBCSPORTS",
+   "title": "26-27 IBSF 봅슬레이 스켈레톤 월드컵",
+   "series_key": "26-27 IBSF 봅슬레이 스켈레톤 월드컵",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T10:40:00",
+   "end": "2026-11-30T12:10:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
   },
   {
    "id": "KBS2-20261130-1040",
@@ -13909,6 +16181,25 @@
    "genre_basis": "channel:GAYOTV:꿀펫로드"
   },
   {
+   "id": "KBSN-20261130-1130",
+   "channel_id": "KBSN",
+   "title": "26-27 스페셜V 썰전",
+   "series_key": "26-27 스페셜V 썰전",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-30T11:30:00",
+   "end": "2026-11-30T12:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "1",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:스페셜V"
+  },
+  {
    "id": "MOUNTAIN-20261130-1130",
    "channel_id": "MOUNTAIN",
    "title": "오지객",
@@ -13945,6 +16236,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:ANIMALPLANET"
+  },
+  {
+   "id": "TVC-20261130-1140",
+   "channel_id": "TVC",
+   "title": "[TV CHOSUN 특집다큐] 자원전쟁 - 새로운 광맥을 찾아서",
+   "series_key": "자원전쟁 - 새로운 광맥을 찾아서",
+   "genre": "다큐",
+   "genres": [
+    "다큐"
+   ],
+   "start": "2026-11-30T11:40:00",
+   "end": "2026-11-30T12:40:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": true,
+   "is_live": false,
+   "genre_basis": "global:다큐"
   },
   {
    "id": "BBCEARTH-20261130-1145",
@@ -14112,6 +16421,25 @@
    "genre_basis": "default:KBSLIFE"
   },
   {
+   "id": "KBSN-20261130-1200",
+   "channel_id": "KBSN",
+   "title": "HK흥국금융 26-27 V-리그 최고의 경기",
+   "series_key": "HK흥국금융 26-27 V-리그 최고의 경기",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-30T12:00:00",
+   "end": "2026-11-30T13:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "4",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
    "id": "LOVENATURE-20261130-1200",
    "channel_id": "LOVENATURE",
    "title": "Secret Life of the Koala 1",
@@ -14167,6 +16495,25 @@
    "genre_basis": "global:뉴스"
   },
   {
+   "id": "SPOTV-20261130-1200",
+   "channel_id": "SPOTV",
+   "title": "스포타임 야구랭킹쇼",
+   "series_key": "스포타임 야구랭킹쇼",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-11-30T12:00:00",
+   "end": "2026-11-30T14:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:야구"
+  },
+  {
    "id": "TOMATO-20261130-1200",
    "channel_id": "TOMATO",
    "title": "클래식 시리즈",
@@ -14201,6 +16548,25 @@
    "is_new": true,
    "is_live": false,
    "genre_basis": "global:극한직업"
+  },
+  {
+   "id": "JTBCSPORTS-20261130-1210",
+   "channel_id": "JTBCSPORTS",
+   "title": "뭉쳐야 찬다 3",
+   "series_key": "뭉쳐야 찬다 3",
+   "genre": "예능",
+   "genres": [
+    "예능",
+    "축구"
+   ],
+   "start": "2026-11-30T12:10:00",
+   "end": "2026-11-30T14:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "16",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:뭉쳐야 찬다"
   },
   {
    "id": "MOUNTAIN-20261130-1215",
@@ -14275,6 +16641,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:SILVERI"
+  },
+  {
+   "id": "SBSSPORTS-20261130-1224",
+   "channel_id": "SBSSPORTS",
+   "title": "휴온스 PBA 챔피언십 26-27",
+   "series_key": "휴온스 PBA 챔피언십 26-27",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T12:24:00",
+   "end": "2026-11-30T15:06:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
   },
   {
    "id": "MBC-20261130-1225",
@@ -14550,6 +16934,42 @@
    "is_new": true,
    "is_live": false,
    "genre_basis": "default:KBS1"
+  },
+  {
+   "id": "KBSN-20261130-1300",
+   "channel_id": "KBSN",
+   "title": "2026 UG금융서비스 족구 코리아 디비전 J1리그 하이라이트",
+   "series_key": "2026 UG금융서비스 족구 코리아 디비전 J1리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T13:00:00",
+   "end": "2026-11-30T15:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "4",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:KBSN"
+  },
+  {
+   "id": "MBCSPORTS-20261130-1300",
+   "channel_id": "MBCSPORTS",
+   "title": "[강상구:김준태] 휴온스 PBA 챔피언십 2026-2027",
+   "series_key": "휴온스 PBA 챔피언십 2026-2027",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T13:00:00",
+   "end": "2026-11-30T14:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
   },
   {
    "id": "SBS-20261130-1300",
@@ -15010,6 +17430,24 @@
    "genre_basis": "global:걸어서 세계속으로"
   },
   {
+   "id": "JTBCSPORTS-20261130-1400",
+   "channel_id": "JTBCSPORTS",
+   "title": "[보스턴:뉴욕] MATCH Rewind 2026 WTGL",
+   "series_key": "MATCH Rewind 2026 WTGL",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T14:00:00",
+   "end": "2026-11-30T16:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "5",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
+  },
+  {
    "id": "KBS1-20261130-1400",
    "channel_id": "KBS1",
    "title": "KBS 뉴스",
@@ -15028,6 +17466,24 @@
    "genre_basis": "global:뉴스"
   },
   {
+   "id": "MBCSPORTS-20261130-1400",
+   "channel_id": "MBCSPORTS",
+   "title": "[조재호:박동준] 휴온스 PBA 챔피언십 2026-2027",
+   "series_key": "휴온스 PBA 챔피언십 2026-2027",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T14:00:00",
+   "end": "2026-11-30T15:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
+  },
+  {
    "id": "SBS-20261130-1400",
    "channel_id": "SBS",
    "title": "뉴스브리핑",
@@ -15044,6 +17500,25 @@
    "is_new": true,
    "is_live": true,
    "genre_basis": "global:뉴스"
+  },
+  {
+   "id": "SPOTV-20261130-1400",
+   "channel_id": "SPOTV",
+   "title": "[LAFC:세인트루이스] [손흥민 어제 경기] 2026 MLS 컵 플레이오프",
+   "series_key": "2026 MLS 컵 플레이오프",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-30T14:00:00",
+   "end": "2026-11-30T16:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:MLS"
   },
   {
    "id": "EBS1-20261130-1410",
@@ -15411,6 +17886,43 @@
    "genre_basis": "channel:KBSLIFE:남도지오그래피"
   },
   {
+   "id": "KBSN-20261130-1500",
+   "channel_id": "KBSN",
+   "title": "[삼성화재:현대캐피탈] HK흥국금융 26-27 V-리그",
+   "series_key": "HK흥국금융 26-27 V-리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-30T15:00:00",
+   "end": "2026-11-30T16:50:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
+   "id": "MBCSPORTS-20261130-1500",
+   "channel_id": "MBCSPORTS",
+   "title": "2026 전국 어린이 씨름왕대회",
+   "series_key": "2026 전국 어린이 씨름왕대회",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T15:00:00",
+   "end": "2026-11-30T17:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
+  },
+  {
    "id": "MOUNTAIN-20261130-1500",
    "channel_id": "MOUNTAIN",
    "title": "오지객",
@@ -15428,6 +17940,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:MOUNTAIN:오지"
+  },
+  {
+   "id": "SBSSPORTS-20261130-1506",
+   "channel_id": "SBSSPORTS",
+   "title": "26-27 ISU 쇼트트랙 월드투어 4차 하이라이트",
+   "series_key": "26-27 ISU 쇼트트랙 월드투어 4차",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T15:06:00",
+   "end": "2026-11-30T17:03:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SBSSPORTS"
   },
   {
    "id": "KBS1-20261130-1510",
@@ -15814,6 +18344,24 @@
    "genre_basis": "global:밥상"
   },
   {
+   "id": "JTBCSPORTS-20261130-1600",
+   "channel_id": "JTBCSPORTS",
+   "title": "[모터 시티:애틀랜타] MATCH Rewind 2026 WTGL",
+   "series_key": "MATCH Rewind 2026 WTGL",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T16:00:00",
+   "end": "2026-11-30T18:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "6",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
+  },
+  {
    "id": "KBS1-20261130-1600",
    "channel_id": "KBS1",
    "title": "사사건건",
@@ -15884,6 +18432,24 @@
    "is_new": true,
    "is_live": false,
    "genre_basis": "default:SBS"
+  },
+  {
+   "id": "SPOTV-20261130-1600",
+   "channel_id": "SPOTV",
+   "title": "2026 육상 다이아몬드리그",
+   "series_key": "2026 육상 다이아몬드리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T16:00:00",
+   "end": "2026-11-30T18:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
   },
   {
    "id": "TVC-20261130-1600",
@@ -16125,6 +18691,25 @@
    "genre_basis": "default:SENIORTV"
   },
   {
+   "id": "KBSN-20261130-1650",
+   "channel_id": "KBSN",
+   "title": "[BNK썸:삼성생명] KB스타뱅킹 26-27 여자프로농구 하이라이트",
+   "series_key": "KB스타뱅킹 26-27 여자프로농구",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "농구"
+   ],
+   "start": "2026-11-30T16:50:00",
+   "end": "2026-11-30T17:50:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:농구"
+  },
+  {
    "id": "BBCLIFE-20261130-1655",
    "channel_id": "BBCLIFE",
    "title": "제이슨 애서턴의 두바이 미식 탐방",
@@ -16290,6 +18875,25 @@
    "genre_basis": "default:KBSLIFE"
   },
   {
+   "id": "MBCSPORTS-20261130-1700",
+   "channel_id": "MBCSPORTS",
+   "title": "신인감독 김연경 2",
+   "series_key": "신인감독 김연경 2",
+   "genre": "예능",
+   "genres": [
+    "예능",
+    "배구"
+   ],
+   "start": "2026-11-30T17:00:00",
+   "end": "2026-11-30T19:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "8",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:신인감독 김연경"
+  },
+  {
    "id": "MOUNTAIN-20261130-1700",
    "channel_id": "MOUNTAIN",
    "title": "김석훈의 어! 여기봐라 시즌2",
@@ -16325,6 +18929,25 @@
    "is_new": true,
    "is_live": true,
    "genre_basis": "global:뉴스"
+  },
+  {
+   "id": "SBSSPORTS-20261130-1703",
+   "channel_id": "SBSSPORTS",
+   "title": "[SOOP:한국도로공사] 26-27 V-리그 여자부",
+   "series_key": "26-27 V-리그 여자부",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-30T17:03:00",
+   "end": "2026-11-30T18:55:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
   },
   {
    "id": "ANIMALPLANET-20261130-1710",
@@ -16639,6 +19262,25 @@
    "genre_basis": "default:EBS1"
   },
   {
+   "id": "KBSN-20261130-1750",
+   "channel_id": "KBSN",
+   "title": "KB스타뱅킹 26-27 여자프로농구 최고의 쿼터",
+   "series_key": "KB스타뱅킹 26-27 여자프로농구 최고의 쿼터",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "농구"
+   ],
+   "start": "2026-11-30T17:50:00",
+   "end": "2026-11-30T18:50:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "4",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:농구"
+  },
+  {
    "id": "SENIORTV-20261130-1750",
    "channel_id": "SENIORTV",
    "title": "생각을 바꾸는 시간, S클래스",
@@ -16748,6 +19390,25 @@
    "genre_basis": "channel:GUGAK:문화n공감"
   },
   {
+   "id": "JTBCSPORTS-20261130-1800",
+   "channel_id": "JTBCSPORTS",
+   "title": "하나은행 K리그1 2026 H/L",
+   "series_key": "하나은행 K리그1 2026 H/L",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-30T18:00:00",
+   "end": "2026-11-30T19:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
+  },
+  {
    "id": "KBS1-20261130-1800",
    "channel_id": "KBS1",
    "title": "6시 내고향",
@@ -16801,6 +19462,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:MOUNTAIN:오지"
+  },
+  {
+   "id": "SPOTV-20261130-1800",
+   "channel_id": "SPOTV",
+   "title": "스포타임 메이저리그",
+   "series_key": "스포타임 메이저리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-11-30T18:00:00",
+   "end": "2026-11-30T18:50:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:메이저리그"
   },
   {
    "id": "ANIMALPLANET-20261130-1805",
@@ -17113,6 +19793,25 @@
    "genre_basis": "default:INETTV"
   },
   {
+   "id": "KBSN-20261130-1850",
+   "channel_id": "KBSN",
+   "title": "[우리은행:신한은행] KB스타뱅킹 26-27 여자프로농구",
+   "series_key": "KB스타뱅킹 26-27 여자프로농구",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "농구"
+   ],
+   "start": "2026-11-30T18:50:00",
+   "end": "2026-11-30T21:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:농구"
+  },
+  {
    "id": "SILVERI-20261130-1850",
    "channel_id": "SILVERI",
    "title": "즐거운 건강동행",
@@ -17129,6 +19828,44 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:SILVERI:건강동행"
+  },
+  {
+   "id": "SPOTV-20261130-1850",
+   "channel_id": "SPOTV",
+   "title": "[우리은행:신한은행] 26-27 여자프로농구",
+   "series_key": "26-27 여자프로농구",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "농구"
+   ],
+   "start": "2026-11-30T18:50:00",
+   "end": "2026-11-30T21:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:농구"
+  },
+  {
+   "id": "SBSSPORTS-20261130-1855",
+   "channel_id": "SBSSPORTS",
+   "title": "주간배구",
+   "series_key": "주간배구",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-30T18:55:00",
+   "end": "2026-11-30T19:57:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "5",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:배구"
   },
   {
    "id": "ANIMALPLANET-20261130-1900",
@@ -17205,6 +19942,24 @@
    "genre_basis": "default:GUGAK"
   },
   {
+   "id": "JTBCSPORTS-20261130-1900",
+   "channel_id": "JTBCSPORTS",
+   "title": "2027년 레슬링 국가대표 1차 선발대회",
+   "series_key": "2027년 레슬링 국가대표 1차 선발대회",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T19:00:00",
+   "end": "2026-11-30T22:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
+  },
+  {
    "id": "KBS1-20261130-1900",
    "channel_id": "KBS1",
    "title": "KBS 뉴스 7",
@@ -17221,6 +19976,25 @@
    "is_new": true,
    "is_live": true,
    "genre_basis": "global:뉴스"
+  },
+  {
+   "id": "MBCSPORTS-20261130-1900",
+   "channel_id": "MBCSPORTS",
+   "title": "[우리은행:신한은행] KB스타뱅킹 2026-2027 여자프로농구",
+   "series_key": "KB스타뱅킹 2026-2027 여자프로농구",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "농구"
+   ],
+   "start": "2026-11-30T19:00:00",
+   "end": "2026-11-30T21:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:농구"
   },
   {
    "id": "SBS-20261130-1900",
@@ -17514,6 +20288,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:INETTV"
+  },
+  {
+   "id": "SBSSPORTS-20261130-1957",
+   "channel_id": "SBSSPORTS",
+   "title": "26-27 ISU 쇼트트랙 월드투어 메달 모음",
+   "series_key": "26-27 ISU 쇼트트랙 월드투어 메달 모음",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T19:57:00",
+   "end": "2026-11-30T22:01:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SBSSPORTS"
   },
   {
    "id": "ANIMALPLANET-20261130-2000",
@@ -17982,6 +20774,25 @@
    "genre_basis": "global:개그"
   },
   {
+   "id": "KBSN-20261130-2100",
+   "channel_id": "KBSN",
+   "title": "아이러브 바스켓볼 시즌5",
+   "series_key": "아이러브 바스켓볼 시즌5",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "농구"
+   ],
+   "start": "2026-11-30T21:00:00",
+   "end": "2026-11-30T22:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "3",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:바스켓볼"
+  },
+  {
    "id": "LOVENATURE-20261130-2100",
    "channel_id": "LOVENATURE",
    "title": "The Kimberley: Australias Wild West 1",
@@ -18019,6 +20830,25 @@
    "genre_basis": "default:MBC"
   },
   {
+   "id": "MBCSPORTS-20261130-2100",
+   "channel_id": "MBCSPORTS",
+   "title": "신인감독 김연경 2",
+   "series_key": "신인감독 김연경 2",
+   "genre": "예능",
+   "genres": [
+    "예능",
+    "배구"
+   ],
+   "start": "2026-11-30T21:00:00",
+   "end": "2026-11-30T23:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "4",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:신인감독 김연경"
+  },
+  {
    "id": "SBS-20261130-2100",
    "channel_id": "SBS",
    "title": "생활의 달인",
@@ -18035,6 +20865,24 @@
    "is_new": true,
    "is_live": false,
    "genre_basis": "default:SBS"
+  },
+  {
+   "id": "SPOTV-20261130-2100",
+   "channel_id": "SPOTV",
+   "title": "[안세영 명경기] 2025 BWF 배드민턴 인도네시아 오픈",
+   "series_key": "2025 BWF 배드민턴 인도네시아 오픈",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T21:00:00",
+   "end": "2026-11-30T23:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
   },
   {
    "id": "TOMATO-20261130-2100",
@@ -18277,6 +21125,25 @@
    "genre_basis": "default:GUGAK"
   },
   {
+   "id": "JTBCSPORTS-20261130-2200",
+   "channel_id": "JTBCSPORTS",
+   "title": "Wee:K LEAGUE(위클리그)",
+   "series_key": "Wee:K LEAGUE(위클리그)",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-11-30T22:00:00",
+   "end": "2026-11-30T23:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "51",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K LEAGUE"
+  },
+  {
    "id": "KBS1-20261130-2200",
    "channel_id": "KBS1",
    "title": "가요무대",
@@ -18314,6 +21181,25 @@
    "genre_basis": "global:생로병사"
   },
   {
+   "id": "KBSN-20261130-2200",
+   "channel_id": "KBSN",
+   "title": "[정관장:IBK기업은행] HK흥국금융 26-27 V-리그",
+   "series_key": "HK흥국금융 26-27 V-리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-30T22:00:00",
+   "end": "2026-12-01T00:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
    "id": "SBS-20261130-2200",
    "channel_id": "SBS",
    "title": "우리들의 발라드 2",
@@ -18349,6 +21235,25 @@
    "is_new": true,
    "is_live": false,
    "genre_basis": "global:어른왕자"
+  },
+  {
+   "id": "SBSSPORTS-20261130-2201",
+   "channel_id": "SBSSPORTS",
+   "title": "주간배구",
+   "series_key": "주간배구",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-11-30T22:01:00",
+   "end": "2026-11-30T23:02:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "5",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:배구"
   },
   {
    "id": "INETTV-20261130-2208",
@@ -18719,6 +21624,25 @@
    "genre_basis": "default:GUGAK"
   },
   {
+   "id": "JTBCSPORTS-20261130-2300",
+   "channel_id": "JTBCSPORTS",
+   "title": "뭉쳐야 찬다 3",
+   "series_key": "뭉쳐야 찬다 3",
+   "genre": "예능",
+   "genres": [
+    "예능",
+    "축구"
+   ],
+   "start": "2026-11-30T23:00:00",
+   "end": "2026-12-01T00:50:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "16",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:뭉쳐야 찬다"
+  },
+  {
    "id": "KBS2-20261130-2300",
    "channel_id": "KBS2",
    "title": "2026 한.아세안 뮤직페스티벌",
@@ -18757,6 +21681,24 @@
    "genre_basis": "channel:KBSLIFE:남도지오그래피"
   },
   {
+   "id": "MBCSPORTS-20261130-2300",
+   "channel_id": "MBCSPORTS",
+   "title": "[대한민국:싱가포르/대한민국] 2026 아이치나고야 아시안게임",
+   "series_key": "2026 아이치나고야 아시안게임",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T23:00:00",
+   "end": "2026-12-01T00:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
+  },
+  {
    "id": "SBS-20261130-2300",
    "channel_id": "SBS",
    "title": "우리들의 발라드 2",
@@ -18774,6 +21716,24 @@
    "is_new": true,
    "is_live": false,
    "genre_basis": "global:발라드"
+  },
+  {
+   "id": "SBSSPORTS-20261130-2302",
+   "channel_id": "SBSSPORTS",
+   "title": "2026 피겨 그랑프리 6차 하이라이트",
+   "series_key": "2026 피겨 그랑프리 6차",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T23:02:00",
+   "end": "2026-12-01T00:04:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SBSSPORTS"
   },
   {
    "id": "INETTV-20261130-2315",
@@ -18907,6 +21867,24 @@
    "genre_basis": "global:세계테마기행"
   },
   {
+   "id": "SPOTV-20261130-2330",
+   "channel_id": "SPOTV",
+   "title": "2026 ITTF 탁구 혼성 팀 월드컵",
+   "series_key": "2026 ITTF 탁구 혼성 팀 월드컵",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-11-30T23:30:00",
+   "end": "2026-12-01T01:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
+  },
+  {
    "id": "KBS1-20261130-2335",
    "channel_id": "KBS1",
    "title": "인생이 영화",
@@ -18945,8 +21923,8 @@
   {
    "id": "EBS1-20261130-2345",
    "channel_id": "EBS1",
-   "title": "위대한 수업, 그레이트 마인즈",
-   "series_key": "위대한 수업, 그레이트 마인즈",
+   "title": "위대한 수업, 그레이트 마인즈 [마크 첸[우리가 만든 AI] 2강 AI는 어떻게 생각하는 법을 배웠",
+   "series_key": "위대한 수업, 그레이트 마인즈 [마크 첸[우리가 만든 AI] 2강 AI는 어떻게 생각하는 법을 배웠",
    "genre": "교양",
    "genres": [
     "교양"
@@ -19091,6 +22069,44 @@
    "genre_basis": "global:스모킹 건"
   },
   {
+   "id": "KBSN-20261201-0000",
+   "channel_id": "KBSN",
+   "title": "아이러브 바스켓볼 시즌5",
+   "series_key": "아이러브 바스켓볼 시즌5",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "농구"
+   ],
+   "start": "2026-12-01T00:00:00",
+   "end": "2026-12-01T01:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "3",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:바스켓볼"
+  },
+  {
+   "id": "MBCSPORTS-20261201-0000",
+   "channel_id": "MBCSPORTS",
+   "title": "[우리은행:신한은행] KB스타뱅킹 2026-2027 여자프로농구",
+   "series_key": "KB스타뱅킹 2026-2027 여자프로농구",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "농구"
+   ],
+   "start": "2026-12-01T00:00:00",
+   "end": "2026-12-01T02:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:농구"
+  },
+  {
    "id": "TOMATO-20261201-0000",
    "channel_id": "TOMATO",
    "title": "클래식 시리즈",
@@ -19107,6 +22123,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:TOMATO"
+  },
+  {
+   "id": "SBSSPORTS-20261201-0004",
+   "channel_id": "SBSSPORTS",
+   "title": "2026 SBS 프로볼링 당진컵",
+   "series_key": "2026 SBS 프로볼링 당진컵",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T00:04:00",
+   "end": "2026-12-01T02:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SBSSPORTS"
   },
   {
    "id": "EBS1-20261201-0005",
@@ -19184,8 +22218,8 @@
   {
    "id": "EBS1-20261201-0020",
    "channel_id": "EBS1",
-   "title": "클래스 e",
-   "series_key": "클래스 e",
+   "title": "클래스 e [홍진기의 [AI 시대, 인간의 경쟁력을 묻다] 3강 당신의 프롬프트는 누구의 것인가요",
+   "series_key": "클래스 e [홍진기의 [AI 시대, 인간의 경쟁력을 묻다] 3강 당신의 프롬프트는 누구의 것인가요",
    "genre": "교양",
    "genres": [
     "교양"
@@ -19419,6 +22453,25 @@
    "genre_basis": "default:BBCEARTH"
   },
   {
+   "id": "JTBCSPORTS-20261201-0050",
+   "channel_id": "JTBCSPORTS",
+   "title": "Wee:K LEAGUE(위클리그)",
+   "series_key": "Wee:K LEAGUE(위클리그)",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-01T00:50:00",
+   "end": "2026-12-01T01:50:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "51",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K LEAGUE"
+  },
+  {
    "id": "SBS-20261201-0050",
    "channel_id": "SBS",
    "title": "꼬리에 꼬리를 무는 그날 이야기",
@@ -19510,6 +22563,25 @@
    "genre_basis": "default:ARTE"
   },
   {
+   "id": "KBSN-20261201-0100",
+   "channel_id": "KBSN",
+   "title": "HK흥국금융 26-27 V-리그 최고의 경기",
+   "series_key": "HK흥국금융 26-27 V-리그 최고의 경기",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-01T01:00:00",
+   "end": "2026-12-01T02:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "4",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
    "id": "MOUNTAIN-20261201-0100",
    "channel_id": "MOUNTAIN",
    "title": "나는 자연인이다",
@@ -19527,6 +22599,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:MOUNTAIN:자연인"
+  },
+  {
+   "id": "SPOTV-20261201-0100",
+   "channel_id": "SPOTV",
+   "title": "2026 육상 다이아몬드리그",
+   "series_key": "2026 육상 다이아몬드리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T01:00:00",
+   "end": "2026-12-01T03:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
   },
   {
    "id": "KBS1-20261201-0105",
@@ -19751,6 +22841,25 @@
    "genre_basis": "default:ANIMALPLANET"
   },
   {
+   "id": "JTBCSPORTS-20261201-0150",
+   "channel_id": "JTBCSPORTS",
+   "title": "[울산:전북] 하나은행 K리그1 2026 매치 리뷰",
+   "series_key": "하나은행 K리그1 2026 매치 리뷰",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-01T01:50:00",
+   "end": "2026-12-01T02:50:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "95",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
+  },
+  {
    "id": "GAYOTV-20261201-0200",
    "channel_id": "GAYOTV",
    "title": "나의 인생 책 이야기",
@@ -19785,6 +22894,43 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:KBSLIFE"
+  },
+  {
+   "id": "KBSN-20261201-0200",
+   "channel_id": "KBSN",
+   "title": "2026 신한 SOL KBO리그 포스트시즌 하이라이트",
+   "series_key": "2026 신한 SOL KBO리그 포스트시즌",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-12-01T02:00:00",
+   "end": "2026-12-01T04:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:KBO"
+  },
+  {
+   "id": "MBCSPORTS-20261201-0200",
+   "channel_id": "MBCSPORTS",
+   "title": "[라스베이거스:클리블랜드] 2026 NFL",
+   "series_key": "2026 NFL",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T02:00:00",
+   "end": "2026-12-01T04:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
   },
   {
    "id": "SENIORTV-20261201-0200",
@@ -20008,6 +23154,25 @@
    "genre_basis": "default:MOUNTAIN"
   },
   {
+   "id": "SBSSPORTS-20261201-0230",
+   "channel_id": "SBSSPORTS",
+   "title": "[대한민국:카타르] 축구 국가대표팀 친선경기",
+   "series_key": "축구 국가대표팀 친선경기",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-01T02:30:00",
+   "end": "2026-12-01T04:15:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:축구"
+  },
+  {
    "id": "TVC-20261201-0230",
    "channel_id": "TVC",
    "title": "싱싱! 고향별곡",
@@ -20079,6 +23244,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:TOMATO"
+  },
+  {
+   "id": "JTBCSPORTS-20261201-0250",
+   "channel_id": "JTBCSPORTS",
+   "title": "하나은행 K리그1 2026 H/L",
+   "series_key": "하나은행 K리그1 2026 H/L",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-01T02:50:00",
+   "end": "2026-12-01T04:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
   },
   {
    "id": "SILVERI-20261201-0250",
@@ -20206,6 +23390,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:SENIORTV"
+  },
+  {
+   "id": "SPOTV-20261201-0300",
+   "channel_id": "SPOTV",
+   "title": "런 더 시티 시즌1",
+   "series_key": "런 더 시티 시즌1",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T03:00:00",
+   "end": "2026-12-01T04:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "1",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
   },
   {
    "id": "BBCLIFE-20261201-0310",
@@ -20374,6 +23576,25 @@
    "genre_basis": "channel:GAYOTV:역사"
   },
   {
+   "id": "JTBCSPORTS-20261201-0400",
+   "channel_id": "JTBCSPORTS",
+   "title": "국축박",
+   "series_key": "국축박",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-01T04:00:00",
+   "end": "2026-12-01T05:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:국축박"
+  },
+  {
    "id": "KBSLIFE-20261201-0400",
    "channel_id": "KBSLIFE",
    "title": "KBS네트워크특선 우리동네",
@@ -20390,6 +23611,43 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:KBSLIFE"
+  },
+  {
+   "id": "KBSN-20261201-0400",
+   "channel_id": "KBSN",
+   "title": "걸어서 세계속으로 트래블홀릭",
+   "series_key": "걸어서 세계속으로 트래블홀릭",
+   "genre": "다큐",
+   "genres": [
+    "다큐",
+    "여행"
+   ],
+   "start": "2026-12-01T04:00:00",
+   "end": "2026-12-01T05:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "65",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:걸어서 세계속으로"
+  },
+  {
+   "id": "MBCSPORTS-20261201-0400",
+   "channel_id": "MBCSPORTS",
+   "title": "[김가영:김민영] 2024-2025 NH농협카드 LPBA 챔피언십",
+   "series_key": "2024-2025 NH농협카드 LPBA 챔피언십",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T04:00:00",
+   "end": "2026-12-01T06:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
   },
   {
    "id": "MOUNTAIN-20261201-0400",
@@ -20427,6 +23685,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:SENIORTV"
+  },
+  {
+   "id": "SPOTV-20261201-0400",
+   "channel_id": "SPOTV",
+   "title": "스포타임",
+   "series_key": "스포타임",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T04:00:00",
+   "end": "2026-12-01T06:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
   },
   {
    "id": "BBCLIFE-20261201-0405",
@@ -20520,6 +23796,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:LOVENATURE"
+  },
+  {
+   "id": "SBSSPORTS-20261201-0415",
+   "channel_id": "SBSSPORTS",
+   "title": "2026 SBS 프로볼링 SOOPER MATCH",
+   "series_key": "2026 SBS 프로볼링 SOOPER MATCH",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T04:15:00",
+   "end": "2026-12-01T08:05:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SBSSPORTS"
   },
   {
    "id": "SILVERI-20261201-0420",
@@ -20762,6 +24056,25 @@
    "genre_basis": "global:세계테마기행"
   },
   {
+   "id": "JTBCSPORTS-20261201-0500",
+   "channel_id": "JTBCSPORTS",
+   "title": "하나은행 K리그1 2026",
+   "series_key": "하나은행 K리그1 2026",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-01T05:00:00",
+   "end": "2026-12-01T06:40:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
+  },
+  {
    "id": "KBS1-20261201-0500",
    "channel_id": "KBS1",
    "title": "생활의 발견 스페셜",
@@ -20814,6 +24127,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "global:안녕하세요"
+  },
+  {
+   "id": "KBSN-20261201-0500",
+   "channel_id": "KBSN",
+   "title": "한국인의 밥상",
+   "series_key": "한국인의 밥상",
+   "genre": "요리",
+   "genres": [
+    "요리"
+   ],
+   "start": "2026-12-01T05:00:00",
+   "end": "2026-12-01T06:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "286",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:밥상"
   },
   {
    "id": "MBC-20261201-0500",
@@ -21276,6 +24607,24 @@
    "genre_basis": "default:KBSLIFE"
   },
   {
+   "id": "KBSN-20261201-0600",
+   "channel_id": "KBSN",
+   "title": "2026 GTWS 무주 트레일 그랜드 파이널",
+   "series_key": "2026 GTWS 무주 트레일 그랜드 파이널",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T06:00:00",
+   "end": "2026-12-01T08:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:KBSN"
+  },
+  {
    "id": "MBC-20261201-0600",
    "channel_id": "MBC",
    "title": "MBC 뉴스투데이 1부",
@@ -21292,6 +24641,24 @@
    "is_new": true,
    "is_live": true,
    "genre_basis": "global:뉴스"
+  },
+  {
+   "id": "MBCSPORTS-20261201-0600",
+   "channel_id": "MBCSPORTS",
+   "title": "7전 8큐",
+   "series_key": "7전 8큐",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T06:00:00",
+   "end": "2026-12-01T07:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "7",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
   },
   {
    "id": "MOUNTAIN-20261201-0600",
@@ -21347,6 +24714,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:SENIORTV"
+  },
+  {
+   "id": "SPOTV-20261201-0600",
+   "channel_id": "SPOTV",
+   "title": "스포 타임머신 AI 리마스터드 축구 국가대표 특집",
+   "series_key": "스포 타임머신 AI 리마스터드 축구 국가대표 특집",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-01T06:00:00",
+   "end": "2026-12-01T07:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:축구"
   },
   {
    "id": "TVC-20261201-0600",
@@ -21552,6 +24938,24 @@
    "genre_basis": "global:한국기행"
   },
   {
+   "id": "JTBCSPORTS-20261201-0640",
+   "channel_id": "JTBCSPORTS",
+   "title": "26-27 IBSF 봅슬레이 스켈레톤 월드컵",
+   "series_key": "26-27 IBSF 봅슬레이 스켈레톤 월드컵",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T06:40:00",
+   "end": "2026-12-01T08:40:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
+  },
+  {
    "id": "MOUNTAIN-20261201-0645",
    "channel_id": "MOUNTAIN",
    "title": "오지객",
@@ -21736,6 +25140,24 @@
    "genre_basis": "default:LOVENATURE"
   },
   {
+   "id": "MBCSPORTS-20261201-0700",
+   "channel_id": "MBCSPORTS",
+   "title": "7전 8큐",
+   "series_key": "7전 8큐",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T07:00:00",
+   "end": "2026-12-01T08:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "8",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
+  },
+  {
    "id": "SENIORTV-20261201-0700",
    "channel_id": "SENIORTV",
    "title": "국가대표와 함께하는 5분 국민체조",
@@ -21753,6 +25175,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:SENIORTV:체조"
+  },
+  {
+   "id": "SPOTV-20261201-0700",
+   "channel_id": "SPOTV",
+   "title": "[대한민국:일본] [대한민국 금메달] 항저우 아시안게임",
+   "series_key": "항저우 아시안게임",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T07:00:00",
+   "end": "2026-12-01T09:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
   },
   {
    "id": "TVC-20261201-0700",
@@ -22230,6 +25670,63 @@
    "genre_basis": "default:GUGAK"
   },
   {
+   "id": "KBSN-20261201-0800",
+   "channel_id": "KBSN",
+   "title": "HK흥국금융 26-27 V-리그 최고의 경기",
+   "series_key": "HK흥국금융 26-27 V-리그 최고의 경기",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-01T08:00:00",
+   "end": "2026-12-01T09:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "4",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
+   "id": "MBCSPORTS-20261201-0800",
+   "channel_id": "MBCSPORTS",
+   "title": "[KIA:삼성] 2026 신한 SOL KBO리그 플레이오프",
+   "series_key": "2026 신한 SOL KBO리그 플레이오프",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-12-01T08:00:00",
+   "end": "2026-12-01T10:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:KBO"
+  },
+  {
+   "id": "SBSSPORTS-20261201-0805",
+   "channel_id": "SBSSPORTS",
+   "title": "주간배구",
+   "series_key": "주간배구",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-01T08:05:00",
+   "end": "2026-12-01T09:05:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "5",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:배구"
+  },
+  {
    "id": "SENIORTV-20261201-0810",
    "channel_id": "SENIORTV",
    "title": "순간포착 세상에 이런일이",
@@ -22356,6 +25853,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "global:번개맨"
+  },
+  {
+   "id": "JTBCSPORTS-20261201-0840",
+   "channel_id": "JTBCSPORTS",
+   "title": "26-27 IBSF 봅슬레이 스켈레톤 월드컵",
+   "series_key": "26-27 IBSF 봅슬레이 스켈레톤 월드컵",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T08:40:00",
+   "end": "2026-12-01T10:10:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
   },
   {
    "id": "KBS2-20261201-0840",
@@ -22634,6 +26149,24 @@
    "genre_basis": "global:밥상"
   },
   {
+   "id": "KBSN-20261201-0900",
+   "channel_id": "KBSN",
+   "title": "제107회 전국체육대회",
+   "series_key": "제107회 전국체육대회",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T09:00:00",
+   "end": "2026-12-01T10:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:KBSN"
+  },
+  {
    "id": "SILVERI-20261201-0900",
    "channel_id": "SILVERI",
    "title": "즐거운 건강동행",
@@ -22650,6 +26183,44 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:SILVERI:건강동행"
+  },
+  {
+   "id": "SPOTV-20261201-0900",
+   "channel_id": "SPOTV",
+   "title": "[우리은행:신한은행] 26-27 여자프로농구",
+   "series_key": "26-27 여자프로농구",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "농구"
+   ],
+   "start": "2026-12-01T09:00:00",
+   "end": "2026-12-01T10:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:농구"
+  },
+  {
+   "id": "SBSSPORTS-20261201-0905",
+   "channel_id": "SBSSPORTS",
+   "title": "2026 KBO 포스트시즌 명승부 BEST",
+   "series_key": "2026 KBO 포스트시즌 명승부 BEST",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-12-01T09:05:00",
+   "end": "2026-12-01T10:55:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:KBO"
   },
   {
    "id": "SENIORTV-20261201-0910",
@@ -23054,6 +26625,43 @@
    "genre_basis": "channel:KBSLIFE:남도지오그래피"
   },
   {
+   "id": "KBSN-20261201-1000",
+   "channel_id": "KBSN",
+   "title": "아이러브 바스켓볼 시즌5",
+   "series_key": "아이러브 바스켓볼 시즌5",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "농구"
+   ],
+   "start": "2026-12-01T10:00:00",
+   "end": "2026-12-01T11:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "3",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:바스켓볼"
+  },
+  {
+   "id": "MBCSPORTS-20261201-1000",
+   "channel_id": "MBCSPORTS",
+   "title": "[캐롤라이나:탬파베이] 2026 NFL",
+   "series_key": "2026 NFL",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T10:00:00",
+   "end": "2026-12-01T13:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
+  },
+  {
    "id": "MOUNTAIN-20261201-1000",
    "channel_id": "MOUNTAIN",
    "title": "주말여행 산이 좋다",
@@ -23127,6 +26735,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "global:인기가요"
+  },
+  {
+   "id": "JTBCSPORTS-20261201-1010",
+   "channel_id": "JTBCSPORTS",
+   "title": "뭉쳐야 찬다 3",
+   "series_key": "뭉쳐야 찬다 3",
+   "genre": "예능",
+   "genres": [
+    "예능",
+    "축구"
+   ],
+   "start": "2026-12-01T10:10:00",
+   "end": "2026-12-01T12:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "16",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:뭉쳐야 찬다"
   },
   {
    "id": "LOVENATURE-20261201-1010",
@@ -23294,6 +26921,25 @@
    "genre_basis": "global:요리조리"
   },
   {
+   "id": "SPOTV-20261201-1030",
+   "channel_id": "SPOTV",
+   "title": "스포타임 풋볼 스페셜",
+   "series_key": "스포타임 풋볼",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-01T10:30:00",
+   "end": "2026-12-01T12:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:풋볼"
+  },
+  {
    "id": "EBS1-20261201-1035",
    "channel_id": "EBS1",
    "title": "최고의 요리비결",
@@ -23386,6 +27032,25 @@
    "genre_basis": "channel:BBCLIFE:미식"
   },
   {
+   "id": "SBSSPORTS-20261201-1055",
+   "channel_id": "SBSSPORTS",
+   "title": "2026 컴투스 프로야구 리얼글러브 어워드",
+   "series_key": "2026 컴투스 프로야구 리얼글러브 어워드",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-12-01T10:55:00",
+   "end": "2026-12-01T12:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:야구"
+  },
+  {
    "id": "ARTE-20261201-1100",
    "channel_id": "ARTE",
    "title": "아르떼 마티네",
@@ -23476,6 +27141,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "global:전국노래자랑"
+  },
+  {
+   "id": "KBSN-20261201-1100",
+   "channel_id": "KBSN",
+   "title": "HK흥국금융 26-27 V-리그 최고의 세트",
+   "series_key": "HK흥국금융 26-27 V-리그 최고의 세트",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-01T11:00:00",
+   "end": "2026-12-01T12:50:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "4",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
   },
   {
    "id": "SBS-20261201-1100",
@@ -23881,6 +27565,25 @@
    "genre_basis": "default:HEALTHMEDI"
   },
   {
+   "id": "JTBCSPORTS-20261201-1200",
+   "channel_id": "JTBCSPORTS",
+   "title": "뭉쳐야 찬다 3",
+   "series_key": "뭉쳐야 찬다 3",
+   "genre": "예능",
+   "genres": [
+    "예능",
+    "축구"
+   ],
+   "start": "2026-12-01T12:00:00",
+   "end": "2026-12-01T13:50:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "17",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:뭉쳐야 찬다"
+  },
+  {
    "id": "KBS1-20261201-1200",
    "channel_id": "KBS1",
    "title": "KBS 뉴스 12",
@@ -23991,6 +27694,25 @@
    "genre_basis": "default:SILVERI"
   },
   {
+   "id": "SPOTV-20261201-1200",
+   "channel_id": "SPOTV",
+   "title": "스포타임 야구랭킹쇼",
+   "series_key": "스포타임 야구랭킹쇼",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-12-01T12:00:00",
+   "end": "2026-12-01T13:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:야구"
+  },
+  {
    "id": "TOMATO-20261201-1200",
    "channel_id": "TOMATO",
    "title": "클래식 시리즈",
@@ -24080,6 +27802,24 @@
    "is_new": true,
    "is_live": false,
    "genre_basis": "default:MBC"
+  },
+  {
+   "id": "SBSSPORTS-20261201-1230",
+   "channel_id": "SBSSPORTS",
+   "title": "[김가영:정수빈] 휴온스 LPBA 챔피언십 26-27",
+   "series_key": "휴온스 LPBA 챔피언십 26-27",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T12:30:00",
+   "end": "2026-12-01T15:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
   },
   {
    "id": "ANIMALPLANET-20261201-1235",
@@ -24210,6 +27950,24 @@
    "genre_basis": "global:다큐"
   },
   {
+   "id": "KBSN-20261201-1250",
+   "channel_id": "KBSN",
+   "title": "2026 KBSNSPORTS 빅이벤트 총결산",
+   "series_key": "2026 KBSNSPORTS 빅이벤트 총결산",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T12:50:00",
+   "end": "2026-12-01T13:50:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "1",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:KBSN"
+  },
+  {
    "id": "LOVENATURE-20261201-1250",
    "channel_id": "LOVENATURE",
    "title": "Coastal Africa 1",
@@ -24319,6 +28077,24 @@
    "is_new": true,
    "is_live": false,
    "genre_basis": "default:KBS1"
+  },
+  {
+   "id": "MBCSPORTS-20261201-1300",
+   "channel_id": "MBCSPORTS",
+   "title": "[산체스:엄상필] 휴온스 PBA 챔피언십 2026-2027",
+   "series_key": "휴온스 PBA 챔피언십 2026-2027",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T13:00:00",
+   "end": "2026-12-01T14:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
   },
   {
    "id": "SBS-20261201-1300",
@@ -24507,6 +28283,24 @@
    "genre_basis": "channel:MOUNTAIN:여기봐라"
   },
   {
+   "id": "SPOTV-20261201-1330",
+   "channel_id": "SPOTV",
+   "title": "런 더 시티 시즌1",
+   "series_key": "런 더 시티 시즌1",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T13:30:00",
+   "end": "2026-12-01T14:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "5",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
+  },
+  {
    "id": "EBS1-20261201-1335",
    "channel_id": "EBS1",
    "title": "위대한 수업, 그레이트 마인즈",
@@ -24598,6 +28392,25 @@
    "genre_basis": "global:복면가왕"
   },
   {
+   "id": "JTBCSPORTS-20261201-1350",
+   "channel_id": "JTBCSPORTS",
+   "title": "Wee:K LEAGUE(위클리그)",
+   "series_key": "Wee:K LEAGUE(위클리그)",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-01T13:50:00",
+   "end": "2026-12-01T14:50:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "51",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K LEAGUE"
+  },
+  {
    "id": "KBS1-20261201-1350",
    "channel_id": "KBS1",
    "title": "세계는 지금 스페셜",
@@ -24632,6 +28445,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "global:물어보세요"
+  },
+  {
+   "id": "KBSN-20261201-1350",
+   "channel_id": "KBSN",
+   "title": "2026 KBSNSPORTS 빅이벤트 총결산",
+   "series_key": "2026 KBSNSPORTS 빅이벤트 총결산",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T13:50:00",
+   "end": "2026-12-01T14:50:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "2",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:KBSN"
   },
   {
    "id": "EBS1-20261201-1355",
@@ -24759,6 +28590,24 @@
    "is_new": true,
    "is_live": true,
    "genre_basis": "global:뉴스"
+  },
+  {
+   "id": "MBCSPORTS-20261201-1400",
+   "channel_id": "MBCSPORTS",
+   "title": "[김영원:이상대] 휴온스 PBA 챔피언십 2026-2027",
+   "series_key": "휴온스 PBA 챔피언십 2026-2027",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T14:00:00",
+   "end": "2026-12-01T15:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
   },
   {
    "id": "SBS-20261201-1400",
@@ -24982,6 +28831,25 @@
    "genre_basis": "channel:SPORTSLIFE:도시어부"
   },
   {
+   "id": "SPOTV-20261201-1430",
+   "channel_id": "SPOTV",
+   "title": "스포타임 메이저리그",
+   "series_key": "스포타임 메이저리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-12-01T14:30:00",
+   "end": "2026-12-01T16:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:메이저리그"
+  },
+  {
    "id": "TVC-20261201-1430",
    "channel_id": "TVC",
    "title": "천만기인쇼",
@@ -25035,6 +28903,42 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:BBCLIFE:베이크 오프"
+  },
+  {
+   "id": "JTBCSPORTS-20261201-1450",
+   "channel_id": "JTBCSPORTS",
+   "title": "2027년 레슬링 국가대표 1차 선발대회",
+   "series_key": "2027년 레슬링 국가대표 1차 선발대회",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T14:50:00",
+   "end": "2026-12-01T17:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
+  },
+  {
+   "id": "KBSN-20261201-1450",
+   "channel_id": "KBSN",
+   "title": "위더스제약 2026 영암천하장사씨름대회",
+   "series_key": "위더스제약 2026 영암천하장사씨름대회",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T14:50:00",
+   "end": "2026-12-01T17:20:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:KBSN"
   },
   {
    "id": "EBS1-20261201-1455",
@@ -25145,6 +29049,43 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:KBSLIFE:남도지오그래피"
+  },
+  {
+   "id": "MBCSPORTS-20261201-1500",
+   "channel_id": "MBCSPORTS",
+   "title": "2026 전국 어린이 씨름왕대회",
+   "series_key": "2026 전국 어린이 씨름왕대회",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T15:00:00",
+   "end": "2026-12-01T17:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
+  },
+  {
+   "id": "SBSSPORTS-20261201-1500",
+   "channel_id": "SBSSPORTS",
+   "title": "[흥국생명:GS칼텍스] 26-27 V-리그 여자부",
+   "series_key": "26-27 V-리그 여자부",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-01T15:00:00",
+   "end": "2026-12-01T17:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
   },
   {
    "id": "SILVERI-20261201-1500",
@@ -25624,6 +29565,24 @@
    "genre_basis": "default:SBS"
   },
   {
+   "id": "SPOTV-20261201-1600",
+   "channel_id": "SPOTV",
+   "title": "2026 육상 다이아몬드리그",
+   "series_key": "2026 육상 다이아몬드리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T16:00:00",
+   "end": "2026-12-01T18:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
+  },
+  {
    "id": "TVC-20261201-1600",
    "channel_id": "TVC",
    "title": "금타는 금요일 베스트",
@@ -25989,6 +29948,24 @@
    "genre_basis": "global:동물농장"
   },
   {
+   "id": "JTBCSPORTS-20261201-1700",
+   "channel_id": "JTBCSPORTS",
+   "title": "제20회 전국레슬링종합선수권대회",
+   "series_key": "제20회 전국레슬링종합선수권대회",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T17:00:00",
+   "end": "2026-12-01T20:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
+  },
+  {
    "id": "KBS1-20261201-1700",
    "channel_id": "KBS1",
    "title": "KBS 뉴스 5",
@@ -26043,6 +30020,25 @@
    "genre_basis": "default:KBSLIFE"
   },
   {
+   "id": "MBCSPORTS-20261201-1700",
+   "channel_id": "MBCSPORTS",
+   "title": "신인감독 김연경 2",
+   "series_key": "신인감독 김연경 2",
+   "genre": "예능",
+   "genres": [
+    "예능",
+    "배구"
+   ],
+   "start": "2026-12-01T17:00:00",
+   "end": "2026-12-01T19:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "1",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:신인감독 김연경"
+  },
+  {
    "id": "MOUNTAIN-20261201-1700",
    "channel_id": "MOUNTAIN",
    "title": "김석훈의 어! 여기봐라 시즌2",
@@ -26078,6 +30074,25 @@
    "is_new": true,
    "is_live": true,
    "genre_basis": "global:뉴스"
+  },
+  {
+   "id": "SBSSPORTS-20261201-1700",
+   "channel_id": "SBSSPORTS",
+   "title": "26-27 V-리그 클라이맥스",
+   "series_key": "26-27 V-리그 클라이맥스",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-01T17:00:00",
+   "end": "2026-12-01T18:45:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
   },
   {
    "id": "ANIMALPLANET-20261201-1710",
@@ -26206,6 +30221,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "global:코코니니"
+  },
+  {
+   "id": "KBSN-20261201-1720",
+   "channel_id": "KBSN",
+   "title": "HK흥국금융 26-27 V-리그 최고의 경기",
+   "series_key": "HK흥국금융 26-27 V-리그 최고의 경기",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-01T17:20:00",
+   "end": "2026-12-01T18:10:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "4",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
   },
   {
    "id": "LOVENATURE-20261201-1720",
@@ -26594,6 +30628,25 @@
    "genre_basis": "channel:MOUNTAIN:오지"
   },
   {
+   "id": "SPOTV-20261201-1800",
+   "channel_id": "SPOTV",
+   "title": "스포타임 야구랭킹쇼",
+   "series_key": "스포타임 야구랭킹쇼",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-12-01T18:00:00",
+   "end": "2026-12-01T19:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:야구"
+  },
+  {
    "id": "ANIMALPLANET-20261201-1805",
    "channel_id": "ANIMALPLANET",
    "title": "Great Species Of Africa",
@@ -26703,6 +30756,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "global:동물농장"
+  },
+  {
+   "id": "KBSN-20261201-1810",
+   "channel_id": "KBSN",
+   "title": "26-27 스페셜V",
+   "series_key": "26-27 스페셜V",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-01T18:10:00",
+   "end": "2026-12-01T18:45:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "25",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:스페셜V"
   },
   {
    "id": "SBS-20261201-1810",
@@ -26868,6 +30940,25 @@
    "genre_basis": "default:SENIORTV"
   },
   {
+   "id": "KBSN-20261201-1845",
+   "channel_id": "KBSN",
+   "title": "[흥국생명:현대건설] HK흥국금융 26-27 V-리그",
+   "series_key": "HK흥국금융 26-27 V-리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-01T18:45:00",
+   "end": "2026-12-01T21:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
    "id": "MOUNTAIN-20261201-1845",
    "channel_id": "MOUNTAIN",
    "title": "특종세상",
@@ -26884,6 +30975,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:MOUNTAIN"
+  },
+  {
+   "id": "SBSSPORTS-20261201-1845",
+   "channel_id": "SBSSPORTS",
+   "title": "[KB손해보험:우리카드] 26-27 V-리그 남자부",
+   "series_key": "26-27 V-리그 남자부",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-01T18:45:00",
+   "end": "2026-12-01T21:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
   },
   {
    "id": "EBS1-20261201-1850",
@@ -27013,6 +31123,24 @@
    "is_new": true,
    "is_live": true,
    "genre_basis": "global:뉴스"
+  },
+  {
+   "id": "MBCSPORTS-20261201-1900",
+   "channel_id": "MBCSPORTS",
+   "title": "휴온스 LPBA 챔피언십 2026-2027",
+   "series_key": "휴온스 LPBA 챔피언십 2026-2027",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T19:00:00",
+   "end": "2026-12-01T21:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
   },
   {
    "id": "SBS-20261201-1900",
@@ -27179,6 +31307,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:HEALTHMEDI:오지"
+  },
+  {
+   "id": "SPOTV-20261201-1930",
+   "channel_id": "SPOTV",
+   "title": "[안세영 명경기] 2025 BWF 배드민턴 일본 오픈",
+   "series_key": "2025 BWF 배드민턴 일본 오픈",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T19:30:00",
+   "end": "2026-12-01T22:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
   },
   {
    "id": "TOMATO-20261201-1930",
@@ -27380,6 +31526,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:GAYOTV"
+  },
+  {
+   "id": "JTBCSPORTS-20261201-2000",
+   "channel_id": "JTBCSPORTS",
+   "title": "Wee:K LEAGUE(위클리그)",
+   "series_key": "Wee:K LEAGUE(위클리그)",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-01T20:00:00",
+   "end": "2026-12-01T21:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "51",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K LEAGUE"
   },
   {
    "id": "KBSLIFE-20261201-2000",
@@ -27789,6 +31954,25 @@
    "genre_basis": "default:INETTV"
   },
   {
+   "id": "JTBCSPORTS-20261201-2100",
+   "channel_id": "JTBCSPORTS",
+   "title": "하나은행 K리그1 2026 Goals",
+   "series_key": "하나은행 K리그1 2026 Goals",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-01T21:00:00",
+   "end": "2026-12-01T22:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
+  },
+  {
    "id": "KBS1-20261201-2100",
    "channel_id": "KBS1",
    "title": "KBS 뉴스 9",
@@ -27823,6 +32007,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "global:개그"
+  },
+  {
+   "id": "KBSN-20261201-2100",
+   "channel_id": "KBSN",
+   "title": "26-27 스페셜V",
+   "series_key": "26-27 스페셜V",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-01T21:00:00",
+   "end": "2026-12-01T21:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "26",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:스페셜V"
   },
   {
    "id": "LOVENATURE-20261201-2100",
@@ -27862,6 +32065,25 @@
    "genre_basis": "global:다큐"
   },
   {
+   "id": "MBCSPORTS-20261201-2100",
+   "channel_id": "MBCSPORTS",
+   "title": "신인감독 김연경 2",
+   "series_key": "신인감독 김연경 2",
+   "genre": "예능",
+   "genres": [
+    "예능",
+    "배구"
+   ],
+   "start": "2026-12-01T21:00:00",
+   "end": "2026-12-01T23:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "5",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:신인감독 김연경"
+  },
+  {
    "id": "SBS-20261201-2100",
    "channel_id": "SBS",
    "title": "틈만 나면",
@@ -27878,6 +32100,24 @@
    "is_new": true,
    "is_live": false,
    "genre_basis": "global:틈만 나면"
+  },
+  {
+   "id": "SBSSPORTS-20261201-2100",
+   "channel_id": "SBSSPORTS",
+   "title": "저스트 텐미닛 V",
+   "series_key": "저스트 텐미닛 V",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T21:00:00",
+   "end": "2026-12-01T21:15:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SBSSPORTS"
   },
   {
    "id": "TOMATO-20261201-2100",
@@ -27935,6 +32175,25 @@
    "genre_basis": "channel:MOUNTAIN:자연인"
   },
   {
+   "id": "SBSSPORTS-20261201-2115",
+   "channel_id": "SBSSPORTS",
+   "title": "[흥국생명:현대건설] 26-27 V-리그 여자부",
+   "series_key": "26-27 V-리그 여자부",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-01T21:15:00",
+   "end": "2026-12-01T23:15:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
    "id": "SILVERI-20261201-2120",
    "channel_id": "SILVERI",
    "title": "실버스타 코리아",
@@ -27987,6 +32246,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:ARTE"
+  },
+  {
+   "id": "KBSN-20261201-2130",
+   "channel_id": "KBSN",
+   "title": "26-27 스페셜V",
+   "series_key": "26-27 스페셜V",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-01T21:30:00",
+   "end": "2026-12-01T22:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "26",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:스페셜V"
   },
   {
    "id": "EBS1-20261201-2135",
@@ -28157,6 +32435,25 @@
    "genre_basis": "default:GUGAK"
   },
   {
+   "id": "JTBCSPORTS-20261201-2200",
+   "channel_id": "JTBCSPORTS",
+   "title": "[울산:전북] 하나은행 K리그1 2026 매치 리뷰",
+   "series_key": "하나은행 K리그1 2026 매치 리뷰",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-01T22:00:00",
+   "end": "2026-12-01T23:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "95",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
+  },
+  {
    "id": "KBS1-20261201-2200",
    "channel_id": "KBS1",
    "title": "시사기획 창",
@@ -28193,6 +32490,25 @@
    "genre_basis": "global:생명대기획"
   },
   {
+   "id": "KBSN-20261201-2200",
+   "channel_id": "KBSN",
+   "title": "[KB손해보험:우리카드] HK흥국금융 26-27 V-리그",
+   "series_key": "HK흥국금융 26-27 V-리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-01T22:00:00",
+   "end": "2026-12-02T00:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
    "id": "MBC-20261201-2200",
    "channel_id": "MBC",
    "title": "PD수첩",
@@ -28209,6 +32525,24 @@
    "is_new": true,
    "is_live": false,
    "genre_basis": "global:PD수첩"
+  },
+  {
+   "id": "SPOTV-20261201-2200",
+   "channel_id": "SPOTV",
+   "title": "2026 ITTF 탁구 혼성 팀 월드컵",
+   "series_key": "2026 ITTF 탁구 혼성 팀 월드컵",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T22:00:00",
+   "end": "2026-12-01T23:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
   },
   {
    "id": "TVC-20261201-2200",
@@ -28577,6 +32911,25 @@
    "genre_basis": "default:GUGAK"
   },
   {
+   "id": "JTBCSPORTS-20261201-2300",
+   "channel_id": "JTBCSPORTS",
+   "title": "뭉쳐야 찬다 3",
+   "series_key": "뭉쳐야 찬다 3",
+   "genre": "예능",
+   "genres": [
+    "예능",
+    "축구"
+   ],
+   "start": "2026-12-01T23:00:00",
+   "end": "2026-12-02T00:50:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "17",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:뭉쳐야 찬다"
+  },
+  {
    "id": "KBSLIFE-20261201-2300",
    "channel_id": "KBSLIFE",
    "title": "내고향스페셜 남도지오그래피",
@@ -28614,6 +32967,24 @@
    "genre_basis": "global:100분토론"
   },
   {
+   "id": "MBCSPORTS-20261201-2300",
+   "channel_id": "MBCSPORTS",
+   "title": "2026 아이치나고야 아시안게임",
+   "series_key": "2026 아이치나고야 아시안게임",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T23:00:00",
+   "end": "2026-12-02T00:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
+  },
+  {
    "id": "INETTV-20261201-2310",
    "channel_id": "INETTV",
    "title": "풍경",
@@ -28631,6 +33002,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:INETTV"
+  },
+  {
+   "id": "SBSSPORTS-20261201-2315",
+   "channel_id": "SBSSPORTS",
+   "title": "2026 컴투스 프로야구 리얼글러브 어워드",
+   "series_key": "2026 컴투스 프로야구 리얼글러브 어워드",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-12-01T23:15:00",
+   "end": "2026-12-02T00:35:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:야구"
   },
   {
    "id": "BBCLIFE-20261201-2320",
@@ -28762,6 +33152,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:SPORTSLIFE:묘수"
+  },
+  {
+   "id": "SPOTV-20261201-2330",
+   "channel_id": "SPOTV",
+   "title": "[최민정-김길리 메달 특집] 하얼빈 동계아시안게임 쇼트트랙",
+   "series_key": "하얼빈 동계아시안게임 쇼트트랙",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-01T23:30:00",
+   "end": "2026-12-02T01:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
   },
   {
    "id": "EBS1-20261201-2345",
@@ -28947,6 +33355,44 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "global:스모킹 건"
+  },
+  {
+   "id": "KBSN-20261202-0000",
+   "channel_id": "KBSN",
+   "title": "아이러브 바스켓볼 시즌5",
+   "series_key": "아이러브 바스켓볼 시즌5",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "농구"
+   ],
+   "start": "2026-12-02T00:00:00",
+   "end": "2026-12-02T01:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "3",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:바스켓볼"
+  },
+  {
+   "id": "MBCSPORTS-20261202-0000",
+   "channel_id": "MBCSPORTS",
+   "title": "[BNK 썸:삼성생명] KB스타뱅킹 2026-2027 여자프로농구",
+   "series_key": "KB스타뱅킹 2026-2027 여자프로농구",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "농구"
+   ],
+   "start": "2026-12-02T00:00:00",
+   "end": "2026-12-02T02:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:농구"
   },
   {
    "id": "SENIORTV-20261202-0000",
@@ -29187,6 +33633,25 @@
    "genre_basis": "default:GAYOTV"
   },
   {
+   "id": "SBSSPORTS-20261202-0035",
+   "channel_id": "SBSSPORTS",
+   "title": "[KB손해보험:우리카드] 26-27 V-리그 남자부",
+   "series_key": "26-27 V-리그 남자부",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-02T00:35:00",
+   "end": "2026-12-02T02:35:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
    "id": "EBS1-20261202-0040",
    "channel_id": "EBS1",
    "title": "지식채널e",
@@ -29315,6 +33780,25 @@
    "genre_basis": "default:BBCEARTH"
   },
   {
+   "id": "JTBCSPORTS-20261202-0050",
+   "channel_id": "JTBCSPORTS",
+   "title": "하나은행 K리그1 2026 Goals",
+   "series_key": "하나은행 K리그1 2026 Goals",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-02T00:50:00",
+   "end": "2026-12-02T02:10:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
+  },
+  {
    "id": "KBS1-20261202-0050",
    "channel_id": "KBS1",
    "title": "생활의 발견",
@@ -29407,6 +33891,24 @@
    "genre_basis": "global:가요무대"
   },
   {
+   "id": "KBSN-20261202-0100",
+   "channel_id": "KBSN",
+   "title": "더 레전드",
+   "series_key": "더 레전드",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T01:00:00",
+   "end": "2026-12-02T02:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:KBSN"
+  },
+  {
    "id": "MOUNTAIN-20261202-0100",
    "channel_id": "MOUNTAIN",
    "title": "나는 자연인이다",
@@ -29442,6 +33944,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:SENIORTV"
+  },
+  {
+   "id": "SPOTV-20261202-0100",
+   "channel_id": "SPOTV",
+   "title": "2026 육상 다이아몬드리그",
+   "series_key": "2026 육상 다이아몬드리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T01:00:00",
+   "end": "2026-12-02T03:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
   },
   {
    "id": "SILVERI-20261202-0110",
@@ -29775,6 +34295,43 @@
    "genre_basis": "default:KBSLIFE"
   },
   {
+   "id": "KBSN-20261202-0200",
+   "channel_id": "KBSN",
+   "title": "HK흥국금융 26-27 V-리그 최고의 세트",
+   "series_key": "HK흥국금융 26-27 V-리그 최고의 세트",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-02T02:00:00",
+   "end": "2026-12-02T04:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "4",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
+   "id": "MBCSPORTS-20261202-0200",
+   "channel_id": "MBCSPORTS",
+   "title": "[캐롤라이나:탬파베이] 2026 NFL",
+   "series_key": "2026 NFL",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T02:00:00",
+   "end": "2026-12-02T04:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
+  },
+  {
    "id": "SENIORTV-20261202-0200",
    "channel_id": "SENIORTV",
    "title": "생각을 바꾸는 시간, S클래스",
@@ -29791,6 +34348,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:SENIORTV"
+  },
+  {
+   "id": "JTBCSPORTS-20261202-0210",
+   "channel_id": "JTBCSPORTS",
+   "title": "월드컵 이야기",
+   "series_key": "월드컵 이야기",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-02T02:10:00",
+   "end": "2026-12-02T04:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:월드컵 이야기"
   },
   {
    "id": "SILVERI-20261202-0210",
@@ -29994,6 +34570,25 @@
    "genre_basis": "global:생로병사"
   },
   {
+   "id": "SBSSPORTS-20261202-0235",
+   "channel_id": "SBSSPORTS",
+   "title": "주간배구 다이제스트",
+   "series_key": "주간배구 다이제스트",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-02T02:35:00",
+   "end": "2026-12-02T03:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:배구"
+  },
+  {
    "id": "BBCEARTH-20261202-0240",
    "channel_id": "BBCEARTH",
    "title": "현대 생활의 비밀스러운 천재성 3",
@@ -30140,6 +34735,24 @@
    "genre_basis": "default:MOUNTAIN"
   },
   {
+   "id": "SBSSPORTS-20261202-0300",
+   "channel_id": "SBSSPORTS",
+   "title": "2024 WDSF 월드오픈 스탠다드앤라틴 대회",
+   "series_key": "2024 WDSF 월드오픈 스탠다드앤라틴 대회",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T03:00:00",
+   "end": "2026-12-02T05:35:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SBSSPORTS"
+  },
+  {
    "id": "SENIORTV-20261202-0300",
    "channel_id": "SENIORTV",
    "title": "죽음에서 배우는 삶",
@@ -30156,6 +34769,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:SENIORTV"
+  },
+  {
+   "id": "SPOTV-20261202-0300",
+   "channel_id": "SPOTV",
+   "title": "런 더 시티 시즌1",
+   "series_key": "런 더 시티 시즌1",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T03:00:00",
+   "end": "2026-12-02T04:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "2",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
   },
   {
    "id": "BBCLIFE-20261202-0310",
@@ -30398,6 +35029,25 @@
    "genre_basis": "channel:GAYOTV:역사"
   },
   {
+   "id": "JTBCSPORTS-20261202-0400",
+   "channel_id": "JTBCSPORTS",
+   "title": "국축박",
+   "series_key": "국축박",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-02T04:00:00",
+   "end": "2026-12-02T05:40:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:국축박"
+  },
+  {
    "id": "KBSLIFE-20261202-0400",
    "channel_id": "KBSLIFE",
    "title": "KBS네트워크특선 해드림 컴퍼니",
@@ -30414,6 +35064,43 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:KBSLIFE"
+  },
+  {
+   "id": "KBSN-20261202-0400",
+   "channel_id": "KBSN",
+   "title": "걸어서 세계속으로 트래블홀릭",
+   "series_key": "걸어서 세계속으로 트래블홀릭",
+   "genre": "다큐",
+   "genres": [
+    "다큐",
+    "여행"
+   ],
+   "start": "2026-12-02T04:00:00",
+   "end": "2026-12-02T05:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "66",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:걸어서 세계속으로"
+  },
+  {
+   "id": "MBCSPORTS-20261202-0400",
+   "channel_id": "MBCSPORTS",
+   "title": "[이충복:임성균] 2024-2025 NH농협카드 PBA 챔피언십",
+   "series_key": "2024-2025 NH농협카드 PBA 챔피언십",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T04:00:00",
+   "end": "2026-12-02T05:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
   },
   {
    "id": "MOUNTAIN-20261202-0400",
@@ -30451,6 +35138,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:SENIORTV"
+  },
+  {
+   "id": "SPOTV-20261202-0400",
+   "channel_id": "SPOTV",
+   "title": "스포타임 메이저리그",
+   "series_key": "스포타임 메이저리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-12-02T04:00:00",
+   "end": "2026-12-02T06:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:메이저리그"
   },
   {
    "id": "BBCLIFE-20261202-0410",
@@ -30839,6 +35545,24 @@
    "genre_basis": "global:안녕하세요"
   },
   {
+   "id": "KBSN-20261202-0500",
+   "channel_id": "KBSN",
+   "title": "한국인의 밥상",
+   "series_key": "한국인의 밥상",
+   "genre": "요리",
+   "genres": [
+    "요리"
+   ],
+   "start": "2026-12-02T05:00:00",
+   "end": "2026-12-02T06:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "288",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:밥상"
+  },
+  {
    "id": "MBC-20261202-0500",
    "channel_id": "MBC",
    "title": "오늘N",
@@ -30855,6 +35579,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:MBC"
+  },
+  {
+   "id": "MBCSPORTS-20261202-0500",
+   "channel_id": "MBCSPORTS",
+   "title": "[Q.응우옌:조재호] 2024-2025 NH농협카드 PBA 챔피언십",
+   "series_key": "2024-2025 NH농협카드 PBA 챔피언십",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T05:00:00",
+   "end": "2026-12-02T06:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
   },
   {
    "id": "MOUNTAIN-20261202-0500",
@@ -31098,6 +35840,44 @@
    "genre_basis": "channel:GAYOTV:선요가"
   },
   {
+   "id": "SBSSPORTS-20261202-0535",
+   "channel_id": "SBSSPORTS",
+   "title": "26-27 V-리그 남자부",
+   "series_key": "26-27 V-리그 남자부",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-02T05:35:00",
+   "end": "2026-12-02T07:35:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
+   "id": "JTBCSPORTS-20261202-0540",
+   "channel_id": "JTBCSPORTS",
+   "title": "하나은행 K리그1 2026",
+   "series_key": "하나은행 K리그1 2026",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-02T05:40:00",
+   "end": "2026-12-02T07:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
+  },
+  {
    "id": "EBS1-20261202-0550",
    "channel_id": "EBS1",
    "title": "한국기행",
@@ -31283,6 +36063,25 @@
    "genre_basis": "default:KBSLIFE"
   },
   {
+   "id": "KBSN-20261202-0600",
+   "channel_id": "KBSN",
+   "title": "[KB손해보험:우리카드] HK흥국금융 26-27 V-리그",
+   "series_key": "HK흥국금융 26-27 V-리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-02T06:00:00",
+   "end": "2026-12-02T08:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
    "id": "MBC-20261202-0600",
    "channel_id": "MBC",
    "title": "MBC 뉴스투데이 1부",
@@ -31299,6 +36098,24 @@
    "is_new": true,
    "is_live": true,
    "genre_basis": "global:뉴스"
+  },
+  {
+   "id": "MBCSPORTS-20261202-0600",
+   "channel_id": "MBCSPORTS",
+   "title": "7전 8큐",
+   "series_key": "7전 8큐",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T06:00:00",
+   "end": "2026-12-02T07:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "9",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
   },
   {
    "id": "MOUNTAIN-20261202-0600",
@@ -31354,6 +36171,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:SENIORTV:백년밥상"
+  },
+  {
+   "id": "SPOTV-20261202-0600",
+   "channel_id": "SPOTV",
+   "title": "[임상철] 스포 타임머신 AI 리마스터드 축구 국가대표 특집",
+   "series_key": "스포 타임머신 AI 리마스터드 축구 국가대표 특집",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-02T06:00:00",
+   "end": "2026-12-02T07:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:축구"
   },
   {
    "id": "TVC-20261202-0600",
@@ -31707,6 +36543,24 @@
    "genre_basis": "default:INETTV"
   },
   {
+   "id": "JTBCSPORTS-20261202-0700",
+   "channel_id": "JTBCSPORTS",
+   "title": "[보스턴:뉴욕] 2026 WTGL 에브리 샷",
+   "series_key": "2026 WTGL 에브리 샷",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T07:00:00",
+   "end": "2026-12-02T07:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "5",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
+  },
+  {
    "id": "LOVENATURE-20261202-0700",
    "channel_id": "LOVENATURE",
    "title": "Battle Of The Alphas 1",
@@ -31726,6 +36580,24 @@
    "genre_basis": "default:LOVENATURE"
   },
   {
+   "id": "MBCSPORTS-20261202-0700",
+   "channel_id": "MBCSPORTS",
+   "title": "7전 8큐",
+   "series_key": "7전 8큐",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T07:00:00",
+   "end": "2026-12-02T08:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "10",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
+  },
+  {
    "id": "SENIORTV-20261202-0700",
    "channel_id": "SENIORTV",
    "title": "국가대표와 함께하는 5분 국민체조",
@@ -31743,6 +36615,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:SENIORTV:체조"
+  },
+  {
+   "id": "SPOTV-20261202-0700",
+   "channel_id": "SPOTV",
+   "title": "[대한민국:일본] [대한민국 금메달] 2026 아시안게임",
+   "series_key": "2026 아시안게임",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T07:00:00",
+   "end": "2026-12-02T09:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
   },
   {
    "id": "TVC-20261202-0700",
@@ -31892,6 +36782,24 @@
    "genre_basis": "channel:GUGAK:명상요가"
   },
   {
+   "id": "JTBCSPORTS-20261202-0730",
+   "channel_id": "JTBCSPORTS",
+   "title": "[모터 시티:애틀랜타] 2026 WTGL 에브리 샷",
+   "series_key": "2026 WTGL 에브리 샷",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T07:30:00",
+   "end": "2026-12-02T08:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "6",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
+  },
+  {
    "id": "KBS2-20261202-0730",
    "channel_id": "KBS2",
    "title": "생생정보 스페셜",
@@ -31927,6 +36835,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:MOUNTAIN:자연인"
+  },
+  {
+   "id": "SBSSPORTS-20261202-0735",
+   "channel_id": "SBSSPORTS",
+   "title": "26-27 ISU 스피드스케이팅 월드컵 2차 하이라이트",
+   "series_key": "26-27 ISU 스피드스케이팅 월드컵 2차",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T07:35:00",
+   "end": "2026-12-02T09:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SBSSPORTS"
   },
   {
    "id": "KBSLIFE-20261202-0740",
@@ -32203,6 +37129,62 @@
    "genre_basis": "default:GUGAK"
   },
   {
+   "id": "JTBCSPORTS-20261202-0800",
+   "channel_id": "JTBCSPORTS",
+   "title": "제20회 전국레슬링종합선수권대회",
+   "series_key": "제20회 전국레슬링종합선수권대회",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T08:00:00",
+   "end": "2026-12-02T10:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
+  },
+  {
+   "id": "KBSN-20261202-0800",
+   "channel_id": "KBSN",
+   "title": "26-27 스페셜V",
+   "series_key": "26-27 스페셜V",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-02T08:00:00",
+   "end": "2026-12-02T08:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "26",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:스페셜V"
+  },
+  {
+   "id": "MBCSPORTS-20261202-0800",
+   "channel_id": "MBCSPORTS",
+   "title": "[삼성:KT] 2026 신한 SOL KBO리그 한국시리즈",
+   "series_key": "2026 신한 SOL KBO리그 한국시리즈",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-12-02T08:00:00",
+   "end": "2026-12-02T10:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:KBO"
+  },
+  {
    "id": "SENIORTV-20261202-0810",
    "channel_id": "SENIORTV",
    "title": "순간포착 세상에 이런일이",
@@ -32293,6 +37275,25 @@
    "is_new": true,
    "is_live": false,
    "genre_basis": "default:KBS1"
+  },
+  {
+   "id": "KBSN-20261202-0830",
+   "channel_id": "KBSN",
+   "title": "[흥국생명:현대건설] HK흥국금융 26-27 V-리그",
+   "series_key": "HK흥국금융 26-27 V-리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-02T08:30:00",
+   "end": "2026-12-02T10:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
   },
   {
    "id": "EBS1-20261202-0835",
@@ -32624,6 +37625,25 @@
    "genre_basis": "channel:SILVERI:평일 여행"
   },
   {
+   "id": "SPOTV-20261202-0900",
+   "channel_id": "SPOTV",
+   "title": "스포타임 메이저리그",
+   "series_key": "스포타임 메이저리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-12-02T09:00:00",
+   "end": "2026-12-02T10:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:메이저리그"
+  },
+  {
    "id": "SENIORTV-20261202-0910",
    "channel_id": "SENIORTV",
    "title": "순간포착 세상에 이런일이",
@@ -32841,6 +37861,25 @@
    "genre_basis": "global:뉴스"
   },
   {
+   "id": "SBSSPORTS-20261202-0930",
+   "channel_id": "SBSSPORTS",
+   "title": "26-27 V-리그 여자부",
+   "series_key": "26-27 V-리그 여자부",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-02T09:30:00",
+   "end": "2026-12-02T11:25:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
    "id": "EBS1-20261202-0940",
    "channel_id": "EBS1",
    "title": "명의",
@@ -33006,6 +38045,24 @@
    "genre_basis": "default:HEALTHMEDI"
   },
   {
+   "id": "JTBCSPORTS-20261202-1000",
+   "channel_id": "JTBCSPORTS",
+   "title": "[뉴욕:모터 시티] 2026 WTGL",
+   "series_key": "2026 WTGL",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T10:00:00",
+   "end": "2026-12-02T12:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "7",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
+  },
+  {
    "id": "KBS1-20261202-1000",
    "channel_id": "KBS1",
    "title": "무엇이든 물어보세요",
@@ -33059,6 +38116,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:KBSLIFE:남도지오그래피"
+  },
+  {
+   "id": "MBCSPORTS-20261202-1000",
+   "channel_id": "MBCSPORTS",
+   "title": "[뉴올리언스:신시내티] 2026 NFL",
+   "series_key": "2026 NFL",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T10:00:00",
+   "end": "2026-12-02T12:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
   },
   {
    "id": "MOUNTAIN-20261202-1000",
@@ -33226,6 +38301,24 @@
    "genre_basis": "default:ARTE"
   },
   {
+   "id": "KBSN-20261202-1030",
+   "channel_id": "KBSN",
+   "title": "제107회 전국체육대회",
+   "series_key": "제107회 전국체육대회",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T10:30:00",
+   "end": "2026-12-02T11:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:KBSN"
+  },
+  {
    "id": "MOUNTAIN-20261202-1030",
    "channel_id": "MOUNTAIN",
    "title": "김석훈의 어! 여기봐라 시즌1",
@@ -33261,6 +38354,25 @@
    "is_new": true,
    "is_live": false,
    "genre_basis": "global:요리조리"
+  },
+  {
+   "id": "SPOTV-20261202-1030",
+   "channel_id": "SPOTV",
+   "title": "스포타임 풋볼 스페셜",
+   "series_key": "스포타임 풋볼",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-02T10:30:00",
+   "end": "2026-12-02T12:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:풋볼"
   },
   {
    "id": "EBS1-20261202-1035",
@@ -33630,6 +38742,42 @@
    "genre_basis": "global:꾸러기"
   },
   {
+   "id": "SBSSPORTS-20261202-1125",
+   "channel_id": "SBSSPORTS",
+   "title": "휴온스 PBA 챔피언십 26-27",
+   "series_key": "휴온스 PBA 챔피언십 26-27",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T11:25:00",
+   "end": "2026-12-02T13:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
+  },
+  {
+   "id": "KBSN-20261202-1130",
+   "channel_id": "KBSN",
+   "title": "2026 아이치 나고야 아시안게임",
+   "series_key": "2026 아이치 나고야 아시안게임",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T11:30:00",
+   "end": "2026-12-02T12:50:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:KBSN"
+  },
+  {
    "id": "MOUNTAIN-20261202-1130",
    "channel_id": "MOUNTAIN",
    "title": "오지객",
@@ -33869,6 +39017,25 @@
    "genre_basis": "default:HEALTHMEDI"
   },
   {
+   "id": "JTBCSPORTS-20261202-1200",
+   "channel_id": "JTBCSPORTS",
+   "title": "뭉쳐야 찬다 3",
+   "series_key": "뭉쳐야 찬다 3",
+   "genre": "예능",
+   "genres": [
+    "예능",
+    "축구"
+   ],
+   "start": "2026-12-02T12:00:00",
+   "end": "2026-12-02T14:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "18",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:뭉쳐야 찬다"
+  },
+  {
    "id": "KBS1-20261202-1200",
    "channel_id": "KBS1",
    "title": "KBS 뉴스 12",
@@ -33977,6 +39144,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:SILVERI"
+  },
+  {
+   "id": "SPOTV-20261202-1200",
+   "channel_id": "SPOTV",
+   "title": "스포타임 야구랭킹쇼",
+   "series_key": "스포타임 야구랭킹쇼",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-12-02T12:00:00",
+   "end": "2026-12-02T13:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:야구"
   },
   {
    "id": "EBS1-20261202-1210",
@@ -34088,6 +39274,24 @@
    "genre_basis": "global:드라마"
   },
   {
+   "id": "MBCSPORTS-20261202-1230",
+   "channel_id": "MBCSPORTS",
+   "title": "PBA 일발장타",
+   "series_key": "PBA 일발장타",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T12:30:00",
+   "end": "2026-12-02T13:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
+  },
+  {
    "id": "ANIMALPLANET-20261202-1235",
    "channel_id": "ANIMALPLANET",
    "title": "Dr. Jeff: Rocky Mountain Vet S3",
@@ -34159,6 +39363,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "global:호텔페니"
+  },
+  {
+   "id": "KBSN-20261202-1250",
+   "channel_id": "KBSN",
+   "title": "[흥국생명:현대건설] HK흥국금융 26-27 V-리그",
+   "series_key": "HK흥국금융 26-27 V-리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-02T12:50:00",
+   "end": "2026-12-02T14:50:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
   },
   {
    "id": "LOVENATURE-20261202-1250",
@@ -34270,6 +39493,24 @@
    "is_new": true,
    "is_live": false,
    "genre_basis": "default:KBS1"
+  },
+  {
+   "id": "MBCSPORTS-20261202-1300",
+   "channel_id": "MBCSPORTS",
+   "title": "[김임권:마르티네스] 휴온스 PBA 챔피언십 2026-2027",
+   "series_key": "휴온스 PBA 챔피언십 2026-2027",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T13:00:00",
+   "end": "2026-12-02T14:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
   },
   {
    "id": "SBS-20261202-1300",
@@ -34495,6 +39736,43 @@
    "genre_basis": "channel:MOUNTAIN:여기봐라"
   },
   {
+   "id": "SBSSPORTS-20261202-1330",
+   "channel_id": "SBSSPORTS",
+   "title": "26-27 V-리그 클라이맥스",
+   "series_key": "26-27 V-리그 클라이맥스",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-02T13:30:00",
+   "end": "2026-12-02T13:55:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
+   "id": "SPOTV-20261202-1330",
+   "channel_id": "SPOTV",
+   "title": "2026 ITTF 탁구 혼성 팀 월드컵",
+   "series_key": "2026 ITTF 탁구 혼성 팀 월드컵",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T13:30:00",
+   "end": "2026-12-02T15:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
+  },
+  {
    "id": "BBCLIFE-20261202-1335",
    "channel_id": "BBCLIFE",
    "title": "그랜드 디자인: 올해의 집 8",
@@ -34640,6 +39918,24 @@
    "genre_basis": "global:뉴스"
   },
   {
+   "id": "SBSSPORTS-20261202-1355",
+   "channel_id": "SBSSPORTS",
+   "title": "휴온스 LPBA 챔피언십 26-27",
+   "series_key": "휴온스 LPBA 챔피언십 26-27",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T13:55:00",
+   "end": "2026-12-02T16:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
+  },
+  {
    "id": "ARTE-20261202-1400",
    "channel_id": "ARTE",
    "title": "아트 and 뮤직",
@@ -34713,6 +40009,25 @@
    "genre_basis": "global:걸어서 세계속으로"
   },
   {
+   "id": "JTBCSPORTS-20261202-1400",
+   "channel_id": "JTBCSPORTS",
+   "title": "[울산:전북] 하나은행 K리그1 2026 매치 리뷰",
+   "series_key": "하나은행 K리그1 2026 매치 리뷰",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-02T14:00:00",
+   "end": "2026-12-02T15:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "95",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
+  },
+  {
    "id": "KBS1-20261202-1400",
    "channel_id": "KBS1",
    "title": "KBS 뉴스",
@@ -34729,6 +40044,24 @@
    "is_new": true,
    "is_live": true,
    "genre_basis": "global:뉴스"
+  },
+  {
+   "id": "MBCSPORTS-20261202-1400",
+   "channel_id": "MBCSPORTS",
+   "title": "[엄상필:이충복] 휴온스 PBA 챔피언십 2026-2027",
+   "series_key": "휴온스 PBA 챔피언십 2026-2027",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T14:00:00",
+   "end": "2026-12-02T15:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
   },
   {
    "id": "SBS-20261202-1400",
@@ -35006,6 +40339,24 @@
    "genre_basis": "global:동물티비"
   },
   {
+   "id": "KBSN-20261202-1450",
+   "channel_id": "KBSN",
+   "title": "위더스제약 2026 영암천하장사씨름대회",
+   "series_key": "위더스제약 2026 영암천하장사씨름대회",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T14:50:00",
+   "end": "2026-12-02T17:20:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:KBSN"
+  },
+  {
    "id": "EBS1-20261202-1455",
    "channel_id": "EBS1",
    "title": "나의 두 번째 교과서",
@@ -35096,6 +40447,25 @@
    "genre_basis": "global:밥상"
   },
   {
+   "id": "JTBCSPORTS-20261202-1500",
+   "channel_id": "JTBCSPORTS",
+   "title": "하나은행 K리그1 2026 Goals",
+   "series_key": "하나은행 K리그1 2026 Goals",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-02T15:00:00",
+   "end": "2026-12-02T16:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
+  },
+  {
    "id": "KBS2-20261202-1500",
    "channel_id": "KBS2",
    "title": "KBS 뉴스타임",
@@ -35133,6 +40503,24 @@
    "genre_basis": "channel:KBSLIFE:남도지오그래피"
   },
   {
+   "id": "MBCSPORTS-20261202-1500",
+   "channel_id": "MBCSPORTS",
+   "title": "대통령배 2026 전국 씨름왕 선발대회",
+   "series_key": "대통령배 2026 전국 씨름왕 선발대회",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T15:00:00",
+   "end": "2026-12-02T17:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:MBCSPORTS"
+  },
+  {
    "id": "SILVERI-20261202-1500",
    "channel_id": "SILVERI",
    "title": "가요패밀리 박남춘입니다",
@@ -35150,6 +40538,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:SILVERI"
+  },
+  {
+   "id": "SPOTV-20261202-1500",
+   "channel_id": "SPOTV",
+   "title": "스포타임 야구랭킹쇼",
+   "series_key": "스포타임 야구랭킹쇼",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "야구"
+   ],
+   "start": "2026-12-02T15:00:00",
+   "end": "2026-12-02T16:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:야구"
   },
   {
    "id": "GUGAK-20261202-1510",
@@ -35518,6 +40925,24 @@
    "genre_basis": "global:밥상"
   },
   {
+   "id": "JTBCSPORTS-20261202-1600",
+   "channel_id": "JTBCSPORTS",
+   "title": "[뉴욕:모터 시티] MATCH Rewind 2026 WTGL",
+   "series_key": "MATCH Rewind 2026 WTGL",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T16:00:00",
+   "end": "2026-12-02T18:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "7",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:JTBCSPORTS"
+  },
+  {
    "id": "KBS1-20261202-1600",
    "channel_id": "KBS1",
    "title": "사사건건",
@@ -35588,6 +41013,42 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:SBS"
+  },
+  {
+   "id": "SBSSPORTS-20261202-1600",
+   "channel_id": "SBSSPORTS",
+   "title": "26-27 ISU 쇼트트랙 월드투어 메달 모음",
+   "series_key": "26-27 ISU 쇼트트랙 월드투어 메달 모음",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T16:00:00",
+   "end": "2026-12-02T16:25:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SBSSPORTS"
+  },
+  {
+   "id": "SPOTV-20261202-1600",
+   "channel_id": "SPOTV",
+   "title": "2026 육상 다이아몬드리그",
+   "series_key": "2026 육상 다이아몬드리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T16:00:00",
+   "end": "2026-12-02T18:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
   },
   {
    "id": "TVC-20261202-1600",
@@ -35735,6 +41196,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:LOVENATURE"
+  },
+  {
+   "id": "SBSSPORTS-20261202-1625",
+   "channel_id": "SBSSPORTS",
+   "title": "휴온스 PBA 챔피언십 26-27",
+   "series_key": "휴온스 PBA 챔피언십 26-27",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T16:25:00",
+   "end": "2026-12-02T18:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
   },
   {
    "id": "KBS2-20261202-1630",
@@ -36011,6 +41490,25 @@
    "genre_basis": "default:KBSLIFE"
   },
   {
+   "id": "MBCSPORTS-20261202-1700",
+   "channel_id": "MBCSPORTS",
+   "title": "신인감독 김연경 2",
+   "series_key": "신인감독 김연경 2",
+   "genre": "예능",
+   "genres": [
+    "예능",
+    "배구"
+   ],
+   "start": "2026-12-02T17:00:00",
+   "end": "2026-12-02T19:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "2",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:신인감독 김연경"
+  },
+  {
    "id": "MOUNTAIN-20261202-1700",
    "channel_id": "MOUNTAIN",
    "title": "김석훈의 어! 여기봐라 시즌2",
@@ -36174,6 +41672,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "global:슈퍼잭"
+  },
+  {
+   "id": "KBSN-20261202-1720",
+   "channel_id": "KBSN",
+   "title": "26-27 스페셜V 썰전",
+   "series_key": "26-27 스페셜V 썰전",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-02T17:20:00",
+   "end": "2026-12-02T18:10:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "1",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:스페셜V"
   },
   {
    "id": "LOVENATURE-20261202-1720",
@@ -36505,6 +42022,25 @@
    "genre_basis": "default:GUGAK"
   },
   {
+   "id": "JTBCSPORTS-20261202-1800",
+   "channel_id": "JTBCSPORTS",
+   "title": "[울산:전북] 하나은행 K리그1 2026 매치 리뷰",
+   "series_key": "하나은행 K리그1 2026 매치 리뷰",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-02T18:00:00",
+   "end": "2026-12-02T19:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "95",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
+  },
+  {
    "id": "KBS1-20261202-1800",
    "channel_id": "KBS1",
    "title": "6시 내고향",
@@ -36558,6 +42094,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:MOUNTAIN:오지"
+  },
+  {
+   "id": "SPOTV-20261202-1800",
+   "channel_id": "SPOTV",
+   "title": "스포 타임머신 AI 리마스터드",
+   "series_key": "스포 타임머신 AI 리마스터드",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T18:00:00",
+   "end": "2026-12-02T18:50:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
   },
   {
    "id": "ANIMALPLANET-20261202-1805",
@@ -36651,6 +42205,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "global:동물농장"
+  },
+  {
+   "id": "KBSN-20261202-1810",
+   "channel_id": "KBSN",
+   "title": "26-27 스페셜V",
+   "series_key": "26-27 스페셜V",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-02T18:10:00",
+   "end": "2026-12-02T18:45:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "26",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:스페셜V"
   },
   {
    "id": "SBS-20261202-1810",
@@ -36780,6 +42353,25 @@
    "genre_basis": "default:GUGAK"
   },
   {
+   "id": "SBSSPORTS-20261202-1830",
+   "channel_id": "SBSSPORTS",
+   "title": "26-27 V-리그 클라이맥스",
+   "series_key": "26-27 V-리그 클라이맥스",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-02T18:30:00",
+   "end": "2026-12-02T18:45:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
    "id": "KBS2-20261202-1835",
    "channel_id": "KBS2",
    "title": "2TV 생생정보",
@@ -36870,6 +42462,25 @@
    "genre_basis": "default:SENIORTV"
   },
   {
+   "id": "KBSN-20261202-1845",
+   "channel_id": "KBSN",
+   "title": "[현대캐피탈:OK저축은행] HK흥국금융 26-27 V-리그",
+   "series_key": "HK흥국금융 26-27 V-리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-02T18:45:00",
+   "end": "2026-12-02T21:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
    "id": "MOUNTAIN-20261202-1845",
    "channel_id": "MOUNTAIN",
    "title": "특종세상",
@@ -36886,6 +42497,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:MOUNTAIN"
+  },
+  {
+   "id": "SBSSPORTS-20261202-1845",
+   "channel_id": "SBSSPORTS",
+   "title": "26-27 V-리그 여자부",
+   "series_key": "26-27 V-리그 여자부",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-02T18:45:00",
+   "end": "2026-12-02T21:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
   },
   {
    "id": "EBS1-20261202-1850",
@@ -36923,6 +42553,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:INETTV"
+  },
+  {
+   "id": "SPOTV-20261202-1850",
+   "channel_id": "SPOTV",
+   "title": "[하나은행:BNK 썸] 26-27 여자프로농구",
+   "series_key": "26-27 여자프로농구",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "농구"
+   ],
+   "start": "2026-12-02T18:50:00",
+   "end": "2026-12-02T21:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:농구"
   },
   {
    "id": "ANIMALPLANET-20261202-1900",
@@ -37000,6 +42649,25 @@
    "genre_basis": "default:GUGAK"
   },
   {
+   "id": "JTBCSPORTS-20261202-1900",
+   "channel_id": "JTBCSPORTS",
+   "title": "[서울:대전] 하나은행 K리그1 2026",
+   "series_key": "하나은행 K리그1 2026",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-02T19:00:00",
+   "end": "2026-12-02T21:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "106",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
+  },
+  {
    "id": "KBS1-20261202-1900",
    "channel_id": "KBS1",
    "title": "KBS 뉴스 7",
@@ -37016,6 +42684,25 @@
    "is_new": true,
    "is_live": true,
    "genre_basis": "global:뉴스"
+  },
+  {
+   "id": "MBCSPORTS-20261202-1900",
+   "channel_id": "MBCSPORTS",
+   "title": "[하나은행:BNK 썸] KB스타뱅킹 2026-2027 여자프로농구",
+   "series_key": "KB스타뱅킹 2026-2027 여자프로농구",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "농구"
+   ],
+   "start": "2026-12-02T19:00:00",
+   "end": "2026-12-02T21:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:농구"
   },
   {
    "id": "SBS-20261202-1900",
@@ -37774,6 +43461,25 @@
    "genre_basis": "channel:INETTV:점수왕"
   },
   {
+   "id": "JTBCSPORTS-20261202-2100",
+   "channel_id": "JTBCSPORTS",
+   "title": "Wee:K LEAGUE(위클리그)",
+   "series_key": "Wee:K LEAGUE(위클리그)",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-02T21:00:00",
+   "end": "2026-12-02T22:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "51",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K LEAGUE"
+  },
+  {
    "id": "KBS1-20261202-2100",
    "channel_id": "KBS1",
    "title": "KBS 뉴스 9",
@@ -37808,6 +43514,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "global:개그"
+  },
+  {
+   "id": "KBSN-20261202-2100",
+   "channel_id": "KBSN",
+   "title": "26-27 스페셜V",
+   "series_key": "26-27 스페셜V",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-02T21:00:00",
+   "end": "2026-12-02T21:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "27",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:스페셜V"
   },
   {
    "id": "LOVENATURE-20261202-2100",
@@ -37847,6 +43572,25 @@
    "genre_basis": "default:MBC"
   },
   {
+   "id": "MBCSPORTS-20261202-2100",
+   "channel_id": "MBCSPORTS",
+   "title": "신인감독 김연경 2",
+   "series_key": "신인감독 김연경 2",
+   "genre": "예능",
+   "genres": [
+    "예능",
+    "배구"
+   ],
+   "start": "2026-12-02T21:00:00",
+   "end": "2026-12-02T23:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "6",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:신인감독 김연경"
+  },
+  {
    "id": "SBS-20261202-2100",
    "channel_id": "SBS",
    "title": "나인 투 식스",
@@ -37863,6 +43607,42 @@
    "is_new": true,
    "is_live": false,
    "genre_basis": "default:SBS"
+  },
+  {
+   "id": "SBSSPORTS-20261202-2100",
+   "channel_id": "SBSSPORTS",
+   "title": "저스트 텐미닛 V",
+   "series_key": "저스트 텐미닛 V",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T21:00:00",
+   "end": "2026-12-02T21:15:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SBSSPORTS"
+  },
+  {
+   "id": "SPOTV-20261202-2100",
+   "channel_id": "SPOTV",
+   "title": "스포 타임머신 AI 리마스터드",
+   "series_key": "스포 타임머신 AI 리마스터드",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T21:00:00",
+   "end": "2026-12-02T22:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
   },
   {
    "id": "TOMATO-20261202-2100",
@@ -37920,6 +43700,25 @@
    "genre_basis": "channel:MOUNTAIN:자연인"
   },
   {
+   "id": "SBSSPORTS-20261202-2115",
+   "channel_id": "SBSSPORTS",
+   "title": "26-27 V-리그 여자부",
+   "series_key": "26-27 V-리그 여자부",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-02T21:15:00",
+   "end": "2026-12-02T23:15:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
    "id": "SILVERI-20261202-2120",
    "channel_id": "SILVERI",
    "title": "실버스타 코리아",
@@ -37954,6 +43753,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:BBCLIFE"
+  },
+  {
+   "id": "KBSN-20261202-2130",
+   "channel_id": "KBSN",
+   "title": "26-27 스페셜V",
+   "series_key": "26-27 스페셜V",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-02T21:30:00",
+   "end": "2026-12-02T22:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "27",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:스페셜V"
   },
   {
    "id": "EBS1-20261202-2135",
@@ -38142,6 +43960,25 @@
    "genre_basis": "default:GUGAK"
   },
   {
+   "id": "JTBCSPORTS-20261202-2200",
+   "channel_id": "JTBCSPORTS",
+   "title": "하나은행 K리그1 2026 Goals",
+   "series_key": "하나은행 K리그1 2026 Goals",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-02T22:00:00",
+   "end": "2026-12-02T23:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:K리그"
+  },
+  {
    "id": "KBS1-20261202-2200",
    "channel_id": "KBS1",
    "title": "KBS 생명대기획 죽음의 비즈니스 2부",
@@ -38177,6 +44014,43 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "global:동네 한 바퀴"
+  },
+  {
+   "id": "KBSN-20261202-2200",
+   "channel_id": "KBSN",
+   "title": "[한국도로공사:정관장] HK흥국금융 26-27 V-리그",
+   "series_key": "HK흥국금융 26-27 V-리그",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-02T22:00:00",
+   "end": "2026-12-02T23:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
+   "id": "SPOTV-20261202-2200",
+   "channel_id": "SPOTV",
+   "title": "2026 ITTF 탁구 혼성 팀 월드컵",
+   "series_key": "2026 ITTF 탁구 혼성 팀 월드컵",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T22:00:00",
+   "end": "2026-12-02T23:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
   },
   {
    "id": "TVC-20261202-2200",
@@ -38529,6 +44403,25 @@
    "genre_basis": "default:GUGAK"
   },
   {
+   "id": "JTBCSPORTS-20261202-2300",
+   "channel_id": "JTBCSPORTS",
+   "title": "뭉쳐야 찬다 3",
+   "series_key": "뭉쳐야 찬다 3",
+   "genre": "예능",
+   "genres": [
+    "예능",
+    "축구"
+   ],
+   "start": "2026-12-02T23:00:00",
+   "end": "2026-12-03T00:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "18",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:뭉쳐야 찬다"
+  },
+  {
    "id": "KBSLIFE-20261202-2300",
    "channel_id": "KBSLIFE",
    "title": "내고향스페셜 남도지오그래피",
@@ -38546,6 +44439,24 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "channel:KBSLIFE:남도지오그래피"
+  },
+  {
+   "id": "MBCSPORTS-20261202-2300",
+   "channel_id": "MBCSPORTS",
+   "title": "[김민아:장가연] 휴온스 LPBA 챔피언십 2026-2027",
+   "series_key": "휴온스 LPBA 챔피언십 2026-2027",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T23:00:00",
+   "end": "2026-12-03T00:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:챔피언"
   },
   {
    "id": "INETTV-20261202-2310",
@@ -38584,6 +44495,25 @@
    "genre_basis": "global:대하드라마"
   },
   {
+   "id": "SBSSPORTS-20261202-2315",
+   "channel_id": "SBSSPORTS",
+   "title": "26-27 V-리그 남자부",
+   "series_key": "26-27 V-리그 남자부",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "배구"
+   ],
+   "start": "2026-12-02T23:15:00",
+   "end": "2026-12-03T00:15:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:V-리그"
+  },
+  {
    "id": "SILVERI-20261202-2320",
    "channel_id": "SILVERI",
    "title": "SHOW 스테이지 UP",
@@ -38601,6 +44531,25 @@
    "is_new": false,
    "is_live": false,
    "genre_basis": "default:SILVERI"
+  },
+  {
+   "id": "SPORTSLIFE-20261202-2320",
+   "channel_id": "SPORTSLIFE",
+   "title": "[에버턴:리버풀] 26/27 리버풀TV",
+   "series_key": "26/27 리버풀TV",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "축구"
+   ],
+   "start": "2026-12-02T23:20:00",
+   "end": "2026-12-03T00:20:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "1",
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "global:리버풀"
   },
   {
    "id": "TVC-20261202-2320",
@@ -38693,6 +44642,24 @@
    "is_new": true,
    "is_live": false,
    "genre_basis": "global:이슈 픽"
+  },
+  {
+   "id": "SPOTV-20261202-2330",
+   "channel_id": "SPOTV",
+   "title": "스포타임 하얼빈 하이라이트",
+   "series_key": "스포타임 하얼빈",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠"
+   ],
+   "start": "2026-12-02T23:30:00",
+   "end": "2026-12-03T00:30:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": null,
+   "is_new": false,
+   "is_live": false,
+   "genre_basis": "default:SPOTV"
   },
   {
    "id": "SBS-20261202-2340",

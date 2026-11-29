@@ -48,6 +48,17 @@ def test_snapshot_shape(data):
     assert all(c["source"] == "LG채널" and c["id"].startswith("lgch-") for c in data["lg_contents"])
 
 
+def test_sports_channels_and_bracket_titles_kept(data):
+    """스포츠 채널 5개 + 대진표처럼 '['로 시작하는 제목도 빠지지 않음."""
+    chans = {c["id"] for c in data["channels"]}
+    assert {"KBSN", "MBCSPORTS", "SBSSPORTS", "SPOTV", "JTBCSPORTS"} <= chans
+    titles = [p["title"] for p in data["programs"]]
+    assert any(t.startswith("[") and "K리그" in t for t in titles)
+    assert all(t for t in titles)
+    for ball in ("야구", "축구", "농구", "배구"):
+        assert any(ball in p["genres"] for p in data["programs"]), ball
+
+
 def test_every_category_zone_has_real_programs(data):
     for c in config.CATEGORY_ZONES:
         hits = [p for p in data["programs"] if set(p["genres"]) & set(c["genres"])]
@@ -67,6 +78,11 @@ def test_every_category_zone_has_real_programs(data):
         ("SBS", "TV 동물농장", "교양", "자연·동물"),
         ("SENIORTV", "국가대표와 함께하는 5분 국민체조", "건강", "운동"),
         ("EBS1", "딩동댕 유치원", "어린이", None),
+        ("KBSN", "[정관장:IBK기업은행] HK흥국금융 26-27 V-리그", "스포츠", "배구"),
+        ("SPOTV", "[인터밀란:제노아] [오늘 경기] 26-27 세리에A", "스포츠", "축구"),
+        ("KBSN", "[우리은행:하나은행] KB스타뱅킹 2026-2027 여자프로농구", "스포츠", "농구"),
+        ("MBCSPORTS", "우리동네 야구대장", "스포츠", "야구"),
+        ("SBSSPORTS", "휴온스 PBA 챔피언십 26-27", "스포츠", None),
     ],
 )
 def test_classify_examples(ch, title, genre, tag):
