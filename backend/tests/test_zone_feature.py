@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 import app.api.commands as commands_api
 from app.api.schedules import get_session, open_session
 from app.contracts.rest import SavedItem, ZoneTag
-from app.engine import zone_fav
+from app.engine import config, zone_fav
 from app.engine.agents import zone_feature
 from app.main import app
 from app.models.db import Program
@@ -362,3 +362,62 @@ def test_recipe_only_in_cooking_zone(client, llm):
 )
 def test_dish_said(text, dish):
     assert zone_feature.dish_said(text) == dish
+
+
+# ── 시연용으로 덧붙인 방송 (zone_demo_programs.json) ──
+
+MOCK_AT = {"at": f"{DAY}T17:40:00"}  # 시연 mock 기준 시각
+
+
+def test_demo_programs_do_not_change_day_schedule(client, tmp_path, monkeypatch):
+    """시연용 방송을 넣어도 12/1 종합 하루표는 그대로 (ZONE 특화 기능만 보이게 하는 용도)."""
+    with_demo = {
+        sid: client.get(f"/api/schedules/{sid}", params={"date": DAY}).json() for sid in ("s1", "s2", "s3")
+    }
+    monkeypatch.setattr(config, "ZONE_DEMO_EXTRAS", False)
+
+    def plain():
+        yield from open_session(tmp_path / "plain.db")
+
+    app.dependency_overrides[get_session] = plain
+    for sid, body in with_demo.items():
+        assert client.get(f"/api/schedules/{sid}", params={"date": DAY}).json() == body
+    fav = client.get(f"{BASE}/zones/my/cat:sports/favorites", params=MOCK_AT).json()
+    assert not [o for o in fav["options"] if o["kind"] == "team"]  # 끄면 팀 보기가 없음 (원래 샘플)
+
+
+def test_demo_games_show_team_options_marked_sample(client):
+    fav = client.get(f"{BASE}/zones/my/cat:sports/favorites", params=MOCK_AT).json()
+    teams = [o for o in fav["options"] if o["kind"] == "team"]
+    assert len(teams) >= 6 and all(o["source"] == "sample" for o in teams)
+    r = client.put(
+        f"{BASE}/zones/my/cat:sports/favorites",
+        params=MOCK_AT,
+        json={"items": [{"kind": "team", "name": "대한항공"}]},
+    ).json()
+    ups = r["upcoming"]
+    assert [u["when"] for u in ups] == ["오늘 18:00", "오늘 22:00", "모레 19:00"]
+    assert [u["form"] for u in ups] == ["game", "highlight", "game"] and ups[0]["live"] is True
+    assert all(m["source"] == "sample" for u in ups for m in u["matched"])
+    assert ups[0]["in_zone_schedule"] is True
+    spoken = say(client, "대한항공 경기 언제야?", at="17:40", zone="cat:sports")
+    assert spoken["answer"]["sample"] is True and "시연용 샘플" in spoken["reply"]
+
+
+def test_demo_music_choices_give_different_results(client):
+    def pick(kind, name):
+        r = client.put(
+            f"{BASE}/zones/my/cat:music/favorites",
+            params=MOCK_AT,
+            json={"items": [{"kind": kind, "name": name}]},
+        )
+        assert r.status_code == 200, r.text
+        return [u["program_id"] for u in r.json()["upcoming"]]
+
+    results = {
+        n: pick(k, n)
+        for k, n in [("artist", "송미란"), ("artist", "김태호"), ("genre", "클래식"), ("genre", "가요")]
+    }
+    assert all(results.values())
+    assert len({tuple(v) for v in results.values()}) == 4  # 고르는 것마다 결과가 다름
+    assert results["클래식"] == ["MUSIC1-20261202-1900"]

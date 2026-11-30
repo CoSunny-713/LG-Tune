@@ -70,6 +70,8 @@ def tags(item: Any, agent: Agent) -> list[ZoneTag]:
             if kind == "place"
             else [ZoneTag(kind=kind, name=name, source="sample", basis="시연용 샘플")]
         )
+    if zone_fav.is_demo(item):  # 시연용으로 넣은 방송에서 읽은 것은 전부 예시
+        out = [t.model_copy(update={"source": "sample", "basis": "시연용 샘플"}) for t in out]
     return out
 
 

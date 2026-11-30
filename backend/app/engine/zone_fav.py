@@ -54,13 +54,40 @@ def sports_of(item: Any) -> list[tuple[str, str]]:
     return [(demo["sport"], "sample")] if "sport" in demo else []
 
 
+DEMO_PREFIX = "demo-"  # 시연용으로 손으로 넣은 방송의 series_key (zone_demo_programs.json)
+
+
+def is_demo(item: Any) -> bool:
+    return (getattr(item, "series_key", "") or "").startswith(DEMO_PREFIX)
+
+
 def marks(item: Any) -> list[Mark]:
-    """방송 한 편에서 '좋아하는 것'에 댈 수 있는 것 전부."""
+    """방송 한 편에서 '좋아하는 것'에 댈 수 있는 것 전부. 시연용으로 넣은 방송에서 읽은 것은 전부 sample."""
     out: list[Mark] = [("sport", n, src) for n, src in sports_of(item)]
     out += [("team", t, "data") for t in teams_of(item.title or "")]
     out += [("artist", c, "data") for c in getattr(item, "cast", None) or []]
     out += [("genre", g, "data") for g in genres_of(item)]
-    return out
+    return [(k, n, "sample") for k, n, _ in out] if is_demo(item) else out
+
+
+def add_demo_programs(session: Session) -> int:
+    """시연용 방송(zone_demo_programs.json)을 샘플 DB 에 덧붙임. 이미 있으면 아무것도 안 함. 넣은 방송 수를 돌려줌."""
+    from datetime import datetime
+
+    from ..models.db import Channel, Program
+
+    data = json.loads(
+        (Path(__file__).parent / "agents" / "zone_demo_programs.json").read_text(encoding="utf-8")
+    )
+    if session.get(Channel, data["channels"][0]["id"]) is not None:
+        return 0
+    session.add_all(Channel(**c) for c in data["channels"])
+    session.add_all(
+        Program(**{**p, "start": datetime.fromisoformat(p["start"]), "end": datetime.fromisoformat(p["end"])})
+        for p in data["programs"]
+    )
+    session.commit()
+    return len(data["programs"])
 
 
 def hits(item: Any, favs: list[tuple[str, str]]) -> list[Mark]:

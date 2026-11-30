@@ -29,6 +29,7 @@ from ..contracts.rest import (
     PreferRequest,
     ScheduleResponse,
 )
+from ..engine import config, zone_fav
 from ..engine import planner as P
 from ..engine.epg_snapshot import apply_snapshot
 from ..engine.genres import genres_of
@@ -90,6 +91,8 @@ def open_session(db_path: str | Path, with_epg: bool = False) -> Iterator[Sessio
                 load_sample(session)
             if with_epg:
                 apply_snapshot(session)
+            elif config.ZONE_DEMO_EXTRAS:  # 샘플만 쓸 때: ZONE 특화 기능이 보이게 시연용 방송을 덧붙임 (D86)
+                zone_fav.add_demo_programs(session)
             yield session
     finally:
         engine.dispose()  # 요청마다 파일 연결을 닫음 (Windows 파일 잠금 방지)

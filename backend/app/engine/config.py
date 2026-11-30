@@ -267,6 +267,8 @@ ZONE_NEIGHBOR_DEMO_N = 120  # demo=true 가상 가구 수 (sim.make_population, 
 # ── ZONE 특화 기능 (D85, 11/30 회의) ──
 # 시연에 보일 기본 ZONE (회의 결정: 여행·요리·음악·스포츠). None 이면 전부. 숨긴 ZONE 은 지운 게 아니라 목록·이동에서만 빠짐.
 ZONE_DEMO_ONLY: tuple[str, ...] | None = ("travel", "cooking", "music", "sports")
+# 샘플 DB 에 시연용 방송(팀 경기 중계·가수별 방송)을 덧붙임. 실제 편성표 스냅샷을 쓸 때는 안 넣음
+ZONE_DEMO_EXTRAS = True
 # ZONE 이동 순서 (채널 ▲▼처럼 매번 같게). recommend = 추천(종합 하루표). 여기 없는 ZONE 은 뒤에 붙음
 ZONE_NAV_ORDER = ("recommend", "cooking", "travel", "music", "sports")
 ZONE_FAVORITE_BOOST = 10.0  # 좋아하는 종목·팀·가수 방송이 그 ZONE 편성에서 겹치면 이기게 (점수는 0~1 대)
