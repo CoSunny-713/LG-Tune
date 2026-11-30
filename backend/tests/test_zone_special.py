@@ -21,6 +21,7 @@ DAY = "2026-12-01"
 BASE = "/api/schedules/s1"
 HOME = "KBS1-20261201-1030"  # 고향 한 바퀴
 FOOD = "MBC-20261201-1000"  # 시골 밥상 (재)
+NAV = ["recommend", "cat:cooking", "cat:travel", "cat:music", "cat:sports"]  # config.ZONE_NAV_ORDER
 DEMO4 = {"cat:travel", "cat:cooking", "cat:music", "cat:sports"}
 
 
@@ -79,7 +80,7 @@ def item(title, genres=(), cast=(), series="x"):
 def test_demo_shows_four_zones(client, monkeypatch):
     assert set(my_refs(client)) == DEMO4
     zones = client.get(f"{BASE}/agents", params={"at": f"{DAY}T09:00:00"}).json()["zones"]
-    assert [z["ref"] for z in zones] == my_refs(client)  # 구조도와 나의 ZONE 목록이 같은 순서
+    assert [z["ref"] for z in zones] == NAV[1:]  # 구조도는 ZONE 이동과 같은 고정 순서 (D86)
     monkeypatch.setattr(config, "ZONE_DEMO_ONLY", None)  # 설정 한 줄로 되돌림
     assert len(my_refs(client)) == len(config.CATEGORY_ZONES)
 
@@ -101,7 +102,7 @@ def test_sport_from_title_and_genre_is_data():
     assert [
         t.name
         for t in zone_special.tags(item("[울산:전북] 하나은행 K리그1 2026 매치 리뷰", ["스포츠", "축구"]), a)
-    ] == ["축구"]
+    ] == ["축구", "울산", "전북"]  # 팀은 제목의 [팀:팀] 표기에서 (D86)
     assert [t.name for t in zone_special.tags(item("휴온스 PBA 챔피언십 26-27", ["스포츠"]), a)] == ["당구"]
     assert zone_special.tags(item("스포츠 뉴스", ["스포츠"]), a) == []
 
@@ -171,9 +172,7 @@ def test_ask_place(client, llm, monkeypatch):
 def test_dish_name_and_no_recipe(client, llm):
     r = say(client, "이거 무슨 요리야?", at="10:10", zone="cat:cooking", program_id=FOOD)
     assert r["answer"]["known"] and "된장찌개" in r["reply"] and r["answer"]["sample"] is True
-    r = say(client, "레시피 알려 줘", at="10:11", zone="cat:cooking", program_id=FOOD)
-    assert r["answer"]["known"] is False and "방송 정보에 없어요" in r["reply"]
-    assert llm.calls == 0
+    assert llm.calls == 0  # 요리 이름은 편성표·샘플에서. 레시피(일반 요리법)는 test_zone_feature
 
 
 # ── 음악: 관심 가수·장르 ──
@@ -222,16 +221,40 @@ def test_parse_zone_move(text, kind):
     assert parse(text).kind == kind
 
 
-def test_zone_next_prev_follow_my_zone_order(client):
-    refs = my_refs(client, at="10:40")
-    r = say(client, "다음 존", zone=refs[0])
+def test_zone_next_prev_fixed_order_with_recommend(client):
+    """채널 ▲▼처럼 순서가 매번 같음 (D86): 추천 → 요리 → 여행 → 음악 → 스포츠 → 추천. 취향 순(zones/my)과 무관."""
+    here, seen = None, []
+    for _ in NAV:
+        r = say(client, "다음 존", **({"zone": here} if here else {}))
+        here = r["zone_move"]["ref"]
+        seen.append(here)
+        if here == "recommend":
+            break
+    assert seen == NAV[1:] + ["recommend"]
     m = r["zone_move"]
-    assert r["kind"] == "zone" and m["ref"] == refs[1] and (m["position"], m["total"]) == (2, len(refs))
-    assert (
-        say(client, "이전 존", zone=refs[0])["zone_move"]["ref"] == refs[-1]
-    )  # 처음에서 이전 = 맨 끝 (채널처럼 돎)
-    assert say(client, "다음 존")["zone_move"]["ref"] == refs[0]  # ZONE 밖에서 = 첫 ZONE
-    assert "필수규칙:통과" in r["steps"] and "zone_schedule" in r["agent_layers"]
+    assert m["kind"] == "recommend" and m["zone_name"] == "추천" and m["card_path"] is None
+    assert (m["position"], m["total"]) == (1, 5) and r["reply"].startswith("추천 편성표예요.")
+    assert m["schedule"] == client.get(BASE, params={"date": DAY}).json()  # 종합 하루표 그대로
+    assert r["agent_layers"] == ["main", "recommend"] and r["schedule"] is None
+    r = say(client, "이전 존")  # ZONE 밖 = 추천에 있는 것 → 이전은 맨 끝
+    assert r["zone_move"]["ref"] == "cat:sports" and "zone_schedule" in r["agent_layers"]
+    assert "필수규칙:통과" in r["steps"]
+
+
+def test_zone_nav_order_is_config(client, monkeypatch):
+    monkeypatch.setattr(config, "ZONE_NAV_ORDER", ("music", "recommend", "sports"))
+    at = {"at": f"{DAY}T10:40:00"}
+    order, here = [], "cat:music"
+    for _ in range(5):
+        here = client.get(f"{BASE}/zones/nav", params={**at, "from": here}).json()["ref"]
+        order.append(here)
+    assert order == [
+        "recommend",
+        "cat:sports",
+        "cat:travel",
+        "cat:cooking",
+        "cat:music",
+    ]  # 설정에 없는 ZONE 은 뒤에
 
 
 def test_zone_by_name_gives_schedule(client):
@@ -250,9 +273,11 @@ def test_zone_unknown_name_asks_back(client):
 
 
 def test_zone_nav_rest_matches_voice(client):
-    refs = my_refs(client, at="10:40")
     at = {"at": f"{DAY}T10:40:00"}
-    r = client.get(f"{BASE}/zones/nav", params={**at, "from": refs[1], "dir": "next"})
-    assert r.status_code == 200 and r.json()["ref"] == refs[2]
-    assert client.get(f"{BASE}/zones/nav", params=at).json()["ref"] == refs[0]
+    r = client.get(f"{BASE}/zones/nav", params={**at, "from": "cat:cooking", "dir": "next"})
+    assert r.status_code == 200 and r.json()["ref"] == "cat:travel"
+    assert client.get(f"{BASE}/zones/nav", params=at).json()["ref"] == "cat:cooking"  # 추천에서 다음
+    back = client.get(f"{BASE}/zones/nav", params={**at, "from": "cat:cooking", "dir": "prev"}).json()
+    assert back["ref"] == "recommend" and back["kind"] == "recommend"
+    assert client.get(f"{BASE}/zones/nav", params={**at, "from": "recommend"}).json()["ref"] == "cat:cooking"
     assert client.get(f"{BASE}/zones/nav", params={**at, "from": "cat:nope"}).status_code == 404

@@ -5,7 +5,6 @@ ZONE 하나 = config.CATEGORY_ZONES 한 줄 (기본 ZONE) 또는 zones 표 한 �
 """
 
 from dataclasses import dataclass
-from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -13,9 +12,7 @@ from sqlalchemy.orm import Session
 from ...models.db import LgContent, Program, ZoneSetting
 from ...models.db import Zone as ZoneRow
 from .. import config
-from ..service import DayInputs
 from ..zone import ZoneTopic
-from ..zone_shelf import Lookahead, zone_fill
 
 
 @dataclass(frozen=True)
@@ -27,6 +24,9 @@ class Agent:
     deep_name: str  # 그 말로 찾는 것 (아직 데이터 없음)
     special: str = ""  # 방송에 붙이는 관심 정보 종류 (D85): place | dish | artist | sport | "" (없음)
     ask: tuple[str, ...] = ()  # 그 정보를 묻는 말
+    favorite: tuple[str, ...] = ()  # 좋아하는 것으로 정할 수 있는 종류 (D86): sport·team | artist·genre
+    general: str = ""  # LLM 이 방송 밖 일반 정보로 답하는 것 (D86): recipe | "" (없음)
+    card: tuple[str, str] = ("", "")  # 이 ZONE 의 AI 콘텐츠 카드 한 장: (종류, 제목)
 
     @property
     def name(self) -> str:
@@ -57,6 +57,9 @@ def _category(c: dict) -> Agent:
         c.get("deep_name", d["deep_name"]),
         c.get("special", ""),
         tuple(c.get("ask", ())),
+        tuple(c.get("favorite", ())),
+        c.get("general", ""),
+        tuple(c.get("card", ("", ""))),
     )
 
 
@@ -104,22 +107,9 @@ def my_agents(session: Session, senior_id: str) -> list[Agent]:
     return [a for a in [*category_agents(), *custom] if a and a.ref not in hidden]
 
 
-def ordered(session: Session, i: DayInputs, at: datetime) -> list[Agent]:
-    """ZONE 이동 순서 = 나의 ZONE 목록(GET zones/my)과 같은 순서: 직접 정한 순서 → 즐겨찾기 → 평균 취향 점수 → 빈 것 맨 뒤."""
-    settings = {
-        s.ref: s for s in session.scalars(select(ZoneSetting).where(ZoneSetting.senior_id == i.senior.id))
-    }
-    favorite = {
-        f"zone:{z.id}"
-        for z in session.scalars(select(ZoneRow).where(ZoneRow.senior_id == i.senior.id, ZoneRow.active))
-        if z.favorite
-    }
-    ahead = Lookahead(session, i)
-    rows = []
-    for base, a in enumerate(my_agents(session, i.senior.id)):
-        fill = zone_fill(i, a.topic, at, ahead)[1]
-        pos = settings[a.ref].position if a.ref in settings else None
-        rows.append(
-            ((pos is None, pos or 0, a.ref not in favorite, fill.item_count == 0, -fill.taste, base), a)
-        )
-    return [a for _, a in sorted(rows, key=lambda r: r[0])]
+def nav_order(session: Session, senior_id: str) -> list[Agent]:
+    """ZONE 이동 순서 (D86) — 채널 번호처럼 매번 같음: config.ZONE_NAV_ORDER 순, 거기 없는 ZONE(직접 만든 ZONE 등)은 그 뒤에 만든 순.
+    취향 순으로 보여 주는 나의 ZONE 목록(GET zones/my)과는 다른 순서다."""
+    fixed = [f"cat:{k}" for k in config.ZONE_NAV_ORDER]
+    zones = my_agents(session, senior_id)
+    return sorted(zones, key=lambda a: fixed.index(a.ref) if a.ref in fixed else len(fixed))

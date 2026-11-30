@@ -38,7 +38,7 @@ from ..memo import eul, eun, i_ga
 from ..reason import ieyo
 from ..service import DayInputs, load_inputs, plan_day_of, saved_items_response
 from ..zone import usable_programs
-from . import zone_special
+from . import zone_feature, zone_schedule, zone_special
 from .registry import Agent, category_agents, resolve, zone_of
 
 VIRTUAL_NOTE = "가상 가구 데이터로 만든 예시예요 (실제 고객 결과 아님)."
@@ -413,6 +413,36 @@ def answer(
         return found(
             f"{agent.zone_label}에는 {', '.join(_line(p) for p in top)} 있어요.", True, "편성표", top
         )
+    if agent.favorite and _has(
+        t, "경기", "언제", "일정", "모아", "하는 날"
+    ):  # 다음 경기·좋아하는 가수 방송 (D86)
+        favs = zone_feature.favorites(
+            session, i, agent, at, interests(session, senior.id, agent, i.day), asked=text
+        )
+        if favs.basis == "asked" or _has(t, "다음 경기", "경기 일정", "경기 언제", "모아"):
+            fake = any(m.source == "sample" for u in favs.upcoming for m in u.matched)
+            tail = " (시연용 샘플 정보가 섞여 있어요.)" if fake else ""
+            return found(favs.text + tail, True, "편성표", sample=fake)
+    if _has(t, "다음", "이따", "지금") and _has(
+        t, "뭐", "언제", "무슨"
+    ):  # 이 ZONE 편성 기준 (종합 하루표 아님, D86)
+        plan = zone_schedule.schedule(session, i, agent, at).items
+        if _has(t, "지금") and not _has(t, "다음"):
+            x = next((x for x in plan if x.start <= at < x.end), None)
+            head = f"지금 {agent.zone_label}에서는"
+        else:
+            x = next((x for x in plan if x.start > at), None)
+            head = f"{agent.zone_label}의 다음 방송은"
+        if x is None:
+            return found(f"{head} 편성된 방송이 없어요.", True, f"{agent.zone_label} 편성표")
+        return found(
+            f"{head} {_line(x)}{'예요' if _has(t, '다음') else ' 하고 있어요'}.",
+            True,
+            f"{agent.zone_label} 편성표",
+        )
+    if agent.general == "recipe" and _has(t, *agent.deep):  # 요리 ZONE 만: 일반 요리법 (방송 내용 아님, D86)
+        p = session.get(Program, watching) if watching else None
+        return zone_feature.recipe(session, senior.id, agent, text, p)
     if _has(t, *agent.deep):  # 방송 내용 데이터가 아직 없음 — 지어내지 않고, LLM 에도 안 보냄
         return found(
             f"{eun(agent.deep_name)} 방송 정보에 없어요. 이 방송을 찜해 둘까요? '이거 찜해 줘' 하시면 돼요.",
@@ -529,6 +559,8 @@ def block(
     i = load_inputs(session, senior.id, day)
     top = picks(session, i, agent, at, config.ZONE_AGENT_PICKS)
     seen = interests(session, senior.id, agent, day)
+    saved = [saved_out(m) for m in saved_rows(session, senior.id)]
+    favs = zone_feature.favorites(session, i, agent, at, seen)
     return ZoneContentAgent(
         name=agent.content_name,
         greeting=(
@@ -541,8 +573,10 @@ def block(
         explore=explore(session, i, agent, at, seen),
         picks=top,
         questions=questions(session, i, agent, at),
-        saved=[saved_out(m) for m in saved_rows(session, senior.id, agent.ref)],
+        saved=[x for x in saved if x.zone == agent.ref],
         cannot=agent.deep_name,
+        card=zone_feature.card(agent, senior.id, saved, favs),
+        favorites=favs,
         next_zones=neighbors(session, senior.id, agent, day, demo),
     )
 

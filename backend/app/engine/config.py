@@ -162,6 +162,8 @@ CATEGORY_ZONES = (
         "deep": ("가사", "무슨 노래", "노래 제목", "곡 제목", "누가 부른", "부른 사람"),
         "deep_name": "노래 제목·가사",
         "special": "artist",
+        "favorite": ("artist", "genre"),
+        "card": ("collection", "좋아하는 가수 방송 모아 보기"),
     },
     {
         "key": "travel",
@@ -171,6 +173,7 @@ CATEGORY_ZONES = (
         "deep": ("가는 길", "가는 법", "맛집", "숙소", "얼마나 걸"),
         "deep_name": "가는 길·맛집",
         "special": "place",
+        "card": ("map", "찜한 여행지 지도"),
         "ask": ("어디야", "어디예요", "어디냐", "어디지", "여행지", "어느 동네", "어느 나라"),
     },
     # 운동 = 따라 하는 체조·요가·걷기, 스포츠 = 경기 보기. 어르신에겐 다른 시간이라 나눔 (사용자 11/29)
@@ -190,6 +193,8 @@ CATEGORY_ZONES = (
         "deep": ("점수", "스코어", "이겼", "졌어", "순위", "몇 대 몇"),
         "deep_name": "경기 결과·순위",
         "special": "sport",
+        "favorite": ("sport", "team"),
+        "card": ("games", "좋아하는 팀 경기 일정"),
         "ask": ("무슨 종목", "무슨 경기", "어떤 종목", "무슨 운동"),
     },
     {
@@ -200,6 +205,8 @@ CATEGORY_ZONES = (
         "deep": ("레시피", "재료", "만드는 법", "어떻게 만들", "양념", "조리"),
         "deep_name": "레시피·재료",
         "special": "dish",
+        "general": "recipe",  # 이 ZONE 만: 방송 정보에 없는 레시피를 LLM 이 '일반 요리법'으로 답함 (D86)
+        "card": ("recipe", "요리법 물어보기"),
         "ask": ("무슨 요리", "어떤 요리", "뭐 만들", "뭘 만들", "요리 이름", "메뉴"),
     },
     {"key": "nature", "name": "자연·동물", "genres": ("자연·동물",), "keywords": ("자연", "동물 ")},
@@ -260,6 +267,13 @@ ZONE_NEIGHBOR_DEMO_N = 120  # demo=true 가상 가구 수 (sim.make_population, 
 # ── ZONE 특화 기능 (D85, 11/30 회의) ──
 # 시연에 보일 기본 ZONE (회의 결정: 여행·요리·음악·스포츠). None 이면 전부. 숨긴 ZONE 은 지운 게 아니라 목록·이동에서만 빠짐.
 ZONE_DEMO_ONLY: tuple[str, ...] | None = ("travel", "cooking", "music", "sports")
+# ZONE 이동 순서 (채널 ▲▼처럼 매번 같게). recommend = 추천(종합 하루표). 여기 없는 ZONE 은 뒤에 붙음
+ZONE_NAV_ORDER = ("recommend", "cooking", "travel", "music", "sports")
+ZONE_FAVORITE_BOOST = 10.0  # 좋아하는 종목·팀·가수 방송이 그 ZONE 편성에서 겹치면 이기게 (점수는 0~1 대)
+ZONE_FAVORITE_MAX = 5  # 정할 수 있는 수
+ZONE_FAVORITE_UPCOMING = 5  # 다음 경기·방송 줄 수
+ZONE_FAVORITE_OPTIONS = 30  # 고를 수 있는 보기 수
+RECIPE_MAX_ITEMS, RECIPE_MAX_LINE = 8, 80  # 일반 요리법: 재료·순서 줄 수와 한 줄 길이 상한
 ZONE_INTEREST_MAX = 3  # 카드의 '관심' 줄 수 (가수·장르·종목·여행지)
 # 제목 속 말 → 종목 (편성표에 종목 칸이 없어 제목·세부 장르로만 앎). 긴 말 먼저 볼 필요 없는 것만
 SPORT_WORDS = {

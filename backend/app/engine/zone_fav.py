@@ -1,0 +1,94 @@
+"""ZONE 에서 '좋아하는 것' 정하기 (D86) — 스포츠 = 종목·팀, 음악 = 가수·장르.
+
+정한 것은 senior_settings 한 줄(key=zone_favorites)에 둔다 (새 표 없음). 하는 일은 둘뿐:
+1. 그 ZONE 편성에서 좋아하는 것이 나오는 방송을 먼저 넣음 (겹치면 이김). 종합 하루표는 안 바꿈
+2. 앞으로 며칠 편성에서 그 방송만 모아 보여 줌 (다음 경기 일정 · 좋아하는 가수 방송)
+
+팀 이름은 편성표 제목의 '[팀:팀]' 표기에서만 읽는다 (당구처럼 선수 이름일 수도 있음). 표기가 없는 방송의 팀은 모른다.
+경기 결과·순위는 편성표에 없어 다루지 않는다. LLM 안 씀.
+"""
+
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..models.db import SeniorSetting
+from . import config
+from .genres import genres_of
+
+KEY = "zone_favorites"
+Mark = tuple[str, str, str]  # (kind, name, source: data|sample)
+DEMO_INFO: dict[str, dict[str, str]] = {
+    k: v
+    for k, v in json.loads(
+        (Path(__file__).parent / "agents" / "zone_demo_info.json").read_text(encoding="utf-8")
+    ).items()
+    if k[0] != "_"
+}
+_VS = re.compile(r"\[([^\[\]:]{1,20}):([^\[\]:]{1,20})\]")
+_RECAP = ("하이라이트", "H/L", "리뷰", "Goals", "클라이맥스", "최고의", "에브리 샷", "스페셜", "랭킹")
+
+
+def norm(name: str) -> str:
+    """'BNK 썸' = 'BNK썸' (편성표 표기가 방송마다 조금 다름)."""
+    return "".join(name.split()).lower()
+
+
+def teams_of(title: str) -> list[str]:
+    m = _VS.search(title or "")
+    return [m.group(1).strip(), m.group(2).strip()] if m else []
+
+
+def sports_of(item: Any) -> list[tuple[str, str]]:
+    """(종목, 근거). 세부 장르·제목 낱말이 먼저, 없을 때만 시연용 샘플."""
+    title = item.title or ""
+    found = [g for g in genres_of(item) if g in config.SPORT_WORDS.values()]
+    found += [sport for word, sport in config.SPORT_WORDS.items() if word in title]
+    if found:
+        return [(n, "data") for n in dict.fromkeys(found)]
+    demo = DEMO_INFO.get(getattr(item, "series_key", "") or "", {})
+    return [(demo["sport"], "sample")] if "sport" in demo else []
+
+
+def marks(item: Any) -> list[Mark]:
+    """방송 한 편에서 '좋아하는 것'에 댈 수 있는 것 전부."""
+    out: list[Mark] = [("sport", n, src) for n, src in sports_of(item)]
+    out += [("team", t, "data") for t in teams_of(item.title or "")]
+    out += [("artist", c, "data") for c in getattr(item, "cast", None) or []]
+    out += [("genre", g, "data") for g in genres_of(item)]
+    return out
+
+
+def hits(item: Any, favs: list[tuple[str, str]]) -> list[Mark]:
+    want = {(k, norm(n)) for k, n in favs}
+    return [m for m in marks(item) if (m[0], norm(m[1])) in want]
+
+
+def form_of(item: Any) -> str:
+    """game = 경기 (제목에 [팀:팀]이 있고 다시 보기 낱말이 없음) / highlight = 하이라이트·리뷰 / program = 그 밖."""
+    title = item.title or ""
+    if any(w in title for w in _RECAP):
+        return "highlight"
+    return "game" if teams_of(title) else "program"
+
+
+def load(session: Session, senior_id: str) -> list[tuple[str, str]]:
+    row = session.scalars(
+        select(SeniorSetting).where(SeniorSetting.senior_id == senior_id, SeniorSetting.key == KEY)
+    ).first()
+    return [(x["kind"], x["name"]) for x in (row.value if row else {}).get("items", [])]
+
+
+def save(session: Session, senior_id: str, items: list[tuple[str, str]]) -> None:
+    row = session.scalars(
+        select(SeniorSetting).where(SeniorSetting.senior_id == senior_id, SeniorSetting.key == KEY)
+    ).first()
+    if row is None:
+        row = SeniorSetting(senior_id=senior_id, key=KEY)
+        session.add(row)
+    row.value = {"items": [{"kind": k, "name": n} for k, n in items]}
+    session.flush()

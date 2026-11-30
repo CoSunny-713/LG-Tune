@@ -21,11 +21,15 @@ from ..contracts.rest import (
     AgentOverview,
     SavedItem,
     SavedListResponse,
+    SavedPlacesResponse,
     SaveRequest,
     ZoneAgentCard,
+    ZoneFavorites,
+    ZoneFavoritesRequest,
     ZoneMove,
 )
-from ..engine.agents import main_agent, registry, zone_schedule
+from ..engine import config
+from ..engine.agents import main_agent, registry, zone_feature, zone_schedule
 from ..engine.agents import zone_content as Z
 from ..engine.service import load_inputs, plan_day_of
 from ..engine.zone_shelf import Lookahead
@@ -62,10 +66,10 @@ def get_zone_nav(
 ) -> ZoneMove:
     """ZONE 이동 (D85): 나의 ZONE 목록 순서로 다음·이전. 끝에서 돌아옴. 말로 하는 이동('다음 존')과 같은 결과."""
     senior = _senior(db, senior_id)
-    if from_ is not None:
+    if from_ not in (None, main_agent.RECOMMEND):
         _agent(db, senior_id, from_)
     i = load_inputs(db, senior_id, plan_day_of(senior, check_at(at)))
-    move = main_agent.move(db, i, at, from_, dir if from_ is not None else None)
+    move = main_agent.move(db, i, at, from_, dir)
     if move is None:
         raise HTTPException(404, "보이는 ZONE 이 없어요")
     return move
@@ -110,6 +114,52 @@ def get_saved(senior_id: str, db: Db, zone: str | None = None) -> SavedListRespo
     return SavedListResponse(
         senior_id=senior_id, items=[Z.saved_out(m) for m in Z.saved_rows(db, senior_id, zone)]
     )
+
+
+@router.get("/{senior_id}/saved/places", response_model=SavedPlacesResponse)
+def get_saved_places(senior_id: str, db: Db) -> SavedPlacesResponse:
+    """찜한 여행지 지도 (D86): 찜을 여행지별로 묶어 이름·좌표로. 지도는 화면이 그림."""
+    _senior(db, senior_id)
+    return zone_feature.places(senior_id, [Z.saved_out(m) for m in Z.saved_rows(db, senior_id)])
+
+
+def _favorites(db: Session, senior: Senior, agent: registry.Agent, at: datetime) -> ZoneFavorites:
+    if not agent.favorite:
+        raise HTTPException(404, f"{agent.zone_label}에는 정할 수 있는 것이 없어요")
+    i = load_inputs(db, senior.id, plan_day_of(senior, at))
+    seen = Z.interests(db, senior.id, agent, i.day)
+    return zone_feature.favorites(db, i, agent, at, seen, with_options=True)
+
+
+@router.get("/{senior_id}/zones/my/{ref}/favorites", response_model=ZoneFavorites)
+def get_zone_favorites(
+    senior_id: str, ref: str, db: Db, at: Annotated[datetime, Query(description="가상 시각 (필수)")]
+) -> ZoneFavorites:
+    """좋아하는 종목·팀(스포츠) · 가수·장르(음악)와 다음 방송 (D86). options = 고를 수 있는 보기."""
+    return _favorites(db, _senior(db, senior_id), _agent(db, senior_id, ref), check_at(at))
+
+
+@router.put("/{senior_id}/zones/my/{ref}/favorites", response_model=ZoneFavorites)
+def put_zone_favorites(
+    senior_id: str,
+    ref: str,
+    body: ZoneFavoritesRequest,
+    db: Db,
+    at: Annotated[datetime, Query(description="가상 시각 (필수)")],
+) -> ZoneFavorites:
+    """좋아하는 것 정하기 (통째로 바꿈, 빈 목록 = 지우기). 그 ZONE 편성에 먼저 들어가고 종합 하루표는 안 바뀜."""
+    senior, agent = _senior(db, senior_id), _agent(db, senior_id, ref)
+    check_at(at)
+    if not agent.favorite:
+        raise HTTPException(404, f"{agent.zone_label}에는 정할 수 있는 것이 없어요")
+    if any(x.kind not in agent.favorite for x in body.items):
+        raise HTTPException(422, f"{agent.zone_label}에서 정할 수 있는 건 {'·'.join(agent.favorite)} 예요")
+    if len(body.items) > config.ZONE_FAVORITE_MAX:
+        raise HTTPException(422, f"{config.ZONE_FAVORITE_MAX}개까지 정할 수 있어요")
+    i = load_inputs(db, senior_id, plan_day_of(senior, at))
+    zone_feature.set_favorites(db, i, agent, body.items)
+    db.commit()
+    return _favorites(db, senior, agent, at)
 
 
 @router.post("/{senior_id}/saved", response_model=SavedItem, status_code=201)

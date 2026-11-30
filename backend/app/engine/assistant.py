@@ -230,6 +230,7 @@ class Found:
     needs_llm: bool = False
     info: Info | None = None
     extra: str = ""  # LLM 에 덧붙일 방송 정보 (ZONE 도우미가 그 ZONE 방송 줄을 넣음, D84)
+    custom: Any = None  # (llm, timeout_s) → AssistantAnswer. ZONE 이 자기 방식으로 묻는 것 (D86 일반 요리법)
 
 
 def _has(t: str, *words: str) -> bool:
@@ -408,6 +409,8 @@ def llm_answer(
     """LLM 한 번. 실패·시간 초과·모양이 틀린 답·known=false → 원래의 '확인할 수 없어요' 그대로."""
     from ..llm.base import Message
 
+    if found.custom is not None:
+        return found.custom(llm, timeout_s)
     system = f"{LLM_SYSTEM}\n\n[방송 정보]\n{llm_context(session, senior, at, found.info)}"
     if found.extra:
         system += f"\n{found.extra}"

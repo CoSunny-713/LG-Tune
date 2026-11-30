@@ -237,6 +237,20 @@ class RelatedItem(BaseModel):
     say: str = Field(description="이 방송을 틀 때 보낼 말 (예: '가요무대 틀어 줘')")
 
 
+class Recipe(BaseModel):
+    """일반 요리법 (D86). **방송에 나온 레시피가 아님** — 요리 이름만 보고 AI 가 쓴 흔한 가정식 요리법.
+    화면은 notice 를 반드시 같이 보여 줌. 건강·식단 조언은 담지 않음."""
+
+    dish: str
+    dish_source: Literal["said", "data", "sample"] = Field(
+        description="요리 이름을 어디서 알았나: said = 어르신이 말함 / data = 편성표 / sample = 시연용 샘플"
+    )
+    ingredients: list[str]
+    steps: list[str]
+    source: Literal["general"] = "general"
+    notice: str = Field(description="화면에 그대로: '방송에 나온 레시피가 아니라 일반 요리법이에요'")
+
+
 class AssistantAnswer(BaseModel):
     """AI 시청 도우미의 답 (D82, 피그마 18). 편성표·기억에서 바로 나오면 LLM 을 안 씀.
     known=false 면 '확인할 수 없어요' — 지어내지 않음."""
@@ -244,8 +258,9 @@ class AssistantAnswer(BaseModel):
     question: str
     text: str
     known: bool
-    via: Literal["data", "memory", "llm", "none"] = Field(
-        description="data = 편성표에서 바로 / memory = 어르신이 말해 준 기억 / llm = 편성표 정보를 AI 가 정리 / none = 모름"
+    via: Literal["data", "memory", "llm", "general", "none"] = Field(
+        description="data = 편성표에서 바로 / memory = 어르신이 말해 준 기억 / llm = 편성표 정보를 AI 가 정리 / "
+        "general = 방송 내용이 아닌 일반 정보를 AI 가 씀 (D86, 요리 ZONE 의 일반 요리법) / none = 모름"
     )
     sources: list[str] = Field(default_factory=list, description="화면 '출처' 줄. 예 ['편성표 출연자 정보']")
     program_id: str | None = Field(default=None, description="무슨 방송에 대한 답인지")
@@ -253,6 +268,7 @@ class AssistantAnswer(BaseModel):
     sample: bool = Field(
         default=False, description="답에 시연용 샘플 정보가 들어 있음 (D85). 화면에 '예시' 표시"
     )
+    recipe: Recipe | None = Field(default=None, description="via=general 일 때만: 일반 요리법 (D86)")
 
 
 class SoundCommand(BaseModel):
@@ -324,9 +340,11 @@ class ChangePrompt(BaseModel):
 
 
 class ZoneMove(BaseModel):
-    """옮겨 갈 ZONE (D85) — 채널 돌리듯 다음·이전·이름으로. 순서는 나의 ZONE 목록(zones/my)과 같음.
-    하루표·자동 편성은 안 바꿈. now 는 그 ZONE 편성에서 지금 하는 칸 (없으면 null)."""
+    """옮겨 간 곳 (D85·D86) — 채널 ▲▼처럼 다음·이전, 또는 이름으로. 순서는 매번 같음: 추천 → 요리 → 여행 → 음악 → 스포츠
+    (config.ZONE_NAV_ORDER, 거기 없는 ZONE 은 뒤에). kind=recommend 는 추천(종합 하루표)이고 schedule 이 하루표 그대로다.
+    하루표·자동 편성은 안 바꿈. now 는 그 편성에서 지금 하는 칸 (없으면 null)."""
 
+    kind: Literal["recommend", "zone"] = "zone"
     ref: str
     zone_name: str
     name: str = Field(description="예: '여행 ZONE 에이전트'")
@@ -334,7 +352,7 @@ class ZoneMove(BaseModel):
     total: int
     schedule: ScheduleResponse
     now: ScheduleItem | None = None
-    card_path: str
+    card_path: str | None = Field(default=None, description="ZONE 카드 경로. 추천이면 null")
 
 
 class CommandResponse(BaseModel):
@@ -407,7 +425,7 @@ class MemoListResponse(BaseModel):
 class ZoneTag(BaseModel):
     """방송에 붙는 관심 정보 한 개 (D85). source=sample 은 시연용으로 손으로 붙인 것 — 화면에 '예시'로 표시해야 함."""
 
-    kind: Literal["place", "dish", "artist", "genre", "sport"]
+    kind: Literal["place", "dish", "artist", "genre", "sport", "team"]
     name: str
     source: Literal["data", "sample"] = Field(description="data = 편성표에서 읽음 / sample = 시연용 샘플")
     basis: str = Field(default="", description="어디서 알았나: 제목 · 출연자 · 장르 · 시연용 샘플")
@@ -420,7 +438,7 @@ class ZoneTag(BaseModel):
 class ZoneInterest(BaseModel):
     """그 ZONE 안 관심 (본인 시청 기록, 최근 ZONE_SUGGEST_DAYS 일): 가수·장르·종목·여행지별 본 시간."""
 
-    kind: Literal["place", "dish", "artist", "genre", "sport"]
+    kind: Literal["place", "dish", "artist", "genre", "sport", "team"]
     name: str
     minutes: int
     source: Literal["data", "sample"]
@@ -463,6 +481,104 @@ class SavedItem(BaseModel):
         default_factory=list, description="찜할 때의 관심 정보 — 여행 ZONE 이면 여행지 이름·좌표 (D85)"
     )
     saved_at: datetime
+
+
+class SavedPlace(BaseModel):
+    """지도에 찍을 북마크 한 곳 (D86): 같은 여행지를 찜한 방송을 한 곳으로 묶음. 지도 그리기는 화면 몫."""
+
+    name: str
+    lat: float | None = Field(
+        default=None, description="지역 대표 지점. 좌표를 모르는 곳은 null (목록에만 표시)"
+    )
+    lng: float | None = None
+    source: Literal["data", "sample"] = Field(description="sample 이면 화면에 '예시' 표시")
+    count: int = Field(description="이 여행지로 찜한 방송 수")
+    saved: list[SavedItem] = Field(description="그 찜들 (최근 것 먼저). 북마크 빼기 = DELETE saved/{id}")
+
+
+class MapBounds(BaseModel):
+    south: float
+    west: float
+    north: float
+    east: float
+
+
+class SavedPlacesResponse(BaseModel):
+    """찜한 여행지 지도 (D86). places 는 최근에 찜한 곳 먼저."""
+
+    senior_id: str
+    places: list[SavedPlace]
+    bounds: MapBounds | None = Field(default=None, description="좌표 있는 곳을 다 담는 범위. 없으면 null")
+    without_place: list[SavedItem] = Field(
+        default_factory=list, description="여행 ZONE 에 찜했지만 여행지를 모르는 방송 (지도에 못 찍음)"
+    )
+
+
+class ZoneFavorite(BaseModel):
+    """ZONE 에서 좋아한다고 정한 것 하나 (D86). 스포츠 = sport(종목)·team(팀), 음악 = artist(가수)·genre(장르)."""
+
+    kind: Literal["sport", "team", "artist", "genre"]
+    name: str = Field(min_length=1, max_length=30)
+
+
+class ZoneFavoriteOption(ZoneFavorite):
+    programs: int = Field(description="앞으로 편성에 이게 나오는 방송 수")
+    source: Literal["data", "sample"]
+    chosen: bool = False
+
+
+class ZoneUpcoming(BaseModel):
+    """좋아하는 것이 나오는 앞으로의 방송 한 편 (다음 경기 일정 · 좋아하는 가수 방송)."""
+
+    program_id: str
+    title: str
+    start: datetime
+    end: datetime
+    channel_id: str
+    channel_number: int | None = None
+    form: Literal["game", "highlight", "program"] = Field(
+        description="game = 경기(제목에 [팀:팀]) / highlight = 하이라이트·리뷰 / program = 그 밖"
+    )
+    live: bool = Field(description="편성표의 생방송 표시. false 면 녹화·재방송일 수 있음")
+    matched: list[ZoneTag] = Field(description="무엇 때문에 골랐나 (source=sample 이면 '예시')")
+    when: str = Field(description="예: '오늘 19:00' · '내일 14:00' · '12월 3일 19:00'")
+    in_zone_schedule: bool = Field(description="오늘 이 ZONE 편성에 들어가 있음")
+
+
+class ZoneFavorites(BaseModel):
+    """ZONE 의 '좋아하는 것' (D86). 정하면 ① 그 ZONE 편성에 먼저 들어가고 ② upcoming 에 다음 방송이 모임.
+    종합 하루표는 안 바뀜. 경기 결과·순위는 편성표에 없어 없음."""
+
+    senior_id: str
+    ref: str
+    kinds: list[str] = Field(description="이 ZONE 에서 정할 수 있는 종류. 비면 정하기 없음")
+    max: int
+    items: list[ZoneFavorite]
+    basis: Literal["chosen", "watch", "asked", "none"] = Field(
+        description="upcoming 을 무엇으로 골랐나: chosen = 정한 것 / watch = 안 정해서 많이 본 것으로 / "
+        "asked = 말로 물어본 이름 ('야구 언제 해?') / none = 없음"
+    )
+    upcoming: list[ZoneUpcoming] = Field(default_factory=list)
+    options: list[ZoneFavoriteOption] = Field(
+        default_factory=list,
+        description="고를 수 있는 보기 (앞으로 편성에 나오는 것만). 카드 응답에서는 비움",
+    )
+    text: str = Field(description="한 줄 요약. 예: '다음 한화 경기는 내일 18:30 9번 KBS1 이에요.'")
+
+
+class ZoneFavoritesRequest(BaseModel):
+    items: list[ZoneFavorite]
+
+
+class ZoneCard(BaseModel):
+    """ZONE 마다 한 장뿐인 AI 콘텐츠 카드 (D86). 여행 = map / 스포츠 = games / 요리 = recipe / 음악 = collection."""
+
+    kind: Literal["map", "games", "recipe", "collection"]
+    title: str
+    text: str
+    path: str | None = Field(default=None, description="카드 내용을 받는 GET 경로")
+    say: str | None = Field(default=None, description="말로 여는 법 (POST /api/commands 에 zone 과 같이)")
+    uses_llm: bool = Field(description="recipe 만 true (일반 요리법). 나머지는 편성표·기록 계산")
 
 
 class SavedListResponse(BaseModel):
@@ -530,6 +646,10 @@ class ZoneContentAgent(BaseModel):
     questions: list[str] = Field(default_factory=list, description="전부 편성표·찜으로 답이 나오는 질문")
     saved: list[SavedItem] = Field(default_factory=list)
     cannot: str = Field(description="방송 내용 데이터가 없어 아직 못 알려 드리는 것 (예: '레시피·재료')")
+    card: ZoneCard | None = Field(default=None, description="이 ZONE 의 AI 콘텐츠 카드 한 장 (D86)")
+    favorites: ZoneFavorites | None = Field(
+        default=None, description="좋아하는 종목·팀·가수와 다음 방송 (정할 수 있는 ZONE 만, D86)"
+    )
     next_zones: ZoneNeighbors
 
 

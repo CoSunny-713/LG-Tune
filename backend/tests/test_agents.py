@@ -171,11 +171,11 @@ def test_zone_keeps_general_questions(client):
 
 
 def test_deep_question_is_honest_and_skips_llm(client, llm):
-    """레시피 같은 방송 내용은 데이터가 없음 → 지어내지 않고, LLM 에도 안 보냄 (토큰만 씀)."""
+    """가사 같은 방송 내용은 데이터가 없음 → 지어내지 않고, LLM 에도 안 보냄 (요리 ZONE 의 일반 요리법만 예외, D86)."""
     stub = llm('{"known": true, "answer": "된장 두 숟갈 넣으세요"}')
-    r = say(client, "레시피 알려 줘", at="12:10", zone="cat:cooking")
+    r = say(client, "가사 알려 줘", at="12:10", zone="cat:music")
     assert r["answer"]["known"] is False and r["answer"]["via"] == "none"
-    assert "레시피" in r["reply"] and "찜" in r["reply"]
+    assert "가사" in r["reply"] and "찜" in r["reply"]
     assert stub.calls == 0
 
 

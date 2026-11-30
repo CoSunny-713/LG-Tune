@@ -22,7 +22,7 @@ from ..contracts.rest import (
 from ..models.db import Channel, ConversationTurn, LgContent, Program, Senior, SeniorMemo, UserRule
 from . import assistant
 from .agents import main_agent, zone_content, zone_special
-from .agents.registry import Agent, ordered, resolve
+from .agents.registry import Agent, nav_order, resolve
 from .memo import eul, eun, forget_turn, i_ga, ko_time, remember
 from .reason import ieyo
 from .service import (
@@ -428,11 +428,12 @@ def _zone(session, senior, req, it: Intent, turn) -> _Out:
     i = load_inputs(session, senior.id, plan_day_of(senior, req.at))
     move = main_agent.move(session, i, req.at, req.zone, it.slots.get("dir"), req.text)
     if move is None:
-        names = ", ".join(a.zone_name for a in ordered(session, i, req.at))
+        names = ", ".join(a.zone_name for a in nav_order(session, senior.id))
         return _Out(f"어느 ZONE 으로 갈까요? {names} ZONE 이 있어요.")
     now = f" 지금은 {_ch_title(move.now)} 하고 있어요." if move.now else ""
     empty = f" {move.schedule.empty_reason}" if not move.schedule.items and move.schedule.empty_reason else ""
-    return _Out(f"{move.zone_name} ZONE 이에요.{now}{empty}", zone_move=move)
+    head = "추천 편성표예요." if move.kind == "recommend" else f"{move.zone_name} ZONE 이에요."
+    return _Out(f"{head}{now}{empty}", zone_move=move)
 
 
 def _ch_title(x) -> str:

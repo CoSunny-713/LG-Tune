@@ -15,11 +15,12 @@ from sqlalchemy.orm import Session
 
 from ...contracts.rest import AgentOverview, MainAgent, ZoneContentBrief, ZoneMove, ZoneUnit
 from ...models.db import Senior
-from ..service import DayInputs, load_inputs, plan_day_of
+from .. import config
+from ..service import DayInputs, load_inputs, plan_day_of, saved_items_response
 from ..voice_parse import Intent
 from ..zone_shelf import Lookahead
 from . import extensions, recommend, zone_schedule
-from .registry import Agent, my_agents, ordered, resolve
+from .registry import Agent, my_agents, nav_order, resolve
 
 GENERAL = "총괄"
 ROUTED_KINDS = (
@@ -63,36 +64,54 @@ def route(session: Session, senior_id: str, zone: str | None, kind: str, text: s
     return None
 
 
+RECOMMEND = "recommend"  # 이동 대상으로서의 추천(종합 하루표)
+_RECOMMEND_WORDS = ("추천", "종합", "하루표")
+
+
 def move(
     session: Session, i: DayInputs, at: datetime, current: str | None, direction: str | None, text: str = ""
 ) -> ZoneMove | None:
-    """ZONE 이동 (D85). direction next|prev = 나의 ZONE 목록 순서로 한 칸 (끝에서 돌아옴, ZONE 밖이면 첫·끝 ZONE).
-    direction 이 없으면 말 속 ZONE 이름으로. 못 찾으면 None."""
-    zones = ordered(session, i, at)
-    if not zones:
+    """ZONE 이동 (D85·D86). direction next|prev = 고정 순서(config.ZONE_NAV_ORDER)로 한 칸, 끝에서 돌아옴.
+    추천(종합 하루표)도 한 칸이다 — ZONE 밖(current 없음)은 추천에 있는 것으로 봄.
+    direction 이 없으면 말 속 이름으로. 못 찾으면 None."""
+    zones = nav_order(session, i.senior.id)
+    stops: list[Agent | str] = list(zones)
+    if RECOMMEND in config.ZONE_NAV_ORDER:
+        stops.insert(min(config.ZONE_NAV_ORDER.index(RECOMMEND), len(stops)), RECOMMEND)
+    if not stops:
         return None
-    refs = [a.ref for a in zones]
+    refs = [x if isinstance(x, str) else x.ref for x in stops]
+    here = current or RECOMMEND
     if direction in ("next", "prev"):
         step = 1 if direction == "next" else -1
-        k = (refs.index(current) + step) % len(zones) if current in refs else (0 if step == 1 else -1)
-        target = zones[k]
+        k = (refs.index(here) + step) % len(stops) if here in refs else (0 if step == 1 else -1)
+        target = stops[k]
     elif text:
         t = " ".join(text.lower().split())
         target = next((a for a in zones if any(n in t for n in _spoken(a))), None)
+        if target is None and RECOMMEND in refs and any(w in t for w in _RECOMMEND_WORDS):
+            target = RECOMMEND
     else:
-        target = zones[0]
+        target = stops[0]
     if target is None:
         return None
-    sched = zone_schedule.schedule(session, i, target, at)
+    if target == RECOMMEND:
+        sched = saved_items_response(session, i.senior.id, i.day)
+        ref, zone_name, name, card = RECOMMEND, "추천", recommend.NAME, None
+    else:
+        sched = zone_schedule.schedule(session, i, target, at)
+        ref, zone_name, name = target.ref, target.zone_name, target.name
+        card = f"/api/schedules/{i.senior.id}/zones/my/{target.ref}/agent"
     return ZoneMove(
-        ref=target.ref,
-        zone_name=target.zone_name,
-        name=target.name,
-        position=refs.index(target.ref) + 1,
-        total=len(zones),
+        kind="recommend" if target == RECOMMEND else "zone",
+        ref=ref,
+        zone_name=zone_name,
+        name=name,
+        position=refs.index(ref) + 1,
+        total=len(stops),
         schedule=sched,
         now=next((x for x in sched.items if x.start <= at < x.end), None),
-        card_path=f"/api/schedules/{i.senior.id}/zones/my/{target.ref}/agent",
+        card_path=card,
     )
 
 
@@ -116,7 +135,7 @@ def overview(session: Session, senior: Senior, at: datetime) -> AgentOverview:
                     card_path=f"/api/schedules/{senior.id}/zones/my/{a.ref}/agent",
                 ),
             )
-            for a in ordered(session, i, at)
+            for a in nav_order(session, senior.id)
         ],
         extensions=extensions.features(senior.id),
     )

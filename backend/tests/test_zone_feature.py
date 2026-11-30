@@ -1,0 +1,364 @@
+"""ZONE 마다 AI 콘텐츠 카드 한 장 (D86, 사용자 11/30) — 여행 지도 북마크 · 스포츠 좋아하는 팀 경기 일정 · 요리 일반 요리법 · 음악 모아 보기.
+
+원칙: 방송에 나온 것처럼 말하지 않는다. LLM 은 요리법 한 곳뿐이고 '일반 요리법'으로 표시한다. 건강·식단 조언 없음. 경기 결과 없음.
+"""
+
+from datetime import datetime
+from types import SimpleNamespace
+
+import pytest
+from fastapi.testclient import TestClient
+
+import app.api.commands as commands_api
+from app.api.schedules import get_session, open_session
+from app.contracts.rest import SavedItem, ZoneTag
+from app.engine import zone_fav
+from app.engine.agents import zone_feature
+from app.main import app
+from app.models.db import Program
+
+DAY = "2026-12-01"
+BASE = "/api/schedules/s1"
+HOME = "KBS1-20261201-1030"  # 고향 한 바퀴 (시연 샘플 여행지 = 통영)
+FOOD = "MBC-20261201-1000"  # 시골 밥상 (시연 샘플 요리 = 된장찌개)
+GOOD = '{"known": true, "ingredients": ["된장 2큰술", "두부 반 모", "애호박 반 개"], "steps": ["물에 된장을 풀어 끓여요.", "두부와 애호박을 넣고 5분 더 끓여요."]}'
+
+
+@pytest.fixture
+def db_path(tmp_path):
+    return tmp_path / "zf.db"
+
+
+@pytest.fixture
+def client(db_path):
+    def s():
+        yield from open_session(db_path)
+
+    app.dependency_overrides[get_session] = s
+    yield TestClient(app)
+    app.dependency_overrides.pop(get_session, None)
+
+
+@pytest.fixture
+def llm(monkeypatch):
+    def make(raw):
+        class Stub:
+            calls = 0
+            system = ""
+            asked = ""
+
+            async def reply(self, system, messages):
+                Stub.calls += 1
+                Stub.system, Stub.asked = system, messages[0].text
+                return raw
+
+        monkeypatch.setattr(commands_api, "_llm", lambda: Stub())
+        return Stub
+
+    return make
+
+
+def say(client, text, at="10:10", **kw):
+    r = client.post("/api/commands", json={"senior_id": "s1", "text": text, "at": f"{DAY}T{at}:00", **kw})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def content(client, ref, at="09:00"):
+    r = client.get(f"{BASE}/zones/my/{ref}/agent", params={"at": f"{DAY}T{at}:00"})
+    assert r.status_code == 200, r.text
+    return r.json()["content"]
+
+
+def add_games(db_path):
+    """실제 편성표처럼 제목에 [팀:팀]이 있는 경기 3편을 넣음 (같은 시각에 겹치는 두 경기 + 내일 경기)."""
+    for s in open_session(db_path):
+        ch = s.get(Program, HOME).channel_id
+        for pid, title, day, hour in [
+            ("G1", "[한화:LG] 2026 KBO리그", 1, 19),
+            ("G2", "[두산:롯데] 2026 KBO리그", 1, 19),
+            ("G3", "[한화:두산] 2026 KBO리그", 2, 19),
+            ("G4", "[한화:LG] 2026 KBO리그 하이라이트", 2, 21),
+        ]:
+            s.add(
+                Program(
+                    id=pid,
+                    channel_id=ch if pid != "G2" else "KBS2",
+                    title=title,
+                    series_key=f"kbo-{pid}",
+                    genre="스포츠",
+                    genres=["스포츠", "야구"],
+                    start=datetime(2026, 12, day, hour),
+                    end=datetime(2026, 12, day, hour + 2),
+                    cast=[],
+                    is_new=True,
+                    is_live=pid != "G4",
+                )
+            )
+        s.commit()
+
+
+# ── 팀 이름은 제목에서만 ──
+
+
+def test_teams_come_only_from_title_brackets():
+    assert zone_fav.teams_of("[BNK 썸:삼성생명] KB스타뱅킹 2026-2027 여자프로농구") == ["BNK 썸", "삼성생명"]
+    assert zone_fav.teams_of("스포타임 야구랭킹쇼") == []
+    assert zone_fav.teams_of("[손흥민] 스포타임 풋볼 스페셜") == []  # 한 사람 이름은 팀이 아님
+
+
+def test_team_name_spacing_does_not_matter():
+    p = SimpleNamespace(
+        title="[BNK썸:삼성생명] 여자프로농구 하이라이트", genre="스포츠", genres=["스포츠", "농구"]
+    )
+    assert [m[:2] for m in zone_fav.hits(p, [("team", "BNK 썸")])] == [("team", "BNK썸")]
+    assert zone_fav.form_of(p) == "highlight"
+
+
+# ── 스포츠: 좋아하는 종목·팀 ──
+
+
+def test_favorite_team_gets_into_zone_schedule_and_upcoming(client, db_path):
+    add_games(db_path)
+    at = {"at": f"{DAY}T18:00:00"}
+    before = client.get(f"{BASE}/zones/my/cat:sports/schedule", params=at).json()["items"]
+    r = client.put(
+        f"{BASE}/zones/my/cat:sports/favorites", params=at, json={"items": [{"kind": "team", "name": "한화"}]}
+    )
+    assert r.status_code == 200, r.text
+    fav = r.json()
+    assert fav["basis"] == "chosen" and fav["items"] == [{"kind": "team", "name": "한화"}]
+    ups = fav["upcoming"]
+    assert [u["program_id"] for u in ups] == ["G1", "G3", "G4"]  # 두산:롯데(G2)는 한화 경기가 아님
+    assert [u["form"] for u in ups] == ["game", "game", "highlight"] and ups[0]["live"] is True
+    assert ups[0]["when"] == "오늘 19:00" and ups[1]["when"] == "내일 19:00"
+    assert ups[0]["in_zone_schedule"] is True and "한화" in fav["text"]
+    after = client.get(f"{BASE}/zones/my/cat:sports/schedule", params=at).json()["items"]
+    ids = [x["program_id"] for x in after]
+    assert "G1" in ids and "G2" not in ids  # 같은 시각이면 좋아하는 팀 경기가 이김
+    assert next(x for x in after if x["program_id"] == "G1")["reason"] == "좋아한다고 정하신 한화 방송이에요"
+    assert before != after or "G1" in [x["program_id"] for x in before]
+
+
+def test_favorites_do_not_change_day_schedule(client, db_path):
+    add_games(db_path)
+    day = client.get(BASE, params={"date": DAY}).json()["items"]
+    client.put(
+        f"{BASE}/zones/my/cat:sports/favorites",
+        params={"at": f"{DAY}T09:00:00"},
+        json={"items": [{"kind": "team", "name": "한화"}, {"kind": "sport", "name": "야구"}]},
+    )
+    assert client.get(BASE, params={"date": DAY}).json()["items"] == day
+
+
+def test_favorite_options_are_what_the_schedule_has(client, db_path):
+    add_games(db_path)
+    fav = client.get(f"{BASE}/zones/my/cat:sports/favorites", params={"at": f"{DAY}T09:00:00"}).json()
+    assert fav["kinds"] == ["sport", "team"] and fav["items"] == []
+    names = {(o["kind"], o["name"]) for o in fav["options"]}
+    assert {("sport", "야구"), ("team", "한화"), ("team", "LG"), ("team", "두산"), ("team", "롯데")} <= names
+    assert next(o for o in fav["options"] if o["name"] == "한화")["programs"] == 3
+
+
+def test_favorites_wrong_kind_and_wrong_zone(client):
+    at = {"at": f"{DAY}T09:00:00"}
+    bad = client.put(
+        f"{BASE}/zones/my/cat:sports/favorites",
+        params=at,
+        json={"items": [{"kind": "artist", "name": "송미란"}]},
+    )
+    assert bad.status_code == 422
+    assert client.get(f"{BASE}/zones/my/cat:travel/favorites", params=at).status_code == 404
+    six = [{"kind": "team", "name": f"팀{n}"} for n in range(6)]
+    assert (
+        client.put(f"{BASE}/zones/my/cat:sports/favorites", params=at, json={"items": six}).status_code == 422
+    )
+
+
+def test_next_game_by_voice_and_no_results(client, db_path, llm):
+    add_games(db_path)
+    stub = llm('{"known": true, "answer": "한화가 3대 2로 이겼어요"}')
+    client.put(
+        f"{BASE}/zones/my/cat:sports/favorites",
+        params={"at": f"{DAY}T18:00:00"},
+        json={"items": [{"kind": "team", "name": "한화"}]},
+    )
+    r = say(client, "다음 경기 언제야?", at="18:00", zone="cat:sports")
+    assert "한화" in r["reply"] and "오늘 19:00" in r["reply"] and r["answer"]["via"] == "data"
+    r = say(client, "한화 이겼어?", at="18:00", zone="cat:sports")
+    assert "방송 정보에 없어요" in r["reply"] and stub.calls == 0  # 경기 결과는 범위 밖, LLM 에도 안 보냄
+
+
+def test_ask_sport_by_name_without_choosing(client, db_path):
+    """'야구 언제 해?' — 좋아하는 것을 안 정했어도 편성표에 있는 종목·팀 이름이면 그 방송을 답함."""
+    add_games(db_path)
+    r = say(client, "야구 언제 해?", at="18:00", zone="cat:sports")
+    assert r["answer"]["known"] is True and r["answer"]["via"] == "data"
+    assert r["reply"].startswith("야구 경기·방송은 오늘 ") and "편 있어요" in r["reply"]
+    r = say(client, "두산 경기 언제야?", at="18:00", zone="cat:sports")
+    assert "두산" in r["reply"] and "[두산:롯데]" in r["reply"]
+
+
+def test_next_in_zone_follows_zone_schedule(client):
+    """ZONE 안의 '다음 방송 뭐야?'는 종합 하루표가 아니라 그 ZONE 편성 기준."""
+    at = "09:00"
+    plan = client.get(f"{BASE}/zones/my/cat:cooking/schedule", params={"at": f"{DAY}T{at}:00"}).json()[
+        "items"
+    ]
+    nxt = next(x for x in plan if x["start"] > f"{DAY}T{at}:00")
+    r = say(client, "다음 요리 방송 뭐야?", at=at, zone="cat:cooking")
+    assert nxt["title"] in r["reply"] and r["answer"]["sources"] == ["요리 ZONE 편성표"]
+    assert r["reply"].startswith("요리 ZONE의 다음 방송은")
+
+
+# ── 음악: 좋아하는 가수 방송 모아 보기 ──
+
+
+def test_music_collection_falls_back_to_watch_history(client):
+    c = content(client, "cat:music")
+    assert c["card"]["kind"] == "collection" and c["card"]["uses_llm"] is False
+    fav = c["favorites"]
+    assert fav["basis"] == "watch" and fav["items"] == [] and fav["upcoming"]
+    assert fav["text"].startswith("많이 보신 ")
+
+
+def test_music_favorite_artist(client):
+    at = {"at": f"{DAY}T09:00:00"}
+    opts = client.get(f"{BASE}/zones/my/cat:music/favorites", params=at).json()["options"]
+    artist = next(o for o in opts if o["kind"] == "artist")
+    r = client.put(
+        f"{BASE}/zones/my/cat:music/favorites",
+        params=at,
+        json={"items": [{"kind": "artist", "name": artist["name"]}]},
+    ).json()
+    assert r["basis"] == "chosen" and len(r["upcoming"]) >= 1
+    assert all(artist["name"] in [m["name"] for m in u["matched"]] for u in r["upcoming"])
+    assert next(o for o in r["options"] if o["name"] == artist["name"])["chosen"] is True
+
+
+# ── 여행: 찜한 여행지 지도 ──
+
+
+def test_saved_places_for_map(client):
+    assert client.get(f"{BASE}/saved/places").json() == {
+        "senior_id": "s1",
+        "places": [],
+        "bounds": None,
+        "without_place": [],
+    }
+    say(client, "여기 찜해 줘", at="10:40", zone="cat:travel", program_id=HOME)
+    r = client.get(f"{BASE}/saved/places").json()
+    (place,) = r["places"]
+    assert place["name"] == "통영" and place["source"] == "sample" and place["count"] == 1
+    assert place["lat"] and place["lng"] and place["saved"][0]["program_id"] == HOME
+    assert r["bounds"]["south"] == r["bounds"]["north"] == place["lat"]
+    card = content(client, "cat:travel")["card"]
+    assert card["kind"] == "map" and card["path"] == f"{BASE}/saved/places" and "1곳" in card["text"]
+
+
+def test_place_grouping_and_unknown_place():
+    def item(n, tags, zone="cat:travel"):
+        return SavedItem(
+            id=n, what="program", zone=zone, text="찜", tags=tags, saved_at=datetime(2026, 12, 1)
+        )
+
+    def tag(name, source, lat=1.0, lng=2.0):
+        return ZoneTag(kind="place", name=name, source=source, lat=lat, lng=lng)
+
+    r = zone_feature.places(
+        "s1",
+        [
+            item(3, [tag("통영", "sample")]),
+            item(2, []),
+            item(1, [tag("통영", "data"), tag("부산", "data", 5.0, 6.0)]),
+            item(0, [], zone="cat:music"),
+        ],
+    )
+    assert [(p.name, p.count, p.source) for p in r.places] == [("통영", 2, "data"), ("부산", 1, "data")]
+    assert (r.bounds.south, r.bounds.north, r.bounds.west, r.bounds.east) == (1.0, 5.0, 2.0, 6.0)
+    assert [x.id for x in r.without_place] == [2]  # 여행 ZONE 에 찜했지만 여행지를 모르는 방송만
+
+
+# ── 요리: 일반 요리법 ──
+
+
+def test_recipe_is_general_and_says_so(client, llm):
+    stub = llm(GOOD)
+    r = say(client, "된장찌개 만드는 법 알려 줘", zone="cat:cooking")
+    a = r["answer"]
+    assert stub.calls == 1 and stub.asked == "요리 이름: 된장찌개"
+    assert a["via"] == "general" and a["known"] is True and a["sample"] is False
+    assert a["sources"] == ["일반 요리법 (AI 작성, 방송 내용 아님)"]
+    assert a["recipe"]["dish"] == "된장찌개" and a["recipe"]["dish_source"] == "said"
+    assert a["recipe"]["source"] == "general" and "방송에 나온 레시피가 아니" in a["recipe"]["notice"]
+    assert len(a["recipe"]["ingredients"]) == 3 and len(a["recipe"]["steps"]) == 2
+    assert r["reply"].startswith("방송에 나온 레시피는 아니고, 일반적인 된장찌개 요리법이에요.")
+    assert "방송" in stub.system and "건강" in stub.system  # 방송 언급·건강 조언 금지를 지시함
+    assert "답:LLM(답함)" in r["steps"] and r["agent"] == "요리 ZONE 에이전트"
+
+
+def test_recipe_uses_dish_of_current_program_marked_sample(client, llm):
+    stub = llm(GOOD)
+    r = say(client, "레시피 알려 줘", zone="cat:cooking", program_id=FOOD)
+    assert stub.asked == "요리 이름: 된장찌개"
+    assert r["answer"]["sample"] is True and r["answer"]["recipe"]["dish_source"] == "sample"
+    assert "시연용 샘플" in r["reply"] and "방송에 나온 레시피는 아니고" in r["reply"]
+
+
+def test_recipe_without_dish_name_asks_and_skips_llm(client, llm):
+    stub = llm(GOOD)
+    r = say(client, "레시피 알려 줘", at="06:30", zone="cat:cooking")
+    assert stub.calls == 0 and r["answer"]["known"] is False
+    assert "방송 정보에 없어요" in r["reply"] and "요리 이름" in r["reply"]
+
+
+def test_recipe_no_health_advice(client, llm):
+    stub = llm(GOOD)
+    r = say(client, "당뇨에 좋은 된장찌개 레시피 알려 줘", zone="cat:cooking")
+    assert stub.calls == 0 and r["answer"]["via"] == "none" and "건강" in r["reply"]
+    bad = llm('{"known": true, "ingredients": ["된장"], "steps": ["혈압에 좋으니 많이 드세요."]}')
+    r = say(client, "된장찌개 만드는 법 알려 줘", zone="cat:cooking")
+    assert bad.calls == 1 and r["answer"]["known"] is False and r["answer"]["recipe"] is None
+
+
+@pytest.mark.parametrize(
+    "raw", ['{"known": false}', "모르겠어요", '{"known": true, "ingredients": [], "steps": []}']
+)
+def test_recipe_bad_llm_answer_stays_honest(client, llm, raw):
+    llm(raw)
+    r = say(client, "된장찌개 만드는 법 알려 줘", zone="cat:cooking")
+    assert r["answer"]["known"] is False and r["answer"]["recipe"] is None
+    assert "방송 정보에 없어요" in r["reply"]
+
+
+def test_recipe_without_llm_stays_honest(client):
+    r = say(client, "된장찌개 만드는 법 알려 줘", zone="cat:cooking")  # test 프로필 = LLM 없음
+    assert r["answer"]["known"] is False and "방송 정보에 없어요" in r["reply"]
+
+
+def test_recipe_only_in_cooking_zone(client, llm):
+    stub = llm(GOOD)
+    r = say(client, "가는 길 알려 줘", at="10:40", zone="cat:travel", program_id=HOME)
+    assert stub.calls == 0 and "방송 정보에 없어요" in r["reply"]
+    assert content(client, "cat:cooking")["card"] == {
+        "kind": "recipe",
+        "title": "요리법 물어보기",
+        "text": "요리 이름을 말씀하시면 일반 요리법을 알려 드려요. 방송에 나온 레시피가 아니라 일반 요리법이에요.",
+        "path": None,
+        "say": "된장찌개 만드는 법 알려 줘",
+        "uses_llm": True,
+    }
+
+
+@pytest.mark.parametrize(
+    ("text", "dish"),
+    [
+        ("된장찌개 레시피 알려 줘", "된장찌개"),
+        ("잡채는 어떻게 만들어?", "잡채"),
+        ("김치전 재료 뭐야", "김치전"),
+        ("이거 레시피 좀 알려 줘", ""),
+        ("레시피", ""),
+    ],
+)
+def test_dish_said(text, dish):
+    assert zone_feature.dish_said(text) == dish

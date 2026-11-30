@@ -16,22 +16,25 @@ from pathlib import Path
 from typing import Any
 
 from ...contracts.rest import ZoneTag
-from .. import config
+from .. import zone_fav
 from ..genres import genres_of
+from ..zone_fav import DEMO_INFO
 from .registry import Agent
 
 _HERE = Path(__file__).parent
-DEMO_INFO: dict[str, dict[str, str]] = {
-    k: v
-    for k, v in json.loads((_HERE / "zone_demo_info.json").read_text(encoding="utf-8")).items()
-    if k[0] != "_"
-}
 PLACES: dict[str, list[float]] = {
     k: v
     for k, v in json.loads((_HERE / "zone_places.json").read_text(encoding="utf-8")).items()
     if k[0] != "_"
 }
-KIND_NAME = {"place": "여행지", "dish": "요리", "artist": "가수", "genre": "장르", "sport": "종목"}
+KIND_NAME = {
+    "place": "여행지",
+    "dish": "요리",
+    "artist": "가수",
+    "genre": "장르",
+    "sport": "종목",
+    "team": "팀",
+}
 SAMPLE_SOURCE = "시연용 샘플 정보"
 
 
@@ -48,9 +51,11 @@ def tags(item: Any, agent: Agent) -> list[ZoneTag]:
     if kind == "place":
         out = [_place(n, "data", "제목") for n in PLACES if n in title]
     elif kind == "sport":
-        found = [g for g in genres_of(item) if g in config.SPORT_WORDS.values()]
-        found += [sport for word, sport in config.SPORT_WORDS.items() if word in title]
-        out = [ZoneTag(kind="sport", name=n, source="data", basis="제목·장르") for n in dict.fromkeys(found)]
+        out = [
+            ZoneTag(kind="sport", name=n, source=src, basis="제목·장르" if src == "data" else "시연용 샘플")
+            for n, src in zone_fav.sports_of(item)
+        ]
+        out += [ZoneTag(kind="team", name=t, source="data", basis="제목") for t in zone_fav.teams_of(title)]
     elif kind == "artist":
         out = [ZoneTag(kind="artist", name=c, source="data", basis="출연자") for c in item.cast or []]
         out += [

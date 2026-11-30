@@ -11,6 +11,8 @@ from sqlalchemy.orm import Session
 from ...contracts.rest import RecommendAgent
 from ..service import now_next
 
+NAME = "추천 편성표 에이전트"
+
 
 def status(session: Session, senior_id: str, at: datetime) -> RecommendAgent:
     nn = now_next(session, senior_id, at)

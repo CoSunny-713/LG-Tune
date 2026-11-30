@@ -228,8 +228,9 @@ def handle(session: Session, req: CommandRequest, llm: Any = None) -> CommandRes
     out = st.out
     # 실제로 일한 층만 적음 (D84): 총괄은 항상(말을 듣고 나눔), 나머지는 그 층의 결과가 응답에 있을 때만
     layers = ["main"]
-    layers += ["recommend"] if out.schedule is not None else []
-    layers += ["zone_schedule"] if st.zone_schedule or out.zone_move else []
+    to_recommend = out.zone_move is not None and out.zone_move.kind == "recommend"  # 추천으로 이동 (D86)
+    layers += ["recommend"] if out.schedule is not None or to_recommend else []
+    layers += ["zone_schedule"] if st.zone_schedule or (out.zone_move and not to_recommend) else []
     layers += ["zone_content"] if out.agent else []
     names = {
         "main": main_agent.GENERAL,
