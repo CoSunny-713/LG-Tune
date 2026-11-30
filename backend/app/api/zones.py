@@ -9,7 +9,7 @@
 - GET    /zones/{id}/schedule?at=  ZONE 편성표 (그때 계산, 하루표 plan_items 안 바뀜)
 - GET    /zones/categories?at=   카테고리 기본 ZONE 목록 (취향 순, D67)
 - GET    /zones/categories/{key}/schedule?at=  카테고리 ZONE 오늘 편성표
-만들기·추가·관리(D81: 나의 ZONE 목록·숨기기·순서·칩·미리 보기·탐색)는 api/zone_manage.py.
+만들기·추가·관리(D82: 나의 ZONE 목록·숨기기·순서·칩·미리 보기·탐색)는 api/zone_manage.py.
 """
 
 from datetime import date, datetime, timedelta
@@ -191,7 +191,7 @@ def create_zone(
         datetime | None, Query(description="가상 시각 (선택). 주면 응답 fill 에 채워짐 정보·못 채우는 이유")
     ] = None,
 ) -> Zone:
-    """만들기. 오늘 못 채우는 주제여도 저장은 한다 (편성표는 날마다 바뀜) — 대신 fill 로 이유를 돌려준다 (D81)."""
+    """만들기. 오늘 못 채우는 주제여도 저장은 한다 (편성표는 날마다 바뀜) — 대신 fill 로 이유를 돌려준다 (D82)."""
     _senior(session, senior_id)
     name = _name(req.name)
     topic = clean_topic(req)
@@ -279,7 +279,7 @@ def zone_schedule(
 
 
 def topic_schedule(session: Session, inputs, topic: ZoneTopic, at: datetime) -> ScheduleResponse:
-    """ZONE 편성표 응답. 칸이 없으면 empty_reason 에 이유 (조용히 비우지 않음, D81)."""
+    """ZONE 편성표 응답. 칸이 없으면 empty_reason 에 이유 (조용히 비우지 않음, D82)."""
     plan, fill = zone_fill(inputs, topic, at, Lookahead(session, inputs))
     return ScheduleResponse(
         senior_id=inputs.senior.id,
@@ -344,7 +344,7 @@ def category_zone_schedule(
     return topic_schedule(session, _inputs_at(session, senior_id, at), topic, at)
 
 
-# 만들기·추가·관리 (D81): 이 파일의 도우미를 쓰므로 맨 아래에서 등록
+# 만들기·추가·관리 (D82): 이 파일의 도우미를 쓰므로 맨 아래에서 등록
 from .zone_manage import router as manage_router
 
 router.include_router(manage_router)

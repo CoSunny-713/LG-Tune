@@ -122,7 +122,7 @@ export interface paths {
         put?: never;
         /**
          * Create Zone
-         * @description 만들기. 오늘 못 채우는 주제여도 저장은 한다 (편성표는 날마다 바뀜) — 대신 fill 로 이유를 돌려준다 (D81).
+         * @description 만들기. 오늘 못 채우는 주제여도 저장은 한다 (편성표는 날마다 바뀜) — 대신 fill 로 이유를 돌려준다 (D82).
          */
         post: operations["create_zone_api_schedules__senior_id__zones_post"];
         delete?: never;
@@ -1365,7 +1365,7 @@ export interface components {
         };
         /**
          * ZoneFill
-         * @description ZONE 이 at ~ 취침에 얼마나 채워지는지. 못 채우면 status·reason 으로 이유를 꼭 알려 줌 (D81).
+         * @description ZONE 이 at ~ 취침에 얼마나 채워지는지. 못 채우면 status·reason 으로 이유를 꼭 알려 줌 (D82).
          */
         ZoneFill: {
             /**

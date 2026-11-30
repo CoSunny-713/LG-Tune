@@ -207,7 +207,7 @@ class ZoneUpdate(BaseModel):
 
 
 class ZoneFill(BaseModel):
-    """ZONE 이 at ~ 취침에 얼마나 채워지는지. 못 채우면 status·reason 으로 이유를 꼭 알려 줌 (D81)."""
+    """ZONE 이 at ~ 취침에 얼마나 채워지는지. 못 채우면 status·reason 으로 이유를 꼭 알려 줌 (D82)."""
 
     status: Literal["ok", "not_today", "blocked", "no_content"] = Field(
         description="ok=칸 있음 / not_today=오늘 남은 방송 없음(next_date 에 있으면 그날) / "

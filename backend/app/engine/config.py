@@ -175,7 +175,7 @@ CATEGORY_ZONES = (
     {"key": "nature", "name": "자연·동물", "genres": ("자연·동물",), "keywords": ("자연", "동물 ")},
 )
 
-# ZONE 만들기·관리 (D81, 사용자 11/30) — ⚠ 숫자는 임시값
+# ZONE 만들기·관리 (D82, 사용자 11/30) — ⚠ 숫자는 임시값
 ZONE_MAX_CUSTOM = 12  # 어르신 한 분이 만들 수 있는 ZONE 수 (목록을 열 때마다 ZONE 마다 편성을 짜서 상한을 둠)
 ZONE_CHIP_MAX = 12  # 만들기 화면 칩: 장르·출연자 각각 몇 개까지
 ZONE_EXPLORE_MAX = 6  # 탐색 화면: 추가할 만한 ZONE 몇 개까지
