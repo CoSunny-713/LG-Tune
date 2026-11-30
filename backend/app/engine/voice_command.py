@@ -30,7 +30,7 @@ from .service import (
     set_prefer,
 )
 from .voice_parse import Intent
-from .voice_switch import BACK, find_target, tune_channel, tune_item, where
+from .voice_switch import BACK, find_target, label, tune_channel, tune_item
 
 ACTIONS = (
     "exclude",
@@ -151,7 +151,7 @@ def _skip_today(session, senior, req, it, turn) -> _Out:
     nxt = next((x for x in sched.items if x.start > req.at), None)
     if now:
         tail, sw = (
-            f" 대신 {where(tune_item(now, req.at))} {eul(now.title)} 틀어 드릴게요.",
+            f" 대신 {eul(label(tune_item(now, req.at)))} 틀어 드릴게요.",
             tune_item(now, req.at),
         )
     elif nxt:
@@ -243,7 +243,7 @@ def _play(session, senior, req, it: Intent, turn) -> _Out:
         )
     sched = _feedback(session, senior, t.item.program_id, "accept", req.at) if t.item else None
     return _Out(
-        f"{where(t.switch)} {t.title} 틀어 드릴게요.",
+        f"{label(t.switch)} 틀어 드릴게요.",
         schedule=sched,
         switch=t.switch,
     )
@@ -274,7 +274,7 @@ def _answer_slot(session, senior, req, it: Intent, turn) -> _Out:
     sched = _feedback(session, senior, item.program_id, "accept", req.at)
     sw = tune_item(item, req.at)
     if item.start <= req.at:
-        return _Out(f"{where(sw)} {item.title} 틀어 드릴게요.", schedule=sched, switch=sw)
+        return _Out(f"{label(sw)} 틀어 드릴게요.", schedule=sched, switch=sw)
     return _Out(f"{item.start:%H:%M}에 {item.title} 틀어 드릴게요.", schedule=sched, switch=sw)
 
 

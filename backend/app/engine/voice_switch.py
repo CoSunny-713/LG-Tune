@@ -1,4 +1,4 @@
-"""목소리로 채널 전환 (D77). 설계: 설계/음성_전환_설계.md
+"""목소리로 채널 전환 (D77). 설계: 설계/음성_전환_설계.md (프로젝트 폴더)
 
 엔진은 '무엇으로·언제 바꿀지'(SwitchCommand)까지만 정한다. 실제로 바꾸는 손은 TV(C):
 broadcast = 셋톱이면 IR 블래스터로 채널 번호 · 안테나면 TV 직접 / lg_channel·vod = TV 앱.
@@ -85,6 +85,12 @@ def where(sw: SwitchCommand) -> str:
     if sw.route == "broadcast" and sw.channel_number is not None:
         return f"{sw.channel_number}번 {sw.channel_id}"
     return sw.channel_id or ""
+
+
+def label(sw: SwitchCommand) -> str:
+    """'9번 KBS1 어르신 노래교실' · 'LG VOD 사극 명장면' (제목에 이미 LG VOD 가 붙어 있으면 한 번만)."""
+    w, t = where(sw), sw.title or ""
+    return t if t.startswith(w) else f"{w} {t}".strip()
 
 
 # ── 필수 규칙 (직접 말한 전환에도) ──
@@ -222,11 +228,7 @@ def switch_prompt(session: Session, senior: Senior, at: datetime) -> SwitchPromp
         if first is None:
             return none
         sw = tune_item(first, at)
-        what = (
-            f"지금은 {where(sw)} {ieyo(first.title)}"
-            if nn.now
-            else f"첫 방송은 {first.start:%H:%M} {ieyo(first.title)}"
-        )
+        what = f"지금은 {ieyo(label(sw))}" if nn.now else f"첫 방송은 {first.start:%H:%M} {ieyo(first.title)}"
         return SwitchPrompt(
             senior_id=senior.id,
             at=at,
