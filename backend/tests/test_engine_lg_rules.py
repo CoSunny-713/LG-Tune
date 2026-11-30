@@ -117,7 +117,9 @@ def test_replanned_after_feedback_is_graded(tmp_path):
             if s.scalar(select(func.count()).select_from(WatchLog)) == n:
                 continue  # 같은 칸·행동 연타 → 다시 안 짬 (저장본 그대로)
             i = load_inputs(s, sid, DAY)
-            plan = replan_after(s, i, at)
+            # '다음에'는 빠진 칸 자리 대신 채우기(D66)까지 record_feedback 과 똑같이 (D80: 뒤 칸을 하루 전체 기준으로 맞춤)
+            freed = (x.start, x.end) if act == "later" and x.start > at else None
+            plan = replan_after(s, i, at, freed)
             assert [e.program_id for e in plan.entries] == [
                 it.program_id for it in items
             ]  # 저장본과 같은 하루표
