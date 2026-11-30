@@ -275,7 +275,9 @@ def context_lines(session: Session, i: DayInputs, agent: Agent, at: datetime) ->
     return "\n".join(lines)
 
 
-def answer(session: Session, senior: Senior, agent: Agent, text: str, at: datetime) -> assistant.Found | None:
+def answer(
+    session: Session, senior: Senior, agent: Agent, text: str, at: datetime, watching: str | None = None
+) -> assistant.Found | None:
     """ZONE 편성표·찜으로 답할 수 있으면 답. 아니면 None → 도우미(D82)의 순서(지금 방송 → 기억 → LLM)로 넘어감."""
     t = " ".join(text.lower().split())
     i = load_inputs(session, senior.id, plan_day_of(senior, at))
@@ -318,9 +320,15 @@ def answer(session: Session, senior: Senior, agent: Agent, text: str, at: dateti
         return found(
             f"{name} 님은 {', '.join(_line(p) for p in hits)}에 나와요.", True, "편성표 출연자 정보", hits
         )
-    if _has(t, "뭐 있", "뭐있", "볼 만", "볼만", "추천", "골라", "뭐 볼", "뭐 봐") and not _has(
-        t, "지금", "다음에", "다음은"
+    more = _has(
+        t, "비슷한", "더 보여", "더 추천", "더 골라", "또 추천", "이런 거 더", "이런 거 또", "더 없어"
+    )
+    if more or (
+        _has(t, "뭐 있", "뭐있", "볼 만", "볼만", "추천", "골라", "뭐 볼", "뭐 봐")
+        and not _has(t, "지금", "다음에", "다음은")
     ):
+        if more:  # '비슷한 거 더' = 지금 보는 방송 말고
+            everything = [p for p in everything if p.program_id != watching]
         top = everything[: config.ZONE_AGENT_PICKS]
         if not top:
             return found(f"오늘은 {agent.zone_label}에 남은 방송이 없어요.", True, "편성표")

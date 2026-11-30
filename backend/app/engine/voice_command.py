@@ -358,7 +358,11 @@ def _question(session, senior, req, it, turn) -> _Out:
     """질문 갈래 = AI 시청 도우미 (D82). 편성표 → 기억 순으로 답하고, 둘 다 안 되면 found.needs_llm.
     총괄이 ZONE 으로 보낸 말이면 그 ZONE 콘텐츠 생성 에이전트 가 ZONE 편성표·찜으로 먼저 답함 (D84)."""
     agent = _agent(it)
-    f = zone_content.answer(session, senior, agent, req.text, req.at) if agent else None
+    f = None
+    if agent:
+        now = now_next(session, senior.id, req.at).now
+        watching = req.program_id or (now.program_id if now else None)
+        f = zone_content.answer(session, senior, agent, req.text, req.at, watching)
     if f is None:
         f = assistant.answer(session, senior, req.text, req.at, req.program_id)
         if agent and f.needs_llm:  # LLM 까지 가게 되면 그 ZONE 방송 줄만 덧붙임

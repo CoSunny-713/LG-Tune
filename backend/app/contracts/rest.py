@@ -332,11 +332,21 @@ class CommandResponse(BaseModel):
     answer: AssistantAnswer | None = Field(default=None, description="질문이면 도우미 답 (D82)")
     sound: SoundCommand | None = Field(default=None, description="소리를 바꿔야 하면 소리 명령 (D82)")
     agent: str = Field(
-        default="총괄", description="누가 답했나 (D84). '총괄' 또는 ZONE 에이전트 이름 ('음악 ZONE 에이전트')"
+        default="총괄",
+        description="누가 답했나 (D84) = agent_layer 의 이름. '총괄'·'추천 편성표 에이전트'·'음악 ZONE 편성표 생성 에이전트'·'음악 ZONE 에이전트'",
     )
-    agent_layer: Literal["main", "zone_content"] = Field(
+    agent_layer: Literal["main", "recommend", "zone_schedule", "zone_content"] = Field(
         default="main",
-        description="답한 층 (D84). main = 총괄 메인 에이전트 / zone_content = 그 ZONE 의 콘텐츠 생성 에이전트",
+        description="이 응답을 마지막으로 만든 층 (D84). main = 총괄 메인 / recommend = 추천 편성표(하루표를 다시 짬) / "
+        "zone_schedule = ZONE 편성표 생성(ZONE 편성을 다시 냄) / zone_content = ZONE 콘텐츠 생성. agent 는 이 층의 이름",
+    )
+    agent_layers: list[Literal["main", "recommend", "zone_schedule", "zone_content"]] = Field(
+        default_factory=lambda: ["main"],
+        description="실제로 일한 층 전부, 일한 순서 (D84). 결과가 응답에 있을 때만 적음: recommend ↔ schedule, zone_schedule ↔ zone_schedule",
+    )
+    zone_schedule: ScheduleResponse | None = Field(
+        default=None,
+        description="ZONE 화면(zone)에서 한 말로 규칙이 바뀌어 다시 짠 그 ZONE 편성표 (D84). 그 밖에는 null",
     )
     routed_zone: str | None = Field(
         default=None,

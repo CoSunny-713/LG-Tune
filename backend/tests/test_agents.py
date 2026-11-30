@@ -400,5 +400,61 @@ def test_total_routes_by_zone_name_in_speech(client):
 def test_total_keeps_non_zone_speech(client):
     r = say(client, "이거 언제 끝나?")
     assert (r["agent"], r["agent_layer"], r["routed_zone"]) == ("총괄", "main", None)
-    r = say(client, "다른 거 틀어 줘", zone="cat:music")  # 전환·규칙은 ZONE 화면에서 말해도 총괄이 직접
-    assert r["kind"] == "skip_today" and r["agent"] == "총괄" and r["routed_zone"] is None
+
+
+# ── 실제로 일한 층만 찍음 ──
+
+
+def test_layers_only_main_when_nothing_replanned(client):
+    r = say(client, "소리 좀 키워 줘", zone="cat:music")
+    assert r["agent_layers"] == ["main"] and r["schedule"] is None and r["zone_schedule"] is None
+
+
+def test_replan_marks_recommend_agent(client):
+    r = say(client, "다른 거 틀어 줘")  # ZONE 화면이 아님 → 하루표만 다시 짬
+    assert r["kind"] == "skip_today" and r["schedule"] is not None
+    assert (r["agent"], r["agent_layer"], r["agent_layers"]) == (
+        "추천 편성표 에이전트",
+        "recommend",
+        ["main", "recommend"],
+    )
+    assert r["zone_schedule"] is None and r["routed_zone"] is None
+
+
+def test_replan_in_zone_marks_zone_schedule_agent(client):
+    at = f"{DAY}T16:40:00"
+    before = client.get(f"{BASE}/zones/my/cat:music/schedule", params={"at": at}).json()["items"]
+    assert SONG in [x["program_id"] for x in before]
+    r = say(client, "다른 거 틀어 줘", zone="cat:music")  # 지금 방송(어르신 노래교실)을 오늘만 뺌
+    assert r["agent_layers"] == ["main", "recommend", "zone_schedule"]
+    assert (r["agent"], r["agent_layer"]) == ("음악 ZONE 편성표 생성 에이전트", "zone_schedule")
+    ids = [x["program_id"] for x in r["zone_schedule"]["items"]]
+    assert SONG not in ids  # 같은 규칙이 ZONE 편성에도 적용됨
+    assert (
+        r["zone_schedule"]["items"]
+        == client.get(f"{BASE}/zones/my/cat:music/schedule", params={"at": at}).json()["items"]
+    )
+
+
+def test_confirm_question_marks_no_layer(client):
+    r = say(client, "트로트 이제 안 볼래", zone="cat:music")  # 확인 질문만 — 아직 아무것도 안 바뀜
+    assert r["needs_confirm"] and r["agent_layers"] == ["main"] and r["zone_schedule"] is None
+
+
+# ── ZONE 화면의 '비슷한 거 더 보여 줘' ──
+
+
+@pytest.mark.parametrize(
+    "text", ["비슷한 거 더 보여줘", "비슷한 거 더 보여 줘", "이런 거 더 없어?", "더 추천해 줘"]
+)
+def test_more_like_this_goes_to_zone_picks(client, text):
+    r = say(client, text, zone="cat:music")  # 16:40, 어르신 노래교실 보는 중
+    a = r["answer"]
+    assert r["kind"] == "question" and r["switch"] is None  # 채널을 돌리지 않음
+    assert (r["agent"], r["agent_layer"]) == ("음악 ZONE 에이전트", "zone_content")
+    assert a["known"] and a["via"] == "data" and a["related"]
+    assert SONG not in [x["program_id"] for x in a["related"]]  # 지금 보는 방송은 빼고
+
+
+def test_more_without_zone_is_unchanged(client):
+    assert say(client, "비슷한 거 더 보여줘")["kind"] == "play"  # ZONE 화면 밖에선 기존 해석 그대로

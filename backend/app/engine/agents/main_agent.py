@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from ...contracts.rest import AgentOverview, MainAgent, ZoneContentBrief, ZoneUnit
 from ...models.db import Senior
 from ..service import load_inputs, plan_day_of
+from ..voice_parse import Intent
 from ..zone_shelf import Lookahead
 from . import extensions, recommend, zone_schedule
 from .registry import Agent, my_agents, resolve
@@ -33,6 +34,18 @@ def _spoken(agent: Agent) -> list[str]:
     base = agent.zone_name.lower().replace("zone", "").strip()
     names = {base, *base.split("·"), base.split()[0] if base else ""}
     return sorted((n.strip() for n in names if len(n.strip()) >= 2), key=len, reverse=True)
+
+
+MORE_WORDS = ("비슷한", "더 보여", "더 추천", "더 골라", "또 추천", "이런 거 더", "이런 거 또", "더 없어")
+
+
+def in_zone(intent: Intent, zone: str | None, text: str) -> Intent:
+    """ZONE 화면에서 한 '비슷한 거 더 보여 줘'는 채널 전환(제목 찾기)이 아니라 그 ZONE 의 취향 제안을 달라는 말.
+    규칙 해석이 전환·잡담으로 봤을 때만 질문으로 바꿔 콘텐츠 생성 에이전트로 보낸다."""
+    t = " ".join(text.lower().split())
+    if zone and intent.kind in ("play", "chat") and any(w in t for w in MORE_WORDS):
+        return Intent("question", slots={"more": True})
+    return intent
 
 
 def route(session: Session, senior_id: str, zone: str | None, kind: str, text: str) -> Agent | None:

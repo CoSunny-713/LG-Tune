@@ -6,8 +6,10 @@
 
 from datetime import datetime
 
-from ...contracts.rest import ZoneScheduleAgent
-from ..service import DayInputs
+from sqlalchemy.orm import Session
+
+from ...contracts.rest import ScheduleResponse, ZoneScheduleAgent
+from ..service import DayInputs, to_items
 from ..zone_shelf import Lookahead, zone_fill
 from .registry import Agent
 
@@ -24,4 +26,12 @@ def status(i: DayInputs, agent: Agent, at: datetime, ahead: Lookahead) -> ZoneSc
         next_date=fill.next_date.isoformat() if fill.next_date else None,
         first_start=first.start if first else None,
         schedule_path=f"/api/schedules/{i.senior.id}/zones/my/{agent.ref}/schedule",
+    )
+
+
+def schedule(session: Session, i: DayInputs, agent: Agent, at: datetime) -> ScheduleResponse:
+    """그 ZONE 의 편성표를 지금 규칙으로 다시 짬 (ZONE 화면에서 '다른 거'·'안 볼래'로 규칙이 바뀐 뒤)."""
+    plan, fill = zone_fill(i, agent.topic, at, Lookahead(session, i))
+    return ScheduleResponse(
+        senior_id=i.senior.id, date=i.day.isoformat(), items=to_items(session, plan), empty_reason=fill.reason
     )

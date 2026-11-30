@@ -1111,17 +1111,24 @@ export interface components {
             sound?: components["schemas"]["SoundCommand"] | null;
             /**
              * Agent
-             * @description 누가 답했나 (D84). '총괄' 또는 ZONE 에이전트 이름 ('음악 ZONE 에이전트')
+             * @description 누가 답했나 (D84) = agent_layer 의 이름. '총괄'·'추천 편성표 에이전트'·'음악 ZONE 편성표 생성 에이전트'·'음악 ZONE 에이전트'
              * @default 총괄
              */
             agent: string;
             /**
              * Agent Layer
-             * @description 답한 층 (D84). main = 총괄 메인 에이전트 / zone_content = 그 ZONE 의 콘텐츠 생성 에이전트
+             * @description 이 응답을 마지막으로 만든 층 (D84). main = 총괄 메인 / recommend = 추천 편성표(하루표를 다시 짬) / zone_schedule = ZONE 편성표 생성(ZONE 편성을 다시 냄) / zone_content = ZONE 콘텐츠 생성. agent 는 이 층의 이름
              * @default main
              * @enum {string}
              */
-            agent_layer: "main" | "zone_content";
+            agent_layer: "main" | "recommend" | "zone_schedule" | "zone_content";
+            /**
+             * Agent Layers
+             * @description 실제로 일한 층 전부, 일한 순서 (D84). 결과가 응답에 있을 때만 적음: recommend ↔ schedule, zone_schedule ↔ zone_schedule
+             */
+            agent_layers?: ("main" | "recommend" | "zone_schedule" | "zone_content")[];
+            /** @description ZONE 화면(zone)에서 한 말로 규칙이 바뀌어 다시 짠 그 ZONE 편성표 (D84). 그 밖에는 null */
+            zone_schedule?: components["schemas"]["ScheduleResponse"] | null;
             /**
              * Routed Zone
              * @description 총괄이 이 말을 보낸 ZONE 의 ref (D84). 화면의 zone 또는 말 속 ZONE 이름으로 정함

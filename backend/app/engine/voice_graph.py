@@ -29,8 +29,9 @@ from sqlalchemy.orm import Session
 from ..contracts.rest import CommandRequest, CommandResponse
 from ..models.db import ConversationTurn, Senior
 from . import assistant, config
-from .agents import main_agent
-from .service import SeniorNotFound
+from .agents import main_agent, zone_schedule
+from .agents.registry import resolve
+from .service import SeniorNotFound, load_inputs, plan_day_of
 from .voice_command import ACTIONS, BRANCH, HANDLERS, VIA, _Out
 from .voice_parse import Intent, llm_classify, mask, parse, parse_answer
 from .voice_switch import find_target, guard
@@ -48,6 +49,7 @@ class State:
     masked: bool = False
     intent: Intent | None = None
     turn: ConversationTurn | None = None
+    zone_schedule: Any = None  # (ZONE, 다시 짠 ZONE 편성표) — ZONE 화면에서 규칙이 바뀌었을 때만
     zone: Any = None  # 총괄이 이 말을 보낸 ZONE (agents.registry.Agent). 없으면 총괄이 직접
     blocked: str = ""  # 필수규칙이 멈춘 이유 → 승인 대기 질문
     out: _Out | None = None
@@ -79,6 +81,9 @@ def answer_check(st: State) -> None:
 
 
 def branch(st: State) -> None:
+    st.intent = main_agent.in_zone(
+        st.intent, st.req.zone, st.req.text
+    )  # ZONE 화면의 '비슷한 거 더' → 질문 갈래
     st.steps[-1] = f"갈래:{BRANCH[st.intent.kind]}"
     # 총괄이 어느 ZONE 일인지 나눔 (D84). ZONE 으로 간 말도 아래 필수규칙을 똑같이 지남
     st.zone = main_agent.route(st.session, st.senior.id, st.req.zone, st.intent.kind, st.req.text)
@@ -128,6 +133,12 @@ def act(st: State) -> None:
     it = st.intent
     st.out = HANDLERS[it.kind](st.session, st.senior, st.req, it, st.turn)
     tail = f"({VIA[st.out.answer.via]})" if st.out.answer else ""
+    if st.out.schedule is not None and st.req.zone and not st.out.needs_confirm:
+        # ZONE 화면에서 규칙이 바뀌어 하루표를 다시 짰으면 그 ZONE 편성표도 같은 규칙으로 다시 냄 (D84)
+        zone = resolve(st.session, st.senior.id, st.req.zone)
+        if zone is not None:
+            i = load_inputs(st.session, st.senior.id, plan_day_of(st.senior, st.req.at))
+            st.zone_schedule = (zone, zone_schedule.schedule(st.session, i, zone, st.req.at))
     who = f"·{st.out.agent}" if st.out.agent else ""  # ZONE 에이전트가 답했으면 이름 (D84)
     st.steps[-1] = "실행:확인 질문" if st.out.needs_confirm else f"실행:{it.kind}{tail}{who}"
 
@@ -215,6 +226,17 @@ def handle(session: Session, req: CommandRequest, llm: Any = None) -> CommandRes
         raise SeniorNotFound(req.senior_id)
     st = run(State(session=session, senior=senior, req=req, llm=llm))
     out = st.out
+    # 실제로 일한 층만 적음 (D84): 총괄은 항상(말을 듣고 나눔), 나머지는 그 층의 결과가 응답에 있을 때만
+    layers = ["main"]
+    layers += ["recommend"] if out.schedule is not None else []
+    layers += ["zone_schedule"] if st.zone_schedule else []
+    layers += ["zone_content"] if out.agent else []
+    names = {
+        "main": main_agent.GENERAL,
+        "recommend": "추천 편성표 에이전트",
+        "zone_schedule": st.zone_schedule[0].schedule_name if st.zone_schedule else "",
+        "zone_content": out.agent,
+    }
     return CommandResponse(
         kind=st.intent.kind,
         reply=out.reply,
@@ -225,8 +247,10 @@ def handle(session: Session, req: CommandRequest, llm: Any = None) -> CommandRes
         memo_ids=out.memo_ids,
         answer=out.answer,
         sound=out.sound,
-        agent=out.agent or main_agent.GENERAL,
-        agent_layer="zone_content" if out.agent else "main",
+        agent=names[layers[-1]],
+        agent_layer=layers[-1],
+        agent_layers=layers,
+        zone_schedule=st.zone_schedule[1] if st.zone_schedule else None,
         routed_zone=st.zone.ref if st.zone else None,
         turn_id=st.turn.id,
         steps=st.steps,
