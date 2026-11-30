@@ -72,7 +72,7 @@ def get_switch_prompt(
     senior = session.get(Senior, senior_id)
     if senior is None:
         raise HTTPException(404, f"없는 어르신이에요: {senior_id}")
-    voice = voice or A.settings_of(session, senior_id).announce_next  # 도우미 '보통' 이상이면 소리로도 (D81)
+    voice = voice or A.settings_of(session, senior_id).announce_next  # 도우미 '보통' 이상이면 소리로도 (D82)
     return switch_prompt(session, senior, at, power_on=power_on, voice=voice)
 
 

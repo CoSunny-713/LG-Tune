@@ -1,4 +1,4 @@
-"""AI 시청 도우미 · 소리 설정 · 편성 변경 안내 API (D81, engine/assistant.py). schedules 라우터에 붙여 main.py 를 안 고침.
+"""AI 시청 도우미 · 소리 설정 · 편성 변경 안내 API (D82, engine/assistant.py). schedules 라우터에 붙여 main.py 를 안 고침.
 
 - GET  /api/schedules/{senior_id}/assistant                 도우미 설정 (켜짐·개입 수준) — 피그마 16
 - PUT  /api/schedules/{senior_id}/assistant                 설정 저장 {enabled?, level?}

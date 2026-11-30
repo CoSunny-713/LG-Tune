@@ -670,7 +670,7 @@ from .tracker import router as tracker_router
 
 router.include_router(tracker_router)
 
-# AI 시청 도우미 · 소리 설정 · 편성 변경 안내 (D81, api/assistant.py): 같은 방법으로 등록
+# AI 시청 도우미 · 소리 설정 · 편성 변경 안내 (D82, api/assistant.py): 같은 방법으로 등록
 from .assistant import router as assistant_router
 
 router.include_router(assistant_router)

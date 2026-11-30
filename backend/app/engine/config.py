@@ -187,7 +187,7 @@ MEMO_PROPOSE_WINDOW_DAYS = 7  # 관심사 장르 제안: 이 기간 안에
 MEMO_PROPOSE_MIN_MENTIONS = 2  # 이만큼 말하면 제안
 MEMO_BREAK_MIN = 30  # 식사·약 시간 → 고정 비움 길이(분) 제안
 
-# AI 시청 도우미 · 소리 설정 (D81, 전부 임시값)
+# AI 시청 도우미 · 소리 설정 (D82, 전부 임시값)
 ASSISTANT_DEFAULT_LEVEL = "low"  # 처음엔 '물을 때만' (피그마 17 기본 표시)
 ASSISTANT_QUESTIONS_MAX = 3  # 추천 질문 개수 (피그마 17 이 3개)
 ASSISTANT_RELATED_MAX = 2  # 답에 붙이는 관련 방송

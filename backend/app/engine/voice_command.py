@@ -78,7 +78,7 @@ class _Out:
     switch: SwitchCommand | None = None
     memo_ids: list[int] = field(default_factory=list)
     effect: tuple[str, int] | None = None  # ("rule", id) | ("memo", id) | ("sound", id)
-    answer: AssistantAnswer | None = None  # 질문이면 도우미 답 (D81)
+    answer: AssistantAnswer | None = None  # 질문이면 도우미 답 (D82)
     sound: SoundCommand | None = None
     found: assistant.Found | None = None  # needs_llm 이면 그래프가 '답:LLM' 노드로
 
@@ -344,7 +344,7 @@ def _undo(session, senior, req, it, turn) -> _Out:
 
 
 def _question(session, senior, req, it, turn) -> _Out:
-    """질문 갈래 = AI 시청 도우미 (D81). 편성표 → 기억 순으로 답하고, 둘 다 안 되면 found.needs_llm."""
+    """질문 갈래 = AI 시청 도우미 (D82). 편성표 → 기억 순으로 답하고, 둘 다 안 되면 found.needs_llm."""
     f = assistant.answer(session, senior, req.text, req.at, req.program_id)
     return _Out(f.answer.text, memo_ids=f.memo_ids, answer=f.answer, found=f)
 

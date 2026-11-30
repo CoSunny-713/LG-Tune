@@ -154,7 +154,7 @@ class CommandRequest(BaseModel):
     )
     context: Literal["schedule_change", "ask"] | None = Field(
         default=None,
-        description="어느 화면에서 들은 말인지 (D81). schedule_change = '편성 변경' 버튼 뒤 → 짧은 말도 편성 바꾸는 말로 봄 / "
+        description="어느 화면에서 들은 말인지 (D82). schedule_change = '편성 변경' 버튼 뒤 → 짧은 말도 편성 바꾸는 말로 봄 / "
         "ask = 도우미 '직접 질문하기' → 명령이 아니면 질문으로 봄. 없으면 보통 해석",
     )
 
@@ -228,7 +228,7 @@ class RelatedItem(BaseModel):
 
 
 class AssistantAnswer(BaseModel):
-    """AI 시청 도우미의 답 (D81, 피그마 18). 편성표·기억에서 바로 나오면 LLM 을 안 씀.
+    """AI 시청 도우미의 답 (D82, 피그마 18). 편성표·기억에서 바로 나오면 LLM 을 안 씀.
     known=false 면 '확인할 수 없어요' — 지어내지 않음."""
 
     question: str
@@ -243,7 +243,7 @@ class AssistantAnswer(BaseModel):
 
 
 class SoundCommand(BaseModel):
-    """소리 설정 명령 (D81, 피그마 21). 엔진은 '무엇을 얼마로'까지만 정하고 실제 조정은 TV(C).
+    """소리 설정 명령 (D82, 피그마 21). 엔진은 '무엇을 얼마로'까지만 정하고 실제 조정은 TV(C).
     dialogue_clarity: 0 기본 · 1 또렷하게 · 2 아주 또렷하게 (value = 바꿀 값). volume: 지금 음량에서 delta 칸 (엔진은 음량 숫자를 모름)."""
 
     action: Literal["set", "restore"] = Field(description="restore = 직전 설정으로 되돌림")
@@ -265,7 +265,7 @@ class SoundUndoResponse(BaseModel):
 
 
 class AssistantSettings(BaseModel):
-    """AI 시청 도우미 설정 (D81, 피그마 16). 꺼도 자동 편성·ZONE·기본 음성 조작·편성표로 답하는 질문은 그대로."""
+    """AI 시청 도우미 설정 (D82, 피그마 16). 꺼도 자동 편성·ZONE·기본 음성 조작·편성표로 답하는 질문은 그대로."""
 
     senior_id: str
     enabled: bool
@@ -301,7 +301,7 @@ class ChangeExample(BaseModel):
 
 
 class ChangePrompt(BaseModel):
-    """'편성 변경' 버튼을 누르면 띄울 안내 (D81). 버튼 뒤 들은 말은 context 를 붙여 POST /api/commands 로."""
+    """'편성 변경' 버튼을 누르면 띄울 안내 (D82). 버튼 뒤 들은 말은 context 를 붙여 POST /api/commands 로."""
 
     senior_id: str
     at: datetime
@@ -320,8 +320,8 @@ class CommandResponse(BaseModel):
     channel: ChannelTarget | None = None
     switch: SwitchCommand | None = Field(default=None, description="채널을 바꿔야 하면 전환 명령 (D79)")
     memo_ids: list[int] = Field(default_factory=list, description="저장했거나 답에 쓴 기억")
-    answer: AssistantAnswer | None = Field(default=None, description="질문이면 도우미 답 (D81)")
-    sound: SoundCommand | None = Field(default=None, description="소리를 바꿔야 하면 소리 명령 (D81)")
+    answer: AssistantAnswer | None = Field(default=None, description="질문이면 도우미 답 (D82)")
+    sound: SoundCommand | None = Field(default=None, description="소리를 바꿔야 하면 소리 명령 (D82)")
     turn_id: int
     steps: list[str] = Field(
         default_factory=list,
