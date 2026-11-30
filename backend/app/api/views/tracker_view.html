@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Performance Tracker · 고객경험 지표</title>
+<!-- 관리자·심사용: 고객경험 목표가 지표로 잘 되고 있는지 보는 화면. 엔진 품질(합격표)과 따로. 외부 파일 없이 이 한 파일로 동작. -->
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --ink:#1c1f24; --mute:#5f6670; --line:#e2e5ea;
+          --ok:#15803d; --ok-bg:#e8f6ec; --bad:#b91c1c; --bad-bg:#fdecec; --na:#6b7280; --na-bg:#f0f1f3; --demo:#a16207; --demo-bg:#fdf6e3; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:18px/1.5 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
+  main { max-width:1320px; margin:0 auto; padding:20px 28px 60px; display:flex; flex-direction:column; gap:18px; }
+  header { display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; }
+  h1 { margin:0; font-size:32px; } h2 { margin:0 0 10px; font-size:23px; }
+  .mute { color:var(--mute); } .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 20px; }
+  .src { font-weight:800; border-radius:8px; padding:6px 12px; }
+  .src.demo { color:var(--demo); background:var(--demo-bg); border:2px solid var(--demo); }
+  .src.live { color:var(--ok); background:var(--ok-bg); border:2px solid var(--ok); }
+  .goals { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .kpis { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .kpi { border:3px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .kpi .name { font-weight:800; font-size:19px; }
+  .kpi .val { font-size:40px; font-weight:900; margin:4px 0; }
+  .kpi .st { display:inline-block; font-weight:800; border-radius:999px; padding:2px 12px; font-size:16px; }
+  .kpi.ok { border-color:var(--ok); } .kpi.ok .st { color:var(--ok); background:var(--ok-bg); }
+  .kpi.bad { border-color:var(--bad); } .kpi.bad .st { color:var(--bad); background:var(--bad-bg); }
+  .kpi.na .st { color:var(--na); background:var(--na-bg); }
+  .kpi .f { font-size:15px; color:var(--mute); }
+  table { border-collapse:collapse; width:100%; font-size:17px; }
+  th, td { border-bottom:1px solid var(--line); padding:8px 10px; text-align:left; }
+  th { background:#fafbfc; }
+  td.n { font-variant-numeric:tabular-nums; }
+  .note { font-size:15px; color:var(--mute); }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const D = __TRACKER_DATA__;
+const pct = v => v == null ? "—" : Math.round(v * 100) + "%";
+const mark = m => m.status === "목표 달성" ? "✓ " : m.status === "목표 미달" ? "✕ " : "· ";
+const cls = m => m.status === "목표 달성" ? "ok" : m.status === "목표 미달" ? "bad" : "na";
+const target = m => (m.better === "high" ? "≥ " : "≤ ") + pct(m.target) + " (임시)";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const cell = m => `${pct(m.value)} <span class="mute">(${m.num}/${m.den})</span>`;
+
+let h = `<header><h1>Performance Tracker</h1><span class="mute">고객경험 지표 · ${D.from} ~ ${D.to}${D.senior_id ? " · " + esc(D.senior_id) : " · 전체 어르신"}</span>
+  <span class="src ${D.source}">${esc(D.source_label)}</span></header>`;
+
+h += `<section class="goals">` + D.goals.map(g => `<div class="card"><h2>${esc(g.title)}</h2>
+  <div class="note">목표 출처: ${esc(g.source)}</div><div class="kpis" style="margin-top:10px">` +
+  D.metrics.filter(m => m.goal === g.key).map(m => `<div class="kpi ${cls(m)}">
+    <div class="name">${esc(m.name)}</div><div class="val">${pct(m.value)}</div>
+    <span class="st">${mark(m)}${m.status}</span>
+    <div class="f">목표 ${target(m)} · 기록 ${m.num}/${m.den}</div><div class="f">${esc(m.formula)}</div></div>`).join("") +
+  `</div></div>`).join("") + `</section>`;
+
+h += `<section class="card"><h2>날짜별</h2><table><tr><th>날짜</th>` + D.metrics.map(m => `<th>${esc(m.name)}</th>`).join("") + `</tr>` +
+  D.daily.map(d => `<tr><td>${d.date}</td>` + d.metrics.map(m => `<td class="n">${cell(m)}</td>`).join("") + `</tr>`).join("") + `</table></section>`;
+
+h += `<section class="card"><h2>어르신별</h2><table><tr><th>어르신</th>` + D.metrics.map(m => `<th>${esc(m.name)}</th>`).join("") + `</tr>` +
+  D.seniors.map(s => `<tr><td>${esc(s.name)} (${esc(s.senior_id)})</td>` + s.metrics.map(m => `<td class="n">${mark(m)}${cell(m)}</td>`).join("") + `</tr>`).join("") + `</table></section>`;
+
+h += `<section class="card note">
+  <div>목소리로 한 TV 조작: <b>${D.voice_controls}번</b> (참고 · 목표값 없음)</div>
+  <div>기록이 ${D.min_n}개 미만이면 %를 내지 않고 '기록 부족'으로 표시해요. 목표값은 모두 임시예요 (근거 자료 없음, 시연 뒤 실제 기록으로 다시 정함).</div>
+  <div>수집 경로: TV·목소리 칸 반응(수락·다음에·됐다·좋아요·싫어요) → 시청 기록 / 직접 고른 시청 → 시청 기록 / 목소리 명령 → 대화 기록. 새 저장 표 없음.</div>
+  <div>${esc(D.engine_quality_note)}</div></section>`;
+
+document.getElementById("app").innerHTML = h;
+</script>
+</body>
+</html>
