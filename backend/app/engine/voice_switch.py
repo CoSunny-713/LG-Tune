@@ -4,7 +4,8 @@
 broadcast = 셋톱이면 IR 블래스터로 채널 번호 · 안테나면 TV 직접 / lg_channel·vod = TV 앱.
 셋톱 자동 전환 가능 여부는 미확인 → 시연은 시뮬레이션.
 
-- switch_prompt: TV 가 1분마다 물어봄 → 그날 첫 물음 '편성표대로 볼까요?' 또는 칸 시작 예고
+- switch_prompt: TV 가 1분마다 부름 → 켜면 지금 칸 바로(on) · 칸 바뀔 때 글자 띠 10초(slot). 묻지 않음 (11/30 기획 최종 방향)
+- pause_for_manual: 직접 채널을 바꾸면 그 방송 끝난 뒤 다음 칸까지 자동 편성 멈춤 (학습 X)
 - find_target: "가요무대 틀어 줘" → 하루표 칸 > 지금 방송 > 오늘 이따 방송 > LG 콘텐츠 순으로 찾음
 - guard: 직접 말한 전환도 잘 시간·식사·약 시간·'그만 볼래' 뒤면 한 번 더 물음 (필수 규칙은 자동 편성에만이 아님)
 """
@@ -20,7 +21,7 @@ from ..contracts.rest import ScheduleItem, SwitchCommand, SwitchPrompt
 from ..models.db import Channel, LgContent, Program, Senior, UserRule, WatchLog
 from . import config
 from .breaks import in_break, parse_breaks
-from .memo import eun
+from .memo import eul
 from .planner import wake_and_sleep
 from .reason import ieyo
 from .rules import rest_moment
@@ -214,32 +215,96 @@ def _series(session: Session, program_id: str) -> str:
     return p.series_key if p else program_id
 
 
-def switch_prompt(session: Session, senior: Senior, at: datetime) -> SwitchPrompt:
-    """그날 첫 물음(start) → 칸 시작 예고(slot) → 없음(none).
-    - start: 그날 하루표 반응이 하나도 없을 때. 지금 칸(없으면 다음 칸)에 대해 '편성표대로 볼까요?'
-    - slot: 시작 SWITCH_NOTICE_MIN 분 전 ~ 시작 뒤 SWITCH_LATE_MIN 분, 앞 칸과 채널이 달라 바꿔야 하는 칸, 아직 반응 없음
-    - mode: 그날 수락(accept)이 하나라도 있으면 auto (대답 없으면 TV 가 when 에 바꿈), 아니면 ask"""
-    logs = _logs_today(session, senior, at)
-    mode = "auto" if any(w.feedback == "none" for w in logs) else "ask"
-    none = SwitchPrompt(senior_id=senior.id, at=at, kind="none", mode=mode)
-    nn = now_next(session, senior.id, at)
-    if not logs:
-        first = nn.now or nn.next
-        if first is None:
-            return none
-        sw = tune_item(first, at)
-        what = f"지금은 {ieyo(label(sw))}" if nn.now else f"첫 방송은 {first.start:%H:%M} {ieyo(first.title)}"
-        return SwitchPrompt(
-            senior_id=senior.id,
-            at=at,
-            kind="start",
-            mode=mode,
-            text=f"오늘 편성표대로 볼까요? {what}.",
-            program_id=first.program_id,
-            switch=sw,
-        )
-    answered = {w.series_key for w in logs}
+def pause_for_manual(
+    session: Session, senior: Senior, at: datetime, channel_id: str | None
+) -> datetime | None:
+    """직접 고른 채널 → 그 채널에서 지금 하는 방송이 끝난 뒤 첫 칸 시작까지 자동 편성 멈춤 (D79, 기준은 내 판단:
+    '직접 고른 방송이 끝나는 다음 칸 경계'). 시청 기록·평가는 안 남김 (싫어함으로 학습 X). 멈춘 끝 시각을 돌려줌."""
     day = plan_day_of(senior, at)
+    _, sleep = wake_and_sleep(senior, day)
+    prog = (
+        session.scalars(
+            select(Program).where(Program.channel_id == channel_id, Program.start <= at, Program.end > at)
+        ).first()
+        if channel_id
+        else None
+    )
+    ends = prog.end if prog else at
+    items = saved_items_response(session, senior.id, day).items
+    nxt = next((x.start for x in items if x.start >= ends), None)
+    until = min(nxt or sleep, sleep)
+    for r in _pauses(session, senior, day):
+        r.active = False  # 새로 고른 게 앞의 멈춤을 대신함
+    session.add(
+        UserRule(
+            senior_id=senior.id,
+            kind="manual_pause",
+            target_type="none",
+            target=channel_id or "",
+            date=day.isoformat(),
+            from_time=f"{at:%H:%M}",
+            to_time=f"{until:%H:%M}",
+        )
+    )
+    session.flush()
+    return until
+
+
+def _pauses(session: Session, senior: Senior, day) -> list[UserRule]:
+    return list(
+        session.scalars(
+            select(UserRule).where(
+                UserRule.senior_id == senior.id,
+                UserRule.kind == "manual_pause",
+                UserRule.active.is_(True),
+                UserRule.date == day.isoformat(),
+            )
+        )
+    )
+
+
+def paused_until(session: Session, senior: Senior, at: datetime) -> datetime | None:
+    day = plan_day_of(senior, at)
+    for r in _pauses(session, senior, day):
+        a, b = rest_moment(day, r.from_time, senior.wake_time), rest_moment(day, r.to_time, senior.wake_time)
+        if a is not None and b is not None and a <= at < b:
+            return b
+    return None
+
+
+def switch_prompt(
+    session: Session, senior: Senior, at: datetime, power_on: bool = False, voice: bool = False
+) -> SwitchPrompt:
+    """물어보지 않고 편성표대로 (11/30 기획 최종 방향).
+    - on (TV 켬): 지금 칸 바로 재생. 앞의 '직접 고름' 멈춤은 풂
+    - slot: 칸 시작 SWITCH_NOTICE_MIN 분 전 ~ 시작 뒤 SWITCH_LATE_MIN 분, 앞 칸과 채널이 달라 바꿔야 하는 칸, 아직 반응 없음
+    - 직접 고른 방송을 보는 중(멈춤)이면 none + paused_until"""
+    base = {"senior_id": senior.id, "at": at, "voice": voice, "show_sec": config.SWITCH_BANNER_SEC}
+    day = plan_day_of(senior, at)
+    if power_on:
+        for r in _pauses(session, senior, day):
+            r.active = False
+        session.commit()
+        nn = now_next(session, senior.id, at)
+        if nn.now is None:
+            text = (
+                f"다음은 {nn.next.start:%H:%M} {ieyo(nn.next.title)}."
+                if nn.next
+                else "오늘 편성표는 끝났어요."
+            )
+            return SwitchPrompt(kind="on", text=text, **base)
+        sw = tune_item(nn.now, at)
+        return SwitchPrompt(
+            kind="on",
+            text=f"편성표대로 {eul(label(sw))} 틀어요.",
+            program_id=nn.now.program_id,
+            switch=sw,
+            **base,
+        )
+    until = paused_until(session, senior, at)
+    if until is not None:
+        return SwitchPrompt(kind="none", paused_until=until, **base)
+    answered = {w.series_key for w in _logs_today(session, senior, at)}
     items = saved_items_response(session, senior.id, day).items
     notice, late = timedelta(minutes=config.SWITCH_NOTICE_MIN), timedelta(minutes=config.SWITCH_LATE_MIN)
     for i, x in enumerate(items):
@@ -251,12 +316,8 @@ def switch_prompt(session: Session, senior: Senior, at: datetime) -> SwitchPromp
         if _series(session, x.program_id) in answered:
             continue
         sw = tune_item(x, at)
-        if mode == "auto":
-            lead = "시작했어요" if x.start <= at else f"{x.start:%H:%M}에 시작해요"
-            text = f"{eun(x.title)} {lead}. {where(sw)}로 바꿔 드릴게요."
-        else:
-            text = f"{x.title} 할 시간이에요. {where(sw)} 틀까요?"
-        return SwitchPrompt(
-            senior_id=senior.id, at=at, kind="slot", mode=mode, text=text, program_id=x.program_id, switch=sw
-        )
-    return none
+        text = f"곧 {where(sw)} {eul(x.title)} 틀어요. 싫으시면 '싫어'라고 하세요."
+        if sw.route != "broadcast":
+            text = f"곧 {eul(label(sw))} 틀어요. 싫으시면 '싫어'라고 하세요."
+        return SwitchPrompt(kind="slot", text=text, program_id=x.program_id, switch=sw, **base)
+    return SwitchPrompt(kind="none", **base)

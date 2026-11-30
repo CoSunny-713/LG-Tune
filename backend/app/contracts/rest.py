@@ -179,17 +179,31 @@ class SwitchCommand(BaseModel):
 
 
 class SwitchPrompt(BaseModel):
-    """TV 가 1분마다 물어보는 전환 안내 (D79). text 를 읽어 주고, 대답은 POST /api/commands 에 answer_to=program_id 로.
-    start = 그날 첫 물음 '편성표대로 볼까요?' / slot = 칸 시작 예고. mode auto(아침에 '응' 함) = 대답 없으면
-    switch.when 에 TV 가 바꿈, ask = '응' 해야 바꿈. none = 지금 할 말 없음."""
+    """TV 가 1분마다 부르는 전환 안내 (D79, 11/30 기획 최종 방향). 물어보지 않고 편성표대로 바꾼다.
+    on = TV 켬 → 지금 칸 바로 재생 / slot = 칸이 바뀜 → switch.when 10초 전부터 상단 글자 띠(show_sec),
+    띠가 떠 있는 동안 "싫어" 면 취소 (POST /api/commands answer_to=program_id). 대답 없으면 when 에 TV 가 바꿈.
+    음성 예고는 옵션(voice, 기본 꺼짐). none = 할 일 없음 (paused_until 이 있으면 직접 고른 방송 보는 중이라 멈춤)."""
 
     senior_id: str
     at: datetime
-    kind: Literal["start", "slot", "none"]
-    mode: Literal["auto", "ask"]
-    text: str = ""
+    kind: Literal["on", "slot", "none"]
+    text: str = Field(default="", description="글자 띠 문구 (voice=true 면 읽어 줌)")
+    voice: bool = Field(default=False, description="음성으로도 읽을지 (요청 그대로, 기본 꺼짐)")
+    show_sec: int = Field(default=10, description="글자 띠를 띄울 초 (when 직전)")
     program_id: str | None = None
     switch: SwitchCommand | None = None
+    paused_until: datetime | None = Field(
+        default=None, description="직접 채널을 바꿔 자동 편성이 멈춘 끝 시각 (그 다음 칸 시작부터 다시)"
+    )
+
+
+class ManualChange(BaseModel):
+    """리모컨·가족이 직접 채널을 바꿨을 때 TV 가 알림 (D79). 그 방송이 끝나고 다음 칸까지 자동 편성 멈춤.
+    '싫어함'으로 학습하지 않음 (시청 기록·평가 안 남김)."""
+
+    at: datetime
+    channel_id: str | None = None
+    channel_number: int | None = None
 
 
 class CommandResponse(BaseModel):

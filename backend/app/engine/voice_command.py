@@ -30,7 +30,7 @@ from .service import (
     set_prefer,
 )
 from .voice_parse import Intent
-from .voice_switch import BACK, find_target, label, tune_channel, tune_item
+from .voice_switch import BACK, find_target, label, pause_for_manual, tune_channel, tune_item
 
 ACTIONS = (
     "exclude",
@@ -213,11 +213,16 @@ def _channel(session, senior, req, it: Intent, turn) -> _Out:
         ch = session.get(Channel, it.channel_id)
     if ch is None:
         return _Out("그 채널은 없어요.")
+    until = pause_for_manual(session, senior, req.at, ch.id)
     return _Out(
-        f"{ch.number}번 {ch.name} 틀어 드릴게요.",
+        f"{ch.number}번 {ch.name} 틀어 드릴게요.{_resume(until)}",
         channel=ChannelTarget(channel_id=ch.id, channel_number=ch.number),
         switch=tune_channel(ch, req.at),
     )
+
+
+def _resume(until) -> str:
+    return f" 편성표는 {until:%H:%M}부터 이어서 할게요." if until else ""
 
 
 def _feedback(session, senior, program_id: str, action: str, at: datetime) -> ScheduleResponse | None:
@@ -242,8 +247,9 @@ def _play(session, senior, req, it: Intent, turn) -> _Out:
             switch=tune_item(t.item, req.at) if t.item else None,
         )
     sched = _feedback(session, senior, t.item.program_id, "accept", req.at) if t.item else None
+    tail = "" if t.item else _resume(pause_for_manual(session, senior, req.at, t.switch.channel_id))
     return _Out(
-        f"{label(t.switch)} 틀어 드릴게요.",
+        f"{label(t.switch)} 틀어 드릴게요.{tail}",
         schedule=sched,
         switch=t.switch,
     )

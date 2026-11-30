@@ -1,7 +1,8 @@
 """음성 명령·기억 API (B, D74). 설계/음성_기억_설계.md
 
 - POST   /api/commands                                  말 한 마디 → CommandResponse (전환 명령·지나간 단계 포함, D79)
-- GET    /api/schedules/{id}/switch-prompt?at=          TV 가 1분마다: 지금 읽어 줄 전환 물음 (D79)
+- GET    /api/schedules/{id}/switch-prompt?at=&power_on=&voice=   TV 가 1분마다: 전환 안내 (글자 띠, D79)
+- POST   /api/schedules/{id}/manual                     직접 채널 바꿈 알림 → 그 방송 끝난 뒤 다음 칸까지 자동 편성 멈춤
 - GET    /api/schedules/{id}/memos                      가족 화면: 기억 목록 (지운 것 빼고, 제안 먼저)
 - DELETE /api/schedules/{id}/memos/{memo_id}            하나 지우기 (바로 답하기·제안에서 빠짐)
 - DELETE /api/schedules/{id}/memos                      전체 초기화 (메모 + 대화 원문)
@@ -14,11 +15,13 @@ from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..contracts.rest import (
     CommandRequest,
     CommandResponse,
+    ManualChange,
     Memo,
     MemoEvidence,
     MemoListResponse,
@@ -27,8 +30,8 @@ from ..contracts.rest import (
 from ..engine import memo as M
 from ..engine.service import SeniorNotFound
 from ..engine.voice_graph import handle
-from ..engine.voice_switch import switch_prompt
-from ..models.db import Senior
+from ..engine.voice_switch import pause_for_manual, switch_prompt
+from ..models.db import Channel, Senior
 from ..settings import settings
 from .schedules import DEMO_DATE, check_at, check_day, get_session
 
@@ -57,14 +60,37 @@ def post_command(req: CommandRequest, session: Annotated[Session, Depends(get_se
 
 @router.get("/api/schedules/{senior_id}/switch-prompt", response_model=SwitchPrompt)
 def get_switch_prompt(
-    senior_id: str, at: datetime, session: Annotated[Session, Depends(get_session)]
+    senior_id: str,
+    at: datetime,
+    session: Annotated[Session, Depends(get_session)],
+    power_on: bool = False,
+    voice: bool = False,
 ) -> SwitchPrompt:
-    """TV 가 1분마다 부름. text 를 읽어 주고 대답은 POST /api/commands {answer_to: program_id}."""
+    """TV 가 1분마다 부름 (켤 때는 power_on=true). 글자 띠를 띄우고, "싫어" 는 POST /api/commands {answer_to: program_id}."""
     check_at(at)
     senior = session.get(Senior, senior_id)
     if senior is None:
         raise HTTPException(404, f"없는 어르신이에요: {senior_id}")
-    return switch_prompt(session, senior, at)
+    return switch_prompt(session, senior, at, power_on=power_on, voice=voice)
+
+
+@router.post("/api/schedules/{senior_id}/manual", response_model=SwitchPrompt)
+def post_manual(
+    senior_id: str, req: ManualChange, session: Annotated[Session, Depends(get_session)]
+) -> SwitchPrompt:
+    """리모컨·가족이 직접 채널을 바꿈 → 자동 편성 멈춤 (싫어함으로 학습 X). 돌려주는 paused_until 까지 안 바꿈."""
+    check_at(req.at)
+    senior = session.get(Senior, senior_id)
+    if senior is None:
+        raise HTTPException(404, f"없는 어르신이에요: {senior_id}")
+    ch = None
+    if req.channel_number is not None:
+        ch = session.scalars(select(Channel).where(Channel.number == req.channel_number)).first()
+    elif req.channel_id:
+        ch = session.get(Channel, req.channel_id)
+    until = pause_for_manual(session, senior, req.at, ch.id if ch else req.channel_id)
+    session.commit()
+    return SwitchPrompt(senior_id=senior_id, at=req.at, kind="none", paused_until=until)
 
 
 def _senior(session: Session, senior_id: str) -> None:

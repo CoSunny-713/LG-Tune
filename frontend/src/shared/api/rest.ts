@@ -303,11 +303,31 @@ export interface paths {
         };
         /**
          * Get Switch Prompt
-         * @description TV 가 1분마다 부름. text 를 읽어 주고 대답은 POST /api/commands {answer_to: program_id}.
+         * @description TV 가 1분마다 부름 (켤 때는 power_on=true). 글자 띠를 띄우고, "싫어" 는 POST /api/commands {answer_to: program_id}.
          */
         get: operations["get_switch_prompt_api_schedules__senior_id__switch_prompt_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Manual
+         * @description 리모컨·가족이 직접 채널을 바꿈 → 자동 편성 멈춤 (싫어함으로 학습 X). 돌려주는 paused_until 까지 안 바꿈.
+         */
+        post: operations["post_manual_api_schedules__senior_id__manual_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -742,6 +762,22 @@ export interface components {
             genre_choices: string[];
         };
         /**
+         * ManualChange
+         * @description 리모컨·가족이 직접 채널을 바꿨을 때 TV 가 알림 (D79). 그 방송이 끝나고 다음 칸까지 자동 편성 멈춤.
+         *     '싫어함'으로 학습하지 않음 (시청 기록·평가 안 남김).
+         */
+        ManualChange: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Channel Id */
+            channel_id?: string | null;
+            /** Channel Number */
+            channel_number?: number | null;
+        };
+        /**
          * Memo
          * @description 어르신 기억 한 줄 (가족 화면용). kind=proposal 은 밤 정리가 만든 제안 (승인하면 관심사·고정 비움에 반영).
          */
@@ -1033,9 +1069,10 @@ export interface components {
         };
         /**
          * SwitchPrompt
-         * @description TV 가 1분마다 물어보는 전환 안내 (D79). text 를 읽어 주고, 대답은 POST /api/commands 에 answer_to=program_id 로.
-         *     start = 그날 첫 물음 '편성표대로 볼까요?' / slot = 칸 시작 예고. mode auto(아침에 '응' 함) = 대답 없으면
-         *     switch.when 에 TV 가 바꿈, ask = '응' 해야 바꿈. none = 지금 할 말 없음.
+         * @description TV 가 1분마다 부르는 전환 안내 (D79, 11/30 기획 최종 방향). 물어보지 않고 편성표대로 바꾼다.
+         *     on = TV 켬 → 지금 칸 바로 재생 / slot = 칸이 바뀜 → switch.when 10초 전부터 상단 글자 띠(show_sec),
+         *     띠가 떠 있는 동안 "싫어" 면 취소 (POST /api/commands answer_to=program_id). 대답 없으면 when 에 TV 가 바꿈.
+         *     음성 예고는 옵션(voice, 기본 꺼짐). none = 할 일 없음 (paused_until 이 있으면 직접 고른 방송 보는 중이라 멈춤).
          */
         SwitchPrompt: {
             /** Senior Id */
@@ -1049,20 +1086,33 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "start" | "slot" | "none";
-            /**
-             * Mode
-             * @enum {string}
-             */
-            mode: "auto" | "ask";
+            kind: "on" | "slot" | "none";
             /**
              * Text
+             * @description 글자 띠 문구 (voice=true 면 읽어 줌)
              * @default
              */
             text: string;
+            /**
+             * Voice
+             * @description 음성으로도 읽을지 (요청 그대로, 기본 꺼짐)
+             * @default false
+             */
+            voice: boolean;
+            /**
+             * Show Sec
+             * @description 글자 띠를 띄울 초 (when 직전)
+             * @default 10
+             */
+            show_sec: number;
             /** Program Id */
             program_id?: string | null;
             switch?: components["schemas"]["SwitchCommand"] | null;
+            /**
+             * Paused Until
+             * @description 직접 채널을 바꿔 자동 편성이 멈춘 끝 시각 (그 다음 칸 시작부터 다시)
+             */
+            paused_until?: string | null;
         };
         /** TtsRequest */
         TtsRequest: {
@@ -1935,6 +1985,8 @@ export interface operations {
         parameters: {
             query: {
                 at: string;
+                power_on?: boolean;
+                voice?: boolean;
             };
             header?: never;
             path: {
@@ -1943,6 +1995,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SwitchPrompt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_manual_api_schedules__senior_id__manual_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualChange"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

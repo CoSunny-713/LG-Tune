@@ -1056,7 +1056,7 @@
           "commands"
         ],
         "summary": "Get Switch Prompt",
-        "description": "TV 가 1분마다 부름. text 를 읽어 주고 대답은 POST /api/commands {answer_to: program_id}.",
+        "description": "TV 가 1분마다 부름 (켤 때는 power_on=true). 글자 띠를 띄우고, \"싫어\" 는 POST /api/commands {answer_to: program_id}.",
         "operationId": "get_switch_prompt_api_schedules__senior_id__switch_prompt_get",
         "parameters": [
           {
@@ -1077,8 +1077,81 @@
               "format": "date-time",
               "title": "At"
             }
+          },
+          {
+            "name": "power_on",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Power On"
+            }
+          },
+          {
+            "name": "voice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Voice"
+            }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwitchPrompt"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{senior_id}/manual": {
+      "post": {
+        "tags": [
+          "commands"
+        ],
+        "summary": "Post Manual",
+        "description": "리모컨·가족이 직접 채널을 바꿈 → 자동 편성 멈춤 (싫어함으로 학습 X). 돌려주는 paused_until 까지 안 바꿈.",
+        "operationId": "post_manual_api_schedules__senior_id__manual_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualChange"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2028,6 +2101,43 @@
         ],
         "title": "InterestsResponse"
       },
+      "ManualChange": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "channel_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Id"
+          },
+          "channel_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at"
+        ],
+        "title": "ManualChange",
+        "description": "리모컨·가족이 직접 채널을 바꿨을 때 TV 가 알림 (D79). 그 방송이 끝나고 다음 칸까지 자동 편성 멈춤.\n'싫어함'으로 학습하지 않음 (시청 기록·평가 안 남김)."
+      },
       "Memo": {
         "properties": {
           "id": {
@@ -2591,24 +2701,29 @@
           "kind": {
             "type": "string",
             "enum": [
-              "start",
+              "on",
               "slot",
               "none"
             ],
             "title": "Kind"
           },
-          "mode": {
-            "type": "string",
-            "enum": [
-              "auto",
-              "ask"
-            ],
-            "title": "Mode"
-          },
           "text": {
             "type": "string",
             "title": "Text",
+            "description": "글자 띠 문구 (voice=true 면 읽어 줌)",
             "default": ""
+          },
+          "voice": {
+            "type": "boolean",
+            "title": "Voice",
+            "description": "음성으로도 읽을지 (요청 그대로, 기본 꺼짐)",
+            "default": false
+          },
+          "show_sec": {
+            "type": "integer",
+            "title": "Show Sec",
+            "description": "글자 띠를 띄울 초 (when 직전)",
+            "default": 10
           },
           "program_id": {
             "anyOf": [
@@ -2630,17 +2745,29 @@
                 "type": "null"
               }
             ]
+          },
+          "paused_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused Until",
+            "description": "직접 채널을 바꿔 자동 편성이 멈춘 끝 시각 (그 다음 칸 시작부터 다시)"
           }
         },
         "type": "object",
         "required": [
           "senior_id",
           "at",
-          "kind",
-          "mode"
+          "kind"
         ],
         "title": "SwitchPrompt",
-        "description": "TV 가 1분마다 물어보는 전환 안내 (D79). text 를 읽어 주고, 대답은 POST /api/commands 에 answer_to=program_id 로.\nstart = 그날 첫 물음 '편성표대로 볼까요?' / slot = 칸 시작 예고. mode auto(아침에 '응' 함) = 대답 없으면\nswitch.when 에 TV 가 바꿈, ask = '응' 해야 바꿈. none = 지금 할 말 없음."
+        "description": "TV 가 1분마다 부르는 전환 안내 (D79, 11/30 기획 최종 방향). 물어보지 않고 편성표대로 바꾼다.\non = TV 켬 → 지금 칸 바로 재생 / slot = 칸이 바뀜 → switch.when 10초 전부터 상단 글자 띠(show_sec),\n띠가 떠 있는 동안 \"싫어\" 면 취소 (POST /api/commands answer_to=program_id). 대답 없으면 when 에 TV 가 바꿈.\n음성 예고는 옵션(voice, 기본 꺼짐). none = 할 일 없음 (paused_until 이 있으면 직접 고른 방송 보는 중이라 멈춤)."
       },
       "TtsRequest": {
         "properties": {

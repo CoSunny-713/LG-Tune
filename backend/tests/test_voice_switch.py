@@ -85,24 +85,28 @@ def test_parse_answer(text, ans):
 # ── 물음 → 대답 ──
 
 
-def test_first_prompt_of_day_asks_to_follow_schedule(client):
-    p = prompt(client, "11:05")
-    assert p["kind"] == "start" and p["mode"] == "ask"
-    assert p["text"].startswith("오늘 편성표대로 볼까요?")
-    assert p["switch"]["route"] == "vod" and p["program_id"] == "lg-history-1"
+def test_power_on_plays_now_slot_without_asking(client):
+    r = client.get(
+        "/api/schedules/s1/switch-prompt", params={"at": f"{DAY}T16:40:00", "power_on": True}
+    ).json()
+    assert r["kind"] == "on" and "?" not in r["text"]  # 물어보지 않음 (11/30 기획 최종 방향)
+    assert r["switch"]["program_id"] == SONG and r["switch"]["when"].endswith("16:40:00")
 
 
-def test_yes_to_start_turns_auto_and_next_slot_is_announced(client, db):
-    r = say(client, "응", "11:05", answer_to="lg-history-1")
-    assert r["kind"] == "answer" and r["switch"]["action"] == "tune" and r["switch"]["route"] == "vod"
-    assert ("lg-history-1", "none") in logs(db)
-    items = r["schedule"]["items"]  # 수락하면 지금 칸 고정으로 뒤를 다시 짬 → 다음 칸은 응답 하루표 기준
-    nxt = next(x for x in items if x["start"] > f"{DAY}T11:05" and x["channel_id"] != "LG VOD")
-    hh, mm = map(int, nxt["start"][11:16].split(":"))
-    before = f"{(hh * 60 + mm - 2) // 60:02d}:{(hh * 60 + mm - 2) % 60:02d}"
-    p = prompt(client, before)  # 시작 2분 전
-    assert p["kind"] == "slot" and p["mode"] == "auto" and p["program_id"] == nxt["program_id"]
-    assert "바꿔 드릴게요" in p["text"] and p["switch"]["when"] == nxt["start"]
+def test_power_on_in_gap_tells_next(client):
+    r = client.get(
+        "/api/schedules/s1/switch-prompt", params={"at": f"{DAY}T15:00:00", "power_on": True}
+    ).json()
+    assert r["kind"] == "on" and r["switch"] is None and "16:30" in r["text"]
+
+
+def test_slot_banner_without_question_and_voice_off_by_default(client):
+    p = prompt(client, "16:29")
+    assert p["kind"] == "slot" and p["program_id"] == SONG and p["show_sec"] == 10 and p["voice"] is False
+    assert "싫어" in p["text"] and p["switch"]["when"].endswith("16:30:00")
+    assert prompt(client, "16:27")["kind"] == "none"  # 1분 전부터
+    v = client.get("/api/schedules/s1/switch-prompt", params={"at": f"{DAY}T16:29:00", "voice": True}).json()
+    assert v["voice"] is True
 
 
 def test_no_prompt_when_same_channel_continues(client):
@@ -110,13 +114,34 @@ def test_no_prompt_when_same_channel_continues(client):
     assert prompt(client, "17:29")["kind"] == "none"  # 17:30 고향 한 바퀴 = 같은 KBS1 이어짐
 
 
-def test_ask_mode_slot_prompt_and_answers(client, db):
-    say(client, "안 볼래", "11:05", answer_to="lg-history-1")  # 아침 물음 거절 → ask
-    p = prompt(client, "21:28")
-    assert p["kind"] == "slot" and p["mode"] == "ask" and p["text"].endswith("틀까요?")
-    r = say(client, "응", "21:29", answer_to=LOVE)
-    assert r["switch"]["channel_number"] == 7 and r["switch"]["when"].endswith("21:30:00")
-    assert prompt(client, "21:31")["kind"] == "none"  # 대답한 칸은 다시 안 물음
+def test_no_during_banner_cancels_and_is_not_asked_again(client, db):
+    assert prompt(client, "21:29")["program_id"] == LOVE
+    r = say(client, "싫어", "21:29", answer_to=LOVE)
+    assert r["kind"] == "answer" and r["switch"] is None  # 아직 안 바꿨으니 그대로
+    assert any(f == "help" for _, f in logs(db))
+    assert prompt(client, "21:31")["kind"] == "none"
+
+
+def test_manual_change_pauses_until_next_slot_and_is_not_learned(client, db):
+    prompt(client, "16:00")  # DB 만들기
+    before = logs(db)
+    r = client.post("/api/schedules/s1/manual", json={"at": f"{DAY}T16:10:00", "channel_number": 11})
+    assert r.status_code == 200, r.text
+    until = r.json()["paused_until"]
+    assert until is not None and until >= f"{DAY}T16:30:00"
+    p = prompt(client, "16:29")
+    assert p["kind"] == "none" and p["paused_until"] == until  # 끼어들지 않음
+    assert logs(db) == before  # 싫어함으로 학습 X (시청 기록·평가 없음)
+    on = client.get(
+        "/api/schedules/s1/switch-prompt", params={"at": f"{DAY}T16:40:00", "power_on": True}
+    ).json()
+    assert on["kind"] == "on" and on["switch"]["program_id"] == SONG  # 다시 켜면 편성표대로
+
+
+def test_voice_channel_change_also_pauses(client):
+    r = say(client, "11번 틀어 줘", "16:10")
+    assert "이어서" in r["reply"]
+    assert prompt(client, "16:29")["kind"] == "none"
 
 
 def test_later_answer_skips_today(client, db):
