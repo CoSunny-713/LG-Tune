@@ -1,4 +1,4 @@
-"""목소리로 채널 전환 (D77). 설계: 설계/음성_전환_설계.md (프로젝트 폴더)
+"""목소리로 채널 전환 (D79). 설계: 설계/음성_전환_설계.md (프로젝트 폴더)
 
 엔진은 '무엇으로·언제 바꿀지'(SwitchCommand)까지만 정한다. 실제로 바꾸는 손은 TV(C):
 broadcast = 셋톱이면 IR 블래스터로 채널 번호 · 안테나면 TV 직접 / lg_channel·vod = TV 앱.
@@ -98,7 +98,7 @@ def label(sw: SwitchCommand) -> str:
 
 def guard(session: Session, senior: Senior, at: datetime) -> str | None:
     """지금 TV 를 켜 두지 않기로 한 때면 이유 한 마디. 괜찮으면 None.
-    하루 상한은 '엔진이 얼마나 채울지'라서 어르신이 직접 말한 전환은 막지 않음 (D77)."""
+    하루 상한은 '엔진이 얼마나 채울지'라서 어르신이 직접 말한 전환은 막지 않음 (D79)."""
     day = plan_day_of(senior, at)
     wake, sleep = wake_and_sleep(senior, day)
     if not (wake <= at < sleep):

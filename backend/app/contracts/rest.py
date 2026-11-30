@@ -159,7 +159,7 @@ class ChannelTarget(BaseModel):
 
 
 class SwitchCommand(BaseModel):
-    """채널 전환 명령 (D77). 엔진은 '무엇으로 바꿀지'까지만 정하고, 실제로 바꾸는 손은 TV(C).
+    """채널 전환 명령 (D79). 엔진은 '무엇으로 바꿀지'까지만 정하고, 실제로 바꾸는 손은 TV(C).
     route 별 손: broadcast = 셋톱이면 IR 블래스터로 채널 번호 · 안테나면 TV 가 직접 / lg_channel·vod = TV 앱.
     실제 셋톱 자동 전환은 아직 미확인 → 시연은 시뮬레이션."""
 
@@ -179,7 +179,7 @@ class SwitchCommand(BaseModel):
 
 
 class SwitchPrompt(BaseModel):
-    """TV 가 1분마다 물어보는 전환 안내 (D77). text 를 읽어 주고, 대답은 POST /api/commands 에 answer_to=program_id 로.
+    """TV 가 1분마다 물어보는 전환 안내 (D79). text 를 읽어 주고, 대답은 POST /api/commands 에 answer_to=program_id 로.
     start = 그날 첫 물음 '편성표대로 볼까요?' / slot = 칸 시작 예고. mode auto(아침에 '응' 함) = 대답 없으면
     switch.when 에 TV 가 바꿈, ask = '응' 해야 바꿈. none = 지금 할 말 없음."""
 
@@ -200,12 +200,12 @@ class CommandResponse(BaseModel):
     needs_confirm: bool = False
     schedule: ScheduleResponse | None = Field(default=None, description="하루표가 바뀌었으면 바뀐 하루표")
     channel: ChannelTarget | None = None
-    switch: SwitchCommand | None = Field(default=None, description="채널을 바꿔야 하면 전환 명령 (D77)")
+    switch: SwitchCommand | None = Field(default=None, description="채널을 바꿔야 하면 전환 명령 (D79)")
     memo_ids: list[int] = Field(default_factory=list, description="저장했거나 답에 쓴 기억")
     turn_id: int
     steps: list[str] = Field(
         default_factory=list,
-        description="실행 그래프가 지나간 단계 (D77). 예 ['듣기', '이해:규칙', '갈래:전환', '필수규칙:통과', '실행:play', '답하기']",
+        description="실행 그래프가 지나간 단계 (D79). 예 ['듣기', '이해:규칙', '갈래:전환', '필수규칙:통과', '실행:play', '답하기']",
     )
 
 

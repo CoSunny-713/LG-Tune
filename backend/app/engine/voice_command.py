@@ -1,6 +1,6 @@
-"""음성 명령 실행 (D74·D77) — POST /api/commands 의 본체.
+"""음성 명령 실행 (D74·D79) — POST /api/commands 의 본체.
 
-명령별 실행 함수(HANDLERS)만 둔다. 말 → 단계 흐름(노드·엣지·상태·승인 지점)은 voice_graph.py (D77).
+명령별 실행 함수(HANDLERS)만 둔다. 말 → 단계 흐름(노드·엣지·상태·승인 지점)은 voice_graph.py (D79).
 """
 
 from dataclasses import dataclass, field

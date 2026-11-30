@@ -1,7 +1,7 @@
 """음성 명령·기억 API (B, D74). 설계/음성_기억_설계.md
 
-- POST   /api/commands                                  말 한 마디 → CommandResponse (전환 명령·지나간 단계 포함, D77)
-- GET    /api/schedules/{id}/switch-prompt?at=          TV 가 1분마다: 지금 읽어 줄 전환 물음 (D77)
+- POST   /api/commands                                  말 한 마디 → CommandResponse (전환 명령·지나간 단계 포함, D79)
+- GET    /api/schedules/{id}/switch-prompt?at=          TV 가 1분마다: 지금 읽어 줄 전환 물음 (D79)
 - GET    /api/schedules/{id}/memos                      가족 화면: 기억 목록 (지운 것 빼고, 제안 먼저)
 - DELETE /api/schedules/{id}/memos/{memo_id}            하나 지우기 (바로 답하기·제안에서 빠짐)
 - DELETE /api/schedules/{id}/memos                      전체 초기화 (메모 + 대화 원문)
