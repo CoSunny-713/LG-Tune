@@ -175,6 +175,14 @@ CATEGORY_ZONES = (
     {"key": "nature", "name": "자연·동물", "genres": ("자연·동물",), "keywords": ("자연", "동물 ")},
 )
 
+# ZONE 만들기·관리 (D82, 사용자 11/30) — ⚠ 숫자는 임시값
+ZONE_MAX_CUSTOM = 12  # 어르신 한 분이 만들 수 있는 ZONE 수 (목록을 열 때마다 ZONE 마다 편성을 짜서 상한을 둠)
+ZONE_CHIP_MAX = 12  # 만들기 화면 칩: 장르·출연자 각각 몇 개까지
+ZONE_EXPLORE_MAX = 6  # 탐색 화면: 추가할 만한 ZONE 몇 개까지
+ZONE_EXPLORE_MIN_ITEMS = 2  # 탐색 후보는 오늘 칸이 이만큼은 있어야 권함 (1칸짜리는 ZONE 이라 하기 어려움)
+ZONE_LOOKAHEAD_DAYS = 7  # 오늘 못 채울 때 '다음에 방송하는 날'을 며칠 뒤까지 찾을지
+ZONE_PREVIEW_ITEMS = 3  # 미리 보기에 보여 줄 칸 수
+
 # ── 음성 명령·기억 (D74, 설계/음성_기억_설계.md) ──
 VOICE_CONFIRM_BELOW = 0.6  # 음성 인식 신뢰도가 이보다 낮으면 실행 전에 되묻기 (임시값, 실측 후 조정)
 MEMO_MAX_READ = 50  # 답할 때 통째로 읽는 메모 수 (검색 없음)
