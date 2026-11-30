@@ -95,3 +95,34 @@ def add_demo_programs(session: Session) -> int:
     )
     session.commit()
     return len(data["programs"])
+
+
+def hits(item: Any, favs: list[tuple[str, str]]) -> list[Mark]:
+    want = {(k, norm(n)) for k, n in favs}
+    return [m for m in marks(item) if (m[0], norm(m[1])) in want]
+
+
+def form_of(item: Any) -> str:
+    """game = 경기 (제목에 [팀:팀]이 있고 다시 보기 낱말이 없음) / highlight = 하이라이트·리뷰 / program = 그 밖."""
+    title = item.title or ""
+    if any(w in title for w in _RECAP):
+        return "highlight"
+    return "game" if teams_of(title) else "program"
+
+
+def load(session: Session, senior_id: str) -> list[tuple[str, str]]:
+    row = session.scalars(
+        select(SeniorSetting).where(SeniorSetting.senior_id == senior_id, SeniorSetting.key == KEY)
+    ).first()
+    return [(x["kind"], x["name"]) for x in (row.value if row else {}).get("items", [])]
+
+
+def save(session: Session, senior_id: str, items: list[tuple[str, str]]) -> None:
+    row = session.scalars(
+        select(SeniorSetting).where(SeniorSetting.senior_id == senior_id, SeniorSetting.key == KEY)
+    ).first()
+    if row is None:
+        row = SeniorSetting(senior_id=senior_id, key=KEY)
+        session.add(row)
+    row.value = {"items": [{"kind": k, "name": n} for k, n in items]}
+    session.flush()
