@@ -1,5 +1,5 @@
 {
- "_설명": "시연용으로 손으로 넣은 방송 (D86). 실제 편성이 아님 — 경기·출연은 지어낸 예시. series_key 가 demo- 로 시작해 응답에 source=sample 로 표시됨. 실제 편성표 스냅샷을 쓸 때는 안 들어감. 끄기: config.ZONE_DEMO_EXTRAS=False",
+ "_설명": "시연용으로 손으로 넣은 방송 (D86). 실제 편성이 아님 — 경기·출연은 지어낸 예시. series_key 가 demo- 로 시작해 응답에 source=sample 로 표시됨. 스포츠는 프로야구 위주 (사용자 11/30: 시니어가 가장 많이 보는 종목으로). 시연 날짜 12/1 은 프로야구 비시즌이라 야구는 생중계가 아닌 '명승부 다시 보기'(is_live=false)로 넣고, 제철인 배구·농구만 생중계. 실제 편성표 스냅샷을 쓸 때는 안 들어감. 끄기: config.ZONE_DEMO_EXTRAS=False",
  "channels": [
   {
    "id": "SPO1",
@@ -16,66 +16,66 @@
   {
    "id": "SPO1-20261201-1800",
    "channel_id": "SPO1",
-   "title": "[현대캐피탈:대한항공] 26-27 V-리그 남자부",
-   "series_key": "demo-vleague-m",
+   "title": "[KIA:한화] 2026 KBO리그 명승부 다시 보기",
+   "series_key": "demo-kbo-kia-hanwha",
    "genre": "스포츠",
    "genres": [
     "스포츠",
-    "배구"
+    "야구"
    ],
    "start": "2026-12-01T18:00:00",
    "end": "2026-12-01T20:00:00",
    "cast": [],
    "cast_roles": {},
    "episode": "2026-12-01",
-   "is_new": true,
-   "is_live": true
+   "is_new": false,
+   "is_live": false
   },
   {
    "id": "SPO1-20261201-2000",
    "channel_id": "SPO1",
-   "title": "[우리은행:신한은행] 2026-2027 여자프로농구",
-   "series_key": "demo-wkbl",
+   "title": "[롯데:삼성] 2026 KBO리그 명승부 다시 보기",
+   "series_key": "demo-kbo-lotte-samsung",
    "genre": "스포츠",
    "genres": [
     "스포츠",
-    "농구"
+    "야구"
    ],
    "start": "2026-12-01T20:00:00",
    "end": "2026-12-01T22:00:00",
    "cast": [],
    "cast_roles": {},
    "episode": "2026-12-01",
-   "is_new": true,
-   "is_live": true
+   "is_new": false,
+   "is_live": false
   },
   {
    "id": "SPO1-20261201-2200",
    "channel_id": "SPO1",
-   "title": "[현대캐피탈:대한항공] 26-27 V-리그 하이라이트",
-   "series_key": "demo-vleague-hl",
+   "title": "[KIA:한화] 2026 KBO리그 하이라이트",
+   "series_key": "demo-kbo-hl-kia-hanwha",
    "genre": "스포츠",
    "genres": [
     "스포츠",
-    "배구"
+    "야구"
    ],
    "start": "2026-12-01T22:00:00",
    "end": "2026-12-01T23:00:00",
    "cast": [],
    "cast_roles": {},
    "episode": "2026-12-01",
-   "is_new": true,
+   "is_new": false,
    "is_live": false
   },
   {
    "id": "SPO1-20261202-1400",
    "channel_id": "SPO1",
-   "title": "[KB스타즈:삼성생명] 2026-2027 여자프로농구",
-   "series_key": "demo-wkbl",
+   "title": "[현대캐피탈:대한항공] 26-27 V-리그 남자부",
+   "series_key": "demo-vleague-m",
    "genre": "스포츠",
    "genres": [
     "스포츠",
-    "농구"
+    "배구"
    ],
    "start": "2026-12-02T14:00:00",
    "end": "2026-12-02T16:00:00",
@@ -88,55 +88,73 @@
   {
    "id": "SPO1-20261202-1900",
    "channel_id": "SPO1",
-   "title": "[흥국생명:현대건설] 26-27 V-리그 여자부",
-   "series_key": "demo-vleague-w",
+   "title": "[한화:롯데] 2026 KBO리그 명승부 다시 보기",
+   "series_key": "demo-kbo-hanwha-lotte",
    "genre": "스포츠",
    "genres": [
     "스포츠",
-    "배구"
+    "야구"
    ],
    "start": "2026-12-02T19:00:00",
    "end": "2026-12-02T21:00:00",
    "cast": [],
    "cast_roles": {},
    "episode": "2026-12-02",
+   "is_new": false,
+   "is_live": false
+  },
+  {
+   "id": "SPO1-20261203-1400",
+   "channel_id": "SPO1",
+   "title": "[우리은행:신한은행] 2026-2027 여자프로농구",
+   "series_key": "demo-wkbl",
+   "genre": "스포츠",
+   "genres": [
+    "스포츠",
+    "농구"
+   ],
+   "start": "2026-12-03T14:00:00",
+   "end": "2026-12-03T16:00:00",
+   "cast": [],
+   "cast_roles": {},
+   "episode": "2026-12-03",
    "is_new": true,
    "is_live": true
   },
   {
    "id": "SPO1-20261203-1900",
    "channel_id": "SPO1",
-   "title": "[대한항공:삼성화재] 26-27 V-리그 남자부",
-   "series_key": "demo-vleague-m",
+   "title": "[KIA:LG] 2026 KBO리그 명승부 다시 보기",
+   "series_key": "demo-kbo-kia-lg",
    "genre": "스포츠",
    "genres": [
     "스포츠",
-    "배구"
+    "야구"
    ],
    "start": "2026-12-03T19:00:00",
    "end": "2026-12-03T21:00:00",
    "cast": [],
    "cast_roles": {},
    "episode": "2026-12-03",
-   "is_new": true,
-   "is_live": true
+   "is_new": false,
+   "is_live": false
   },
   {
    "id": "SPO1-20261203-2100",
    "channel_id": "SPO1",
-   "title": "[우리은행:KB스타즈] 2026-2027 여자프로농구 하이라이트",
-   "series_key": "demo-wkbl-hl",
+   "title": "[두산:한화] 2026 KBO리그 하이라이트",
+   "series_key": "demo-kbo-hl-doosan-hanwha",
    "genre": "스포츠",
    "genres": [
     "스포츠",
-    "농구"
+    "야구"
    ],
    "start": "2026-12-03T21:00:00",
    "end": "2026-12-03T22:00:00",
    "cast": [],
    "cast_roles": {},
    "episode": "2026-12-03",
-   "is_new": true,
+   "is_new": false,
    "is_live": false
   },
   {

@@ -71,7 +71,8 @@ def marks(item: Any) -> list[Mark]:
 
 
 def add_demo_programs(session: Session) -> int:
-    """시연용 방송(zone_demo_programs.json)을 샘플 DB 에 덧붙임. 이미 있으면 아무것도 안 함. 넣은 방송 수를 돌려줌."""
+    """시연용 방송(zone_demo_programs.json)을 샘플 DB 에 덧붙임. 파일과 같으면 아무것도 안 함.
+    파일이 바뀌었으면(예: 배구 → 프로야구) 예전 시연용 방송을 지우고 다시 넣음. 넣은 방송 수를 돌려줌."""
     from datetime import datetime
 
     from ..models.db import Channel, Program
@@ -79,43 +80,18 @@ def add_demo_programs(session: Session) -> int:
     data = json.loads(
         (Path(__file__).parent / "agents" / "zone_demo_programs.json").read_text(encoding="utf-8")
     )
-    if session.get(Channel, data["channels"][0]["id"]) is not None:
+    old = list(session.scalars(select(Program).where(Program.series_key.startswith(DEMO_PREFIX))))
+    if {(p.id, p.title) for p in old} == {(p["id"], p["title"]) for p in data["programs"]}:
         return 0
-    session.add_all(Channel(**c) for c in data["channels"])
+    for p in old:
+        session.delete(p)
+    session.flush()
+    for c in data["channels"]:
+        if session.get(Channel, c["id"]) is None:
+            session.add(Channel(**c))
     session.add_all(
         Program(**{**p, "start": datetime.fromisoformat(p["start"]), "end": datetime.fromisoformat(p["end"])})
         for p in data["programs"]
     )
     session.commit()
     return len(data["programs"])
-
-
-def hits(item: Any, favs: list[tuple[str, str]]) -> list[Mark]:
-    want = {(k, norm(n)) for k, n in favs}
-    return [m for m in marks(item) if (m[0], norm(m[1])) in want]
-
-
-def form_of(item: Any) -> str:
-    """game = 경기 (제목에 [팀:팀]이 있고 다시 보기 낱말이 없음) / highlight = 하이라이트·리뷰 / program = 그 밖."""
-    title = item.title or ""
-    if any(w in title for w in _RECAP):
-        return "highlight"
-    return "game" if teams_of(title) else "program"
-
-
-def load(session: Session, senior_id: str) -> list[tuple[str, str]]:
-    row = session.scalars(
-        select(SeniorSetting).where(SeniorSetting.senior_id == senior_id, SeniorSetting.key == KEY)
-    ).first()
-    return [(x["kind"], x["name"]) for x in (row.value if row else {}).get("items", [])]
-
-
-def save(session: Session, senior_id: str, items: list[tuple[str, str]]) -> None:
-    row = session.scalars(
-        select(SeniorSetting).where(SeniorSetting.senior_id == senior_id, SeniorSetting.key == KEY)
-    ).first()
-    if row is None:
-        row = SeniorSetting(senior_id=senior_id, key=KEY)
-        session.add(row)
-    row.value = {"items": [{"kind": k, "name": n} for k, n in items]}
-    session.flush()

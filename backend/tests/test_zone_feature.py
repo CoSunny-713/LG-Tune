@@ -58,6 +58,12 @@ def llm(monkeypatch):
     return make
 
 
+@pytest.fixture
+def no_demo(monkeypatch):
+    """시연용 방송 없이 (직접 넣은 경기만으로 계산을 확인하는 테스트용)."""
+    monkeypatch.setattr(config, "ZONE_DEMO_EXTRAS", False)
+
+
 def say(client, text, at="10:10", **kw):
     r = client.post("/api/commands", json={"senior_id": "s1", "text": text, "at": f"{DAY}T{at}:00", **kw})
     assert r.status_code == 200, r.text
@@ -118,7 +124,7 @@ def test_team_name_spacing_does_not_matter():
 # ── 스포츠: 좋아하는 종목·팀 ──
 
 
-def test_favorite_team_gets_into_zone_schedule_and_upcoming(client, db_path):
+def test_favorite_team_gets_into_zone_schedule_and_upcoming(client, db_path, no_demo):
     add_games(db_path)
     at = {"at": f"{DAY}T18:00:00"}
     before = client.get(f"{BASE}/zones/my/cat:sports/schedule", params=at).json()["items"]
@@ -140,7 +146,7 @@ def test_favorite_team_gets_into_zone_schedule_and_upcoming(client, db_path):
     assert before != after or "G1" in [x["program_id"] for x in before]
 
 
-def test_favorites_do_not_change_day_schedule(client, db_path):
+def test_favorites_do_not_change_day_schedule(client, db_path, no_demo):
     add_games(db_path)
     day = client.get(BASE, params={"date": DAY}).json()["items"]
     client.put(
@@ -151,7 +157,7 @@ def test_favorites_do_not_change_day_schedule(client, db_path):
     assert client.get(BASE, params={"date": DAY}).json()["items"] == day
 
 
-def test_favorite_options_are_what_the_schedule_has(client, db_path):
+def test_favorite_options_are_what_the_schedule_has(client, db_path, no_demo):
     add_games(db_path)
     fav = client.get(f"{BASE}/zones/my/cat:sports/favorites", params={"at": f"{DAY}T09:00:00"}).json()
     assert fav["kinds"] == ["sport", "team"] and fav["items"] == []
@@ -175,7 +181,7 @@ def test_favorites_wrong_kind_and_wrong_zone(client):
     )
 
 
-def test_next_game_by_voice_and_no_results(client, db_path, llm):
+def test_next_game_by_voice_and_no_results(client, db_path, no_demo, llm):
     add_games(db_path)
     stub = llm('{"known": true, "answer": "한화가 3대 2로 이겼어요"}')
     client.put(
@@ -189,7 +195,7 @@ def test_next_game_by_voice_and_no_results(client, db_path, llm):
     assert "방송 정보에 없어요" in r["reply"] and stub.calls == 0  # 경기 결과는 범위 밖, LLM 에도 안 보냄
 
 
-def test_ask_sport_by_name_without_choosing(client, db_path):
+def test_ask_sport_by_name_without_choosing(client, db_path, no_demo):
     """'야구 언제 해?' — 좋아하는 것을 안 정했어도 편성표에 있는 종목·팀 이름이면 그 방송을 답함."""
     add_games(db_path)
     r = say(client, "야구 언제 해?", at="18:00", zone="cat:sports")
@@ -393,14 +399,16 @@ def test_demo_games_show_team_options_marked_sample(client):
     r = client.put(
         f"{BASE}/zones/my/cat:sports/favorites",
         params=MOCK_AT,
-        json={"items": [{"kind": "team", "name": "대한항공"}]},
+        json={"items": [{"kind": "team", "name": "KIA"}]},
     ).json()
     ups = r["upcoming"]
     assert [u["when"] for u in ups] == ["오늘 18:00", "오늘 22:00", "모레 19:00"]
-    assert [u["form"] for u in ups] == ["game", "highlight", "game"] and ups[0]["live"] is True
-    assert all(m["source"] == "sample" for u in ups for m in u["matched"])
+    assert [u["form"] for u in ups] == ["game", "highlight", "game"] and ups[0][
+        "live"
+    ] is False  # 비시즌이라 다시 보기
+    assert "KBO" in ups[0]["title"] and all(m["source"] == "sample" for u in ups for m in u["matched"])
     assert ups[0]["in_zone_schedule"] is True
-    spoken = say(client, "대한항공 경기 언제야?", at="17:40", zone="cat:sports")
+    spoken = say(client, "한화 경기 언제야?", at="17:40", zone="cat:sports")
     assert spoken["answer"]["sample"] is True and "시연용 샘플" in spoken["reply"]
 
 
@@ -421,3 +429,13 @@ def test_demo_music_choices_give_different_results(client):
     assert all(results.values())
     assert len({tuple(v) for v in results.values()}) == 4  # 고르는 것마다 결과가 다름
     assert results["클래식"] == ["MUSIC1-20261202-1900"]
+
+
+def test_demo_programs_replace_older_demo_set(db_path):
+    """예전 시연용 방송이 든 DB 를 다시 열면 지금 파일 것으로 바뀜 (DB 를 새로 안 만들어도 됨)."""
+    for s in open_session(db_path):
+        s.get(Program, "SPO1-20261201-1800").title = "[현대캐피탈:대한항공] 예전 시연 방송"
+        s.commit()
+    for s in open_session(db_path):
+        assert "KBO" in s.get(Program, "SPO1-20261201-1800").title
+        assert zone_fav.add_demo_programs(s) == 0  # 같으면 다시 안 넣음
