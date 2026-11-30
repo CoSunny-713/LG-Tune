@@ -22,6 +22,7 @@ from ..models.db import LgContent, Program, Senior
 from . import config
 from .breaks import in_break, parse_breaks, parse_hhmm
 from .diversity import genre_cap, genre_minutes_share, long_runs, over_share_genres, streak_breakers
+from .expect import expected_picks
 from .gaps import fill_gaps, first_high_moment, first_viewing_moment, idle_gaps
 from .genres import genres_of, same_episode
 from .novelty import novelty_choices, novelty_genres
@@ -156,6 +157,7 @@ class _Day:
     budget_left: float
     dropped: dict[str, str]
     notes: dict[str, str]
+    expect: dict[str, float] | None = None  # 기대 시청 (D78). None = 예전 무게
 
 
 def build_plan(
@@ -207,8 +209,9 @@ def build_plan(
             eligible.append((p, s))
     floor = candidate_floor([s.score for _, s in eligible])
     focus = profile.daily_budget_min if profile.focus_budget_min is None else profile.focus_budget_min
+    expect = expected_picks(scored, profile) if config.EXPECTED_WATCH and knows_taste else {}
     d = _Day(
-        profile, rules, hours, floor, min(focus, profile.daily_budget_min), dropped, {}
+        profile, rules, hours, floor, min(focus, profile.daily_budget_min), dropped, {}, expect or None
     )  # 방송은 집중 시청 상한 안에서
 
     # 2) 먼저 넣기: 챙겨 줘 → 대표 방송
@@ -456,7 +459,7 @@ def _lg_for_swapped(
     return out
 
 
-def _candidate(p: Program, s: Scored, floor: float) -> Candidate:
+def _candidate(p: Program, s: Scored, floor: float, expect: dict[str, float] | None = None) -> Candidate:
     return Candidate(
         p.id,
         p.start,
@@ -468,6 +471,7 @@ def _candidate(p: Program, s: Scored, floor: float) -> Candidate:
         episode=getattr(p, "episode", None),
         channel_id=p.channel_id,
         payload=(p, s),
+        expect=None if expect is None else expect.get(p.id, 0.0),
     )
 
 
@@ -492,7 +496,7 @@ def _representative(eligible, fixed: list[tuple[Candidate, str]], d: _Day) -> Ca
         d.notes["S1"] = f"해당 없음: 시리즈 취향 1위({top_key})의 새 회차가 오늘 시청 시간대 안에 없음"
         return None
     p, s = episodes[0]  # 이른 시작
-    return _candidate(p, s, d.floor)
+    return _candidate(p, s, d.floor, d.expect)
 
 
 def _open_candidates(eligible, fixed: list[tuple[Candidate, str]], d: _Day) -> list[Candidate]:
@@ -507,7 +511,7 @@ def _open_candidates(eligible, fixed: list[tuple[Candidate, str]], d: _Day) -> l
         elif any(overlaps(p, c) for c, _ in fixed):
             d.dropped[p.id] = OVERLAP
         else:
-            out.append(_candidate(p, s, d.floor))
+            out.append(_candidate(p, s, d.floor, d.expect))
     return out
 
 

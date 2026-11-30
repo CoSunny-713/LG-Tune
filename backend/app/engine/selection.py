@@ -25,6 +25,7 @@ class Candidate:
     episode: str | None = None  # 회차 (같은 회차 하루 1번 — genres.same_episode)
     channel_id: str = ""
     payload: Any = None  # (Program, Scored)
+    expect: float | None = None  # 기대 시청 횟수 (D78, expect.py). 있으면 이걸로 무게
 
     @property
     def minutes(self) -> int:
@@ -32,8 +33,11 @@ class Candidate:
 
     @property
     def base_weight(self) -> float:
-        """감점 전 무게 = (점수 − 기준점) × min(길이, 60분)."""
-        return (self.score - self.floor) * min(self.minutes, config.LENGTH_CAP_MIN)
+        """감점 전 무게 = (점수 − 기준점) × min(길이, 60분). 기대 시청(D78)이 있으면 기대 횟수 (+ 예전 무게 아주 조금, 동점 가르기)."""
+        old = (self.score - self.floor) * min(self.minutes, config.LENGTH_CAP_MIN)
+        if self.expect is None:
+            return old
+        return self.expect + config.EXPECT_TIEBREAK * old
 
     @property
     def weight(self) -> float:

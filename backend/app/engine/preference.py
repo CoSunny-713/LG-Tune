@@ -20,6 +20,9 @@ from datetime import date, datetime, timedelta
 
 from ..models.db import Program, Senior, UserRule, WatchLog
 from . import config
+from .choice_model import ChoiceModel
+from .choice_model import features as choice_features
+from .choice_model import fit as fit_choice
 from .genres import genres_of
 from .tv_pattern import (
     LOW,
@@ -75,6 +78,10 @@ class Profile:
         default_factory=dict
     )  # 장르 목록 기준, 시청 시간 중 그 장르가 든 비율
     trial_genres: tuple[str, ...] = ()  # 관심사 맛보기 장르 (D73): 바꾼 뒤 며칠, 새로 추천 칸에 먼저
+    choice: "ChoiceModel | None" = None  # 배운 선택 모형 (D78). None = 손 가중치
+    pick_rate: dict[int, float] = field(
+        default_factory=dict
+    )  # 시각 → 하루 평균 '직접 고른' 횟수/분 (기대 시청 D78). 비면 모름
     timeslot_seen: set[str] | None = (
         None  # 실제 시청 기록이 있는 시간대(아침·낮·저녁·밤). None = 손으로 만든 취향표
     )
@@ -147,6 +154,26 @@ def _recent(logs: list[WatchLog], today: date, signals: tuple[str, ...]) -> list
         if w.log.how_started in signals
         and (today - w.log.started_at.date()).days <= config.PATTERN_RECENT_DAYS
     ]
+
+
+def pick_rate_by_hour(logs: list[WatchLog], today: date) -> dict[int, float]:
+    """기대 시청(D78)용: 시각(0~23) → 하루 평균 '직접 고른' 횟수/분. 최근 PATTERN_RECENT_DAYS 일의 유효 기록 중
+    FOCUS_SIGNALS(직접 고름·추천으로 봄). 날 수 = 유효 기록이 있는 날. 켜짐 패턴을 모르면(기록 있는 날 부족) 빈 dict."""
+    if not on_ratio_by_hour(logs, today):
+        return {}
+    recent = [
+        w.log
+        for w in weigh_logs(logs, today)
+        if (today - w.log.started_at.date()).days <= config.PICK_RATE_DAYS
+    ]
+    days = {lg.started_at.date() for lg in recent}
+    if not days:
+        return {}
+    count: dict[int, float] = defaultdict(float)
+    for lg in recent:
+        if lg.how_started in config.FOCUS_SIGNALS:
+            count[lg.started_at.hour] += 1
+    return {h: c / len(days) / 60 for h, c in count.items()}
 
 
 def focus_budget_min(logs: list[WatchLog], today: date) -> float | None:
@@ -299,6 +326,44 @@ def exposure_corrected_genre(weighted: list[WeightedLog], past_programs: list[Pr
     return {g: seen[g] / (expected[g] + config.GENRE_EXPOSURE_PRIOR) for g in seen}
 
 
+def learn_choice(logs: list[WatchLog], today: date, past_programs: list[Program]) -> ChoiceModel | None:
+    """선택 모형 학습 (D78): 기록 범위(60일) 안의 직접 고른 시청마다 '그 시각 방송 중이던 것 중 무엇을 골랐나'.
+    시리즈 특징은 그날 전까지의 횟수로만 (정답 누수 없음). 예측용 횟수는 오늘 전까지 전부."""
+    by_day: dict[date, list[Program]] = defaultdict(list)
+    for p in past_programs:
+        by_day[p.start.date()].append(p)
+        if p.end.date() != p.start.date():
+            by_day[p.end.date()].append(p)
+    picks = sorted(
+        (
+            lg
+            for lg in logs
+            if lg.how_started == "chosen"
+            and not lg.cancelled
+            and lg.watched_min >= config.MIN_WATCH_MIN
+            and 0 < (today - lg.started_at.date()).days <= config.MAX_AGE_DAYS
+        ),
+        key=lambda lg: lg.started_at,
+    )
+    genres = tuple(sorted({g for p in past_programs for g in genres_of(p)}))
+    seen: dict[str, int] = defaultdict(int)
+    events, pending, day = [], [], None
+    for lg in picks:
+        t = lg.started_at
+        if t.date() != day:  # 전날까지 본 것만 특징에 (같은 날 기록은 날이 바뀐 뒤 더함)
+            for key in pending:
+                seen[key] += 1
+            pending, day = [], t.date()
+        airing = [p for p in by_day.get(t.date(), []) if p.start <= t < p.end]
+        k = next((i for i, p in enumerate(airing) if p.channel_id == lg.channel_id), None)
+        if k is not None:
+            events.append((k, [choice_features(p, t, seen, genres) for p in airing]))
+        pending.append(lg.series_key)
+    for key in pending:
+        seen[key] += 1
+    return fit_choice(events, genres, seen)
+
+
 def build_profile(
     logs: list[WatchLog],
     senior: Senior,
@@ -359,4 +424,6 @@ def build_profile(
         genre_seen_share=(seen := genre_seen_share(logs, today)),
         trial_genres=find_trial_genres(senior.pref_source, seed, seen, today),
         timeslot_seen={band for band, w in slot.items() if w > 0},
+        pick_rate=pick_rate_by_hour(logs, today),
+        choice=learn_choice(logs, today, past_programs) if config.CHOICE_MODEL and past_programs else None,
     )
