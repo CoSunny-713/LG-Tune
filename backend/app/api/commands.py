@@ -29,6 +29,7 @@ from ..contracts.rest import (
 )
 from ..engine import assistant as A
 from ..engine import memo as M
+from ..engine.agents.registry import resolve
 from ..engine.service import SeniorNotFound
 from ..engine.voice_graph import handle
 from ..engine.voice_switch import pause_for_manual, switch_prompt
@@ -55,6 +56,8 @@ def post_command(req: CommandRequest, session: Annotated[Session, Depends(get_se
     check_at(req.at)
     if not req.text.strip():
         raise HTTPException(422, "말씀을 못 들었어요")
+    if req.zone and session.get(Senior, req.senior_id) and not resolve(session, req.senior_id, req.zone):
+        raise HTTPException(404, f"없는 ZONE 이에요: {req.zone}")
     try:
         return handle(session, req, _llm())
     except SeniorNotFound:

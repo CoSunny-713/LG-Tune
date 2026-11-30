@@ -20,11 +20,14 @@ from ..contracts.rest import (
 )
 from ..models.db import Channel, ConversationTurn, LgContent, Program, Senior, SeniorMemo, UserRule
 from . import assistant
+from .agents import zone_content
+from .agents.registry import Agent, resolve
 from .memo import eul, eun, forget_turn, i_ga, ko_time, remember
 from .reason import ieyo
 from .service import (
     FeedbackRejected,
     ProgramNotFound,
+    load_inputs,
     make_schedule,
     now_next,
     plan_day_of,
@@ -48,6 +51,7 @@ ACTIONS = (
     "back",
     "answer",
     "sound",
+    "save",
 )
 BRANCH = {  # 갈래 이름 (steps 에 보임)
     "play": "전환",
@@ -61,6 +65,7 @@ BRANCH = {  # 갈래 이름 (steps 에 보임)
     "prefer": "규칙",
     "undo": "규칙",
     "memo": "기억",
+    "save": "기억",
     "question": "질문",
     "sound": "소리",
     "chat": "잡담",
@@ -78,6 +83,7 @@ class _Out:
     switch: SwitchCommand | None = None
     memo_ids: list[int] = field(default_factory=list)
     effect: tuple[str, int] | None = None  # ("rule", id) | ("memo", id) | ("sound", id)
+    agent: str = ""  # 답한 ZONE 콘텐츠 생성 에이전트 이름 (D84). 비면 총괄
     answer: AssistantAnswer | None = None  # 질문이면 도우미 답 (D82)
     sound: SoundCommand | None = None
     found: assistant.Found | None = None  # needs_llm 이면 그래프가 '답:LLM' 노드로
@@ -343,10 +349,57 @@ def _undo(session, senior, req, it, turn) -> _Out:
     return _Out(f'"{last.text}" 취소했어요.', schedule=sched, memo_ids=gone)
 
 
+def _agent(it: Intent) -> Agent | None:
+    """총괄(그래프 '갈래' 노드, agents/main_agent.route)이 정해 준 ZONE. 없으면 총괄이 직접 답함."""
+    return it.slots.get("zone_agent")
+
+
 def _question(session, senior, req, it, turn) -> _Out:
-    """질문 갈래 = AI 시청 도우미 (D82). 편성표 → 기억 순으로 답하고, 둘 다 안 되면 found.needs_llm."""
-    f = assistant.answer(session, senior, req.text, req.at, req.program_id)
-    return _Out(f.answer.text, memo_ids=f.memo_ids, answer=f.answer, found=f)
+    """질문 갈래 = AI 시청 도우미 (D82). 편성표 → 기억 순으로 답하고, 둘 다 안 되면 found.needs_llm.
+    총괄이 ZONE 으로 보낸 말이면 그 ZONE 콘텐츠 생성 에이전트 가 ZONE 편성표·찜으로 먼저 답함 (D84)."""
+    agent = _agent(it)
+    f = zone_content.answer(session, senior, agent, req.text, req.at) if agent else None
+    if f is None:
+        f = assistant.answer(session, senior, req.text, req.at, req.program_id)
+        if agent and f.needs_llm:  # LLM 까지 가게 되면 그 ZONE 방송 줄만 덧붙임
+            i = load_inputs(session, senior.id, plan_day_of(senior, req.at))
+            f.extra = zone_content.context_lines(session, i, agent, req.at)
+    return _Out(
+        f.answer.text, memo_ids=f.memo_ids, answer=f.answer, found=f, agent=agent.name if agent else ""
+    )
+
+
+def _save(session, senior, req, it, turn) -> _Out:
+    """찜 (D84): 지금 방송 · 제목으로 말한 방송 · 방금 도우미가 알려 준 답. 대화 기억에 한 줄, 하루표는 안 바꿈."""
+    agent = _agent(it)
+    who, ref = (agent.name, agent.ref) if agent else ("", None)
+    if zone_content.wants_last_answer(req.text):
+        hit = zone_content.save_last_answer(session, senior.id, req.at, ref, turn.id)
+        if hit is None:
+            return _Out("찜할 답이 없어요. 궁금한 걸 먼저 물어봐 주세요.", agent=who)
+        m, new = hit
+        reply = "방금 알려 드린 걸 찜해 뒀어요." if new else "이미 찜해 두신 내용이에요."
+        return _Out(reply, memo_ids=[m.id], effect=("memo", m.id) if new else None, agent=who)
+    i = load_inputs(session, senior.id, plan_day_of(senior, req.at))
+    q, item = zone_content.find_by_title(i, agent, req.text, req.at)
+    if q and item is None:
+        return _Out(f"오늘 편성표에서 '{q}' 방송을 못 찾았어요.", agent=who)
+    if item is None:
+        info = assistant.current(session, senior, req.at, req.program_id)
+        item = info and (session.get(Program, info.program_id) or session.get(LgContent, info.program_id))
+    if item is None:
+        return _Out("지금은 찜할 방송이 없어요.", agent=who)
+    m, new = zone_content.save_program(session, senior.id, item, req.at, ref, turn.id)
+    if not new:
+        return _Out(f"{eun(item.title)} 이미 찜해 두신 방송이에요.", memo_ids=[m.id], agent=who)
+    home = resolve(session, senior.id, m.slots["zone"]) if m.slots["zone"] else None
+    where = f"{home.zone_label}에 " if home else ""
+    return _Out(
+        f"{eul(item.title)} {where}찜해 뒀어요. '찜한 거 뭐 있어' 하시면 다시 알려 드려요.",
+        memo_ids=[m.id],
+        effect=("memo", m.id),
+        agent=who,
+    )
 
 
 def _sound(session, senior, req, it: Intent, turn) -> _Out:
@@ -375,6 +428,7 @@ HANDLERS = {
     "back": _back,
     "answer": _answer_slot,
     "question": _question,
+    "save": _save,
     "sound": _sound,
     "chat": _chat,
 }

@@ -494,6 +494,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schedules/{senior_id}/zones/my/{ref}/agent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Zone Agent */
+        get: operations["get_zone_agent_api_schedules__senior_id__zones_my__ref__agent_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Agents
+         * @description 에이전트 구조도 그대로: 총괄 메인 → 추천 편성표 · ZONE 들(편성표 생성 + 콘텐츠 생성) · 기타 연동/확장.
+         */
+        get: operations["get_agents_api_schedules__senior_id__agents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Saved */
+        get: operations["get_saved_api_schedules__senior_id__saved_get"];
+        put?: never;
+        /** Post Saved */
+        post: operations["post_saved_api_schedules__senior_id__saved_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/saved/{saved_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Saved */
+        delete: operations["delete_saved_api_schedules__senior_id__saved__saved_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/commands": {
         parameters: {
             query?: never;
@@ -713,6 +785,25 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AgentOverview
+         * @description 에이전트 구조도 그대로 (D84): 총괄 메인 → 추천 편성표 · ZONE 들(편성표 생성 + 콘텐츠 생성) · 기타 연동/확장.
+         */
+        AgentOverview: {
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            main: components["schemas"]["MainAgent"];
+            recommend: components["schemas"]["RecommendAgent"];
+            /** Zones */
+            zones: components["schemas"]["ZoneUnit"][];
+            /** Extensions */
+            extensions: components["schemas"]["ExtensionFeature"][];
+        };
+        /**
          * AssistantAnswer
          * @description AI 시청 도우미의 답 (D82, 피그마 18). 편성표·기억에서 바로 나오면 LLM 을 안 씀.
          *     known=false 면 '확인할 수 없어요' — 지어내지 않음.
@@ -877,7 +968,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "exclude" | "pin" | "skip_today" | "rest_day" | "undo" | "change_channel" | "prefer" | "memo" | "question" | "chat" | "play" | "back" | "answer" | "sound";
+            kind: "exclude" | "pin" | "skip_today" | "rest_day" | "undo" | "change_channel" | "prefer" | "memo" | "question" | "chat" | "play" | "back" | "answer" | "sound" | "save";
         };
         /**
          * ChangePrompt
@@ -981,6 +1072,11 @@ export interface components {
              * @description 어느 화면에서 들은 말인지 (D82). schedule_change = '편성 변경' 버튼 뒤 → 짧은 말도 편성 바꾸는 말로 봄 / ask = 도우미 '직접 질문하기' → 명령이 아니면 질문으로 봄. 없으면 보통 해석
              */
             context?: ("schedule_change" | "ask") | null;
+            /**
+             * Zone
+             * @description 어느 ZONE 화면에서 들은 말인지 (D84). `cat:music`·`zone:3` (나의 ZONE 의 ref). 있으면 총괄이 질문·찜을 그 ZONE 의 콘텐츠 생성 에이전트로 보냄. 없으면 말 속 ZONE 이름으로 정하고, 그것도 없으면 총괄이 답함
+             */
+            zone?: string | null;
         };
         /**
          * CommandResponse
@@ -991,7 +1087,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "exclude" | "pin" | "skip_today" | "rest_day" | "undo" | "change_channel" | "prefer" | "memo" | "question" | "chat" | "play" | "back" | "answer" | "sound";
+            kind: "exclude" | "pin" | "skip_today" | "rest_day" | "undo" | "change_channel" | "prefer" | "memo" | "question" | "chat" | "play" | "back" | "answer" | "sound" | "save";
             /** Reply */
             reply: string;
             /**
@@ -1013,6 +1109,24 @@ export interface components {
             answer?: components["schemas"]["AssistantAnswer"] | null;
             /** @description 소리를 바꿔야 하면 소리 명령 (D82) */
             sound?: components["schemas"]["SoundCommand"] | null;
+            /**
+             * Agent
+             * @description 누가 답했나 (D84). '총괄' 또는 ZONE 에이전트 이름 ('음악 ZONE 에이전트')
+             * @default 총괄
+             */
+            agent: string;
+            /**
+             * Agent Layer
+             * @description 답한 층 (D84). main = 총괄 메인 에이전트 / zone_content = 그 ZONE 의 콘텐츠 생성 에이전트
+             * @default main
+             * @enum {string}
+             */
+            agent_layer: "main" | "zone_content";
+            /**
+             * Routed Zone
+             * @description 총괄이 이 말을 보낸 ZONE 의 ref (D84). 화면의 zone 또는 말 속 ZONE 이름으로 정함
+             */
+            routed_zone?: string | null;
             /** Turn Id */
             turn_id: number;
             /**
@@ -1020,6 +1134,25 @@ export interface components {
              * @description 실행 그래프가 지나간 단계 (D79). 예 ['듣기', '이해:규칙', '갈래:전환', '필수규칙:통과', '실행:play', '답하기']
              */
             steps?: string[];
+        };
+        /**
+         * ExtensionFeature
+         * @description 구조도의 '기타 연동/확장 기능' 한 줄. status=planned 는 아직 안 만든 것 (있는 척하지 않음).
+         */
+        ExtensionFeature: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "planned";
+            /** Does */
+            does: string;
+            /** Paths */
+            paths?: string[];
         };
         /**
          * FeedbackRequest
@@ -1130,6 +1263,23 @@ export interface components {
             genre_choices: string[];
         };
         /**
+         * MainAgent
+         * @description 구조도의 '총괄 메인 에이전트': 말을 듣고 추천 편성표·ZONE·확장 기능으로 나눠 보냄 (음성 실행 그래프).
+         */
+        MainAgent: {
+            /**
+             * Name
+             * @default 총괄 메인 에이전트
+             */
+            name: string;
+            /**
+             * Voice Path
+             * @description 말은 전부 여기로 — 총괄이 나눔
+             * @default /api/commands
+             */
+            voice_path: string;
+        };
+        /**
          * ManualChange
          * @description 리모컨·가족이 직접 채널을 바꿨을 때 TV 가 알림 (D79). 그 방송이 끝나고 다음 칸까지 자동 편성 멈춤.
          *     '싫어함'으로 학습하지 않음 (시청 기록·평가 안 남김).
@@ -1156,7 +1306,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "taste" | "routine" | "person" | "request" | "qa" | "proposal";
+            kind: "taste" | "routine" | "person" | "request" | "qa" | "proposal" | "saved";
             /** Text */
             text: string;
             /** Slots */
@@ -1174,7 +1324,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "voice" | "family" | "consolidation";
+            source: "voice" | "family" | "consolidation" | "button";
             /**
              * Pinned
              * @default false
@@ -1350,6 +1500,34 @@ export interface components {
             at: string;
         };
         /**
+         * RecommendAgent
+         * @description 구조도의 '추천 편성표 에이전트': 사용자 맞춤 종합 추천 편성표(하루표) 하나. 하루표 엔진 그대로.
+         */
+        RecommendAgent: {
+            /**
+             * Name
+             * @default 추천 편성표 에이전트
+             */
+            name: string;
+            /**
+             * Uses Llm
+             * @default false
+             */
+            uses_llm: boolean;
+            /**
+             * Now Title
+             * @description 하루표 지금 칸
+             */
+            now_title?: string | null;
+            /** Next Title */
+            next_title?: string | null;
+            /**
+             * Schedule Path
+             * @description 하루표 (?at= 을 붙여 GET)
+             */
+            schedule_path: string;
+        };
+        /**
          * RelatedItem
          * @description 답과 같이 권하는 오늘 방송 (같은 출연자 > 같은 장르). say 를 그대로 POST /api/commands 에 보내면 틀어 줌.
          */
@@ -1377,6 +1555,70 @@ export interface components {
              * @description 이 방송을 틀 때 보낼 말 (예: '가요무대 틀어 줘')
              */
             say: string;
+        };
+        /**
+         * SaveRequest
+         * @description 찜 버튼 (말 없이).
+         */
+        SaveRequest: {
+            /** Program Id */
+            program_id: string;
+            /**
+             * At
+             * Format: date-time
+             * @description 가상 시각 (시간대 표기 없음)
+             */
+            at: string;
+            /**
+             * Zone
+             * @description 비우면 방송에 맞는 기본 ZONE 에 담음
+             */
+            zone?: string | null;
+        };
+        /**
+         * SavedItem
+         * @description 찜 한 줄 (D84). what=program 은 방송, info 는 도우미가 알려 준 답. 하루표는 안 바꿈.
+         */
+        SavedItem: {
+            /** Id */
+            id: number;
+            /**
+             * What
+             * @enum {string}
+             */
+            what: "program" | "info";
+            /**
+             * Zone
+             * @description 담긴 ZONE 의 ref. 맞는 ZONE 이 없으면 null
+             */
+            zone?: string | null;
+            /** Text */
+            text: string;
+            /** Title */
+            title?: string | null;
+            /** Program Id */
+            program_id?: string | null;
+            /** Channel Id */
+            channel_id?: string | null;
+            /** Start */
+            start?: string | null;
+            /**
+             * Question
+             * @description what=info 일 때 물었던 말
+             */
+            question?: string | null;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+        };
+        /** SavedListResponse */
+        SavedListResponse: {
+            /** Senior Id */
+            senior_id: string;
+            /** Items */
+            items: components["schemas"]["SavedItem"][];
         };
         /**
          * ScheduleItem
@@ -1752,6 +1994,30 @@ export interface components {
             fill?: components["schemas"]["ZoneFill"] | null;
         };
         /**
+         * ZoneAgentCard
+         * @description 구조도의 'OO ZONE 에이전트' 한 칸 (D84): 편성표 생성 에이전트 + 콘텐츠 생성 에이전트.
+         */
+        ZoneAgentCard: {
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Ref */
+            ref: string;
+            /** Zone Name */
+            zone_name: string;
+            /**
+             * Name
+             * @description 예: '요리 ZONE 에이전트'
+             */
+            name: string;
+            schedule: components["schemas"]["ZoneScheduleAgent"];
+            content: components["schemas"]["ZoneContentAgent"];
+        };
+        /**
          * ZoneCandidate
          * @description 추가할 만한 ZONE. 그대로 POST /zones 에 보내면 만들어짐.
          */
@@ -1784,6 +2050,48 @@ export interface components {
              * @description 그분 취향 점수 0~1 (순서 기준)
              */
             taste: number;
+        };
+        /**
+         * ZoneContentAgent
+         * @description 구조도의 'ZONE 콘텐츠 생성 에이전트' (D84). 방송 영상이나 사실을 만들어 내지 않는다 — 그 ZONE 방송을 더 깊게 보게 하는
+         *     읽을거리(취향 제안 · 물어볼 만한 질문 · 찜 · 다음 ZONE)를 편성표·시청 기록에서 만든다.
+         */
+        ZoneContentAgent: {
+            /**
+             * Name
+             * @description 예: '요리 ZONE 콘텐츠 생성 에이전트'
+             */
+            name: string;
+            /** Greeting */
+            greeting: string;
+            focus?: components["schemas"]["ZoneFocus"] | null;
+            /** Picks */
+            picks?: components["schemas"]["ZonePick"][];
+            /**
+             * Questions
+             * @description 전부 편성표·찜으로 답이 나오는 질문
+             */
+            questions?: string[];
+            /** Saved */
+            saved?: components["schemas"]["SavedItem"][];
+            /**
+             * Cannot
+             * @description 방송 내용 데이터가 없어 아직 못 알려 드리는 것 (예: '레시피·재료')
+             */
+            cannot: string;
+            next_zones: components["schemas"]["ZoneNeighbors"];
+        };
+        /** ZoneContentBrief */
+        ZoneContentBrief: {
+            /** Name */
+            name: string;
+            /** Cannot */
+            cannot: string;
+            /**
+             * Card Path
+             * @description 콘텐츠 생성 에이전트 전체 (?at= 을 붙여 GET)
+             */
+            card_path: string;
         };
         /** ZoneCreate */
         ZoneCreate: {
@@ -1871,6 +2179,23 @@ export interface components {
              */
             next_date?: string | null;
         };
+        /**
+         * ZoneFocus
+         * @description 그 ZONE 안에서 가장 오래 본 것 (본인 시청 기록, 최근 ZONE_SUGGEST_DAYS 일).
+         */
+        ZoneFocus: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "genre" | "cast";
+            /** Value */
+            value: string;
+            /** Minutes */
+            minutes: number;
+            /** Text */
+            text: string;
+        };
         /** ZoneListResponse */
         ZoneListResponse: {
             /** Senior Id */
@@ -1882,6 +2207,53 @@ export interface components {
             zones: components["schemas"]["Zone"][];
             /** @description 오늘의 ZONE 제안 (하루 1개, 없으면 null) */
             suggestion: components["schemas"]["ZoneTopicBody"] | null;
+        };
+        /** ZoneNeighbor */
+        ZoneNeighbor: {
+            /** Ref */
+            ref: string;
+            /** Name */
+            name: string;
+            /**
+             * Households
+             * @description 이 ZONE 도 즐겨 보는 집 수
+             */
+            households: number;
+            /**
+             * Share
+             * @description households ÷ 기준 ZONE 을 즐겨 보는 집 수 (0~1)
+             */
+            share: number;
+            /** Text */
+            text: string;
+        };
+        /**
+         * ZoneNeighbors
+         * @description '이 ZONE 을 즐겨 보는 집은 저 ZONE 도 봐요' (D84). 여러 집 기록이 모자라면 만들지 않음 (status=not_enough).
+         *     virtual=true 는 가상 가구로 만든 예시 — 실제 고객 결과가 아님.
+         */
+        ZoneNeighbors: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "not_enough";
+            /**
+             * Virtual
+             * @default false
+             */
+            virtual: boolean;
+            /**
+             * Households
+             * @description 기준 ZONE 을 즐겨 보는 다른 집 수
+             */
+            households: number;
+            /** Min Households */
+            min_households: number;
+            /** Note */
+            note: string;
+            /** Items */
+            items?: components["schemas"]["ZoneNeighbor"][];
         };
         /**
          * ZoneOptionsResponse
@@ -1908,6 +2280,57 @@ export interface components {
              */
             refs: string[];
         };
+        /**
+         * ZonePick
+         * @description ZONE 도우미가 권하는 방송 (D84). 그 ZONE 방송 중 그분 취향 점수 순, 찜한 방송 먼저.
+         */
+        ZonePick: {
+            /** Program Id */
+            program_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Channel Id */
+            channel_id: string;
+            /** Channel Number */
+            channel_number?: number | null;
+            /**
+             * Why
+             * @description 예: '송미란 님이 나와요' · '같은 트로트 방송이에요'
+             */
+            why: string;
+            /**
+             * Say
+             * @description 이 방송을 틀 때 보낼 말 (예: '가요무대 틀어 줘')
+             */
+            say: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Saved
+             * @description 찜해 둔 방송인가
+             * @default false
+             */
+            saved: boolean;
+            /**
+             * In Schedule
+             * @description 오늘 하루표에 이미 들어 있나
+             * @default false
+             */
+            in_schedule: boolean;
+            /**
+             * Save Say
+             * @description 찜할 때 보낼 말 (예: '가요무대 찜해 줘')
+             */
+            save_say: string;
+        };
         /** ZonePreview */
         ZonePreview: {
             fill: components["schemas"]["ZoneFill"];
@@ -1931,6 +2354,48 @@ export interface components {
              * @description 거절한 날 (가상 날짜)
              */
             date: string;
+        };
+        /**
+         * ZoneScheduleAgent
+         * @description 구조도의 'ZONE 편성표 생성 에이전트' (D84). 그 ZONE 의 오늘 편성 상태 — 계산이라 LLM 을 안 씀. 칸은 schedule_path 에서.
+         */
+        ZoneScheduleAgent: {
+            /**
+             * Name
+             * @description 예: '요리 ZONE 편성표 생성 에이전트'
+             */
+            name: string;
+            /**
+             * Uses Llm
+             * @default false
+             */
+            uses_llm: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "not_today" | "blocked" | "no_content";
+            /** Item Count */
+            item_count: number;
+            /** Minutes */
+            minutes: number;
+            /**
+             * Reason
+             * @description 칸이 없을 때 어르신께 보여 줄 이유
+             */
+            reason?: string | null;
+            /** Next Date */
+            next_date?: string | null;
+            /**
+             * First Start
+             * @description 첫 칸 시작 시각
+             */
+            first_start?: string | null;
+            /**
+             * Schedule Path
+             * @description 이 ZONE 편성표 (?at= 을 붙여 GET)
+             */
+            schedule_path: string;
         };
         /** ZoneSettingOut */
         ZoneSettingOut: {
@@ -1982,6 +2447,20 @@ export interface components {
             cast?: string[];
             /** Keywords */
             keywords?: string[];
+        };
+        /** ZoneUnit */
+        ZoneUnit: {
+            /** Ref */
+            ref: string;
+            /** Zone Name */
+            zone_name: string;
+            /**
+             * Name
+             * @description 예: '요리 ZONE 에이전트'
+             */
+            name: string;
+            schedule: components["schemas"]["ZoneScheduleAgent"];
+            content: components["schemas"]["ZoneContentBrief"];
         };
         /**
          * ZoneUpdate
@@ -3058,6 +3537,175 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ChangePrompt"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_zone_agent_api_schedules__senior_id__zones_my__ref__agent_get: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수). 이때부터 취침까지의 방송에서 고름 */
+                at: string;
+                /** @description 다음 ZONE 을 가상 가구로 계산 (시연용, virtual=true 로 표시) */
+                demo?: boolean;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneAgentCard"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_agents_api_schedules__senior_id__agents_get: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수) */
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_saved_api_schedules__senior_id__saved_get: {
+        parameters: {
+            query?: {
+                zone?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_saved_api_schedules__senior_id__saved_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_saved_api_schedules__senior_id__saved__saved_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+                saved_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

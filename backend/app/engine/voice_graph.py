@@ -5,7 +5,8 @@ AI 하나가 말 이해부터 답까지 통째로 하지 않고, 하는 일을 �
 | 요소 | 여기서 |
 | 노드 | NODES — 듣기 · 이해(규칙) · 이해(LLM) · 대답 확인 · 갈래 · 필수규칙 · 실행 · 답(LLM) · 승인 대기 · 답하기 |
 | 엣지 | EDGES — 다음 노드를 정하는 함수. 조건 분기 4곳 (LLM 필요? / 필수규칙 통과? / 사람 확인 필요? / 답에 LLM 필요?) |
-| 갈래 | 전환 · 대답 · 규칙 · 기억 · 질문(= AI 시청 도우미, D82) · 소리(D82) · 잡담 |
+| 갈래 | 전환 · 대답 · 규칙 · 기억(+ 찜, D84) · 질문(= AI 시청 도우미, D82) · 소리(D82) · 잡담 |
+| 누가 | 이 그래프 = 총괄 메인 에이전트 (D84, engine/agents). '갈래' 노드가 질문·찜을 해당 ZONE 의 콘텐츠 생성 에이전트로 보냄 (새 노드 없음) |
 | 상태 | State — 노드마다 넘겨받아 채움 (말·해석·대화 줄·결과·지나간 길 steps) |
 | 사람 승인 | '승인 대기' 노드에서 멈추고 확인 질문을 돌려줌 → 어르신이 '네'(confirm=true)로 같은 말을 보내면 이어서 실행.
 |            | 하루표를 크게 바꾸는 기억 제안은 이 그래프 밖의 2차 승인 (밤 정리 → 가족 승인 API, D74) |
@@ -28,6 +29,7 @@ from sqlalchemy.orm import Session
 from ..contracts.rest import CommandRequest, CommandResponse
 from ..models.db import ConversationTurn, Senior
 from . import assistant, config
+from .agents import main_agent
 from .service import SeniorNotFound
 from .voice_command import ACTIONS, BRANCH, HANDLERS, VIA, _Out
 from .voice_parse import Intent, llm_classify, mask, parse, parse_answer
@@ -46,6 +48,7 @@ class State:
     masked: bool = False
     intent: Intent | None = None
     turn: ConversationTurn | None = None
+    zone: Any = None  # 총괄이 이 말을 보낸 ZONE (agents.registry.Agent). 없으면 총괄이 직접
     blocked: str = ""  # 필수규칙이 멈춘 이유 → 승인 대기 질문
     out: _Out | None = None
     steps: list[str] = field(default_factory=list)
@@ -77,6 +80,11 @@ def answer_check(st: State) -> None:
 
 def branch(st: State) -> None:
     st.steps[-1] = f"갈래:{BRANCH[st.intent.kind]}"
+    # 총괄이 어느 ZONE 일인지 나눔 (D84). ZONE 으로 간 말도 아래 필수규칙을 똑같이 지남
+    st.zone = main_agent.route(st.session, st.senior.id, st.req.zone, st.intent.kind, st.req.text)
+    if st.zone is not None:
+        st.intent.slots["zone_agent"] = st.zone
+        st.steps[-1] += f"→{st.zone.zone_label}"
     st.turn = ConversationTurn(
         senior_id=st.senior.id,
         role="user",
@@ -120,7 +128,8 @@ def act(st: State) -> None:
     it = st.intent
     st.out = HANDLERS[it.kind](st.session, st.senior, st.req, it, st.turn)
     tail = f"({VIA[st.out.answer.via]})" if st.out.answer else ""
-    st.steps[-1] = "실행:확인 질문" if st.out.needs_confirm else f"실행:{it.kind}{tail}"
+    who = f"·{st.out.agent}" if st.out.agent else ""  # ZONE 에이전트가 답했으면 이름 (D84)
+    st.steps[-1] = "실행:확인 질문" if st.out.needs_confirm else f"실행:{it.kind}{tail}{who}"
 
 
 def answer_llm(st: State) -> None:
@@ -216,6 +225,9 @@ def handle(session: Session, req: CommandRequest, llm: Any = None) -> CommandRes
         memo_ids=out.memo_ids,
         answer=out.answer,
         sound=out.sound,
+        agent=out.agent or main_agent.GENERAL,
+        agent_layer="zone_content" if out.agent else "main",
+        routed_zone=st.zone.ref if st.zone else None,
         turn_id=st.turn.id,
         steps=st.steps,
     )

@@ -133,6 +133,7 @@ CommandKind = Literal[
     "back",
     "answer",
     "sound",
+    "save",
 ]
 
 
@@ -159,6 +160,11 @@ class CommandRequest(BaseModel):
         default=None,
         description="어느 화면에서 들은 말인지 (D82). schedule_change = '편성 변경' 버튼 뒤 → 짧은 말도 편성 바꾸는 말로 봄 / "
         "ask = 도우미 '직접 질문하기' → 명령이 아니면 질문으로 봄. 없으면 보통 해석",
+    )
+    zone: str | None = Field(
+        default=None,
+        description="어느 ZONE 화면에서 들은 말인지 (D84). `cat:music`·`zone:3` (나의 ZONE 의 ref). "
+        "있으면 총괄이 질문·찜을 그 ZONE 의 콘텐츠 생성 에이전트로 보냄. 없으면 말 속 ZONE 이름으로 정하고, 그것도 없으면 총괄이 답함",
     )
 
 
@@ -325,6 +331,17 @@ class CommandResponse(BaseModel):
     memo_ids: list[int] = Field(default_factory=list, description="저장했거나 답에 쓴 기억")
     answer: AssistantAnswer | None = Field(default=None, description="질문이면 도우미 답 (D82)")
     sound: SoundCommand | None = Field(default=None, description="소리를 바꿔야 하면 소리 명령 (D82)")
+    agent: str = Field(
+        default="총괄", description="누가 답했나 (D84). '총괄' 또는 ZONE 에이전트 이름 ('음악 ZONE 에이전트')"
+    )
+    agent_layer: Literal["main", "zone_content"] = Field(
+        default="main",
+        description="답한 층 (D84). main = 총괄 메인 에이전트 / zone_content = 그 ZONE 의 콘텐츠 생성 에이전트",
+    )
+    routed_zone: str | None = Field(
+        default=None,
+        description="총괄이 이 말을 보낸 ZONE 의 ref (D84). 화면의 zone 또는 말 속 ZONE 이름으로 정함",
+    )
     turn_id: int
     steps: list[str] = Field(
         default_factory=list,
@@ -341,12 +358,12 @@ class Memo(BaseModel):
     """어르신 기억 한 줄 (가족 화면용). kind=proposal 은 밤 정리가 만든 제안 (승인하면 관심사·고정 비움에 반영)."""
 
     id: int
-    kind: Literal["taste", "routine", "person", "request", "qa", "proposal"]
+    kind: Literal["taste", "routine", "person", "request", "qa", "proposal", "saved"]
     text: str
     slots: dict = Field(default_factory=dict)
     evidence: list[MemoEvidence] = Field(default_factory=list)
     status: Literal["active", "proposed", "applied", "deleted"]
-    source: Literal["voice", "family", "consolidation"]
+    source: Literal["voice", "family", "consolidation", "button"]
     pinned: bool = False
     created_at: datetime
 
@@ -354,6 +371,164 @@ class Memo(BaseModel):
 class MemoListResponse(BaseModel):
     senior_id: str
     memos: list[Memo]
+
+
+class ZonePick(RelatedItem):
+    """ZONE 도우미가 권하는 방송 (D84). 그 ZONE 방송 중 그분 취향 점수 순, 찜한 방송 먼저."""
+
+    end: datetime
+    saved: bool = Field(default=False, description="찜해 둔 방송인가")
+    in_schedule: bool = Field(default=False, description="오늘 하루표에 이미 들어 있나")
+    save_say: str = Field(description="찜할 때 보낼 말 (예: '가요무대 찜해 줘')")
+
+
+class ZoneFocus(BaseModel):
+    """그 ZONE 안에서 가장 오래 본 것 (본인 시청 기록, 최근 ZONE_SUGGEST_DAYS 일)."""
+
+    kind: Literal["genre", "cast"]
+    value: str
+    minutes: int
+    text: str
+
+
+class SavedItem(BaseModel):
+    """찜 한 줄 (D84). what=program 은 방송, info 는 도우미가 알려 준 답. 하루표는 안 바꿈."""
+
+    id: int
+    what: Literal["program", "info"]
+    zone: str | None = Field(default=None, description="담긴 ZONE 의 ref. 맞는 ZONE 이 없으면 null")
+    text: str
+    title: str | None = None
+    program_id: str | None = None
+    channel_id: str | None = None
+    start: datetime | None = None
+    question: str | None = Field(default=None, description="what=info 일 때 물었던 말")
+    saved_at: datetime
+
+
+class SavedListResponse(BaseModel):
+    senior_id: str
+    items: list[SavedItem]
+
+
+class SaveRequest(BaseModel):
+    """찜 버튼 (말 없이)."""
+
+    program_id: str
+    at: datetime = Field(description="가상 시각 (시간대 표기 없음)")
+    zone: str | None = Field(default=None, description="비우면 방송에 맞는 기본 ZONE 에 담음")
+
+
+class ZoneNeighbor(BaseModel):
+    ref: str
+    name: str
+    households: int = Field(description="이 ZONE 도 즐겨 보는 집 수")
+    share: float = Field(description="households ÷ 기준 ZONE 을 즐겨 보는 집 수 (0~1)")
+    text: str
+
+
+class ZoneNeighbors(BaseModel):
+    """'이 ZONE 을 즐겨 보는 집은 저 ZONE 도 봐요' (D84). 여러 집 기록이 모자라면 만들지 않음 (status=not_enough).
+    virtual=true 는 가상 가구로 만든 예시 — 실제 고객 결과가 아님."""
+
+    status: Literal["ok", "not_enough"]
+    virtual: bool = False
+    households: int = Field(description="기준 ZONE 을 즐겨 보는 다른 집 수")
+    min_households: int
+    note: str
+    items: list[ZoneNeighbor] = Field(default_factory=list)
+
+
+class ZoneScheduleAgent(BaseModel):
+    """구조도의 'ZONE 편성표 생성 에이전트' (D84). 그 ZONE 의 오늘 편성 상태 — 계산이라 LLM 을 안 씀. 칸은 schedule_path 에서."""
+
+    name: str = Field(description="예: '요리 ZONE 편성표 생성 에이전트'")
+    uses_llm: bool = False
+    status: Literal["ok", "not_today", "blocked", "no_content"]
+    item_count: int
+    minutes: int
+    reason: str | None = Field(default=None, description="칸이 없을 때 어르신께 보여 줄 이유")
+    next_date: str | None = None
+    first_start: datetime | None = Field(default=None, description="첫 칸 시작 시각")
+    schedule_path: str = Field(description="이 ZONE 편성표 (?at= 을 붙여 GET)")
+
+
+class ZoneContentAgent(BaseModel):
+    """구조도의 'ZONE 콘텐츠 생성 에이전트' (D84). 방송 영상이나 사실을 만들어 내지 않는다 — 그 ZONE 방송을 더 깊게 보게 하는
+    읽을거리(취향 제안 · 물어볼 만한 질문 · 찜 · 다음 ZONE)를 편성표·시청 기록에서 만든다."""
+
+    name: str = Field(description="예: '요리 ZONE 콘텐츠 생성 에이전트'")
+    greeting: str
+    focus: ZoneFocus | None = None
+    picks: list[ZonePick] = Field(default_factory=list)
+    questions: list[str] = Field(default_factory=list, description="전부 편성표·찜으로 답이 나오는 질문")
+    saved: list[SavedItem] = Field(default_factory=list)
+    cannot: str = Field(description="방송 내용 데이터가 없어 아직 못 알려 드리는 것 (예: '레시피·재료')")
+    next_zones: ZoneNeighbors
+
+
+class ZoneAgentCard(BaseModel):
+    """구조도의 'OO ZONE 에이전트' 한 칸 (D84): 편성표 생성 에이전트 + 콘텐츠 생성 에이전트."""
+
+    senior_id: str
+    at: datetime
+    ref: str
+    zone_name: str
+    name: str = Field(description="예: '요리 ZONE 에이전트'")
+    schedule: ZoneScheduleAgent
+    content: ZoneContentAgent
+
+
+class RecommendAgent(BaseModel):
+    """구조도의 '추천 편성표 에이전트': 사용자 맞춤 종합 추천 편성표(하루표) 하나. 하루표 엔진 그대로."""
+
+    name: str = "추천 편성표 에이전트"
+    uses_llm: bool = False
+    now_title: str | None = Field(default=None, description="하루표 지금 칸")
+    next_title: str | None = None
+    schedule_path: str = Field(description="하루표 (?at= 을 붙여 GET)")
+
+
+class MainAgent(BaseModel):
+    """구조도의 '총괄 메인 에이전트': 말을 듣고 추천 편성표·ZONE·확장 기능으로 나눠 보냄 (음성 실행 그래프)."""
+
+    name: str = "총괄 메인 에이전트"
+    voice_path: str = Field(default="/api/commands", description="말은 전부 여기로 — 총괄이 나눔")
+
+
+class ZoneContentBrief(BaseModel):
+    name: str
+    cannot: str
+    card_path: str = Field(description="콘텐츠 생성 에이전트 전체 (?at= 을 붙여 GET)")
+
+
+class ZoneUnit(BaseModel):
+    ref: str
+    zone_name: str
+    name: str = Field(description="예: '요리 ZONE 에이전트'")
+    schedule: ZoneScheduleAgent
+    content: ZoneContentBrief
+
+
+class ExtensionFeature(BaseModel):
+    """구조도의 '기타 연동/확장 기능' 한 줄. status=planned 는 아직 안 만든 것 (있는 척하지 않음)."""
+
+    key: str
+    name: str
+    status: Literal["ready", "planned"]
+    does: str
+    paths: list[str] = Field(default_factory=list)
+
+
+class AgentOverview(BaseModel):
+    """에이전트 구조도 그대로 (D84): 총괄 메인 → 추천 편성표 · ZONE 들(편성표 생성 + 콘텐츠 생성) · 기타 연동/확장."""
+
+    senior_id: str
+    at: datetime
+    main: MainAgent
+    recommend: RecommendAgent
+    zones: list[ZoneUnit]
+    extensions: list[ExtensionFeature]
 
 
 class ZoneTopicBody(BaseModel):

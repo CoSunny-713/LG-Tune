@@ -229,6 +229,7 @@ class Found:
     memo_ids: list[int] = field(default_factory=list)
     needs_llm: bool = False
     info: Info | None = None
+    extra: str = ""  # LLM 에 덧붙일 방송 정보 (ZONE 도우미가 그 ZONE 방송 줄을 넣음, D84)
 
 
 def _has(t: str, *words: str) -> bool:
@@ -408,6 +409,8 @@ def llm_answer(
     from ..llm.base import Message
 
     system = f"{LLM_SYSTEM}\n\n[방송 정보]\n{llm_context(session, senior, at, found.info)}"
+    if found.extra:
+        system += f"\n{found.extra}"
 
     async def ask() -> str:
         return await asyncio.wait_for(llm.reply(system, [Message("user", found.answer.question)]), timeout_s)

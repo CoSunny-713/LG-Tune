@@ -1740,6 +1740,288 @@
         }
       }
     },
+    "/api/schedules/{senior_id}/zones/my/{ref}/agent": {
+      "get": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "Get Zone Agent",
+        "operationId": "get_zone_agent_api_schedules__senior_id__zones_my__ref__agent_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ref"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "가상 시각 (필수). 이때부터 취침까지의 방송에서 고름",
+              "title": "At"
+            },
+            "description": "가상 시각 (필수). 이때부터 취침까지의 방송에서 고름"
+          },
+          {
+            "name": "demo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "다음 ZONE 을 가상 가구로 계산 (시연용, virtual=true 로 표시)",
+              "default": false,
+              "title": "Demo"
+            },
+            "description": "다음 ZONE 을 가상 가구로 계산 (시연용, virtual=true 로 표시)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneAgentCard"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{senior_id}/agents": {
+      "get": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "Get Agents",
+        "description": "에이전트 구조도 그대로: 총괄 메인 → 추천 편성표 · ZONE 들(편성표 생성 + 콘텐츠 생성) · 기타 연동/확장.",
+        "operationId": "get_agents_api_schedules__senior_id__agents_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "가상 시각 (필수)",
+              "title": "At"
+            },
+            "description": "가상 시각 (필수)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentOverview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{senior_id}/saved": {
+      "get": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "Get Saved",
+        "operationId": "get_saved_api_schedules__senior_id__saved_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Zone"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "Post Saved",
+        "operationId": "post_saved_api_schedules__senior_id__saved_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedItem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{senior_id}/saved/{saved_id}": {
+      "delete": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "Delete Saved",
+        "operationId": "delete_saved_api_schedules__senior_id__saved__saved_id__delete",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "saved_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Saved Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/commands": {
       "post": {
         "tags": [
@@ -2320,6 +2602,50 @@
   },
   "components": {
     "schemas": {
+      "AgentOverview": {
+        "properties": {
+          "senior_id": {
+            "type": "string",
+            "title": "Senior Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "main": {
+            "$ref": "#/components/schemas/MainAgent"
+          },
+          "recommend": {
+            "$ref": "#/components/schemas/RecommendAgent"
+          },
+          "zones": {
+            "items": {
+              "$ref": "#/components/schemas/ZoneUnit"
+            },
+            "type": "array",
+            "title": "Zones"
+          },
+          "extensions": {
+            "items": {
+              "$ref": "#/components/schemas/ExtensionFeature"
+            },
+            "type": "array",
+            "title": "Extensions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "senior_id",
+          "at",
+          "main",
+          "recommend",
+          "zones",
+          "extensions"
+        ],
+        "title": "AgentOverview",
+        "description": "에이전트 구조도 그대로 (D84): 총괄 메인 → 추천 편성표 · ZONE 들(편성표 생성 + 콘텐츠 생성) · 기타 연동/확장."
+      },
       "AssistantAnswer": {
         "properties": {
           "question": {
@@ -2637,7 +2963,8 @@
               "play",
               "back",
               "answer",
-              "sound"
+              "sound",
+              "save"
             ],
             "title": "Kind"
           }
@@ -2823,6 +3150,18 @@
             ],
             "title": "Context",
             "description": "어느 화면에서 들은 말인지 (D82). schedule_change = '편성 변경' 버튼 뒤 → 짧은 말도 편성 바꾸는 말로 봄 / ask = 도우미 '직접 질문하기' → 명령이 아니면 질문으로 봄. 없으면 보통 해석"
+          },
+          "zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone",
+            "description": "어느 ZONE 화면에서 들은 말인지 (D84). `cat:music`·`zone:3` (나의 ZONE 의 ref). 있으면 총괄이 질문·찜을 그 ZONE 의 콘텐츠 생성 에이전트로 보냄. 없으면 말 속 ZONE 이름으로 정하고, 그것도 없으면 총괄이 답함"
           }
         },
         "type": "object",
@@ -2852,7 +3191,8 @@
               "play",
               "back",
               "answer",
-              "sound"
+              "sound",
+              "save"
             ],
             "title": "Kind"
           },
@@ -2927,6 +3267,34 @@
             ],
             "description": "소리를 바꿔야 하면 소리 명령 (D82)"
           },
+          "agent": {
+            "type": "string",
+            "title": "Agent",
+            "description": "누가 답했나 (D84). '총괄' 또는 ZONE 에이전트 이름 ('음악 ZONE 에이전트')",
+            "default": "총괄"
+          },
+          "agent_layer": {
+            "type": "string",
+            "enum": [
+              "main",
+              "zone_content"
+            ],
+            "title": "Agent Layer",
+            "description": "답한 층 (D84). main = 총괄 메인 에이전트 / zone_content = 그 ZONE 의 콘텐츠 생성 에이전트",
+            "default": "main"
+          },
+          "routed_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Routed Zone",
+            "description": "총괄이 이 말을 보낸 ZONE 의 ref (D84). 화면의 zone 또는 말 속 ZONE 이름으로 정함"
+          },
           "turn_id": {
             "type": "integer",
             "title": "Turn Id"
@@ -2948,6 +3316,46 @@
         ],
         "title": "CommandResponse",
         "description": "reply 는 TV 가 읽어 줄 한 문장. needs_confirm 이면 아무것도 안 바뀜 (확인 후 confirm=true 로 다시)."
+      },
+      "ExtensionFeature": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "planned"
+            ],
+            "title": "Status"
+          },
+          "does": {
+            "type": "string",
+            "title": "Does"
+          },
+          "paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Paths"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "status",
+          "does"
+        ],
+        "title": "ExtensionFeature",
+        "description": "구조도의 '기타 연동/확장 기능' 한 줄. status=planned 는 아직 안 만든 것 (있는 척하지 않음)."
       },
       "FeedbackRequest": {
         "properties": {
@@ -3162,6 +3570,24 @@
         ],
         "title": "InterestsResponse"
       },
+      "MainAgent": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": "총괄 메인 에이전트"
+          },
+          "voice_path": {
+            "type": "string",
+            "title": "Voice Path",
+            "description": "말은 전부 여기로 — 총괄이 나눔",
+            "default": "/api/commands"
+          }
+        },
+        "type": "object",
+        "title": "MainAgent",
+        "description": "구조도의 '총괄 메인 에이전트': 말을 듣고 추천 편성표·ZONE·확장 기능으로 나눠 보냄 (음성 실행 그래프)."
+      },
       "ManualChange": {
         "properties": {
           "at": {
@@ -3213,7 +3639,8 @@
               "person",
               "request",
               "qa",
-              "proposal"
+              "proposal",
+              "saved"
             ],
             "title": "Kind"
           },
@@ -3248,7 +3675,8 @@
             "enum": [
               "voice",
               "family",
-              "consolidation"
+              "consolidation",
+              "button"
             ],
             "title": "Source"
           },
@@ -3603,6 +4031,54 @@
         "title": "PreferRequest",
         "description": "시간대 장르 규칙 (\"아침엔 뉴스\", D70): from_time~to_time 에 시작하는 그 장르 방송 1편을 매일 넣음.\n같은 장르를 다시 보내면 시간대만 바뀜."
       },
+      "RecommendAgent": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": "추천 편성표 에이전트"
+          },
+          "uses_llm": {
+            "type": "boolean",
+            "title": "Uses Llm",
+            "default": false
+          },
+          "now_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Now Title",
+            "description": "하루표 지금 칸"
+          },
+          "next_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Title"
+          },
+          "schedule_path": {
+            "type": "string",
+            "title": "Schedule Path",
+            "description": "하루표 (?at= 을 붙여 GET)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "schedule_path"
+        ],
+        "title": "RecommendAgent",
+        "description": "구조도의 '추천 편성표 에이전트': 사용자 맞춤 종합 추천 편성표(하루표) 하나. 하루표 엔진 그대로."
+      },
       "RelatedItem": {
         "properties": {
           "program_id": {
@@ -3655,6 +4131,163 @@
         ],
         "title": "RelatedItem",
         "description": "답과 같이 권하는 오늘 방송 (같은 출연자 > 같은 장르). say 를 그대로 POST /api/commands 에 보내면 틀어 줌."
+      },
+      "SaveRequest": {
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "title": "Program Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At",
+            "description": "가상 시각 (시간대 표기 없음)"
+          },
+          "zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone",
+            "description": "비우면 방송에 맞는 기본 ZONE 에 담음"
+          }
+        },
+        "type": "object",
+        "required": [
+          "program_id",
+          "at"
+        ],
+        "title": "SaveRequest",
+        "description": "찜 버튼 (말 없이)."
+      },
+      "SavedItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "what": {
+            "type": "string",
+            "enum": [
+              "program",
+              "info"
+            ],
+            "title": "What"
+          },
+          "zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone",
+            "description": "담긴 ZONE 의 ref. 맞는 ZONE 이 없으면 null"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "program_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program Id"
+          },
+          "channel_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Id"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question",
+            "description": "what=info 일 때 물었던 말"
+          },
+          "saved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Saved At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "what",
+          "text",
+          "saved_at"
+        ],
+        "title": "SavedItem",
+        "description": "찜 한 줄 (D84). what=program 은 방송, info 는 도우미가 알려 준 답. 하루표는 안 바꿈."
+      },
+      "SavedListResponse": {
+        "properties": {
+          "senior_id": {
+            "type": "string",
+            "title": "Senior Id"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SavedItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "senior_id",
+          "items"
+        ],
+        "title": "SavedListResponse"
       },
       "ScheduleItem": {
         "properties": {
@@ -4380,6 +5013,50 @@
         ],
         "title": "Zone"
       },
+      "ZoneAgentCard": {
+        "properties": {
+          "senior_id": {
+            "type": "string",
+            "title": "Senior Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "zone_name": {
+            "type": "string",
+            "title": "Zone Name"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "예: '요리 ZONE 에이전트'"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/ZoneScheduleAgent"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ZoneContentAgent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "senior_id",
+          "at",
+          "ref",
+          "zone_name",
+          "name",
+          "schedule",
+          "content"
+        ],
+        "title": "ZoneAgentCard",
+        "description": "구조도의 'OO ZONE 에이전트' 한 칸 (D84): 편성표 생성 에이전트 + 콘텐츠 생성 에이전트."
+      },
       "ZoneCandidate": {
         "properties": {
           "name": {
@@ -4448,6 +5125,92 @@
           "taste"
         ],
         "title": "ZoneChip"
+      },
+      "ZoneContentAgent": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "예: '요리 ZONE 콘텐츠 생성 에이전트'"
+          },
+          "greeting": {
+            "type": "string",
+            "title": "Greeting"
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ZoneFocus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "picks": {
+            "items": {
+              "$ref": "#/components/schemas/ZonePick"
+            },
+            "type": "array",
+            "title": "Picks"
+          },
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Questions",
+            "description": "전부 편성표·찜으로 답이 나오는 질문"
+          },
+          "saved": {
+            "items": {
+              "$ref": "#/components/schemas/SavedItem"
+            },
+            "type": "array",
+            "title": "Saved"
+          },
+          "cannot": {
+            "type": "string",
+            "title": "Cannot",
+            "description": "방송 내용 데이터가 없어 아직 못 알려 드리는 것 (예: '레시피·재료')"
+          },
+          "next_zones": {
+            "$ref": "#/components/schemas/ZoneNeighbors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "greeting",
+          "cannot",
+          "next_zones"
+        ],
+        "title": "ZoneContentAgent",
+        "description": "구조도의 'ZONE 콘텐츠 생성 에이전트' (D84). 방송 영상이나 사실을 만들어 내지 않는다 — 그 ZONE 방송을 더 깊게 보게 하는\n읽을거리(취향 제안 · 물어볼 만한 질문 · 찜 · 다음 ZONE)를 편성표·시청 기록에서 만든다."
+      },
+      "ZoneContentBrief": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "cannot": {
+            "type": "string",
+            "title": "Cannot"
+          },
+          "card_path": {
+            "type": "string",
+            "title": "Card Path",
+            "description": "콘텐츠 생성 에이전트 전체 (?at= 을 붙여 GET)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "cannot",
+          "card_path"
+        ],
+        "title": "ZoneContentBrief"
       },
       "ZoneCreate": {
         "properties": {
@@ -4605,6 +5368,39 @@
         "title": "ZoneFill",
         "description": "ZONE 이 at ~ 취침에 얼마나 채워지는지. 못 채우면 status·reason 으로 이유를 꼭 알려 줌 (D82)."
       },
+      "ZoneFocus": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "genre",
+              "cast"
+            ],
+            "title": "Kind"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "value",
+          "minutes",
+          "text"
+        ],
+        "title": "ZoneFocus",
+        "description": "그 ZONE 안에서 가장 오래 본 것 (본인 시청 기록, 최근 ZONE_SUGGEST_DAYS 일)."
+      },
       "ZoneListResponse": {
         "properties": {
           "senior_id": {
@@ -4638,6 +5434,87 @@
           "suggestion"
         ],
         "title": "ZoneListResponse"
+      },
+      "ZoneNeighbor": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "households": {
+            "type": "integer",
+            "title": "Households",
+            "description": "이 ZONE 도 즐겨 보는 집 수"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share",
+            "description": "households ÷ 기준 ZONE 을 즐겨 보는 집 수 (0~1)"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "name",
+          "households",
+          "share",
+          "text"
+        ],
+        "title": "ZoneNeighbor"
+      },
+      "ZoneNeighbors": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "not_enough"
+            ],
+            "title": "Status"
+          },
+          "virtual": {
+            "type": "boolean",
+            "title": "Virtual",
+            "default": false
+          },
+          "households": {
+            "type": "integer",
+            "title": "Households",
+            "description": "기준 ZONE 을 즐겨 보는 다른 집 수"
+          },
+          "min_households": {
+            "type": "integer",
+            "title": "Min Households"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ZoneNeighbor"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "households",
+          "min_households",
+          "note"
+        ],
+        "title": "ZoneNeighbors",
+        "description": "'이 ZONE 을 즐겨 보는 집은 저 ZONE 도 봐요' (D84). 여러 집 기록이 모자라면 만들지 않음 (status=not_enough).\nvirtual=true 는 가상 가구로 만든 예시 — 실제 고객 결과가 아님."
       },
       "ZoneOptionsResponse": {
         "properties": {
@@ -4693,6 +5570,83 @@
         ],
         "title": "ZoneOrder"
       },
+      "ZonePick": {
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "title": "Program Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "channel_id": {
+            "type": "string",
+            "title": "Channel Id"
+          },
+          "channel_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Number"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why",
+            "description": "예: '송미란 님이 나와요' · '같은 트로트 방송이에요'"
+          },
+          "say": {
+            "type": "string",
+            "title": "Say",
+            "description": "이 방송을 틀 때 보낼 말 (예: '가요무대 틀어 줘')"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "saved": {
+            "type": "boolean",
+            "title": "Saved",
+            "description": "찜해 둔 방송인가",
+            "default": false
+          },
+          "in_schedule": {
+            "type": "boolean",
+            "title": "In Schedule",
+            "description": "오늘 하루표에 이미 들어 있나",
+            "default": false
+          },
+          "save_say": {
+            "type": "string",
+            "title": "Save Say",
+            "description": "찜할 때 보낼 말 (예: '가요무대 찜해 줘')"
+          }
+        },
+        "type": "object",
+        "required": [
+          "program_id",
+          "title",
+          "start",
+          "channel_id",
+          "why",
+          "say",
+          "end",
+          "save_say"
+        ],
+        "title": "ZonePick",
+        "description": "ZONE 도우미가 권하는 방송 (D84). 그 ZONE 방송 중 그분 취향 점수 순, 찜한 방송 먼저."
+      },
       "ZonePreview": {
         "properties": {
           "fill": {
@@ -4742,6 +5696,89 @@
           "date"
         ],
         "title": "ZoneRejectRequest"
+      },
+      "ZoneScheduleAgent": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "예: '요리 ZONE 편성표 생성 에이전트'"
+          },
+          "uses_llm": {
+            "type": "boolean",
+            "title": "Uses Llm",
+            "default": false
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "not_today",
+              "blocked",
+              "no_content"
+            ],
+            "title": "Status"
+          },
+          "item_count": {
+            "type": "integer",
+            "title": "Item Count"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "칸이 없을 때 어르신께 보여 줄 이유"
+          },
+          "next_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Date"
+          },
+          "first_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Start",
+            "description": "첫 칸 시작 시각"
+          },
+          "schedule_path": {
+            "type": "string",
+            "title": "Schedule Path",
+            "description": "이 ZONE 편성표 (?at= 을 붙여 GET)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "status",
+          "item_count",
+          "minutes",
+          "schedule_path"
+        ],
+        "title": "ZoneScheduleAgent",
+        "description": "구조도의 'ZONE 편성표 생성 에이전트' (D84). 그 ZONE 의 오늘 편성 상태 — 계산이라 LLM 을 안 씀. 칸은 schedule_path 에서."
       },
       "ZoneSettingOut": {
         "properties": {
@@ -4855,6 +5892,38 @@
         "type": "object",
         "title": "ZoneTopicIn",
         "description": "이름 없는 주제 (미리 보기용). 4칸 중 하나는 있어야 함."
+      },
+      "ZoneUnit": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "zone_name": {
+            "type": "string",
+            "title": "Zone Name"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "예: '요리 ZONE 에이전트'"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/ZoneScheduleAgent"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ZoneContentBrief"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "zone_name",
+          "name",
+          "schedule",
+          "content"
+        ],
+        "title": "ZoneUnit"
       },
       "ZoneUpdate": {
         "properties": {

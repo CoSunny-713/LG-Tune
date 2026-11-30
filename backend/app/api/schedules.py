@@ -674,3 +674,8 @@ router.include_router(tracker_router)
 from .assistant import router as assistant_router
 
 router.include_router(assistant_router)
+
+# ZONE별 AI — 도우미 카드·찜 (D84, api/agents.py): 같은 방법으로 등록
+from .agents import router as agents_router
+
+router.include_router(agents_router)

@@ -147,6 +147,7 @@ ZONE_SUGGEST_MIN_MINUTES = 120  # 그 주제 직접 고른 시청 합 (분)
 ZONE_REJECT_DAYS = 14  # 제안을 거절하면 며칠 동안 같은 주제를 다시 제안 안 함 (⚠ 근거 데이터 없음, 나중 조정)
 
 # 카테고리 기본 ZONE (결정 D67, 11/29 사용자): 모두에게 같은 카테고리 목록. 안 내용은 그분 취향 점수로, 목록 순서는
+# ZONE 하나 = 한 줄. 줄을 더하면 그 ZONE 의 편성·운영과 추가 기능 AI 가 같은 구조로 붙음 (D84, engine/agents). deep·deep_name 은 선택.
 # 오늘 편성 칸 평균 점수 순. 주제는 ZoneTopic 과 같은 합집합 (장르 또는 제목 키워드). 기본 장르가 아님 (순서·내용은 사람마다 다름)
 CATEGORY_ZONES = (
     # genres 는 대표 장르 또는 세부 태그 (실제 편성표 epg_snapshot/classify.py 가 붙임, D68).
@@ -156,22 +157,42 @@ CATEGORY_ZONES = (
         "name": "음악",
         "genres": ("트로트", "가요", "클래식", "오페라", "국악"),
         "keywords": ("노래", "클래식", "오페라", "국악"),
+        "deep": ("가사", "무슨 노래", "노래 제목", "곡 제목", "누가 부른", "부른 사람"),
+        "deep_name": "노래 제목·가사",
     },
-    {"key": "travel", "name": "여행", "genres": ("여행",), "keywords": ("기행", "한 바퀴")},
+    {
+        "key": "travel",
+        "name": "여행",
+        "genres": ("여행",),
+        "keywords": ("기행", "한 바퀴"),
+        "deep": ("여행지", "어디야", "어디예요", "가는 길", "가는 법", "맛집", "숙소"),
+        "deep_name": "여행지 정보",
+    },
     # 운동 = 따라 하는 체조·요가·걷기, 스포츠 = 경기 보기. 어르신에겐 다른 시간이라 나눔 (사용자 11/29)
     {
         "key": "exercise",
         "name": "운동",
         "genres": ("운동",),
         "keywords": ("체조", "운동", "걷기", "스트레칭"),
+        "deep": ("동작", "자세", "어떻게 하", "몇 번씩", "따라 하"),
+        "deep_name": "운동 동작",
     },
     {
         "key": "sports",
         "name": "스포츠 중계",
         "genres": ("스포츠", "야구", "축구", "농구", "배구"),
         "keywords": ("야구", "축구", "농구", "배구"),
+        "deep": ("점수", "스코어", "이겼", "졌어", "순위", "몇 대 몇"),
+        "deep_name": "경기 결과·순위",
     },
-    {"key": "cooking", "name": "요리", "genres": ("요리",), "keywords": ("밥상", "집밥")},
+    {
+        "key": "cooking",
+        "name": "요리",
+        "genres": ("요리",),
+        "keywords": ("밥상", "집밥"),
+        "deep": ("레시피", "재료", "만드는 법", "어떻게 만들", "양념", "조리"),
+        "deep_name": "레시피·재료",
+    },
     {"key": "nature", "name": "자연·동물", "genres": ("자연·동물",), "keywords": ("자연", "동물 ")},
 )
 
@@ -204,3 +225,25 @@ ASSISTANT_CONTEXT_ITEMS = 5  # LLM 에 주는 '이따 편성' 줄 수 (토큰 �
 ASSISTANT_ANSWER_MAX = 200  # LLM 답 길이 상한 (넘으면 버림)
 SOUND_CLARITY_MAX = 2  # 말소리 또렷하게 0·1·2
 SOUND_VOLUME_STEP = 2  # "소리 키워 줘" 한 번에 음량 칸
+
+# ── ZONE별 AI (D84) — 총괄(하루표 엔진 + 음성 실행 그래프) 하나 + ZONE 마다 도우미 하나 ──
+# 구조는 engine/agents/__init__.py. ZONE 하나 = 위 CATEGORY_ZONES 한 줄 (새 ZONE 은 거기 한 줄만 더하면 됨).
+# 그 줄의 deep = 그 ZONE 에서 '더 깊게' 묻는 말, deep_name = 그 말로 찾는 것. 지금 편성표엔 방송 내용(줄거리·레시피)이 없어
+# "아직 없어요 + 찜해 둘까요" 로 답하고 LLM 에는 안 보냄 (지어낼 위험 + 토큰). deep 을 안 적으면 아래 기본 말.
+ZONE_AGENT_DEFAULT = {
+    "deep": ("줄거리", "무슨 내용", "어떤 내용", "자세히"),
+    "deep_name": "방송 내용",
+}  # 그 밖의 기본·만든 ZONE
+ZONE_AGENT_PICKS = 3  # 카드에 권하는 방송 수 (한 번에 메시지 적게)
+ZONE_AGENT_CONTEXT_ITEMS = 5  # LLM 에 주는 ZONE 방송 줄 수 (토큰 아끼기)
+ZONE_FOCUS_MIN_MINUTES = 30  # ZONE 안 '가장 오래 본 것'을 말하려면 이만큼은 봤어야 함 (⚠ 임시값)
+ZONE_SAVE_RECENT_MIN = 10  # "방금 알려 준 거 저장" = 이 시간 안의 답 (분)
+# ZONE 추천: 집마다 '즐겨 보는 ZONE' = 최근 ZONE_NEIGHBOR_DAYS 일 시청 분 상위 TOP 개 (MIN_MINUTES 이상).
+# 기준 ZONE 을 즐겨 보는 다른 집이 MIN_HOUSEHOLDS 미만이면 추천을 만들지 않음 — 몇 집으로 %를 말하지 않고, 한 집이 드러나지 않게.
+ZONE_NEIGHBOR_DAYS = 28
+ZONE_NEIGHBOR_TOP = 2
+ZONE_NEIGHBOR_MIN_MINUTES = 60
+ZONE_NEIGHBOR_MIN_HOUSEHOLDS = 20  # ⚠ 임시값 (실제 가입 규모를 보고 정함)
+ZONE_NEIGHBOR_MIN_SHARE = 0.3  # 이 비율 미만이면 '같이 본다'고 안 함
+ZONE_NEIGHBOR_MAX = 2
+ZONE_NEIGHBOR_DEMO_N = 120  # demo=true 가상 가구 수 (sim.make_population, 항상 같은 사람들)

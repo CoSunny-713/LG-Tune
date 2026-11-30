@@ -240,6 +240,8 @@ def _parse(text: str) -> Intent:
         return snd
     if _has(t, "취소", "되돌려", "없던 걸로", "없던 일로"):
         return Intent("undo")
+    if _has(t, *SAVE_WORDS):  # 찜 (D84). "찜한 거 뭐 있어?" 는 여기 안 걸리고 질문으로 감
+        return Intent("save")
     if _has(t, "그만 볼래", "그만볼래", "그만 볼게", "그만 보자", "그만 봐야", "이제 잘래", "이제 잘게"):
         return Intent("rest_day")
     if _has(
@@ -309,6 +311,7 @@ def _parse(text: str) -> Intent:
     return Intent("chat")
 
 
+SAVE_WORDS = ("찜해", "찜 해", "찜할", "저장해", "저장 해", "담아 줘", "담아줘", "담아 둬", "담아둬")
 PLAY_VERBS = ("틀어", "켜 줘", "켜줘", "보여 줘", "보여줘", "보고 싶", "보고싶", "볼래", "보자", "바꿔")
 BACK_WORDS = (
     "원래대로",

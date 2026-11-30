@@ -1,0 +1,105 @@
+"""ZONE별 AI API (D84, engine/agents/). schedules 라우터에 붙여 main.py 를 안 고침.
+
+- GET    /api/schedules/{senior_id}/agents?at=                       구조도 그대로: 총괄 메인 → 추천 편성표 · ZONE 들 · 기타 연동/확장
+- GET    /api/schedules/{senior_id}/zones/my/{ref}/agent?at=&demo=   ZONE 에이전트 한 칸: schedule(편성표 생성) + content(콘텐츠 생성: 취향 제안·질문·찜·다음 ZONE)
+- GET    /api/schedules/{senior_id}/saved?zone=                       찜 목록 (zone 을 주면 그 ZONE 것만)
+- POST   /api/schedules/{senior_id}/saved                             찜 버튼 {program_id, at, zone?}
+- DELETE /api/schedules/{senior_id}/saved/{saved_id}                  찜 빼기
+
+ZONE 안에서 하는 말은 POST /api/commands 에 zone 을 실어 보냄 (실행 그래프의 질문·기억 갈래, 필수 규칙 그대로).
+demo=true 는 '다음 ZONE' 을 가상 가구로 계산 — 응답에 virtual=true 로 표시 (실제 고객 결과 아님).
+"""
+
+from datetime import datetime
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from sqlalchemy.orm import Session
+
+from ..contracts.rest import AgentOverview, SavedItem, SavedListResponse, SaveRequest, ZoneAgentCard
+from ..engine.agents import main_agent, registry, zone_schedule
+from ..engine.agents import zone_content as Z
+from ..engine.service import load_inputs, plan_day_of
+from ..engine.zone_shelf import Lookahead
+from ..models.db import LgContent, Program, Senior
+from .schedules import check_at, get_session
+
+router = APIRouter()
+Db = Annotated[Session, Depends(get_session)]
+
+
+def _senior(db: Session, senior_id: str) -> Senior:
+    senior = db.get(Senior, senior_id)
+    if senior is None:
+        raise HTTPException(404, f"없는 어르신이에요: {senior_id}")
+    return senior
+
+
+def _agent(db: Session, senior_id: str, ref: str) -> registry.Agent:
+    agent = registry.resolve(db, senior_id, ref)
+    if agent is None:
+        raise HTTPException(404, f"없는 ZONE 이에요: {ref}")
+    return agent
+
+
+@router.get("/{senior_id}/zones/my/{ref}/agent", response_model=ZoneAgentCard)
+def get_zone_agent(
+    senior_id: str,
+    ref: str,
+    db: Db,
+    at: Annotated[datetime, Query(description="가상 시각 (필수). 이때부터 취침까지의 방송에서 고름")],
+    demo: Annotated[
+        bool, Query(description="다음 ZONE 을 가상 가구로 계산 (시연용, virtual=true 로 표시)")
+    ] = False,
+) -> ZoneAgentCard:
+    senior, agent = _senior(db, senior_id), _agent(db, senior_id, ref)
+    i = load_inputs(db, senior_id, plan_day_of(senior, check_at(at)))
+    return ZoneAgentCard(
+        senior_id=senior_id,
+        at=at,
+        ref=agent.ref,
+        zone_name=agent.zone_name,
+        name=agent.name,
+        schedule=zone_schedule.status(i, agent, at, Lookahead(db, i)),
+        content=Z.block(db, senior, agent, at, demo),
+    )
+
+
+@router.get("/{senior_id}/agents", response_model=AgentOverview)
+def get_agents(
+    senior_id: str,
+    db: Db,
+    at: Annotated[datetime, Query(description="가상 시각 (필수)")],
+) -> AgentOverview:
+    """에이전트 구조도 그대로: 총괄 메인 → 추천 편성표 · ZONE 들(편성표 생성 + 콘텐츠 생성) · 기타 연동/확장."""
+    return main_agent.overview(db, _senior(db, senior_id), check_at(at))
+
+
+@router.get("/{senior_id}/saved", response_model=SavedListResponse)
+def get_saved(senior_id: str, db: Db, zone: str | None = None) -> SavedListResponse:
+    _senior(db, senior_id)
+    return SavedListResponse(
+        senior_id=senior_id, items=[Z.saved_out(m) for m in Z.saved_rows(db, senior_id, zone)]
+    )
+
+
+@router.post("/{senior_id}/saved", response_model=SavedItem, status_code=201)
+def post_saved(senior_id: str, body: SaveRequest, db: Db) -> SavedItem:
+    _senior(db, senior_id)
+    check_at(body.at)
+    if body.zone is not None:
+        _agent(db, senior_id, body.zone)
+    item = db.get(Program, body.program_id) or db.get(LgContent, body.program_id)
+    if item is None:
+        raise HTTPException(404, f"없는 방송이에요: {body.program_id}")
+    memo, _ = Z.save_program(db, senior_id, item, body.at, body.zone)
+    db.commit()
+    return Z.saved_out(memo)
+
+
+@router.delete("/{senior_id}/saved/{saved_id}", status_code=204)
+def delete_saved(senior_id: str, saved_id: int, db: Db) -> Response:
+    _senior(db, senior_id)
+    if not Z.unsave(db, senior_id, saved_id):
+        raise HTTPException(404, f"없는 찜이에요: {saved_id}")
+    return Response(status_code=204)
