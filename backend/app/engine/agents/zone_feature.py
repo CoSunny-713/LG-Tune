@@ -107,6 +107,29 @@ def chosen(i: DayInputs, agent: Agent) -> list[tuple[str, str]]:
     return [(k, n) for k, n in i.favorites if k in agent.favorite]
 
 
+_WHY_TEXT = {
+    "event": "큰 대회 생중계",
+    "watch_live": "자주 보신 {name} 생중계",
+    "watch": "많이 보신 {name}",
+    "live": "생중계",
+    "zone": "{zone} 방송",
+    "chosen": "좋아한다고 정하신 {name}",
+    "asked": "물어보신 {name}",
+}
+
+
+def _tier(p: Program, agent: Agent, watch: list[tuple[str, str]]) -> tuple[int, str, list]:
+    """안 골라도 채우는 순서 (사용자 11/30): 큰 대회 생중계 → 자주 보는 것의 생중계 → 많이 본 것 → 그 밖의 생중계 → 나머지.
+    큰 대회는 편성표 제목에 그 말이 있을 때만 (지어내지 않음). 스포츠처럼 팀을 정하는 ZONE 에만 적용."""
+    hit = zone_fav.hits(p, watch)
+    live = bool(p.is_live)
+    if live and "team" in agent.favorite and any(w in (p.title or "") for w in config.BIG_EVENT_WORDS):
+        return 0, "event", hit
+    if hit:
+        return (1, "watch_live", hit) if live else (2, "watch", hit)
+    return (3, "live", []) if live else (4, "zone", [])
+
+
 def favorites(
     session: Session,
     i: DayInputs,
@@ -116,8 +139,10 @@ def favorites(
     with_options: bool = False,
     asked: str = "",
 ) -> ZoneFavorites | None:
-    """정한 것이 없으면 많이 본 것(seen)으로 대신 고르고 basis=watch 로 알림. 정할 수 없는 ZONE 은 None.
-    asked = 물어본 말 ('야구 언제 해?'): 그 안에 편성표에 있는 종목·팀·가수 이름이 있으면 그것만 (basis=asked)."""
+    """좋아하는 것과 앞으로의 방송. **아무것도 안 골라도 채워서 준다** (_tier 순서). 정할 수 없는 ZONE 은 None.
+    정한 것이 있으면 그 방송만 (basis=chosen), 정한 것의 방송이 편성에 없으면 안 고른 것처럼 채움.
+    asked = 물어본 말 ('야구 언제 해?'): 그 안에 편성표에 있는 종목·팀·가수 이름이 있으면 그것만 (basis=asked).
+    suggested = 화면에 내놓을 고르기 후보 몇 개 (정한 것 → 많이 본 것 → 편성에 많은 것)."""
     if not agent.favorite:
         return None
     picked = chosen(i, agent)
@@ -131,53 +156,64 @@ def favorites(
             if k in agent.favorite and said and zone_fav.norm(n) in said
         )
     )
-    favs = (
-        named
-        or picked
-        or [(x.kind, x.name) for x in seen if x.kind in agent.favorite][: config.ZONE_INTEREST_MAX]
-    )
-    basis = "asked" if named else ("chosen" if picked else ("watch" if favs else "none"))
+    watch = [(x.kind, x.name) for x in seen if x.kind in agent.favorite][: config.ZONE_INTEREST_MAX]
+    rows: list[tuple[Program, str, list]] = []  # (방송, 왜, 맞은 것)
+    favs, basis = named or picked, "asked" if named else "chosen"
+    if favs:
+        rows = [(p, basis, hit) for p in future if (hit := zone_fav.hits(p, favs))]
+    if not rows and not named:  # 안 골랐거나, 고른 것의 방송이 없음 → 채워서 줌
+        ranked = sorted(
+            ((*_tier(p, agent, watch), p) for p in future), key=lambda r: (r[0], r[3].start, r[3].id)
+        )
+        rows = [(p, why, hit) for _, why, hit, p in ranked]
+        favs = watch
+        basis = {"watch_live": "watch"}.get(rows[0][1], rows[0][1]) if rows else "none"
+    rows = rows[: config.ZONE_FAVORITE_UPCOMING]  # 고르는 건 위 순서로, 보여 주는 건 방송 시각 순으로
+    lead = rows[0][0].id if rows else None
+    rows.sort(key=lambda r: (r[0].start, r[0].id))
     numbers = {c.id: c.number for c in session.scalars(select(Channel))}
     in_plan = {e.program_id for e in zone_fill(i, agent.topic, at, Lookahead(session, i))[0].entries}
-    upcoming: list[ZoneUpcoming] = []
-    for p in future:
-        hit = zone_fav.hits(p, favs)
-        if not hit or len(upcoming) >= config.ZONE_FAVORITE_UPCOMING:
-            continue
-        upcoming.append(
-            ZoneUpcoming(
-                program_id=p.id,
-                title=p.title,
-                start=p.start,
-                end=p.end,
-                channel_id=p.channel_id,
-                channel_number=numbers.get(p.channel_id),
-                form=zone_fav.form_of(p),
-                live=bool(p.is_live),
-                matched=[
-                    ZoneTag(kind=k, name=n, source=src, basis="편성표" if src == "data" else "시연용 샘플")
-                    for k, n, src in dict.fromkeys(hit)
-                ],
-                when=_when(at, p.start),
-                in_zone_schedule=p.id in in_plan,
-            )
+    upcoming = [
+        ZoneUpcoming(
+            program_id=p.id,
+            title=p.title,
+            start=p.start,
+            end=p.end,
+            channel_id=p.channel_id,
+            channel_number=numbers.get(p.channel_id),
+            form=zone_fav.form_of(p),
+            live=bool(p.is_live),
+            matched=[
+                ZoneTag(kind=k, name=n, source=src, basis="편성표" if src == "data" else "시연용 샘플")
+                for k, n, src in dict.fromkeys(hit)
+            ],
+            sample=zone_fav.is_demo(p) or any(src == "sample" for _, _, src in hit),
+            lead=p.id == lead,
+            why=why,
+            why_text=_WHY_TEXT[why].format(name=hit[0][1] if hit else "", zone=agent.zone_name),
+            when=_when(at, p.start),
+            in_zone_schedule=p.id in in_plan,
         )
-    options: list[ZoneFavoriteOption] = []
-    if with_options:
-        count: dict[tuple[str, str], list] = {}
-        for p in future:
-            for k, n, src in dict.fromkeys(zone_fav.marks(p)):
-                if k not in agent.favorite or (k == "genre" and n not in agent.topic.genres):
-                    continue
-                row = count.setdefault((k, zone_fav.norm(n)), [n, 0, src])
-                row[1] += 1
-                row[2] = "data" if "data" in (row[2], src) else "sample"
-        want = {(k, zone_fav.norm(n)) for k, n in picked}
-        ranked = sorted(count.items(), key=lambda kv: (agent.favorite.index(kv[0][0]), -kv[1][1], kv[1][0]))
-        options = [
-            ZoneFavoriteOption(kind=key[0], name=n, programs=c, source=src, chosen=key in want)
-            for key, (n, c, src) in ranked[: config.ZONE_FAVORITE_OPTIONS]
-        ]
+        for p, why, hit in rows
+    ]
+    count: dict[tuple[str, str], list] = {}
+    for p in future:
+        for k, n, src in dict.fromkeys(zone_fav.marks(p)):
+            if k not in agent.favorite or (k == "genre" and n not in agent.topic.genres):
+                continue
+            row = count.setdefault((k, zone_fav.norm(n)), [n, 0, src])
+            row[1] += 1
+            row[2] = "data" if "data" in (row[2], src) else "sample"
+    want = {(k, zone_fav.norm(n)) for k, n in picked}
+    minutes = {(x.kind, zone_fav.norm(x.name)): x.minutes for x in seen}
+    every = [
+        ZoneFavoriteOption(
+            kind=key[0], name=n, programs=c, source=src, chosen=key in want, watched_min=minutes.get(key, 0)
+        )
+        for key, (n, c, src) in count.items()
+    ]
+    options = sorted(every, key=lambda o: (agent.favorite.index(o.kind), -o.programs, o.name))
+    top = sorted(every, key=lambda o: (not o.chosen, -o.watched_min, -o.programs, o.name))
     return ZoneFavorites(
         senior_id=i.senior.id,
         ref=agent.ref,
@@ -186,7 +222,8 @@ def favorites(
         items=[ZoneFavorite(kind=k, name=n) for k, n in picked],
         basis=basis,
         upcoming=upcoming,
-        options=options,
+        suggested=top[: config.ZONE_FAVORITE_SUGGEST],
+        options=options[: config.ZONE_FAVORITE_OPTIONS] if with_options else [],
         text=_fav_text(agent, basis, favs, upcoming),
     )
 
@@ -194,15 +231,21 @@ def favorites(
 def _fav_text(agent: Agent, basis: str, favs: list[tuple[str, str]], upcoming: list[ZoneUpcoming]) -> str:
     names = ", ".join(n for _, n in favs[:3])
     what = "경기·방송" if "team" in agent.favorite else "방송"
-    if basis == "none":
-        kinds = "·".join(zone_special.KIND_NAME[k] for k in agent.favorite)
-        return f"좋아하는 {kinds}을 정해 두시면 그 {what}을 모아 드려요."
     if not upcoming:
-        return f"{names} {what}은 앞으로 며칠 편성에 없어요."
-    x = upcoming[0]
+        if basis in ("asked", "chosen"):
+            return f"{names} {what}은 앞으로 며칠 편성에 없어요."
+        return f"{agent.zone_label} 방송은 앞으로 며칠 편성에 없어요."
+    x = next((u for u in upcoming if u.lead), upcoming[0])
     where = f"{x.channel_number}번 {x.channel_id}" if x.channel_number else x.channel_id
+    first = f"{x.when} {where} {x.title}"
+    if basis == "event":
+        return f"큰 대회 생중계가 있어요. {first}부터 {len(upcoming)}편 골라 뒀어요."
+    if basis == "live":
+        return f"생중계 위주로 골라 뒀어요. {first}부터 {len(upcoming)}편 있어요."
+    if basis == "zone":
+        return f"{agent.zone_label} 방송을 골라 뒀어요. {first}부터 {len(upcoming)}편 있어요."
     lead = "많이 보신 " if basis == "watch" else ""
-    return f"{lead}{names} {what}은 {x.when} {where} {x.title}부터 {len(upcoming)}편 있어요."
+    return f"{lead}{names} {what}은 {first}부터 {len(upcoming)}편 있어요."
 
 
 def set_favorites(

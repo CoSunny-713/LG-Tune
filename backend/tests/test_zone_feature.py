@@ -14,6 +14,7 @@ from app.api.schedules import get_session, open_session
 from app.contracts.rest import SavedItem, ZoneTag
 from app.engine import config, zone_fav
 from app.engine.agents import zone_feature
+from app.engine.agents.registry import category_agents
 from app.main import app
 from app.models.db import Program
 
@@ -439,3 +440,82 @@ def test_demo_programs_replace_older_demo_set(db_path):
     for s in open_session(db_path):
         assert "KBO" in s.get(Program, "SPO1-20261201-1800").title
         assert zone_fav.add_demo_programs(s) == 0  # 같으면 다시 안 넣음
+
+
+# ── 안 골라도 채워지는 카드 (사용자 11/30: 큰 대회·자주 보는 종목 생중계 먼저, 없으면 많이 본 것) ──
+
+
+def prog(title, live=False, genres=("스포츠",), key="x"):
+    return SimpleNamespace(
+        title=title, is_live=live, genre=genres[0], genres=list(genres), series_key=key, cast=[]
+    )
+
+
+def test_fill_order_tiers():
+    a = next(x for x in category_agents() if x.ref == "cat:sports")
+    watch = [("sport", "야구")]
+    tier = lambda p: zone_feature._tier(p, a, watch)[:2]
+    assert tier(prog("2026 북중미 월드컵 [한국:멕시코]", live=True, genres=("스포츠", "축구"))) == (
+        0,
+        "event",
+    )
+    assert tier(prog("2026 북중미 월드컵 하이라이트", genres=("스포츠", "축구"))) == (
+        4,
+        "zone",
+    )  # 생중계만 큰 대회로
+    assert tier(prog("[KIA:한화] KBO리그", live=True, genres=("스포츠", "야구"))) == (1, "watch_live")
+    assert tier(prog("[KIA:한화] KBO리그 다시 보기", genres=("스포츠", "야구"))) == (2, "watch")
+    assert tier(prog("[우리은행:신한은행] 여자프로농구", live=True, genres=("스포츠", "농구"))) == (3, "live")
+    assert tier(prog("스포츠 뉴스")) == (4, "zone")
+    music = next(x for x in category_agents() if x.ref == "cat:music")
+    assert (
+        zone_feature._tier(prog("올림픽 기념 음악회", live=True, genres=("클래식",)), music, [])[1] == "live"
+    )
+
+
+def test_sports_card_is_filled_without_choosing(client):
+    fav = content(client, "cat:sports", at="17:40")["favorites"]
+    assert fav["items"] == [] and len(fav["upcoming"]) == 5  # 아무것도 안 골라도 채워짐
+    assert fav["basis"] == "live"  # 시연 데이터에 큰 대회·스포츠 시청 기록이 없음 → 지어내지 않고 생중계로
+    ups = fav["upcoming"]
+    assert [u["start"] for u in ups] == sorted(u["start"] for u in ups)  # 보여 주는 건 시각 순
+    assert sum(u["live"] for u in ups) == 2 and not any(u["why"] == "event" for u in ups)
+    lead = next(u for u in ups if u["lead"])
+    assert lead["live"] is True and lead["why_text"] == "생중계" and lead["title"] in fav["text"]
+    assert all(u["sample"] for u in ups if u["channel_id"] == "SPO1")
+    assert fav["text"].startswith("생중계 위주로 골라 뒀어요.")
+
+
+def test_suggested_is_short_and_watch_first(client):
+    sports = content(client, "cat:sports", at="17:40")["favorites"]
+    assert len(sports["suggested"]) == 4 and sports["options"] == []
+    assert sports["suggested"][0] == {
+        "kind": "sport",
+        "name": "야구",
+        "programs": 7,
+        "source": "sample",
+        "chosen": False,
+        "watched_min": 0,
+    }
+    music = content(client, "cat:music", at="17:40")["favorites"]["suggested"]
+    assert len(music) == 4 and [o["watched_min"] > 0 for o in music] == [True, True, True, False]
+    client.put(
+        f"{BASE}/zones/my/cat:music/favorites",
+        params=MOCK_AT,
+        json={"items": [{"kind": "genre", "name": "클래식"}]},
+    )
+    again = content(client, "cat:music", at="17:40")["favorites"]["suggested"]
+    assert again[0]["name"] == "클래식" and again[0]["chosen"] is True  # 정한 것이 맨 앞
+
+
+def test_chosen_without_programs_still_fills(client):
+    r = client.put(
+        f"{BASE}/zones/my/cat:sports/favorites",
+        params=MOCK_AT,
+        json={"items": [{"kind": "team", "name": "없는팀"}]},
+    ).json()
+    assert (
+        r["items"] == [{"kind": "team", "name": "없는팀"}]
+        and r["basis"] == "live"
+        and len(r["upcoming"]) == 5
+    )

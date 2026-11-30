@@ -274,6 +274,9 @@ ZONE_NAV_ORDER = ("recommend", "cooking", "travel", "music", "sports")
 ZONE_FAVORITE_BOOST = 10.0  # 좋아하는 종목·팀·가수 방송이 그 ZONE 편성에서 겹치면 이기게 (점수는 0~1 대)
 ZONE_FAVORITE_MAX = 5  # 정할 수 있는 수
 ZONE_FAVORITE_UPCOMING = 5  # 다음 경기·방송 줄 수
+ZONE_FAVORITE_SUGGEST = 4  # 화면에 내놓을 고르기 후보 수 (고르는 부담 줄이기)
+# 큰 대회: 편성표 제목에 이 말이 있고 생중계일 때만 맨 앞에 (지어내지 않음)
+BIG_EVENT_WORDS = ("월드컵", "올림픽", "아시안게임", "WBC", "국가대표", "A매치")
 ZONE_FAVORITE_OPTIONS = 30  # 고를 수 있는 보기 수
 RECIPE_MAX_ITEMS, RECIPE_MAX_LINE = 8, 80  # 일반 요리법: 재료·순서 줄 수와 한 줄 길이 상한
 ZONE_INTEREST_MAX = 3  # 카드의 '관심' 줄 수 (가수·장르·종목·여행지)

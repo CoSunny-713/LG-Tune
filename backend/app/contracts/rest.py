@@ -525,6 +525,7 @@ class ZoneFavoriteOption(ZoneFavorite):
     programs: int = Field(description="앞으로 편성에 이게 나오는 방송 수")
     source: Literal["data", "sample"]
     chosen: bool = False
+    watched_min: int = Field(default=0, description="본인이 최근에 본 시간(분). 후보를 추리는 기준")
 
 
 class ZoneUpcoming(BaseModel):
@@ -541,6 +542,17 @@ class ZoneUpcoming(BaseModel):
     )
     live: bool = Field(description="편성표의 생방송 표시. false 면 녹화·재방송일 수 있음")
     matched: list[ZoneTag] = Field(description="무엇 때문에 골랐나 (source=sample 이면 '예시')")
+    sample: bool = Field(
+        default=False, description="시연용으로 넣은 방송이거나 예시 정보로 고름. 화면에 '예시'"
+    )
+    lead: bool = Field(
+        default=False, description="이 목록에서 가장 먼저 권하는 방송 (text 가 말하는 방송). 목록은 시각 순"
+    )
+    why: Literal["chosen", "asked", "event", "watch_live", "watch", "live", "zone"] = Field(
+        description="왜 골랐나: chosen = 정한 것 / asked = 물어본 것 / event = 큰 대회 생중계(제목에 월드컵·올림픽 등) / "
+        "watch_live = 자주 보는 것의 생중계 / watch = 많이 본 것 / live = 그 밖의 생중계 / zone = 이 ZONE 방송"
+    )
+    why_text: str = Field(description="화면에 그대로. 예: '자주 보신 야구 생중계'")
     when: str = Field(description="예: '오늘 19:00' · '내일 14:00' · '12월 3일 19:00'")
     in_zone_schedule: bool = Field(description="오늘 이 ZONE 편성에 들어가 있음")
 
@@ -554,14 +566,19 @@ class ZoneFavorites(BaseModel):
     kinds: list[str] = Field(description="이 ZONE 에서 정할 수 있는 종류. 비면 정하기 없음")
     max: int
     items: list[ZoneFavorite]
-    basis: Literal["chosen", "watch", "asked", "none"] = Field(
-        description="upcoming 을 무엇으로 골랐나: chosen = 정한 것 / watch = 안 정해서 많이 본 것으로 / "
-        "asked = 말로 물어본 이름 ('야구 언제 해?') / none = 없음"
+    basis: Literal["chosen", "asked", "event", "watch", "live", "zone", "none"] = Field(
+        description="upcoming 을 무엇으로 채웠나 (맨 앞 방송 기준): chosen = 정한 것 / asked = 말로 물어본 이름 / "
+        "안 골랐을 때는 event(큰 대회 생중계) → watch(많이 본 것, 생중계 먼저) → live(그 밖의 생중계) → zone(이 ZONE 방송) / "
+        "none = 앞으로 편성에 방송이 없음"
     )
     upcoming: list[ZoneUpcoming] = Field(default_factory=list)
+    suggested: list[ZoneFavoriteOption] = Field(
+        default_factory=list,
+        description="화면에 내놓을 고르기 후보 몇 개 (정한 것 → 많이 본 것 → 편성에 많은 것). 고르기는 선택 사항",
+    )
     options: list[ZoneFavoriteOption] = Field(
         default_factory=list,
-        description="고를 수 있는 보기 (앞으로 편성에 나오는 것만). 카드 응답에서는 비움",
+        description="고를 수 있는 보기 전부 (앞으로 편성에 나오는 것만). 카드 응답에서는 비움",
     )
     text: str = Field(description="한 줄 요약. 예: '다음 한화 경기는 내일 18:30 9번 KBS1 이에요.'")
 

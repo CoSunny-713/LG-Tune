@@ -2395,6 +2395,12 @@ export interface components {
              * @default false
              */
             chosen: boolean;
+            /**
+             * Watched Min
+             * @description 본인이 최근에 본 시간(분). 후보를 추리는 기준
+             * @default 0
+             */
+            watched_min: number;
         };
         /**
          * ZoneFavorites
@@ -2417,15 +2423,20 @@ export interface components {
             items: components["schemas"]["ZoneFavorite"][];
             /**
              * Basis
-             * @description upcoming 을 무엇으로 골랐나: chosen = 정한 것 / watch = 안 정해서 많이 본 것으로 / asked = 말로 물어본 이름 ('야구 언제 해?') / none = 없음
+             * @description upcoming 을 무엇으로 채웠나 (맨 앞 방송 기준): chosen = 정한 것 / asked = 말로 물어본 이름 / 안 골랐을 때는 event(큰 대회 생중계) → watch(많이 본 것, 생중계 먼저) → live(그 밖의 생중계) → zone(이 ZONE 방송) / none = 앞으로 편성에 방송이 없음
              * @enum {string}
              */
-            basis: "chosen" | "watch" | "asked" | "none";
+            basis: "chosen" | "asked" | "event" | "watch" | "live" | "zone" | "none";
             /** Upcoming */
             upcoming?: components["schemas"]["ZoneUpcoming"][];
             /**
+             * Suggested
+             * @description 화면에 내놓을 고르기 후보 몇 개 (정한 것 → 많이 본 것 → 편성에 많은 것). 고르기는 선택 사항
+             */
+            suggested?: components["schemas"]["ZoneFavoriteOption"][];
+            /**
              * Options
-             * @description 고를 수 있는 보기 (앞으로 편성에 나오는 것만). 카드 응답에서는 비움
+             * @description 고를 수 있는 보기 전부 (앞으로 편성에 나오는 것만). 카드 응답에서는 비움
              */
             options?: components["schemas"]["ZoneFavoriteOption"][];
             /**
@@ -2892,6 +2903,29 @@ export interface components {
              * @description 무엇 때문에 골랐나 (source=sample 이면 '예시')
              */
             matched: components["schemas"]["ZoneTag"][];
+            /**
+             * Sample
+             * @description 시연용으로 넣은 방송이거나 예시 정보로 고름. 화면에 '예시'
+             * @default false
+             */
+            sample: boolean;
+            /**
+             * Lead
+             * @description 이 목록에서 가장 먼저 권하는 방송 (text 가 말하는 방송). 목록은 시각 순
+             * @default false
+             */
+            lead: boolean;
+            /**
+             * Why
+             * @description 왜 골랐나: chosen = 정한 것 / asked = 물어본 것 / event = 큰 대회 생중계(제목에 월드컵·올림픽 등) / watch_live = 자주 보는 것의 생중계 / watch = 많이 본 것 / live = 그 밖의 생중계 / zone = 이 ZONE 방송
+             * @enum {string}
+             */
+            why: "chosen" | "asked" | "event" | "watch_live" | "watch" | "live" | "zone";
+            /**
+             * Why Text
+             * @description 화면에 그대로. 예: '자주 보신 야구 생중계'
+             */
+            why_text: string;
             /**
              * When
              * @description 예: '오늘 19:00' · '내일 14:00' · '12월 3일 19:00'

@@ -420,7 +420,7 @@ def answer(
             session, i, agent, at, interests(session, senior.id, agent, i.day), asked=text
         )
         if favs.basis == "asked" or _has(t, "다음 경기", "경기 일정", "경기 언제", "모아"):
-            fake = any(m.source == "sample" for u in favs.upcoming for m in u.matched)
+            fake = any(u.sample for u in favs.upcoming)
             tail = " (시연용 샘플 정보가 섞여 있어요.)" if fake else ""
             return found(favs.text + tail, True, "편성표", sample=fake)
     if _has(t, "다음", "이따", "지금") and _has(
