@@ -1,6 +1,7 @@
 """음성 명령·기억 API (B, D74). 설계/음성_기억_설계.md
 
-- POST   /api/commands                                  말 한 마디 → CommandResponse
+- POST   /api/commands                                  말 한 마디 → CommandResponse (전환 명령·지나간 단계 포함, D77)
+- GET    /api/schedules/{id}/switch-prompt?at=          TV 가 1분마다: 지금 읽어 줄 전환 물음 (D77)
 - GET    /api/schedules/{id}/memos                      가족 화면: 기억 목록 (지운 것 빼고, 제안 먼저)
 - DELETE /api/schedules/{id}/memos/{memo_id}            하나 지우기 (바로 답하기·제안에서 빠짐)
 - DELETE /api/schedules/{id}/memos                      전체 초기화 (메모 + 대화 원문)
@@ -9,16 +10,24 @@
 - POST   /api/schedules/{id}/memos/{memo_id}/reject     제안 거절
 """
 
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
-from ..contracts.rest import CommandRequest, CommandResponse, Memo, MemoEvidence, MemoListResponse
+from ..contracts.rest import (
+    CommandRequest,
+    CommandResponse,
+    Memo,
+    MemoEvidence,
+    MemoListResponse,
+    SwitchPrompt,
+)
 from ..engine import memo as M
 from ..engine.service import SeniorNotFound
-from ..engine.voice_command import handle
+from ..engine.voice_graph import handle
+from ..engine.voice_switch import switch_prompt
 from ..models.db import Senior
 from ..settings import settings
 from .schedules import DEMO_DATE, check_at, check_day, get_session
@@ -44,6 +53,18 @@ def post_command(req: CommandRequest, session: Annotated[Session, Depends(get_se
         return handle(session, req, _llm())
     except SeniorNotFound:
         raise HTTPException(404, f"없는 어르신이에요: {req.senior_id}") from None
+
+
+@router.get("/api/schedules/{senior_id}/switch-prompt", response_model=SwitchPrompt)
+def get_switch_prompt(
+    senior_id: str, at: datetime, session: Annotated[Session, Depends(get_session)]
+) -> SwitchPrompt:
+    """TV 가 1분마다 부름. text 를 읽어 주고 대답은 POST /api/commands {answer_to: program_id}."""
+    check_at(at)
+    senior = session.get(Senior, senior_id)
+    if senior is None:
+        raise HTTPException(404, f"없는 어르신이에요: {senior_id}")
+    return switch_prompt(session, senior, at)
 
 
 def _senior(session: Session, senior_id: str) -> None:

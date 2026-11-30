@@ -1,14 +1,10 @@
-"""음성 명령 실행 (D74) — POST /api/commands 의 본체.
+"""음성 명령 실행 (D74·D77) — POST /api/commands 의 본체.
 
-말 → (가림) 대화 저장 → 해석(voice_parse) → 되묻기·확인 → 실행 → 답 저장.
-- 규칙(exclude·pin·skip_today·rest_day·prefer)은 기존 user_rules·평가·set_prefer 를 그대로 쓰고 at 뒤만 다시 짬
-- 메모는 기억만 (하루표 직접 안 바뀜). 답하기는 저장된 하루표 + 메모만 읽음 (근거 없으면 말 안 함)
-- "방금 거 취소" = 마지막으로 실행된 말의 규칙 끄기 + 그 말에서 나온 메모 근거 빼기
+명령별 실행 함수(HANDLERS)만 둔다. 말 → 단계 흐름(노드·엣지·상태·승인 지점)은 voice_graph.py (D77).
 """
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -16,17 +12,16 @@ from sqlalchemy.orm import Session
 from ..contracts.rest import (
     ChannelTarget,
     CommandRequest,
-    CommandResponse,
     FeedbackRequest,
     ScheduleResponse,
+    SwitchCommand,
 )
 from ..models.db import Channel, ConversationTurn, LgContent, Program, Senior, SeniorMemo, UserRule
-from . import config
 from .memo import NO_MEMORY, answer_from_memory, eul, eun, forget_turn, i_ga, ko_time, remember
 from .reason import ieyo
 from .service import (
     FeedbackRejected,
-    SeniorNotFound,
+    ProgramNotFound,
     make_schedule,
     now_next,
     plan_day_of,
@@ -34,9 +29,37 @@ from .service import (
     saved_items_response,
     set_prefer,
 )
-from .voice_parse import Intent, llm_classify, mask, parse
+from .voice_parse import Intent
+from .voice_switch import BACK, find_target, tune_channel, tune_item, where
 
-ACTIONS = ("exclude", "pin", "skip_today", "rest_day", "undo", "change_channel", "prefer", "memo")
+ACTIONS = (
+    "exclude",
+    "pin",
+    "skip_today",
+    "rest_day",
+    "undo",
+    "change_channel",
+    "prefer",
+    "memo",
+    "play",
+    "back",
+    "answer",
+)
+BRANCH = {  # 갈래 이름 (steps 에 보임)
+    "play": "전환",
+    "change_channel": "전환",
+    "back": "전환",
+    "skip_today": "전환",
+    "answer": "대답",
+    "exclude": "규칙",
+    "pin": "규칙",
+    "rest_day": "규칙",
+    "prefer": "규칙",
+    "undo": "규칙",
+    "memo": "기억",
+    "question": "질문",
+    "chat": "잡담",
+}
 CONFIRM_ALWAYS = ("exclude", "pin")  # 명세 4절: 확인 질문 있음
 
 
@@ -46,61 +69,9 @@ class _Out:
     needs_confirm: bool = False
     schedule: ScheduleResponse | None = None
     channel: ChannelTarget | None = None
+    switch: SwitchCommand | None = None
     memo_ids: list[int] = field(default_factory=list)
     effect: tuple[str, int] | None = None  # ("rule", id) | ("memo", id)
-
-
-def handle(session: Session, req: CommandRequest, llm: Any = None) -> CommandResponse:
-    senior = session.get(Senior, req.senior_id)
-    if senior is None:
-        raise SeniorNotFound(req.senior_id)
-    text, masked = mask(req.text.strip())
-    intent = parse(req.text)
-    if intent.kind == "chat" and llm is not None:
-        intent = llm_classify(req.text, llm, config_timeout()) or intent
-    turn = ConversationTurn(
-        senior_id=senior.id,
-        role="user",
-        text=text,
-        masked=masked,
-        kind=intent.kind,
-        confidence=req.confidence,
-        at=req.at,
-    )
-    session.add(turn)
-    session.flush()
-    out = _run(session, senior, req, intent, turn, text)
-    if out.effect and not out.needs_confirm:
-        turn.effect_type, turn.effect_id = out.effect
-    session.add(
-        ConversationTurn(senior_id=senior.id, role="assistant", text=out.reply, kind=intent.kind, at=req.at)
-    )
-    session.commit()
-    return CommandResponse(
-        kind=intent.kind,
-        reply=out.reply,
-        needs_confirm=out.needs_confirm,
-        schedule=out.schedule,
-        channel=out.channel,
-        memo_ids=out.memo_ids,
-        turn_id=turn.id,
-    )
-
-
-def config_timeout() -> float:
-    from ..settings import settings
-
-    return settings.llm_timeout_s
-
-
-def _run(session: Session, senior: Senior, req: CommandRequest, it: Intent, turn, text: str) -> _Out:
-    if it.kind in ACTIONS and req.confidence < config.VOICE_CONFIRM_BELOW and not req.confirm:
-        return _Out(f'"{text}" 이렇게 말씀하셨어요?', needs_confirm=True)
-    if it.kind == "question":
-        return _answer(session, senior, req)
-    if it.kind == "chat":
-        return _Out("네, 말씀 잘 들었어요.")
-    return HANDLERS[it.kind](session, senior, req, it, turn)
 
 
 def _again(session: Session, senior: Senior, at: datetime, why: str) -> ScheduleResponse:
@@ -109,7 +80,7 @@ def _again(session: Session, senior: Senior, at: datetime, why: str) -> Schedule
 
 def _current(session: Session, senior: Senior, req: CommandRequest):
     """'이거' = 요청의 program_id, 없으면 하루표 지금 칸. (Program | LgContent | None)"""
-    pid = req.program_id
+    pid = req.program_id or req.answer_to
     if pid is None:
         now = now_next(session, senior.id, req.at).now
         pid = now.program_id if now else None
@@ -176,10 +147,22 @@ def _skip_today(session, senior, req, it, turn) -> _Out:
         .where(UserRule.senior_id == senior.id, UserRule.kind == "skip_today", UserRule.target == target)
         .order_by(UserRule.id.desc())
     ).first()
+    now = next((x for x in sched.items if x.start <= req.at < x.end and x.program_id != src.id), None)
     nxt = next((x for x in sched.items if x.start > req.at), None)
-    tail = f" 다음은 {nxt.start:%H:%M} {nxt.title}예요." if nxt else ""
+    if now:
+        tail, sw = (
+            f" 대신 {where(tune_item(now, req.at))} {eul(now.title)} 틀어 드릴게요.",
+            tune_item(now, req.at),
+        )
+    elif nxt:
+        tail, sw = f" 다음은 {nxt.start:%H:%M} {ieyo(nxt.title)}. 그때 바꿔 드릴게요.", tune_item(nxt, req.at)
+    else:
+        tail, sw = "", None
     return _Out(
-        f"오늘은 {eul(src.title)} 뺄게요.{tail}", schedule=sched, effect=("rule", r.id) if r else None
+        f"오늘은 {eul(src.title)} 뺄게요.{tail}",
+        schedule=sched,
+        switch=sw,
+        effect=("rule", r.id) if r else None,
     )
 
 
@@ -233,7 +216,66 @@ def _channel(session, senior, req, it: Intent, turn) -> _Out:
     return _Out(
         f"{ch.number}번 {ch.name} 틀어 드릴게요.",
         channel=ChannelTarget(channel_id=ch.id, channel_number=ch.number),
+        switch=tune_channel(ch, req.at),
     )
+
+
+def _feedback(session, senior, program_id: str, action: str, at: datetime) -> ScheduleResponse | None:
+    try:
+        return record_feedback(
+            session, senior.id, FeedbackRequest(program_id=program_id, action=action, at=at)
+        )
+    except (FeedbackRejected, ProgramNotFound):
+        return None
+
+
+def _play(session, senior, req, it: Intent, turn) -> _Out:
+    t = it.slots.get("target") or find_target(
+        session, senior, req.at, it.query, it.genre
+    )  # 필수규칙 단계가 찾아 둠
+    if t is None:
+        return _Out(f"{it.query or it.genre}, 오늘은 못 찾았어요.")
+    if t.switch is None:  # 이따 하는 방송
+        tail = " 그때 바꿔 드릴게요." if t.item else ""
+        return _Out(
+            f"{eun(t.title)} {t.start:%H:%M}에 해요.{tail}",
+            switch=tune_item(t.item, req.at) if t.item else None,
+        )
+    sched = _feedback(session, senior, t.item.program_id, "accept", req.at) if t.item else None
+    return _Out(
+        f"{where(t.switch)} {t.title} 틀어 드릴게요.",
+        schedule=sched,
+        switch=t.switch,
+    )
+
+
+def _back(session, senior, req, it, turn) -> _Out:
+    """헬프 = 마이모드가 바꾼 채널을 되돌림. 지금 칸이 하루표 칸이면 '됐다'(help_cancel)로 기록."""
+    now = now_next(session, senior.id, req.at).now
+    sched = _feedback(session, senior, now.program_id, "no", req.at) if now else None
+    return _Out("원래 보시던 채널로 돌려 드릴게요.", schedule=sched, switch=BACK)
+
+
+def _answer_slot(session, senior, req, it: Intent, turn) -> _Out:
+    """전환 물음에 대한 대답. yes = 수락하고 바꿈 / later = 오늘만 빼기(skip_today 와 같음) / no = 안 바꿈(헬프)."""
+    day = plan_day_of(senior, req.at)
+    item = next(
+        (x for x in saved_items_response(session, senior.id, day).items if x.program_id == req.answer_to),
+        None,
+    )
+    if item is None:
+        return _Out("그 방송은 오늘 하루표에 없어요.")
+    ans = it.slots["answer"]
+    if ans == "later":
+        return _skip_today(session, senior, req, it, turn)
+    if ans == "no":
+        sched = _feedback(session, senior, item.program_id, "no", req.at)
+        return _Out("네, 안 바꿀게요.", schedule=sched, switch=BACK if item.start <= req.at else None)
+    sched = _feedback(session, senior, item.program_id, "accept", req.at)
+    sw = tune_item(item, req.at)
+    if item.start <= req.at:
+        return _Out(f"{where(sw)} {item.title} 틀어 드릴게요.", schedule=sched, switch=sw)
+    return _Out(f"{item.start:%H:%M}에 {item.title} 틀어 드릴게요.", schedule=sched, switch=sw)
 
 
 def _memo(session, senior, req, it: Intent, turn) -> _Out:
@@ -321,4 +363,9 @@ HANDLERS = {
     "change_channel": _channel,
     "memo": _memo,
     "undo": _undo,
+    "play": _play,
+    "back": _back,
+    "answer": _answer_slot,
+    "question": lambda session, senior, req, it, turn: _answer(session, senior, req),
+    "chat": lambda session, senior, req, it, turn: _Out("네, 말씀 잘 들었어요."),
 }

@@ -294,6 +294,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schedules/{senior_id}/switch-prompt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Switch Prompt
+         * @description TV 가 1분마다 부름. text 를 읽어 주고 대답은 POST /api/commands {answer_to: program_id}.
+         */
+        get: operations["get_switch_prompt_api_schedules__senior_id__switch_prompt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/schedules/{senior_id}/memos": {
         parameters: {
             query?: never;
@@ -572,6 +592,11 @@ export interface components {
              * @default false
              */
             confirm: boolean;
+            /**
+             * Answer To
+             * @description 전환 물음(GET switch-prompt)에 대한 대답이면 그 물음의 program_id. '응'·'나중에'·'안 볼래'를 이 칸에 대한 답으로 봄
+             */
+            answer_to?: string | null;
         };
         /**
          * CommandResponse
@@ -582,7 +607,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "exclude" | "pin" | "skip_today" | "rest_day" | "undo" | "change_channel" | "prefer" | "memo" | "question" | "chat";
+            kind: "exclude" | "pin" | "skip_today" | "rest_day" | "undo" | "change_channel" | "prefer" | "memo" | "question" | "chat" | "play" | "back" | "answer";
             /** Reply */
             reply: string;
             /**
@@ -593,6 +618,8 @@ export interface components {
             /** @description 하루표가 바뀌었으면 바뀐 하루표 */
             schedule?: components["schemas"]["ScheduleResponse"] | null;
             channel?: components["schemas"]["ChannelTarget"] | null;
+            /** @description 채널을 바꿔야 하면 전환 명령 (D77) */
+            switch?: components["schemas"]["SwitchCommand"] | null;
             /**
              * Memo Ids
              * @description 저장했거나 답에 쓴 기억
@@ -600,6 +627,11 @@ export interface components {
             memo_ids?: number[];
             /** Turn Id */
             turn_id: number;
+            /**
+             * Steps
+             * @description 실행 그래프가 지나간 단계 (D77). 예 ['듣기', '이해:규칙', '갈래:전환', '필수규칙:통과', '실행:play', '답하기']
+             */
+            steps?: string[];
         };
         /**
          * FeedbackRequest
@@ -963,6 +995,74 @@ export interface components {
              * @default true
              */
             ok: boolean;
+        };
+        /**
+         * SwitchCommand
+         * @description 채널 전환 명령 (D77). 엔진은 '무엇으로 바꿀지'까지만 정하고, 실제로 바꾸는 손은 TV(C).
+         *     route 별 손: broadcast = 셋톱이면 IR 블래스터로 채널 번호 · 안테나면 TV 가 직접 / lg_channel·vod = TV 앱.
+         *     실제 셋톱 자동 전환은 아직 미확인 → 시연은 시뮬레이션.
+         */
+        SwitchCommand: {
+            /**
+             * Action
+             * @description tune = 아래 대상으로 바꿈, back = 마이모드가 바꿔 놓은 채널을 직전 채널로 되돌림 (안 바꿨으면 그대로)
+             * @enum {string}
+             */
+            action: "tune" | "back";
+            /**
+             * Route
+             * @description back 이면 null
+             */
+            route?: ("broadcast" | "lg_channel" | "vod") | null;
+            /** Channel Id */
+            channel_id?: string | null;
+            /**
+             * Channel Number
+             * @description broadcast 일 때 리모컨 번호
+             */
+            channel_number?: number | null;
+            /** Program Id */
+            program_id?: string | null;
+            /** Title */
+            title?: string | null;
+            /**
+             * When
+             * @description 바꿀 시각. 요청 시각보다 늦으면 그때 바꿈 (예고)
+             */
+            when?: string | null;
+        };
+        /**
+         * SwitchPrompt
+         * @description TV 가 1분마다 물어보는 전환 안내 (D77). text 를 읽어 주고, 대답은 POST /api/commands 에 answer_to=program_id 로.
+         *     start = 그날 첫 물음 '편성표대로 볼까요?' / slot = 칸 시작 예고. mode auto(아침에 '응' 함) = 대답 없으면
+         *     switch.when 에 TV 가 바꿈, ask = '응' 해야 바꿈. none = 지금 할 말 없음.
+         */
+        SwitchPrompt: {
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "start" | "slot" | "none";
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "auto" | "ask";
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /** Program Id */
+            program_id?: string | null;
+            switch?: components["schemas"]["SwitchCommand"] | null;
         };
         /** TtsRequest */
         TtsRequest: {
@@ -1818,6 +1918,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommandResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_switch_prompt_api_schedules__senior_id__switch_prompt_get: {
+        parameters: {
+            query: {
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SwitchPrompt"];
                 };
             };
             /** @description Validation Error */

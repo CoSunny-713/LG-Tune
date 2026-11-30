@@ -1050,6 +1050,59 @@
         }
       }
     },
+    "/api/schedules/{senior_id}/switch-prompt": {
+      "get": {
+        "tags": [
+          "commands"
+        ],
+        "summary": "Get Switch Prompt",
+        "description": "TV 가 1분마다 부름. text 를 읽어 주고 대답은 POST /api/commands {answer_to: program_id}.",
+        "operationId": "get_switch_prompt_api_schedules__senior_id__switch_prompt_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "At"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwitchPrompt"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/schedules/{senior_id}/memos": {
       "get": {
         "tags": [
@@ -1647,6 +1700,18 @@
             "title": "Confirm",
             "description": "되물음·확인 질문에 '네' 하고 같은 문장을 다시 보낼 때 true",
             "default": false
+          },
+          "answer_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer To",
+            "description": "전환 물음(GET switch-prompt)에 대한 대답이면 그 물음의 program_id. '응'·'나중에'·'안 볼래'를 이 칸에 대한 답으로 봄"
           }
         },
         "type": "object",
@@ -1672,7 +1737,10 @@
               "prefer",
               "memo",
               "question",
-              "chat"
+              "chat",
+              "play",
+              "back",
+              "answer"
             ],
             "title": "Kind"
           },
@@ -1706,6 +1774,17 @@
               }
             ]
           },
+          "switch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SwitchCommand"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "채널을 바꿔야 하면 전환 명령 (D77)"
+          },
           "memo_ids": {
             "items": {
               "type": "integer"
@@ -1717,6 +1796,14 @@
           "turn_id": {
             "type": "integer",
             "title": "Turn Id"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps",
+            "description": "실행 그래프가 지나간 단계 (D77). 예 ['듣기', '이해:규칙', '갈래:전환', '필수규칙:통과', '실행:play', '답하기']"
           }
         },
         "type": "object",
@@ -2395,6 +2482,165 @@
         },
         "type": "object",
         "title": "SetupResponse"
+      },
+      "SwitchCommand": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "tune",
+              "back"
+            ],
+            "title": "Action",
+            "description": "tune = 아래 대상으로 바꿈, back = 마이모드가 바꿔 놓은 채널을 직전 채널로 되돌림 (안 바꿨으면 그대로)"
+          },
+          "route": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "broadcast",
+                  "lg_channel",
+                  "vod"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route",
+            "description": "back 이면 null"
+          },
+          "channel_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Id"
+          },
+          "channel_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Number",
+            "description": "broadcast 일 때 리모컨 번호"
+          },
+          "program_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "when": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "When",
+            "description": "바꿀 시각. 요청 시각보다 늦으면 그때 바꿈 (예고)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "SwitchCommand",
+        "description": "채널 전환 명령 (D77). 엔진은 '무엇으로 바꿀지'까지만 정하고, 실제로 바꾸는 손은 TV(C).\nroute 별 손: broadcast = 셋톱이면 IR 블래스터로 채널 번호 · 안테나면 TV 가 직접 / lg_channel·vod = TV 앱.\n실제 셋톱 자동 전환은 아직 미확인 → 시연은 시뮬레이션."
+      },
+      "SwitchPrompt": {
+        "properties": {
+          "senior_id": {
+            "type": "string",
+            "title": "Senior Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "start",
+              "slot",
+              "none"
+            ],
+            "title": "Kind"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "ask"
+            ],
+            "title": "Mode"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "default": ""
+          },
+          "program_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program Id"
+          },
+          "switch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SwitchCommand"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "senior_id",
+          "at",
+          "kind",
+          "mode"
+        ],
+        "title": "SwitchPrompt",
+        "description": "TV 가 1분마다 물어보는 전환 안내 (D77). text 를 읽어 주고, 대답은 POST /api/commands 에 answer_to=program_id 로.\nstart = 그날 첫 물음 '편성표대로 볼까요?' / slot = 칸 시작 예고. mode auto(아침에 '응' 함) = 대답 없으면\nswitch.when 에 TV 가 바꿈, ask = '응' 해야 바꿈. none = 지금 할 말 없음."
       },
       "TtsRequest": {
         "properties": {

@@ -9,7 +9,10 @@ LLM 은 규칙이 '잡담'으로 본 말에만 한 번 더 물어보는 보조 (
 | skip_today | "다른 거 틀어 줘" | 지금 방송 오늘만 빼기 |
 | rest_day | "오늘은 그만 볼래" | 지금부터 오늘 하루표 비움 |
 | undo | "방금 거 취소" | 마지막 규칙·메모 끄기 |
-| change_channel | "KBS 틀어 줘" · "9번 틀어 줘" | 채널 이동 (하루표 안 바뀜) |
+| change_channel | "KBS 틀어 줘" · "9번 틀어 줘" | 채널 이동 (하루표 안 바뀜) + 전환 명령 (D77) |
+| play | "가요무대 틀어 줘" · "트로트 틀어 줘" | 제목·장르로 찾아 전환 명령 (D77) |
+| back | "원래대로" · "아까 채널로" | 마이모드가 바꾼 채널 되돌리기 = 헬프 (D77) |
+| answer | (전환 물음 뒤) "응" · "나중에" · "안 볼래" | parse_answer — 그 칸 수락·다음에·됐다 (D77) |
 | prefer | "아침엔 뉴스 보고 싶어" | 시간대 장르 규칙 (D70) |
 | memo | "나 요리 좋아해" · "12시 반에 약 먹어" · "딸 이름은 지은이야" | 기억(메모)만, 하루표 직접 안 바뀜 |
 | question | "지금 뭐 해?" · "우리 딸 이름이 뭐였지?" | 답하기 (근거 없으면 말 안 함) |
@@ -98,6 +101,7 @@ class Intent:
     channel_id: str = ""  # change_channel (이름으로)
     channel_number: int | None = None  # change_channel (번호로)
     this: bool = False  # "이거" — 지금 보는 방송이 대상
+    query: str = ""  # play — 제목을 찾을 말 ("틀어 줘" 같은 꼬리 뺀 것)
     memo_kind: str = ""  # taste | routine | person
     slots: dict[str, Any] = field(default_factory=dict)
 
@@ -183,6 +187,10 @@ def parse(text: str) -> Intent:
         return Intent("rest_day")
     if _has(t, "다른 거", "다른거", "딴 거", "딴거", "다른 걸", "다른 방송"):
         return Intent("skip_today", this=True)
+    if _has(t, "다음 거", "다음거", "다음 걸", "다음 방송", "다음 프로") and _has(t, *PLAY_VERBS):
+        return Intent("skip_today", this=True)  # "다음 거 틀어 줘" = 지금 칸 넘기고 다음으로 (D77)
+    if _has(t, *BACK_WORDS):
+        return Intent("back")
     genre = _genre(t)
     if _has(t, "안 볼래", "안볼래", "안 볼게", "보기 싫", "빼 줘", "빼줘", "안 나오게", "안 보여"):
         return Intent("exclude", genre=genre, this=not genre)
@@ -196,9 +204,11 @@ def parse(text: str) -> Intent:
     ch = _channel(t)
     if ch and _has(t, "틀어", "돌려", "켜", "바꿔", "보여", "보자"):
         return Intent("change_channel", channel_id=ch[0], channel_number=ch[1])
-    if t.endswith("?") or _has(
-        t, "뭐", "언제", "몇 시", "몇시", "무슨", "어디", "누구", "했지", "했더라", "였지", "였더라", "알려"
-    ):
+    if _has(t, *PLAY_VERBS) and not _window(t) and not _is_question(t):
+        q = _play_query(t)
+        if q or genre:
+            return Intent("play", genre=genre, query=q)
+    if _is_question(t):
         return Intent("question")
     win = _window(t)
     if (
@@ -226,6 +236,90 @@ def parse(text: str) -> Intent:
     if m and m.group(1) not in ("그거", "이거", "저거", "나는", "제가", "내가", "정말", "너무"):
         return Intent("memo", memo_kind="taste", slots={"cast": m.group(1), "like": True})
     return Intent("chat")
+
+
+PLAY_VERBS = ("틀어", "켜 줘", "켜줘", "보여 줘", "보여줘", "보고 싶", "보고싶", "볼래", "보자", "바꿔")
+BACK_WORDS = (
+    "원래대로",
+    "원래 채널",
+    "원래 보던",
+    "아까 채널",
+    "아까 보던",
+    "전 채널",
+    "이전 채널",
+    "돌아가",
+)
+_PLAY_TAIL = re.compile(
+    r"\s*(좀|지금|당장|어서)?\s*(을|를|이|가|으로|로)?\s*"
+    r"(틀어|켜|보여|보고 ?싶|볼래|보자|바꿔).*$"
+)
+
+
+def _is_question(t: str) -> bool:
+    return t.endswith("?") or _has(
+        t, "뭐", "언제", "몇 시", "몇시", "무슨", "어디", "누구", "했지", "했더라", "였지", "였더라", "알려"
+    )
+
+
+def _play_query(t: str) -> str:
+    """'가요무대 좀 틀어 줘' → '가요무대'. 앞의 '그', '그거' 같은 말도 뗌."""
+    q = _PLAY_TAIL.sub("", t).strip(" .,!~")
+    q = re.sub(r"^(그거|이거|저거|그|저|나)\s+", "", q)
+    q = re.sub(r"(을|를)$", "", q).strip()
+    return "" if q in ("", "그거", "이거", "저거", "티비", "tv", "테레비") else q
+
+
+_ANSWER_KEEP = ("이제", "앞으로", "다시는", "매일")  # 이 말이 있으면 대답이 아니라 규칙 명령 (exclude·pin)
+_ANSWER_WORDS = (  # (대답, 말) — 순서 = 우선순위 ("안 볼래" 가 "볼래" 보다 먼저)
+    ("later", ("나중에", "이따", "다음에", "있다가")),
+    (
+        "no",
+        (
+            "안 볼래",
+            "안볼래",
+            "안 봐",
+            "안봐",
+            "싫어",
+            "싫다",
+            "됐어",
+            "됐다",
+            "아니",
+            "그냥 둬",
+            "그대로",
+            "괜찮아",
+        ),
+    ),
+    (
+        "yes",
+        (
+            "응",
+            "어 ",
+            "그래",
+            "네",
+            "예",
+            "좋아",
+            "좋지",
+            "틀어",
+            "바꿔",
+            "볼래",
+            "보자",
+            "오케이",
+            "알았어",
+            "그럼",
+        ),
+    ),
+)
+
+
+def parse_answer(text: str) -> str | None:
+    """전환 물음 뒤 대답 → yes | later | no. 규칙 명령('이제 안 볼래')이나 알 수 없는 말이면 None (보통 해석으로)."""
+    t = _norm(text) + " "
+    if _has(t, *_ANSWER_KEEP) or _channel(t):
+        return None
+    for ans, words in _ANSWER_WORDS:
+        if _has(t, *words):
+            return ans
+    return None
 
 
 def _routine(t: str) -> Intent | None:

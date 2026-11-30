@@ -1,0 +1,242 @@
+"""음성 처리 실행 그래프 (D77) — POST /api/commands 의 본체. 설계: 설계/음성_전환_설계.md 4절
+
+AI 하나가 말 이해부터 답까지 통째로 하지 않고, 하는 일을 노드로 나눠 정해진 길(엣지)로만 지나간다.
+
+| 요소 | 여기서 |
+| 노드 | NODES — 듣기 · 이해(규칙) · 이해(LLM) · 대답 확인 · 갈래 · 필수규칙 · 실행 · 승인 대기 · 답하기 |
+| 엣지 | EDGES — 다음 노드를 정하는 함수. 조건 분기 3곳 (LLM 필요? / 필수규칙 통과? / 사람 확인 필요?) |
+| 상태 | State — 노드마다 넘겨받아 채움 (말·해석·대화 줄·결과·지나간 길 steps) |
+| 사람 승인 | '승인 대기' 노드에서 멈추고 확인 질문을 돌려줌 → 어르신이 '네'(confirm=true)로 같은 말을 보내면 이어서 실행.
+|            | 하루표를 크게 바꾸는 기억 제안은 이 그래프 밖의 2차 승인 (밤 정리 → 가족 승인 API, D74) |
+
+비용: 뻔한 말은 규칙 노드에서 끝 (네트워크 0). LLM 노드는 규칙이 '잡담'으로 본 말에만 가고, 분류만 함 (답·기억 생성 X).
+필수규칙 노드는 모든 길이 반드시 지남 → LLM 이 무엇을 뽑든 잘 시간·식사·약·인식 신뢰도 확인을 건너뛸 수 없음.
+
+LangGraph 안 씀: 노드 9개·반복 없음·상태는 요청 1번 안에서 끝(대화 상태는 DB 의 conversation_turns 가 이미 가짐).
+라이브러리를 넣으면 의존성·체크포인터 설정이 늘고 얻는 게 없음. 반복·병렬·여러 요청에 걸친 중단이 필요해지면 그때 옮김
+(NODES·EDGES 표가 LangGraph StateGraph 의 add_node·add_conditional_edges 와 1:1 이라 옮기기 쉬움).
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any
+
+from sqlalchemy.orm import Session
+
+from ..contracts.rest import CommandRequest, CommandResponse
+from ..models.db import ConversationTurn, Senior
+from . import config
+from .service import SeniorNotFound
+from .voice_command import ACTIONS, BRANCH, HANDLERS, _Out
+from .voice_parse import Intent, llm_classify, mask, parse, parse_answer
+from .voice_switch import find_target, guard
+
+END = "끝"
+
+
+@dataclass
+class State:
+    session: Session
+    senior: Senior
+    req: CommandRequest
+    llm: Any = None
+    text: str = ""  # 가린 문장 (건강 단어·번호)
+    masked: bool = False
+    intent: Intent | None = None
+    turn: ConversationTurn | None = None
+    blocked: str = ""  # 필수규칙이 멈춘 이유 → 승인 대기 질문
+    out: _Out | None = None
+    steps: list[str] = field(default_factory=list)
+
+
+# ── 노드 (하는 일) ──
+
+
+def listen(st: State) -> None:
+    st.text, st.masked = mask(st.req.text.strip())
+
+
+def understand_rule(st: State) -> None:
+    st.intent = parse(st.req.text)
+
+
+def understand_llm(st: State) -> None:
+    st.intent = llm_classify(st.req.text, st.llm, _timeout()) or st.intent
+
+
+def answer_check(st: State) -> None:
+    ans = parse_answer(st.req.text)
+    if ans and _is_answer(st.intent):
+        st.intent = Intent("answer", slots={"answer": ans})
+        st.steps[-1] = "대답 확인:대답"
+    else:
+        st.steps[-1] = "대답 확인:새 명령"
+
+
+def branch(st: State) -> None:
+    st.steps[-1] = f"갈래:{BRANCH[st.intent.kind]}"
+    st.turn = ConversationTurn(
+        senior_id=st.senior.id,
+        role="user",
+        text=st.text,
+        masked=st.masked,
+        kind=st.intent.kind,
+        confidence=st.req.confidence,
+        at=st.req.at,
+    )
+    st.session.add(st.turn)
+    st.session.flush()
+
+
+def must_rules(st: State) -> None:
+    """고정 단계. ① 인식 신뢰도 낮으면 되묻기 ② 채널을 바꾸는 말이면 잘 시간·식사·약·'그만 볼래' 확인
+    (하루표 칸으로 가는 전환은 하루표가 이미 지킨 것이라 통과)."""
+    req, it = st.req, st.intent
+    if it.kind in ACTIONS and req.confidence < config.VOICE_CONFIRM_BELOW and not req.confirm:
+        st.blocked, st.steps[-1] = f'"{st.text}" 이렇게 말씀하셨어요?', "필수규칙:되묻기"
+        return
+    label = "통과"
+    if it.kind in ("change_channel", "play"):
+        target = None
+        if it.kind == "play":
+            target = find_target(st.session, st.senior, req.at, it.query, it.genre)
+            it.slots["target"] = target
+        if target is not None and target.item is not None:
+            label = "하루표 칸"
+        elif target is not None and target.switch is None:
+            label = "이따 방송"
+        else:
+            why = guard(st.session, st.senior, req.at)
+            if why and not req.confirm:
+                st.blocked, st.steps[-1] = f"지금은 {why}. 그래도 틀까요?", f"필수규칙:막힘({why})"
+                return
+            label = "확인 후 통과" if why else "통과"
+    st.steps[-1] = f"필수규칙:{label}"
+
+
+def act(st: State) -> None:
+    it = st.intent
+    st.out = HANDLERS[it.kind](st.session, st.senior, st.req, it, st.turn)
+    st.steps[-1] = "실행:확인 질문" if st.out.needs_confirm else f"실행:{it.kind}"
+
+
+def wait_approval(st: State) -> None:
+    """사람 승인 지점: 여기서 멈추고 질문만 돌려줌. 아무것도 안 바뀜. '네'(confirm=true) 로 같은 말 → 처음부터 다시 지나며 통과."""
+    if st.out is None:
+        st.out = _Out(st.blocked, needs_confirm=True)
+
+
+def reply(st: State) -> None:
+    out, turn = st.out, st.turn
+    if out.effect and not out.needs_confirm:
+        turn.effect_type, turn.effect_id = out.effect
+    st.session.add(
+        ConversationTurn(
+            senior_id=st.senior.id, role="assistant", text=out.reply, kind=st.intent.kind, at=st.req.at
+        )
+    )
+    st.session.commit()
+
+
+NODES: dict[str, tuple[str, Callable[[State], None]]] = {  # 이름 → (steps 표시, 할 일)
+    "listen": ("듣기", listen),
+    "understand_rule": ("이해:규칙", understand_rule),
+    "understand_llm": ("이해:LLM", understand_llm),
+    "answer_check": ("대답 확인", answer_check),
+    "branch": ("갈래", branch),
+    "must_rules": ("필수규칙", must_rules),
+    "act": ("실행", act),
+    "wait_approval": ("승인 대기", wait_approval),
+    "reply": ("답하기", reply),
+}
+
+# ── 엣지 (다음 노드) ──
+
+EDGES: dict[str, Callable[[State], str]] = {
+    "listen": lambda st: "understand_rule",
+    "understand_rule": lambda st: (
+        "understand_llm" if st.intent.kind == "chat" and st.llm is not None else "answer_check?"
+    ),
+    "understand_llm": lambda st: "answer_check?",
+    "answer_check": lambda st: "branch",
+    "branch": lambda st: "must_rules",
+    "must_rules": lambda st: "wait_approval" if st.blocked else "act",
+    "act": lambda st: "wait_approval" if st.out.needs_confirm else "reply",
+    "wait_approval": lambda st: "reply",
+    "reply": lambda st: END,
+}
+
+
+def _resolve(name: str, st: State) -> str:
+    """'answer_check?' = 전환 물음에 대한 대답일 때만 들름."""
+    if name == "answer_check?":
+        return "answer_check" if st.req.answer_to else "branch"
+    return name
+
+
+def run(st: State, start: str = "listen") -> State:
+    node = start
+    for _ in range(len(NODES) + 2):  # 반복 없는 그래프 — 무한 루프 방지
+        label, fn = NODES[node]
+        st.steps.append(label)
+        fn(st)
+        node = _resolve(EDGES[node](st), st)
+        if node == END:
+            return st
+    raise RuntimeError(f"그래프가 끝나지 않음: {st.steps}")
+
+
+def handle(session: Session, req: CommandRequest, llm: Any = None) -> CommandResponse:
+    senior = session.get(Senior, req.senior_id)
+    if senior is None:
+        raise SeniorNotFound(req.senior_id)
+    st = run(State(session=session, senior=senior, req=req, llm=llm))
+    out = st.out
+    return CommandResponse(
+        kind=st.intent.kind,
+        reply=out.reply,
+        needs_confirm=out.needs_confirm,
+        schedule=out.schedule,
+        channel=out.channel,
+        switch=out.switch,
+        memo_ids=out.memo_ids,
+        turn_id=st.turn.id,
+        steps=st.steps,
+    )
+
+
+def graph_spec() -> dict:
+    """시연·문서용: 노드·엣지 목록 (조건 분기는 글로)."""
+    return {
+        "nodes": [{"id": k, "label": v[0]} for k, v in NODES.items()],
+        "edges": [
+            ["listen", "understand_rule", ""],
+            ["understand_rule", "understand_llm", "규칙이 잡담으로 봄 + LLM 있음"],
+            ["understand_rule", "answer_check", "전환 물음 대답"],
+            ["understand_rule", "branch", "그 외"],
+            ["understand_llm", "answer_check", "전환 물음 대답"],
+            ["understand_llm", "branch", "그 외"],
+            ["answer_check", "branch", ""],
+            ["branch", "must_rules", "모든 길"],
+            ["must_rules", "wait_approval", "되묻기·막힘"],
+            ["must_rules", "act", "통과"],
+            ["act", "wait_approval", "확인 질문 (안 볼래·챙겨 줘)"],
+            ["act", "reply", "실행됨"],
+            ["wait_approval", "reply", "질문만 돌려줌"],
+        ],
+    }
+
+
+def _is_answer(it: Intent) -> bool:
+    """대답 말('응'·'안 볼래'·'그래 틀어 줘')인지. '트로트 틀어 줘'·'9번' 같은 새 명령이면 그 명령으로."""
+    if it.kind == "chat":
+        return True
+    if it.kind == "exclude":
+        return it.this and not it.genre  # '이제·앞으로'가 있으면 parse_answer 가 이미 None
+    return it.kind == "play" and not it.genre and len(it.query) <= 3
+
+
+def _timeout() -> float:
+    from ..settings import settings
+
+    return settings.llm_timeout_s
