@@ -100,6 +100,12 @@ def fill_gaps(
     rests: list[tuple[datetime, datetime]] = []
     anchors = sorted(picks + preset_lg, key=lambda e: e.start)
     for start, end, before in _gaps(anchors, viewing_start, sleep):
+        if rules.not_before is not None and start < rules.not_before:
+            # 지금 칸 고정(D60) 뒤 다시 짤 때: 고정 칸에 걸친 빈 시간은 고정 끝부터 채움.
+            # 전에는 allows_start 로 구간 전체를 건너뛰어 수락 뒤 칸이 사라졌음 (D80)
+            if end <= rules.not_before:
+                continue
+            start, before = rules.not_before, None
         if not rules.allows_start(start):
             continue  # "오늘은 그만 볼래" 뒤
         channel = before.channel_id if before and before.kind != "lg" else None
