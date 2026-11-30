@@ -277,6 +277,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schedules/{senior_id}/assistant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Assistant */
+        get: operations["get_assistant_api_schedules__senior_id__assistant_get"];
+        /** Put Assistant */
+        put: operations["put_assistant_api_schedules__senior_id__assistant_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/assistant/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Questions */
+        get: operations["get_questions_api_schedules__senior_id__assistant_questions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/sound": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Sound */
+        get: operations["get_sound_api_schedules__senior_id__sound_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/sound/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo Sound */
+        post: operations["undo_sound_api_schedules__senior_id__sound_undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/change-prompt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Change Prompt */
+        get: operations["get_change_prompt_api_schedules__senior_id__change_prompt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/commands": {
         parameters: {
             query?: never;
@@ -496,6 +582,107 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AssistantAnswer
+         * @description AI 시청 도우미의 답 (D81, 피그마 18). 편성표·기억에서 바로 나오면 LLM 을 안 씀.
+         *     known=false 면 '확인할 수 없어요' — 지어내지 않음.
+         */
+        AssistantAnswer: {
+            /** Question */
+            question: string;
+            /** Text */
+            text: string;
+            /** Known */
+            known: boolean;
+            /**
+             * Via
+             * @description data = 편성표에서 바로 / memory = 어르신이 말해 준 기억 / llm = 편성표 정보를 AI 가 정리 / none = 모름
+             * @enum {string}
+             */
+            via: "data" | "memory" | "llm" | "none";
+            /**
+             * Sources
+             * @description 화면 '출처' 줄. 예 ['편성표 출연자 정보']
+             */
+            sources?: string[];
+            /**
+             * Program Id
+             * @description 무슨 방송에 대한 답인지
+             */
+            program_id?: string | null;
+            /**
+             * Related
+             * @description 더 알아보기 (최대 2개)
+             */
+            related?: components["schemas"]["RelatedItem"][];
+        };
+        /**
+         * AssistantQuestions
+         * @description 지금 방송에서 물어볼 만한 질문 (피그마 17). 전부 편성표로 답이 나오는 것만 (막다른 질문 없음).
+         */
+        AssistantQuestions: {
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "low" | "mid" | "high";
+            /**
+             * Proactive
+             * @description true 면 어르신이 안 눌러도 화면이 먼저 띄워도 됨 (high)
+             */
+            proactive: boolean;
+            /** Program Id */
+            program_id?: string | null;
+            /** Title */
+            title?: string | null;
+            /**
+             * Questions
+             * @description 그대로 POST /api/commands text 로 보내면 됨 (context='ask')
+             */
+            questions: string[];
+        };
+        /**
+         * AssistantSettings
+         * @description AI 시청 도우미 설정 (D81, 피그마 16). 꺼도 자동 편성·ZONE·기본 음성 조작·편성표로 답하는 질문은 그대로.
+         */
+        AssistantSettings: {
+            /** Senior Id */
+            senior_id: string;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Level
+             * @description low = 물을 때만 / mid = + 방송이 바뀔 때 다음 편성을 소리로 안내 / high = + 관련 방송·질문을 먼저 제안
+             * @enum {string}
+             */
+            level: "low" | "mid" | "high";
+            /**
+             * Announce Next
+             * @description 전환 안내를 소리로도 읽을지 (켜짐 + mid 이상)
+             */
+            announce_next: boolean;
+            /**
+             * Suggest
+             * @description 질문·관련 방송을 먼저 띄울지 (켜짐 + high)
+             */
+            suggest: boolean;
+        };
+        /** AssistantSettingsUpdate */
+        AssistantSettingsUpdate: {
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Level */
+            level?: ("low" | "mid" | "high") | null;
+        };
+        /**
          * CategoryZone
          * @description 카테고리 기본 ZONE 하나 (음악·여행·운동 …). 오늘 편성은 at 때 새로 짬.
          */
@@ -545,6 +732,47 @@ export interface components {
              * @description 취향 순 (평균 점수 높은 순, 칸 없는 카테고리는 맨 뒤)
              */
             categories: components["schemas"]["CategoryZone"][];
+        };
+        /** ChangeExample */
+        ChangeExample: {
+            /** Say */
+            say: string;
+            /**
+             * Does
+             * @description 이 말을 하면 생기는 일
+             */
+            does: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "exclude" | "pin" | "skip_today" | "rest_day" | "undo" | "change_channel" | "prefer" | "memo" | "question" | "chat" | "play" | "back" | "answer" | "sound";
+        };
+        /**
+         * ChangePrompt
+         * @description '편성 변경' 버튼을 누르면 띄울 안내 (D81). 버튼 뒤 들은 말은 context 를 붙여 POST /api/commands 로.
+         */
+        ChangePrompt: {
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Prompt
+             * @description TV 가 보여 주거나 읽어 줄 한 문장
+             */
+            prompt: string;
+            /**
+             * Context
+             * @default schedule_change
+             * @constant
+             */
+            context: "schedule_change";
+            /** Examples */
+            examples: components["schemas"]["ChangeExample"][];
         };
         /** ChannelTarget */
         ChannelTarget: {
@@ -617,6 +845,11 @@ export interface components {
              * @description 전환 물음(GET switch-prompt)에 대한 대답이면 그 물음의 program_id. '응'·'나중에'·'안 볼래'를 이 칸에 대한 답으로 봄
              */
             answer_to?: string | null;
+            /**
+             * Context
+             * @description 어느 화면에서 들은 말인지 (D81). schedule_change = '편성 변경' 버튼 뒤 → 짧은 말도 편성 바꾸는 말로 봄 / ask = 도우미 '직접 질문하기' → 명령이 아니면 질문으로 봄. 없으면 보통 해석
+             */
+            context?: ("schedule_change" | "ask") | null;
         };
         /**
          * CommandResponse
@@ -627,7 +860,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "exclude" | "pin" | "skip_today" | "rest_day" | "undo" | "change_channel" | "prefer" | "memo" | "question" | "chat" | "play" | "back" | "answer";
+            kind: "exclude" | "pin" | "skip_today" | "rest_day" | "undo" | "change_channel" | "prefer" | "memo" | "question" | "chat" | "play" | "back" | "answer" | "sound";
             /** Reply */
             reply: string;
             /**
@@ -645,6 +878,10 @@ export interface components {
              * @description 저장했거나 답에 쓴 기억
              */
             memo_ids?: number[];
+            /** @description 질문이면 도우미 답 (D81) */
+            answer?: components["schemas"]["AssistantAnswer"] | null;
+            /** @description 소리를 바꿔야 하면 소리 명령 (D81) */
+            sound?: components["schemas"]["SoundCommand"] | null;
             /** Turn Id */
             turn_id: number;
             /**
@@ -926,6 +1163,35 @@ export interface components {
             at: string;
         };
         /**
+         * RelatedItem
+         * @description 답과 같이 권하는 오늘 방송 (같은 출연자 > 같은 장르). say 를 그대로 POST /api/commands 에 보내면 틀어 줌.
+         */
+        RelatedItem: {
+            /** Program Id */
+            program_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Channel Id */
+            channel_id: string;
+            /** Channel Number */
+            channel_number?: number | null;
+            /**
+             * Why
+             * @description 예: '송미란 님이 나와요' · '같은 트로트 방송이에요'
+             */
+            why: string;
+            /**
+             * Say
+             * @description 이 방송을 틀 때 보낼 말 (예: '가요무대 틀어 줘')
+             */
+            say: string;
+        };
+        /**
          * ScheduleItem
          * @description 하루표의 한 칸 (마이모드).
          */
@@ -1031,6 +1297,61 @@ export interface components {
              * @default true
              */
             ok: boolean;
+        };
+        /**
+         * SoundCommand
+         * @description 소리 설정 명령 (D81, 피그마 21). 엔진은 '무엇을 얼마로'까지만 정하고 실제 조정은 TV(C).
+         *     dialogue_clarity: 0 기본 · 1 또렷하게 · 2 아주 또렷하게 (value = 바꿀 값). volume: 지금 음량에서 delta 칸 (엔진은 음량 숫자를 모름).
+         */
+        SoundCommand: {
+            /**
+             * Action
+             * @description restore = 직전 설정으로 되돌림
+             * @enum {string}
+             */
+            action: "set" | "restore";
+            /**
+             * Setting
+             * @enum {string}
+             */
+            setting: "dialogue_clarity" | "volume";
+            /**
+             * Value
+             * @description dialogue_clarity 의 새 값
+             * @default 0
+             */
+            value: number;
+            /**
+             * Previous
+             * @description dialogue_clarity 의 바꾸기 전 값
+             * @default 0
+             */
+            previous: number;
+            /**
+             * Delta
+             * @description volume 일 때 올릴(+)·내릴(-) 칸 수
+             * @default 0
+             */
+            delta: number;
+        };
+        /** SoundState */
+        SoundState: {
+            /** Senior Id */
+            senior_id: string;
+            /** Dialogue Clarity */
+            dialogue_clarity: number;
+            /**
+             * Can Undo
+             * @description '이전 설정으로 되돌리기' 버튼을 보여 줄지
+             */
+            can_undo: boolean;
+        };
+        /** SoundUndoResponse */
+        SoundUndoResponse: {
+            /** Reply */
+            reply: string;
+            /** @description 되돌릴 게 없으면 null */
+            sound?: components["schemas"]["SoundCommand"] | null;
         };
         /**
          * SwitchCommand
@@ -1935,6 +2256,201 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TtsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_assistant_api_schedules__senior_id__assistant_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_assistant_api_schedules__senior_id__assistant_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_questions_api_schedules__senior_id__assistant_questions_get: {
+        parameters: {
+            query: {
+                at: string;
+                program_id?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantQuestions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sound_api_schedules__senior_id__sound_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoundState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_sound_api_schedules__senior_id__sound_undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoundUndoResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_change_prompt_api_schedules__senior_id__change_prompt_get: {
+        parameters: {
+            query: {
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangePrompt"];
                 };
             };
             /** @description Validation Error */

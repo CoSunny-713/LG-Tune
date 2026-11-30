@@ -10,14 +10,17 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..contracts.rest import (
+    AssistantAnswer,
     ChannelTarget,
     CommandRequest,
     FeedbackRequest,
     ScheduleResponse,
+    SoundCommand,
     SwitchCommand,
 )
 from ..models.db import Channel, ConversationTurn, LgContent, Program, Senior, SeniorMemo, UserRule
-from .memo import NO_MEMORY, answer_from_memory, eul, eun, forget_turn, i_ga, ko_time, remember
+from . import assistant
+from .memo import eul, eun, forget_turn, i_ga, ko_time, remember
 from .reason import ieyo
 from .service import (
     FeedbackRejected,
@@ -44,6 +47,7 @@ ACTIONS = (
     "play",
     "back",
     "answer",
+    "sound",
 )
 BRANCH = {  # 갈래 이름 (steps 에 보임)
     "play": "전환",
@@ -58,8 +62,10 @@ BRANCH = {  # 갈래 이름 (steps 에 보임)
     "undo": "규칙",
     "memo": "기억",
     "question": "질문",
+    "sound": "소리",
     "chat": "잡담",
 }
+VIA = {"data": "데이터", "memory": "기억", "llm": "LLM", "none": "모름"}  # steps 표시
 CONFIRM_ALWAYS = ("exclude", "pin")  # 명세 4절: 확인 질문 있음
 
 
@@ -71,7 +77,10 @@ class _Out:
     channel: ChannelTarget | None = None
     switch: SwitchCommand | None = None
     memo_ids: list[int] = field(default_factory=list)
-    effect: tuple[str, int] | None = None  # ("rule", id) | ("memo", id)
+    effect: tuple[str, int] | None = None  # ("rule", id) | ("memo", id) | ("sound", id)
+    answer: AssistantAnswer | None = None  # 질문이면 도우미 답 (D81)
+    sound: SoundCommand | None = None
+    found: assistant.Found | None = None  # needs_llm 이면 그래프가 '답:LLM' 노드로
 
 
 def _again(session: Session, senior: Senior, at: datetime, why: str) -> ScheduleResponse:
@@ -317,6 +326,9 @@ def _undo(session, senior, req, it, turn) -> _Out:
     if last is None:
         return _Out("취소할 게 없어요.")
     last.undone = True
+    if last.effect_type == "sound":
+        reply, cmd, _ = assistant.sound_apply(session, senior.id, "restore")
+        return _Out(reply, sound=cmd)
     sched = None
     if last.effect_type == "rule":
         r = session.get(UserRule, last.effect_id)
@@ -331,33 +343,23 @@ def _undo(session, senior, req, it, turn) -> _Out:
     return _Out(f'"{last.text}" 취소했어요.', schedule=sched, memo_ids=gone)
 
 
-def _answer(session: Session, senior: Senior, req: CommandRequest) -> _Out:
-    t = req.text
-    if any(w in t for w in ("지금", "다음", "이따", "오늘")) and any(
-        w in t for w in ("뭐", "무슨", "몇 시", "몇시", "볼")
-    ):
-        nn = now_next(session, senior.id, req.at)
-        now = (
-            f"지금은 {_ch(nn.now)} {nn.now.title} 하고 있어요."
-            if nn.now
-            else "지금은 하루표 쉬는 시간이에요."
-        )
-        nxt = f" 다음은 {nn.next.start:%H:%M} {nn.next.title}예요." if nn.next else " 오늘 하루표는 끝났어요."
-        return _Out(now + nxt)
-    if "언제" in t or "몇 시" in t or "몇시" in t:
-        day = plan_day_of(senior, req.at)
-        for x in saved_items_response(session, senior.id, day).items:
-            words = [w for w in x.title.split() if len(w) >= 2]
-            if any(w in t for w in words):
-                return _Out(f"{eun(x.title)} {x.start:%H:%M} {_ch(x)}에서 해요.")
-    reply, ids = answer_from_memory(session, senior.id, t)
-    if reply == NO_MEMORY:
-        reply += " 방송 시간은 물어봐 주시면 알려 드려요."
-    return _Out(reply, memo_ids=ids)
+def _question(session, senior, req, it, turn) -> _Out:
+    """질문 갈래 = AI 시청 도우미 (D81). 편성표 → 기억 순으로 답하고, 둘 다 안 되면 found.needs_llm."""
+    f = assistant.answer(session, senior, req.text, req.at, req.program_id)
+    return _Out(f.answer.text, memo_ids=f.memo_ids, answer=f.answer, found=f)
 
 
-def _ch(item) -> str:
-    return f"{item.channel_number}번 {item.channel_id}" if item.channel_number else item.channel_id
+def _sound(session, senior, req, it: Intent, turn) -> _Out:
+    reply, cmd, row_id = assistant.sound_apply(session, senior.id, it.slots["op"])
+    undoable = cmd is not None and cmd.action == "set"
+    return _Out(reply, sound=cmd, effect=("sound", row_id) if undoable else None)
+
+
+def _chat(session, senior, req, it: Intent, turn) -> _Out:
+    if it.slots.get("ask_when"):
+        g = it.slots["ask_when"]
+        return _Out(f"{eul(g)} 언제 넣어 드릴까요? '저녁엔 {g}'처럼 말씀해 주세요.")
+    return _Out(assistant.CHANGE_HELP if it.slots.get("help") else "네, 말씀 잘 들었어요.")
 
 
 HANDLERS = {
@@ -372,6 +374,7 @@ HANDLERS = {
     "play": _play,
     "back": _back,
     "answer": _answer_slot,
-    "question": lambda session, senior, req, it, turn: _answer(session, senior, req),
-    "chat": lambda session, senior, req, it, turn: _Out("네, 말씀 잘 들었어요."),
+    "question": _question,
+    "sound": _sound,
+    "chat": _chat,
 }

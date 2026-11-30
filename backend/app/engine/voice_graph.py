@@ -3,13 +3,15 @@
 AI 하나가 말 이해부터 답까지 통째로 하지 않고, 하는 일을 노드로 나눠 정해진 길(엣지)로만 지나간다.
 
 | 요소 | 여기서 |
-| 노드 | NODES — 듣기 · 이해(규칙) · 이해(LLM) · 대답 확인 · 갈래 · 필수규칙 · 실행 · 승인 대기 · 답하기 |
-| 엣지 | EDGES — 다음 노드를 정하는 함수. 조건 분기 3곳 (LLM 필요? / 필수규칙 통과? / 사람 확인 필요?) |
+| 노드 | NODES — 듣기 · 이해(규칙) · 이해(LLM) · 대답 확인 · 갈래 · 필수규칙 · 실행 · 답(LLM) · 승인 대기 · 답하기 |
+| 엣지 | EDGES — 다음 노드를 정하는 함수. 조건 분기 4곳 (LLM 필요? / 필수규칙 통과? / 사람 확인 필요? / 답에 LLM 필요?) |
+| 갈래 | 전환 · 대답 · 규칙 · 기억 · 질문(= AI 시청 도우미, D81) · 소리(D81) · 잡담 |
 | 상태 | State — 노드마다 넘겨받아 채움 (말·해석·대화 줄·결과·지나간 길 steps) |
 | 사람 승인 | '승인 대기' 노드에서 멈추고 확인 질문을 돌려줌 → 어르신이 '네'(confirm=true)로 같은 말을 보내면 이어서 실행.
 |            | 하루표를 크게 바꾸는 기억 제안은 이 그래프 밖의 2차 승인 (밤 정리 → 가족 승인 API, D74) |
 
-비용: 뻔한 말은 규칙 노드에서 끝 (네트워크 0). LLM 노드는 규칙이 '잡담'으로 본 말에만 가고, 분류만 함 (답·기억 생성 X).
+비용: 뻔한 말은 규칙 노드에서 끝 (네트워크 0). 이해(LLM) 노드는 규칙이 '잡담'으로 본 말에만 가고, 분류만 함 (기억 생성 X).
+답(LLM) 노드는 질문 갈래에서 편성표·기억으로 답이 안 나왔고 도우미가 켜져 있을 때만 (D81). 편성표 정보만 주고, 모르면 모른다고 답함.
 필수규칙 노드는 모든 길이 반드시 지남 → LLM 이 무엇을 뽑든 잘 시간·식사·약·인식 신뢰도 확인을 건너뛸 수 없음.
 
 LangGraph 안 씀: 노드 9개·반복 없음·상태는 요청 1번 안에서 끝(대화 상태는 DB 의 conversation_turns 가 이미 가짐).
@@ -25,9 +27,9 @@ from sqlalchemy.orm import Session
 
 from ..contracts.rest import CommandRequest, CommandResponse
 from ..models.db import ConversationTurn, Senior
-from . import config
+from . import assistant, config
 from .service import SeniorNotFound
-from .voice_command import ACTIONS, BRANCH, HANDLERS, _Out
+from .voice_command import ACTIONS, BRANCH, HANDLERS, VIA, _Out
 from .voice_parse import Intent, llm_classify, mask, parse, parse_answer
 from .voice_switch import find_target, guard
 
@@ -57,7 +59,7 @@ def listen(st: State) -> None:
 
 
 def understand_rule(st: State) -> None:
-    st.intent = parse(st.req.text)
+    st.intent = parse(st.req.text, st.req.context)
 
 
 def understand_llm(st: State) -> None:
@@ -117,7 +119,15 @@ def must_rules(st: State) -> None:
 def act(st: State) -> None:
     it = st.intent
     st.out = HANDLERS[it.kind](st.session, st.senior, st.req, it, st.turn)
-    st.steps[-1] = "실행:확인 질문" if st.out.needs_confirm else f"실행:{it.kind}"
+    tail = f"({VIA[st.out.answer.via]})" if st.out.answer else ""
+    st.steps[-1] = "실행:확인 질문" if st.out.needs_confirm else f"실행:{it.kind}{tail}"
+
+
+def answer_llm(st: State) -> None:
+    """질문 갈래만: 편성표·기억으로 못 답한 질문을 LLM 에 한 번 (편성표 정보만 주고). 실패·모르면 '확인할 수 없어요' 그대로."""
+    ans = assistant.llm_answer(st.session, st.senior, st.out.found, st.req.at, st.llm, _timeout())
+    st.out.answer, st.out.reply = ans, ans.text
+    st.steps[-1] = f"답:LLM({'답함' if ans.known else '모름'})"
 
 
 def wait_approval(st: State) -> None:
@@ -146,6 +156,7 @@ NODES: dict[str, tuple[str, Callable[[State], None]]] = {  # 이름 → (steps �
     "branch": ("갈래", branch),
     "must_rules": ("필수규칙", must_rules),
     "act": ("실행", act),
+    "answer_llm": ("답:LLM", answer_llm),
     "wait_approval": ("승인 대기", wait_approval),
     "reply": ("답하기", reply),
 }
@@ -161,7 +172,10 @@ EDGES: dict[str, Callable[[State], str]] = {
     "answer_check": lambda st: "branch",
     "branch": lambda st: "must_rules",
     "must_rules": lambda st: "wait_approval" if st.blocked else "act",
-    "act": lambda st: "wait_approval" if st.out.needs_confirm else "reply",
+    "act": lambda st: (
+        "wait_approval" if st.out.needs_confirm else ("answer_llm" if _needs_llm(st) else "reply")
+    ),
+    "answer_llm": lambda st: "reply",
     "wait_approval": lambda st: "reply",
     "reply": lambda st: END,
 }
@@ -200,6 +214,8 @@ def handle(session: Session, req: CommandRequest, llm: Any = None) -> CommandRes
         channel=out.channel,
         switch=out.switch,
         memo_ids=out.memo_ids,
+        answer=out.answer,
+        sound=out.sound,
         turn_id=st.turn.id,
         steps=st.steps,
     )
@@ -221,10 +237,16 @@ def graph_spec() -> dict:
             ["must_rules", "wait_approval", "되묻기·막힘"],
             ["must_rules", "act", "통과"],
             ["act", "wait_approval", "확인 질문 (안 볼래·챙겨 줘)"],
+            ["act", "answer_llm", "질문인데 편성표·기억에 답 없음 + 도우미 켜짐 + LLM 있음"],
             ["act", "reply", "실행됨"],
+            ["answer_llm", "reply", "답했거나 모른다고 함"],
             ["wait_approval", "reply", "질문만 돌려줌"],
         ],
     }
+
+
+def _needs_llm(st: State) -> bool:
+    return st.llm is not None and st.out.found is not None and st.out.found.needs_llm
 
 
 def _is_answer(it: Intent) -> bool:

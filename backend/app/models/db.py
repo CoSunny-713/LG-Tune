@@ -242,6 +242,18 @@ class SeniorMemo(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime)  # 가상 시각
 
 
+class SeniorSetting(Base):
+    """어르신별 설정 한 칸 (D81). key = assistant(AI 시청 도우미 켜짐·개입 수준) | sound(소리 설정·되돌리기용 직전 값).
+    값 모양은 engine/assistant.py 가 정함 — 설정이 늘어도 표를 안 바꾸려고 key·value 로 둠."""
+
+    __tablename__ = "senior_settings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    senior_id: Mapped[str] = mapped_column(ForeignKey("seniors.id"), index=True)
+    key: Mapped[str] = mapped_column(String)
+    value: Mapped[dict[str, Any]] = mapped_column(default=dict)
+
+
 def make_engine(db_path: str | Path) -> Engine:
     path = Path(db_path)
     if str(path) != ":memory:":

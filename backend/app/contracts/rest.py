@@ -129,6 +129,7 @@ CommandKind = Literal[
     "play",
     "back",
     "answer",
+    "sound",
 ]
 
 
@@ -150,6 +151,11 @@ class CommandRequest(BaseModel):
     answer_to: str | None = Field(
         default=None,
         description="전환 물음(GET switch-prompt)에 대한 대답이면 그 물음의 program_id. '응'·'나중에'·'안 볼래'를 이 칸에 대한 답으로 봄",
+    )
+    context: Literal["schedule_change", "ask"] | None = Field(
+        default=None,
+        description="어느 화면에서 들은 말인지 (D81). schedule_change = '편성 변경' 버튼 뒤 → 짧은 말도 편성 바꾸는 말로 봄 / "
+        "ask = 도우미 '직접 질문하기' → 명령이 아니면 질문으로 봄. 없으면 보통 해석",
     )
 
 
@@ -206,6 +212,104 @@ class ManualChange(BaseModel):
     channel_number: int | None = None
 
 
+AssistantLevel = Literal["low", "mid", "high"]
+
+
+class RelatedItem(BaseModel):
+    """답과 같이 권하는 오늘 방송 (같은 출연자 > 같은 장르). say 를 그대로 POST /api/commands 에 보내면 틀어 줌."""
+
+    program_id: str
+    title: str
+    start: datetime
+    channel_id: str
+    channel_number: int | None = None
+    why: str = Field(description="예: '송미란 님이 나와요' · '같은 트로트 방송이에요'")
+    say: str = Field(description="이 방송을 틀 때 보낼 말 (예: '가요무대 틀어 줘')")
+
+
+class AssistantAnswer(BaseModel):
+    """AI 시청 도우미의 답 (D81, 피그마 18). 편성표·기억에서 바로 나오면 LLM 을 안 씀.
+    known=false 면 '확인할 수 없어요' — 지어내지 않음."""
+
+    question: str
+    text: str
+    known: bool
+    via: Literal["data", "memory", "llm", "none"] = Field(
+        description="data = 편성표에서 바로 / memory = 어르신이 말해 준 기억 / llm = 편성표 정보를 AI 가 정리 / none = 모름"
+    )
+    sources: list[str] = Field(default_factory=list, description="화면 '출처' 줄. 예 ['편성표 출연자 정보']")
+    program_id: str | None = Field(default=None, description="무슨 방송에 대한 답인지")
+    related: list[RelatedItem] = Field(default_factory=list, description="더 알아보기 (최대 2개)")
+
+
+class SoundCommand(BaseModel):
+    """소리 설정 명령 (D81, 피그마 21). 엔진은 '무엇을 얼마로'까지만 정하고 실제 조정은 TV(C).
+    dialogue_clarity: 0 기본 · 1 또렷하게 · 2 아주 또렷하게 (value = 바꿀 값). volume: 지금 음량에서 delta 칸 (엔진은 음량 숫자를 모름)."""
+
+    action: Literal["set", "restore"] = Field(description="restore = 직전 설정으로 되돌림")
+    setting: Literal["dialogue_clarity", "volume"]
+    value: int = Field(default=0, description="dialogue_clarity 의 새 값")
+    previous: int = Field(default=0, description="dialogue_clarity 의 바꾸기 전 값")
+    delta: int = Field(default=0, description="volume 일 때 올릴(+)·내릴(-) 칸 수")
+
+
+class SoundState(BaseModel):
+    senior_id: str
+    dialogue_clarity: int = Field(ge=0, le=2)
+    can_undo: bool = Field(description="'이전 설정으로 되돌리기' 버튼을 보여 줄지")
+
+
+class SoundUndoResponse(BaseModel):
+    reply: str
+    sound: SoundCommand | None = Field(default=None, description="되돌릴 게 없으면 null")
+
+
+class AssistantSettings(BaseModel):
+    """AI 시청 도우미 설정 (D81, 피그마 16). 꺼도 자동 편성·ZONE·기본 음성 조작·편성표로 답하는 질문은 그대로."""
+
+    senior_id: str
+    enabled: bool
+    level: AssistantLevel = Field(
+        description="low = 물을 때만 / mid = + 방송이 바뀔 때 다음 편성을 소리로 안내 / high = + 관련 방송·질문을 먼저 제안"
+    )
+    announce_next: bool = Field(description="전환 안내를 소리로도 읽을지 (켜짐 + mid 이상)")
+    suggest: bool = Field(description="질문·관련 방송을 먼저 띄울지 (켜짐 + high)")
+
+
+class AssistantSettingsUpdate(BaseModel):
+    enabled: bool | None = None
+    level: AssistantLevel | None = None
+
+
+class AssistantQuestions(BaseModel):
+    """지금 방송에서 물어볼 만한 질문 (피그마 17). 전부 편성표로 답이 나오는 것만 (막다른 질문 없음)."""
+
+    senior_id: str
+    at: datetime
+    enabled: bool
+    level: AssistantLevel
+    proactive: bool = Field(description="true 면 어르신이 안 눌러도 화면이 먼저 띄워도 됨 (high)")
+    program_id: str | None = None
+    title: str | None = None
+    questions: list[str] = Field(description="그대로 POST /api/commands text 로 보내면 됨 (context='ask')")
+
+
+class ChangeExample(BaseModel):
+    say: str
+    does: str = Field(description="이 말을 하면 생기는 일")
+    kind: CommandKind
+
+
+class ChangePrompt(BaseModel):
+    """'편성 변경' 버튼을 누르면 띄울 안내 (D81). 버튼 뒤 들은 말은 context 를 붙여 POST /api/commands 로."""
+
+    senior_id: str
+    at: datetime
+    prompt: str = Field(description="TV 가 보여 주거나 읽어 줄 한 문장")
+    context: Literal["schedule_change"] = "schedule_change"
+    examples: list[ChangeExample]
+
+
 class CommandResponse(BaseModel):
     """reply 는 TV 가 읽어 줄 한 문장. needs_confirm 이면 아무것도 안 바뀜 (확인 후 confirm=true 로 다시)."""
 
@@ -216,6 +320,8 @@ class CommandResponse(BaseModel):
     channel: ChannelTarget | None = None
     switch: SwitchCommand | None = Field(default=None, description="채널을 바꿔야 하면 전환 명령 (D79)")
     memo_ids: list[int] = Field(default_factory=list, description="저장했거나 답에 쓴 기억")
+    answer: AssistantAnswer | None = Field(default=None, description="질문이면 도우미 답 (D81)")
+    sound: SoundCommand | None = Field(default=None, description="소리를 바꿔야 하면 소리 명령 (D81)")
     turn_id: int
     steps: list[str] = Field(
         default_factory=list,
