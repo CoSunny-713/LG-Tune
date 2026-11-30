@@ -5,6 +5,7 @@
 
 from dataclasses import dataclass, field
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -20,8 +21,8 @@ from ..contracts.rest import (
 )
 from ..models.db import Channel, ConversationTurn, LgContent, Program, Senior, SeniorMemo, UserRule
 from . import assistant
-from .agents import zone_content
-from .agents.registry import Agent, resolve
+from .agents import main_agent, zone_content, zone_special
+from .agents.registry import Agent, ordered, resolve
 from .memo import eul, eun, forget_turn, i_ga, ko_time, remember
 from .reason import ieyo
 from .service import (
@@ -52,11 +53,13 @@ ACTIONS = (
     "answer",
     "sound",
     "save",
+    "zone",
 )
 BRANCH = {  # 갈래 이름 (steps 에 보임)
     "play": "전환",
     "change_channel": "전환",
     "back": "전환",
+    "zone": "전환",
     "skip_today": "전환",
     "answer": "대답",
     "exclude": "규칙",
@@ -83,6 +86,7 @@ class _Out:
     switch: SwitchCommand | None = None
     memo_ids: list[int] = field(default_factory=list)
     effect: tuple[str, int] | None = None  # ("rule", id) | ("memo", id) | ("sound", id)
+    zone_move: Any = None  # 옮겨 갈 ZONE (contracts ZoneMove, D85)
     agent: str = ""  # 답한 ZONE 콘텐츠 생성 에이전트 이름 (D84). 비면 총괄
     answer: AssistantAnswer | None = None  # 질문이면 도우미 답 (D82)
     sound: SoundCommand | None = None
@@ -398,12 +402,42 @@ def _save(session, senior, req, it, turn) -> _Out:
         return _Out(f"{eun(item.title)} 이미 찜해 두신 방송이에요.", memo_ids=[m.id], agent=who)
     home = resolve(session, senior.id, m.slots["zone"]) if m.slots["zone"] else None
     where = f"{home.zone_label}에 " if home else ""
+    extra = ""
+    if home and home.special in (
+        "place",
+        "dish",
+        "sport",
+    ):  # 여행지·요리·종목도 같이 적어 둠 (있을 때만, D85)
+        what = zone_special.KIND_NAME[home.special]
+        tag = next((t for t in m.slots.get("tags", []) if t["kind"] == home.special), None)
+        if tag:
+            mark = " (시연용 샘플 정보)" if tag["source"] == "sample" else ""
+            extra = f" {what}는 {tag['name']}{mark}로 적어 뒀어요."
+        elif home.special == "place":
+            extra = f" {what}는 방송 정보에 없어서 방송만 찜했어요."
     return _Out(
-        f"{eul(item.title)} {where}찜해 뒀어요. '찜한 거 뭐 있어' 하시면 다시 알려 드려요.",
+        f"{eul(item.title)} {where}찜해 뒀어요.{extra} '찜한 거 뭐 있어' 하시면 다시 알려 드려요.",
         memo_ids=[m.id],
         effect=("memo", m.id),
         agent=who,
     )
+
+
+def _zone(session, senior, req, it: Intent, turn) -> _Out:
+    """ZONE 이동 (D85) — 채널 돌리듯 다음·이전·이름으로. 그 ZONE 편성표를 내줄 뿐 하루표·자동 편성은 안 바꿈."""
+    i = load_inputs(session, senior.id, plan_day_of(senior, req.at))
+    move = main_agent.move(session, i, req.at, req.zone, it.slots.get("dir"), req.text)
+    if move is None:
+        names = ", ".join(a.zone_name for a in ordered(session, i, req.at))
+        return _Out(f"어느 ZONE 으로 갈까요? {names} ZONE 이 있어요.")
+    now = f" 지금은 {_ch_title(move.now)} 하고 있어요." if move.now else ""
+    empty = f" {move.schedule.empty_reason}" if not move.schedule.items and move.schedule.empty_reason else ""
+    return _Out(f"{move.zone_name} ZONE 이에요.{now}{empty}", zone_move=move)
+
+
+def _ch_title(x) -> str:
+    where = f"{x.channel_number}번 {x.channel_id}" if x.channel_number else x.channel_id
+    return f"{where} {x.title}"
 
 
 def _sound(session, senior, req, it: Intent, turn) -> _Out:
@@ -433,6 +467,7 @@ HANDLERS = {
     "answer": _answer_slot,
     "question": _question,
     "save": _save,
+    "zone": _zone,
     "sound": _sound,
     "chat": _chat,
 }

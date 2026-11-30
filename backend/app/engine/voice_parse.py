@@ -232,6 +232,22 @@ def _sound(t: str) -> Intent | None:
     return Intent("sound", slots={"op": op}) if op else None
 
 
+_ZONE_WORD = re.compile(r"(zone|(?<![가-힣])존|[가-힣]{2,}존(?![가-힣]))")
+_ZONE_GO = ("틀어", "켜", "보여", "가 줘", "가줘", "가자", "열어", "이동", "으로", "바꿔", "넘겨", "넘어")
+
+
+def _zone_move(t: str) -> Intent | None:
+    """ZONE 이동 말 (D85): '다음 존'·'이전 ZONE'·'여행 ZONE 틀어 줘'. 어느 ZONE 인지는 총괄(agents/main_agent.move)이 정함.
+    'ZONE 에 뭐 있어?' 같은 질문은 여기 안 걸림."""
+    if not _ZONE_WORD.search(t) or _is_question(t):
+        return None
+    if _has(t, "다음", "뒤"):
+        return Intent("zone", slots={"dir": "next"})
+    if _has(t, "이전", "앞", "전 "):
+        return Intent("zone", slots={"dir": "prev"})
+    return Intent("zone", slots={"dir": None}) if _has(t, *_ZONE_GO) else None
+
+
 def _parse(text: str) -> Intent:
     """규칙 해석. 순서가 곧 우선순위 (소리 → 취소 → 그만 → 다른 거 → 안 볼래 → 챙겨 → 채널 → 질문 → 시간대 장르 → 메모 → 잡담)."""
     t = _norm(text)
@@ -240,6 +256,9 @@ def _parse(text: str) -> Intent:
         return snd
     if _has(t, "취소", "되돌려", "없던 걸로", "없던 일로"):
         return Intent("undo")
+    zone = _zone_move(t)
+    if zone:
+        return zone
     if _has(t, *SAVE_WORDS):  # 찜 (D84). "찜한 거 뭐 있어?" 는 여기 안 걸리고 질문으로 감
         return Intent("save")
     if _has(t, "그만 볼래", "그만볼래", "그만 볼게", "그만 보자", "그만 봐야", "이제 잘래", "이제 잘게"):

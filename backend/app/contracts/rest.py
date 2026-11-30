@@ -134,6 +134,7 @@ CommandKind = Literal[
     "answer",
     "sound",
     "save",
+    "zone",
 ]
 
 
@@ -249,6 +250,9 @@ class AssistantAnswer(BaseModel):
     sources: list[str] = Field(default_factory=list, description="화면 '출처' 줄. 예 ['편성표 출연자 정보']")
     program_id: str | None = Field(default=None, description="무슨 방송에 대한 답인지")
     related: list[RelatedItem] = Field(default_factory=list, description="더 알아보기 (최대 2개)")
+    sample: bool = Field(
+        default=False, description="답에 시연용 샘플 정보가 들어 있음 (D85). 화면에 '예시' 표시"
+    )
 
 
 class SoundCommand(BaseModel):
@@ -319,6 +323,20 @@ class ChangePrompt(BaseModel):
     examples: list[ChangeExample]
 
 
+class ZoneMove(BaseModel):
+    """옮겨 갈 ZONE (D85) — 채널 돌리듯 다음·이전·이름으로. 순서는 나의 ZONE 목록(zones/my)과 같음.
+    하루표·자동 편성은 안 바꿈. now 는 그 ZONE 편성에서 지금 하는 칸 (없으면 null)."""
+
+    ref: str
+    zone_name: str
+    name: str = Field(description="예: '여행 ZONE 에이전트'")
+    position: int = Field(description="목록에서 몇 번째 (1부터)")
+    total: int
+    schedule: ScheduleResponse
+    now: ScheduleItem | None = None
+    card_path: str
+
+
 class CommandResponse(BaseModel):
     """reply 는 TV 가 읽어 줄 한 문장. needs_confirm 이면 아무것도 안 바뀜 (확인 후 confirm=true 로 다시)."""
 
@@ -343,6 +361,9 @@ class CommandResponse(BaseModel):
     agent_layers: list[Literal["main", "recommend", "zone_schedule", "zone_content"]] = Field(
         default_factory=lambda: ["main"],
         description="실제로 일한 층 전부, 일한 순서 (D84). 결과가 응답에 있을 때만 적음: recommend ↔ schedule, zone_schedule ↔ zone_schedule",
+    )
+    zone_move: ZoneMove | None = Field(
+        default=None, description="ZONE 이동 말('다음 존'·'여행 ZONE 틀어 줘')이면 옮겨 갈 ZONE (D85)"
     )
     zone_schedule: ScheduleResponse | None = Field(
         default=None,
@@ -383,6 +404,28 @@ class MemoListResponse(BaseModel):
     memos: list[Memo]
 
 
+class ZoneTag(BaseModel):
+    """방송에 붙는 관심 정보 한 개 (D85). source=sample 은 시연용으로 손으로 붙인 것 — 화면에 '예시'로 표시해야 함."""
+
+    kind: Literal["place", "dish", "artist", "genre", "sport"]
+    name: str
+    source: Literal["data", "sample"] = Field(description="data = 편성표에서 읽음 / sample = 시연용 샘플")
+    basis: str = Field(default="", description="어디서 알았나: 제목 · 출연자 · 장르 · 시연용 샘플")
+    lat: float | None = Field(
+        default=None, description="place 만: 그 지역의 대표 지점 위도 (지도는 화면이 그림)"
+    )
+    lng: float | None = None
+
+
+class ZoneInterest(BaseModel):
+    """그 ZONE 안 관심 (본인 시청 기록, 최근 ZONE_SUGGEST_DAYS 일): 가수·장르·종목·여행지별 본 시간."""
+
+    kind: Literal["place", "dish", "artist", "genre", "sport"]
+    name: str
+    minutes: int
+    source: Literal["data", "sample"]
+
+
 class ZonePick(RelatedItem):
     """ZONE 도우미가 권하는 방송 (D84). 그 ZONE 방송 중 그분 취향 점수 순, 찜한 방송 먼저."""
 
@@ -390,6 +433,9 @@ class ZonePick(RelatedItem):
     saved: bool = Field(default=False, description="찜해 둔 방송인가")
     in_schedule: bool = Field(default=False, description="오늘 하루표에 이미 들어 있나")
     save_say: str = Field(description="찜할 때 보낼 말 (예: '가요무대 찜해 줘')")
+    tags: list[ZoneTag] = Field(
+        default_factory=list, description="이 방송의 관심 정보 (여행지·요리·가수·종목, D85)"
+    )
 
 
 class ZoneFocus(BaseModel):
@@ -413,6 +459,9 @@ class SavedItem(BaseModel):
     channel_id: str | None = None
     start: datetime | None = None
     question: str | None = Field(default=None, description="what=info 일 때 물었던 말")
+    tags: list[ZoneTag] = Field(
+        default_factory=list, description="찜할 때의 관심 정보 — 여행 ZONE 이면 여행지 이름·좌표 (D85)"
+    )
     saved_at: datetime
 
 
@@ -470,6 +519,13 @@ class ZoneContentAgent(BaseModel):
     name: str = Field(description="예: '요리 ZONE 콘텐츠 생성 에이전트'")
     greeting: str
     focus: ZoneFocus | None = None
+    interests: list[ZoneInterest] = Field(
+        default_factory=list, description="이 ZONE 안 관심 (가수·장르·종목·여행지), 오래 본 순 (D85)"
+    )
+    explore: ZonePick | None = Field(
+        default=None,
+        description="맛보기 하나 (D85): 이 ZONE 에서 아직 안 본 종목·가수·여행지의 오늘 방송. 없으면 null",
+    )
     picks: list[ZonePick] = Field(default_factory=list)
     questions: list[str] = Field(default_factory=list, description="전부 편성표·찜으로 답이 나오는 질문")
     saved: list[SavedItem] = Field(default_factory=list)

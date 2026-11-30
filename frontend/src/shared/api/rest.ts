@@ -494,6 +494,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schedules/{senior_id}/zones/nav": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Zone Nav
+         * @description ZONE 이동 (D85): 나의 ZONE 목록 순서로 다음·이전. 끝에서 돌아옴. 말로 하는 이동('다음 존')과 같은 결과.
+         */
+        get: operations["get_zone_nav_api_schedules__senior_id__zones_nav_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/schedules/{senior_id}/zones/my/{ref}/agent": {
         parameters: {
             query?: never;
@@ -836,6 +856,12 @@ export interface components {
              * @description 더 알아보기 (최대 2개)
              */
             related?: components["schemas"]["RelatedItem"][];
+            /**
+             * Sample
+             * @description 답에 시연용 샘플 정보가 들어 있음 (D85). 화면에 '예시' 표시
+             * @default false
+             */
+            sample: boolean;
         };
         /**
          * AssistantQuestions
@@ -968,7 +994,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "exclude" | "pin" | "skip_today" | "rest_day" | "undo" | "change_channel" | "prefer" | "memo" | "question" | "chat" | "play" | "back" | "answer" | "sound" | "save";
+            kind: "exclude" | "pin" | "skip_today" | "rest_day" | "undo" | "change_channel" | "prefer" | "memo" | "question" | "chat" | "play" | "back" | "answer" | "sound" | "save" | "zone";
         };
         /**
          * ChangePrompt
@@ -1087,7 +1113,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "exclude" | "pin" | "skip_today" | "rest_day" | "undo" | "change_channel" | "prefer" | "memo" | "question" | "chat" | "play" | "back" | "answer" | "sound" | "save";
+            kind: "exclude" | "pin" | "skip_today" | "rest_day" | "undo" | "change_channel" | "prefer" | "memo" | "question" | "chat" | "play" | "back" | "answer" | "sound" | "save" | "zone";
             /** Reply */
             reply: string;
             /**
@@ -1127,6 +1153,8 @@ export interface components {
              * @description 실제로 일한 층 전부, 일한 순서 (D84). 결과가 응답에 있을 때만 적음: recommend ↔ schedule, zone_schedule ↔ zone_schedule
              */
             agent_layers?: ("main" | "recommend" | "zone_schedule" | "zone_content")[];
+            /** @description ZONE 이동 말('다음 존'·'여행 ZONE 틀어 줘')이면 옮겨 갈 ZONE (D85) */
+            zone_move?: components["schemas"]["ZoneMove"] | null;
             /** @description ZONE 화면(zone)에서 한 말로 규칙이 바뀌어 다시 짠 그 ZONE 편성표 (D84). 그 밖에는 null */
             zone_schedule?: components["schemas"]["ScheduleResponse"] | null;
             /**
@@ -1615,6 +1643,11 @@ export interface components {
              */
             question?: string | null;
             /**
+             * Tags
+             * @description 찜할 때의 관심 정보 — 여행 ZONE 이면 여행지 이름·좌표 (D85)
+             */
+            tags?: components["schemas"]["ZoneTag"][];
+            /**
              * Saved At
              * Format: date-time
              */
@@ -2072,6 +2105,13 @@ export interface components {
             /** Greeting */
             greeting: string;
             focus?: components["schemas"]["ZoneFocus"] | null;
+            /**
+             * Interests
+             * @description 이 ZONE 안 관심 (가수·장르·종목·여행지), 오래 본 순 (D85)
+             */
+            interests?: components["schemas"]["ZoneInterest"][];
+            /** @description 맛보기 하나 (D85): 이 ZONE 에서 아직 안 본 종목·가수·여행지의 오늘 방송. 없으면 null */
+            explore?: components["schemas"]["ZonePick"] | null;
             /** Picks */
             picks?: components["schemas"]["ZonePick"][];
             /**
@@ -2203,6 +2243,26 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * ZoneInterest
+         * @description 그 ZONE 안 관심 (본인 시청 기록, 최근 ZONE_SUGGEST_DAYS 일): 가수·장르·종목·여행지별 본 시간.
+         */
+        ZoneInterest: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "place" | "dish" | "artist" | "genre" | "sport";
+            /** Name */
+            name: string;
+            /** Minutes */
+            minutes: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "data" | "sample";
+        };
         /** ZoneListResponse */
         ZoneListResponse: {
             /** Senior Id */
@@ -2214,6 +2274,33 @@ export interface components {
             zones: components["schemas"]["Zone"][];
             /** @description 오늘의 ZONE 제안 (하루 1개, 없으면 null) */
             suggestion: components["schemas"]["ZoneTopicBody"] | null;
+        };
+        /**
+         * ZoneMove
+         * @description 옮겨 갈 ZONE (D85) — 채널 돌리듯 다음·이전·이름으로. 순서는 나의 ZONE 목록(zones/my)과 같음.
+         *     하루표·자동 편성은 안 바꿈. now 는 그 ZONE 편성에서 지금 하는 칸 (없으면 null).
+         */
+        ZoneMove: {
+            /** Ref */
+            ref: string;
+            /** Zone Name */
+            zone_name: string;
+            /**
+             * Name
+             * @description 예: '여행 ZONE 에이전트'
+             */
+            name: string;
+            /**
+             * Position
+             * @description 목록에서 몇 번째 (1부터)
+             */
+            position: number;
+            /** Total */
+            total: number;
+            schedule: components["schemas"]["ScheduleResponse"];
+            now?: components["schemas"]["ScheduleItem"] | null;
+            /** Card Path */
+            card_path: string;
         };
         /** ZoneNeighbor */
         ZoneNeighbor: {
@@ -2337,6 +2424,11 @@ export interface components {
              * @description 찜할 때 보낼 말 (예: '가요무대 찜해 줘')
              */
             save_say: string;
+            /**
+             * Tags
+             * @description 이 방송의 관심 정보 (여행지·요리·가수·종목, D85)
+             */
+            tags?: components["schemas"]["ZoneTag"][];
         };
         /** ZonePreview */
         ZonePreview: {
@@ -2415,6 +2507,38 @@ export interface components {
         ZoneSettingUpdate: {
             /** Hidden */
             hidden: boolean;
+        };
+        /**
+         * ZoneTag
+         * @description 방송에 붙는 관심 정보 한 개 (D85). source=sample 은 시연용으로 손으로 붙인 것 — 화면에 '예시'로 표시해야 함.
+         */
+        ZoneTag: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "place" | "dish" | "artist" | "genre" | "sport";
+            /** Name */
+            name: string;
+            /**
+             * Source
+             * @description data = 편성표에서 읽음 / sample = 시연용 샘플
+             * @enum {string}
+             */
+            source: "data" | "sample";
+            /**
+             * Basis
+             * @description 어디서 알았나: 제목 · 출연자 · 장르 · 시연용 샘플
+             * @default
+             */
+            basis: string;
+            /**
+             * Lat
+             * @description place 만: 그 지역의 대표 지점 위도 (지도는 화면이 그림)
+             */
+            lat?: number | null;
+            /** Lng */
+            lng?: number | null;
         };
         /**
          * ZoneTopicBody
@@ -3543,6 +3667,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChangePrompt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_zone_nav_api_schedules__senior_id__zones_nav_get: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수) */
+                at: string;
+                /** @description 지금 있는 ZONE 의 ref. 비우면 첫 ZONE */
+                from?: string | null;
+                /** @description 리모컨 ▲▼처럼 한 칸 */
+                dir?: "next" | "prev";
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneMove"];
                 };
             };
             /** @description Validation Error */

@@ -27,16 +27,19 @@ from ...contracts.rest import (
     SavedItem,
     ZoneContentAgent,
     ZoneFocus,
+    ZoneInterest,
     ZoneNeighbor,
     ZoneNeighbors,
     ZonePick,
 )
 from ...models.db import Channel, ConversationTurn, LgContent, Program, Senior, SeniorMemo, WatchLog
 from .. import assistant, config
-from ..memo import eul, eun
+from ..memo import eul, eun, i_ga
+from ..reason import ieyo
 from ..service import DayInputs, load_inputs, plan_day_of, saved_items_response
 from ..zone import usable_programs
-from .registry import Agent, category_agents, zone_of
+from . import zone_special
+from .registry import Agent, category_agents, resolve, zone_of
 
 VIRTUAL_NOTE = "가상 가구 데이터로 만든 예시예요 (실제 고객 결과 아님)."
 Q_LIST, Q_NEW, Q_SAVED = "오늘 볼 만한 거 뭐 있어?", "새로 하는 거 있어?", "찜한 거 뭐 있어?"
@@ -66,6 +69,7 @@ def saved_out(m: SeniorMemo) -> SavedItem:
         channel_id=s.get("channel_id"),
         start=s.get("start"),
         question=s.get("question"),
+        tags=s.get("tags") or [],
         saved_at=m.created_at,
     )
 
@@ -103,9 +107,12 @@ def save_program(
         if m.slots.get("series_key") == key:
             return m, False
     start = getattr(item, "start", None)
+    zone = zone or zone_of(item)
+    home = resolve(session, senior_id, zone) if zone else None
     slots = {
         "what": "program",
-        "zone": zone or zone_of(item),
+        "zone": zone,
+        "tags": [t.model_dump() for t in zone_special.tags(item, home)] if home else [],
         "program_id": item.id,
         "series_key": key,
         "title": item.title,
@@ -135,7 +142,12 @@ def save_last_answer(
     if len(turns) < 2 or (turns[0].role, turns[1].role) != ("assistant", "user"):
         return None
     reply, asked = turns[0].text, turns[1].text
-    if "확인할 수 없어요" in reply or "아직 없어요" in reply or "기억하는 건 없어요" in reply:
+    if (
+        "확인할 수 없어요" in reply
+        or "아직 없어요" in reply
+        or "방송 정보에 없어요" in reply
+        or "기억하는 건 없어요" in reply
+    ):
         return None
     for m in saved_rows(session, senior_id):
         if m.slots.get("what") == "info" and m.text == reply:
@@ -199,9 +211,51 @@ def picks(session: Session, i: DayInputs, agent: Agent, at: datetime, limit: int
             save_say=f"{p.title} 찜해 줘",
             saved=p.series_key in saved_keys,
             in_schedule=p.id in in_plan,
+            tags=zone_special.tags(p, agent),
         )
         for p, _ in ranked[:limit]
     ]
+
+
+def interests(session: Session, senior_id: str, agent: Agent, day: date) -> list[ZoneInterest]:
+    """그 ZONE 안 관심 (D85): 본인 시청 기록에서 가수·장르·종목·여행지별 본 시간. 오래 본 순, 전부."""
+    start = datetime.combine(day, time.min)
+    logs = session.scalars(
+        select(WatchLog).where(
+            WatchLog.senior_id == senior_id,
+            WatchLog.started_at < start,
+            WatchLog.started_at >= start - timedelta(days=config.ZONE_SUGGEST_DAYS),
+        )
+    )
+    titles = _titles(session)
+    minutes: dict[tuple[str, str, str], float] = {}
+    for log in logs:
+        item = _as_item(log, titles)
+        if log.cancelled or not log.watched_min or not agent.topic.matches(item):
+            continue
+        for t in zone_special.tags(item, agent):
+            key = (t.kind, t.name, t.source)
+            minutes[key] = minutes.get(key, 0) + log.watched_min
+    rows = sorted(minutes.items(), key=lambda kv: (-kv[1], kv[0]))
+    return [
+        ZoneInterest(kind=k, name=n, minutes=round(m), source=src) for (k, n, src), m in rows if round(m) > 0
+    ]
+
+
+def explore(
+    session: Session, i: DayInputs, agent: Agent, at: datetime, seen: list[ZoneInterest]
+) -> ZonePick | None:
+    """맛보기 하나 (D85, 취향 확장): 이 ZONE 에서 아직 안 본 종목·가수·여행지가 나오는 오늘 방송. 취향 점수 높은 것.
+    관심 정보가 없는 ZONE·방송은 맛보기를 만들지 않는다 (무엇이 새로운지 말할 근거가 없음)."""
+    known = {(x.kind, x.name) for x in seen}
+    for pick in picks(session, i, agent, at, 99):
+        new = [t for t in pick.tags if (t.kind, t.name) not in known and not pick.saved]
+        new = [t for t in new if t.kind == agent.special] or new
+        if new:
+            t = new[0]
+            what = ieyo(f"{zone_special.label(t)} {zone_special.KIND_NAME[t.kind]}")
+            return pick.model_copy(update={"tags": [t], "why": f"아직 안 보신 {what}. 맛보기로 어떠세요?"})
+    return None
 
 
 def _titles(session: Session) -> dict[str, str]:
@@ -282,7 +336,9 @@ def answer(
     t = " ".join(text.lower().split())
     i = load_inputs(session, senior.id, plan_day_of(senior, at))
 
-    def found(reply: str, known: bool, source: str, rel: list[ZonePick] | None = None) -> assistant.Found:
+    def found(
+        reply: str, known: bool, source: str, rel: list[ZonePick] | None = None, sample: bool = False
+    ) -> assistant.Found:
         return assistant.Found(
             AssistantAnswer(
                 question=text.strip(),
@@ -291,6 +347,7 @@ def answer(
                 via="data" if known else "none",
                 sources=[source] if known else [],
                 related=_related(rel or []),
+                sample=sample,
             )
         )
 
@@ -298,8 +355,29 @@ def answer(
         rows = [saved_out(m) for m in saved_rows(session, senior.id, agent.ref)]
         if not rows:
             return found(f"{agent.zone_label}에 찜해 두신 건 아직 없어요.", True, "찜 목록")
+        marks = [t for r in rows for t in r.tags if t.kind == agent.special]
+        if marks and _has(t, *agent.ask, zone_special.KIND_NAME[agent.special]):  # "찜한 여행지 어디야?"
+            names = ", ".join(dict.fromkeys(m.name for m in marks[:5]))
+            fake = any(m.source == "sample" for m in marks)
+            what = zone_special.KIND_NAME[agent.special]
+            tail = " (시연용 샘플 정보예요.)" if fake else ""
+            return found(f"{names} {eul(what)} 찜해 두셨어요.{tail}", True, "찜 목록", sample=fake)
         names = ", ".join(r.title or r.text for r in rows[:3])
         return found(f"{agent.zone_label}에 찜해 두신 건 {names}, 모두 {len(rows)}개예요.", True, "찜 목록")
+    if agent.special and _has(t, *agent.ask):  # 이 방송의 여행지·요리·종목 — 방송 정보에 있을 때만 (D85)
+        p = session.get(Program, watching) if watching else None
+        tag = zone_special.main_tag(p, agent) if p is not None and agent.topic.matches(p) else None
+        what = zone_special.KIND_NAME[agent.special]
+        if tag is None:
+            return found(f"이 방송의 {what}는 방송 정보에 없어요.", False, "")
+        src = zone_special.SAMPLE_SOURCE if tag.source == "sample" else f"편성표 {tag.basis}"
+        fake = tag.source == "sample"
+        say = {
+            "place": f"오늘 {i_ga(p.title)} 간 곳은 {ieyo(tag.name)}.",
+            "dish": f"오늘 {p.title}의 요리는 {ieyo(tag.name)}.",
+            "sport": f"{eun(p.title)} {ieyo(tag.name + ' 방송')}.",
+        }.get(tag.kind, f"{eun(p.title)} {ieyo(tag.name)}.")
+        return found(say + (" (시연용 샘플 정보예요.)" if fake else ""), True, src, sample=fake)
     everything = picks(session, i, agent, at, 99)
     if _has(t, "새로 하", "새로하", "새 회차", "새로운 거", "본방", "새 방송"):
         new_keys = {p.id for p, _ in _zone_programs(i, agent, at) if p.is_new}
@@ -337,8 +415,7 @@ def answer(
         )
     if _has(t, *agent.deep):  # 방송 내용 데이터가 아직 없음 — 지어내지 않고, LLM 에도 안 보냄
         return found(
-            f"{eun(agent.deep_name)} 제가 가진 방송 정보에 아직 없어요. "
-            "이 방송을 찜해 둘까요? '이거 찜해 줘' 하시면 돼요.",
+            f"{eun(agent.deep_name)} 방송 정보에 없어요. 이 방송을 찜해 둘까요? '이거 찜해 줘' 하시면 돼요.",
             False,
             "",
         )
@@ -451,6 +528,7 @@ def block(
     day = plan_day_of(senior, at)
     i = load_inputs(session, senior.id, day)
     top = picks(session, i, agent, at, config.ZONE_AGENT_PICKS)
+    seen = interests(session, senior.id, agent, day)
     return ZoneContentAgent(
         name=agent.content_name,
         greeting=(
@@ -459,6 +537,8 @@ def block(
             else f"오늘은 {agent.zone_label}에 남은 방송이 없어요."
         ),
         focus=focus(session, senior.id, agent, day),
+        interests=seen[: config.ZONE_INTEREST_MAX],
+        explore=explore(session, i, agent, at, seen),
         picks=top,
         questions=questions(session, i, agent, at),
         saved=[saved_out(m) for m in saved_rows(session, senior.id, agent.ref)],
@@ -476,7 +556,7 @@ def find_by_title(i: DayInputs, agent: Agent | None, text: str, at: datetime) ->
     """'시골 밥상 찜해 줘' → (찾은 말, 오늘 편성표에서 제목으로 찾은 방송). 그 ZONE 방송 먼저, 아직 안 끝난 것 먼저.
     찾은 말이 비면 제목을 말한 게 아님 ('이거 찜해 줘')."""
     q = _SAVE_TAIL.sub("", " ".join(text.split())).strip(" .,!~")
-    q = re.sub(r"^(그거|이거|저거|그|저)\s*", "", q).strip()
+    q = re.sub(r"^(그거|이거|저거|여기|거기|이 방송|그|저)\s*", "", q).strip()
     if len(q) < 2:
         return "", None
     hits = [p for p in i.programs if q in p.title]

@@ -34,6 +34,7 @@ from ..contracts.rest import (
     ZoneTopicIn,
 )
 from ..engine import config
+from ..engine.agents.registry import shown_categories
 from ..engine.service import DayInputs, to_items
 from ..engine.zone import ZoneTopic, suggest_zones
 from ..engine.zone_shelf import Lookahead, candidates, chips, zone_fill
@@ -60,7 +61,7 @@ Db = Annotated[Session, Depends(get_session)]
 
 def _shelf(session: Session, senior_id: str) -> list[tuple[str, str, ZoneTopic, bool]]:
     """그분의 ZONE 전부 (ref, kind, 주제, 즐겨찾기) — 자동 순서의 바탕: 기본 ZONE(config 순) → 만든 ZONE(만든 순)."""
-    out = [(f"cat:{c['key']}", "basic", _category_topic(c["key"]), False) for c in config.CATEGORY_ZONES]
+    out = [(f"cat:{c['key']}", "basic", _category_topic(c["key"]), False) for c in shown_categories()]
     rows = sorted(active_zones(session, senior_id), key=lambda z: z.id)
     return out + [(f"zone:{z.id}", "custom", _topic(z), z.favorite) for z in rows]
 

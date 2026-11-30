@@ -338,7 +338,8 @@ def test_overview_matches_structure_diagram(client):
     assert o["main"]["name"] == "총괄 메인 에이전트" and o["main"]["voice_path"] == "/api/commands"
     rec = o["recommend"]
     assert rec["name"] == "추천 편성표 에이전트" and rec["schedule_path"] == BASE and rec["uses_llm"] is False
-    assert [z["ref"] for z in o["zones"]] == [f"cat:{c['key']}" for c in config.CATEGORY_ZONES]
+    shown = config.ZONE_DEMO_ONLY or [c["key"] for c in config.CATEGORY_ZONES]
+    assert sorted(z["ref"] for z in o["zones"]) == sorted(f"cat:{k}" for k in shown)
     for z in o["zones"]:
         label = f"{z['zone_name']} ZONE"
         assert z["name"] == f"{label} 에이전트"
@@ -371,6 +372,7 @@ def test_new_zone_is_one_config_line(client, monkeypatch):
     """새 ZONE = config 한 줄. 편성표 생성·콘텐츠 생성 에이전트가 같은 구조로 따라 붙음 (코드 추가 없음)."""
     trot = {"key": "trot", "name": "트로트", "genres": ("트로트",), "keywords": ()}
     monkeypatch.setattr(config, "CATEGORY_ZONES", (*config.CATEGORY_ZONES, trot))
+    monkeypatch.setattr(config, "ZONE_DEMO_ONLY", None)  # 시연용 4개 제한을 풀면 새 줄이 바로 보임
     z = next(
         z
         for z in client.get(f"{BASE}/agents", params={"at": f"{DAY}T09:00:00"}).json()["zones"]

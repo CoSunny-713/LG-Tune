@@ -5,6 +5,7 @@ ZONE 하나 = config.CATEGORY_ZONES 한 줄 (기본 ZONE) 또는 zones 표 한 �
 """
 
 from dataclasses import dataclass
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -12,7 +13,9 @@ from sqlalchemy.orm import Session
 from ...models.db import LgContent, Program, ZoneSetting
 from ...models.db import Zone as ZoneRow
 from .. import config
+from ..service import DayInputs
 from ..zone import ZoneTopic
+from ..zone_shelf import Lookahead, zone_fill
 
 
 @dataclass(frozen=True)
@@ -22,6 +25,8 @@ class Agent:
     topic: ZoneTopic
     deep: tuple[str, ...]  # 이 ZONE 에서 '더 깊게' 묻는 말
     deep_name: str  # 그 말로 찾는 것 (아직 데이터 없음)
+    special: str = ""  # 방송에 붙이는 관심 정보 종류 (D85): place | dish | artist | sport | "" (없음)
+    ask: tuple[str, ...] = ()  # 그 정보를 묻는 말
 
     @property
     def name(self) -> str:
@@ -50,18 +55,26 @@ def _category(c: dict) -> Agent:
         topic,
         tuple(c.get("deep", d["deep"])),
         c.get("deep_name", d["deep_name"]),
+        c.get("special", ""),
+        tuple(c.get("ask", ())),
     )
 
 
+def shown_categories() -> list[dict]:
+    """목록·이동에 보이는 기본 ZONE (시연 설정 config.ZONE_DEMO_ONLY 적용). 숨긴 ZONE 도 ref 로는 열림."""
+    only = config.ZONE_DEMO_ONLY
+    return [c for c in config.CATEGORY_ZONES if only is None or c["key"] in only]
+
+
 def category_agents() -> list[Agent]:
-    return [_category(c) for c in config.CATEGORY_ZONES]
+    return [_category(c) for c in shown_categories()]
 
 
 def resolve(session: Session, senior_id: str, ref: str) -> Agent | None:
     """ref → ZONE 에이전트. 없는 ZONE·남의 ZONE·지운 ZONE 은 None."""
     kind, _, value = ref.partition(":")
     if kind == "cat":
-        return next((a for a in category_agents() if a.ref == ref), None)
+        return next((_category(c) for c in config.CATEGORY_ZONES if c["key"] == value), None)
     if kind == "zone" and value.isdigit():
         z = session.get(ZoneRow, int(value))
         if z is None or z.senior_id != senior_id or not z.active:
@@ -89,3 +102,24 @@ def my_agents(session: Session, senior_id: str) -> list[Agent]:
     )
     custom = [resolve(session, senior_id, f"zone:{z.id}") for z in rows]
     return [a for a in [*category_agents(), *custom] if a and a.ref not in hidden]
+
+
+def ordered(session: Session, i: DayInputs, at: datetime) -> list[Agent]:
+    """ZONE 이동 순서 = 나의 ZONE 목록(GET zones/my)과 같은 순서: 직접 정한 순서 → 즐겨찾기 → 평균 취향 점수 → 빈 것 맨 뒤."""
+    settings = {
+        s.ref: s for s in session.scalars(select(ZoneSetting).where(ZoneSetting.senior_id == i.senior.id))
+    }
+    favorite = {
+        f"zone:{z.id}"
+        for z in session.scalars(select(ZoneRow).where(ZoneRow.senior_id == i.senior.id, ZoneRow.active))
+        if z.favorite
+    }
+    ahead = Lookahead(session, i)
+    rows = []
+    for base, a in enumerate(my_agents(session, i.senior.id)):
+        fill = zone_fill(i, a.topic, at, ahead)[1]
+        pos = settings[a.ref].position if a.ref in settings else None
+        rows.append(
+            ((pos is None, pos or 0, a.ref not in favorite, fill.item_count == 0, -fill.taste, base), a)
+        )
+    return [a for _, a in sorted(rows, key=lambda r: r[0])]

@@ -2,6 +2,7 @@
 
 - GET    /api/schedules/{senior_id}/agents?at=                       구조도 그대로: 총괄 메인 → 추천 편성표 · ZONE 들 · 기타 연동/확장
 - GET    /api/schedules/{senior_id}/zones/my/{ref}/agent?at=&demo=   ZONE 에이전트 한 칸: schedule(편성표 생성) + content(콘텐츠 생성: 취향 제안·질문·찜·다음 ZONE)
+- GET    /api/schedules/{senior_id}/zones/nav?at=&from=&dir=          ZONE 이동 (다음·이전, 채널 돌리듯)
 - GET    /api/schedules/{senior_id}/saved?zone=                       찜 목록 (zone 을 주면 그 ZONE 것만)
 - POST   /api/schedules/{senior_id}/saved                             찜 버튼 {program_id, at, zone?}
 - DELETE /api/schedules/{senior_id}/saved/{saved_id}                  찜 빼기
@@ -11,12 +12,19 @@ demo=true 는 '다음 ZONE' 을 가상 가구로 계산 — 응답에 virtual=tr
 """
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
-from ..contracts.rest import AgentOverview, SavedItem, SavedListResponse, SaveRequest, ZoneAgentCard
+from ..contracts.rest import (
+    AgentOverview,
+    SavedItem,
+    SavedListResponse,
+    SaveRequest,
+    ZoneAgentCard,
+    ZoneMove,
+)
 from ..engine.agents import main_agent, registry, zone_schedule
 from ..engine.agents import zone_content as Z
 from ..engine.service import load_inputs, plan_day_of
@@ -40,6 +48,27 @@ def _agent(db: Session, senior_id: str, ref: str) -> registry.Agent:
     if agent is None:
         raise HTTPException(404, f"없는 ZONE 이에요: {ref}")
     return agent
+
+
+@router.get("/{senior_id}/zones/nav", response_model=ZoneMove)
+def get_zone_nav(
+    senior_id: str,
+    db: Db,
+    at: Annotated[datetime, Query(description="가상 시각 (필수)")],
+    from_: Annotated[
+        str | None, Query(alias="from", description="지금 있는 ZONE 의 ref. 비우면 첫 ZONE")
+    ] = None,
+    dir: Annotated[Literal["next", "prev"], Query(description="리모컨 ▲▼처럼 한 칸")] = "next",
+) -> ZoneMove:
+    """ZONE 이동 (D85): 나의 ZONE 목록 순서로 다음·이전. 끝에서 돌아옴. 말로 하는 이동('다음 존')과 같은 결과."""
+    senior = _senior(db, senior_id)
+    if from_ is not None:
+        _agent(db, senior_id, from_)
+    i = load_inputs(db, senior_id, plan_day_of(senior, check_at(at)))
+    move = main_agent.move(db, i, at, from_, dir if from_ is not None else None)
+    if move is None:
+        raise HTTPException(404, "보이는 ZONE 이 없어요")
+    return move
 
 
 @router.get("/{senior_id}/zones/my/{ref}/agent", response_model=ZoneAgentCard)

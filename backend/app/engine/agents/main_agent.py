@@ -13,13 +13,13 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
-from ...contracts.rest import AgentOverview, MainAgent, ZoneContentBrief, ZoneUnit
+from ...contracts.rest import AgentOverview, MainAgent, ZoneContentBrief, ZoneMove, ZoneUnit
 from ...models.db import Senior
-from ..service import load_inputs, plan_day_of
+from ..service import DayInputs, load_inputs, plan_day_of
 from ..voice_parse import Intent
 from ..zone_shelf import Lookahead
 from . import extensions, recommend, zone_schedule
-from .registry import Agent, my_agents, resolve
+from .registry import Agent, my_agents, ordered, resolve
 
 GENERAL = "총괄"
 ROUTED_KINDS = (
@@ -63,6 +63,39 @@ def route(session: Session, senior_id: str, zone: str | None, kind: str, text: s
     return None
 
 
+def move(
+    session: Session, i: DayInputs, at: datetime, current: str | None, direction: str | None, text: str = ""
+) -> ZoneMove | None:
+    """ZONE 이동 (D85). direction next|prev = 나의 ZONE 목록 순서로 한 칸 (끝에서 돌아옴, ZONE 밖이면 첫·끝 ZONE).
+    direction 이 없으면 말 속 ZONE 이름으로. 못 찾으면 None."""
+    zones = ordered(session, i, at)
+    if not zones:
+        return None
+    refs = [a.ref for a in zones]
+    if direction in ("next", "prev"):
+        step = 1 if direction == "next" else -1
+        k = (refs.index(current) + step) % len(zones) if current in refs else (0 if step == 1 else -1)
+        target = zones[k]
+    elif text:
+        t = " ".join(text.lower().split())
+        target = next((a for a in zones if any(n in t for n in _spoken(a))), None)
+    else:
+        target = zones[0]
+    if target is None:
+        return None
+    sched = zone_schedule.schedule(session, i, target, at)
+    return ZoneMove(
+        ref=target.ref,
+        zone_name=target.zone_name,
+        name=target.name,
+        position=refs.index(target.ref) + 1,
+        total=len(zones),
+        schedule=sched,
+        now=next((x for x in sched.items if x.start <= at < x.end), None),
+        card_path=f"/api/schedules/{i.senior.id}/zones/my/{target.ref}/agent",
+    )
+
+
 def overview(session: Session, senior: Senior, at: datetime) -> AgentOverview:
     i = load_inputs(session, senior.id, plan_day_of(senior, at))
     ahead = Lookahead(session, i)
@@ -83,7 +116,7 @@ def overview(session: Session, senior: Senior, at: datetime) -> AgentOverview:
                     card_path=f"/api/schedules/{senior.id}/zones/my/{a.ref}/agent",
                 ),
             )
-            for a in my_agents(session, senior.id)
+            for a in ordered(session, i, at)
         ],
         extensions=extensions.features(senior.id),
     )
