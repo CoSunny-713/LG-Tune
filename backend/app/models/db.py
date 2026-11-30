@@ -10,6 +10,7 @@
 | user_rules | 음성 명령으로 생긴 규칙 (빼기·챙기기·오늘만·쉬기) | B(음성 명령 API) |
 | plan_items | 엔진이 만든 하루표의 한 칸 | B |
 | plan_versions | 하루표 변경 기록 (버전·바뀐 칸·이유) | B |
+| usage_log | AI 호출(STT·LLM·TTS) 한 번 — 비용 계산용 (D81) | 호출하는 쪽 (engine/usage.py 한 줄) |
 
 바꾸면 docs/명세.md 도 같이 고치고 3명 모두 확인.
 """
@@ -240,6 +241,32 @@ class SeniorMemo(Base):
     status: Mapped[str] = mapped_column(String, default="active")  # active | proposed | applied | deleted
     source: Mapped[str] = mapped_column(String, default="voice")  # voice | family | consolidation
     created_at: Mapped[datetime] = mapped_column(DateTime)  # 가상 시각
+
+
+class UsageLog(Base):
+    """AI 호출(STT·LLM·TTS) 한 번 = 한 줄 (D81). 비용 계산용 — engine/usage.py 가 쓰고 engine/usage_cost.py 가 읽음.
+    말·문장 원문, API 키는 넣지 않는다 (크기만). 종류마다 쓰는 칸이 다르고 나머지는 비움."""
+
+    __tablename__ = "usage_log"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    at: Mapped[datetime] = mapped_column(
+        DateTime, index=True
+    )  # 실제 시각 (UTC). 가상 시각 아님 — 요금은 실제로 나감
+    kind: Mapped[str] = mapped_column(String, index=True)  # stt | llm | tts
+    provider: Mapped[str] = mapped_column(String, default="")  # claude | openai | qwen | fake ...
+    model: Mapped[str] = mapped_column(String)  # 모델 이름 (단가표의 키)
+    purpose: Mapped[str] = mapped_column(String, default="")  # 어디서 불렀나 (예: voice.understand_llm)
+    audio_seconds: Mapped[float | None] = mapped_column(
+        Float, nullable=True
+    )  # STT: 들은 길이 / TTS: 만든 길이
+    input_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)  # LLM (못 받았으면 비움)
+    output_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)  # LLM
+    chars: Mapped[int | None] = mapped_column(
+        Integer, nullable=True
+    )  # TTS: 읽은 글자 수 / LLM: 보낸 글+받은 글
+    cached: Mapped[bool] = mapped_column(default=False)  # 캐시에서 꺼냄 = 실제 호출·요금 없음
+    status: Mapped[str] = mapped_column(String, default="ok")  # ok | error | timeout
 
 
 def make_engine(db_path: str | Path) -> Engine:

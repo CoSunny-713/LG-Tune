@@ -34,6 +34,8 @@ from typing import Literal, Protocol
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from . import usage
+
 MAX_TEXT = 200  # 안내 문장 글자 상한 (긴 글은 안내가 아님)
 KINDS = ("basic", "own", "licensed")
 
@@ -245,13 +247,20 @@ class TTSService:
         k = self.key(t, v)
         path = self.cache_dir / f"{k}.wav"
         if path.exists():
+            self._log(t, cached=True)
             return Result(k, path, v.voice_id, cached=True)
         audio = self.engine.synth(t, v, self.voices_dir)
+        self._log(t, audio_seconds=usage.wav_seconds(audio))
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".tmp")
         tmp.write_bytes(audio)
         tmp.replace(path)
         return Result(k, path, v.voice_id, cached=False)
+
+    def _log(self, text: str, **kw) -> None:
+        """AI 호출 기록 (D81). 문장은 안 남기고 글자 수만. 실패해도 음성은 그대로 나감."""
+        e = self.engine
+        usage.record_tts(e.model, len(text), provider=e.name, purpose="tts.speak", **kw)
 
     def cached_file(self, key: str) -> Path | None:
         if not (len(key) == 24 and all(c in "0123456789abcdef" for c in key)):
