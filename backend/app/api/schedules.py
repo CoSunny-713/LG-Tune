@@ -664,3 +664,8 @@ router.include_router(zones_router)
 from .voice import router as voice_router
 
 router.include_router(voice_router)
+
+# Performance Tracker 고객경험 지표 (api/tracker.py): 같은 방법으로 등록
+from .tracker import router as tracker_router
+
+router.include_router(tracker_router)
