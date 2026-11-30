@@ -126,12 +126,17 @@ def replan_after(
             .order_by(PlanItem.start, PlanItem.program_id)
         )
     )
+    if not saved:
+        return build_plan(i.programs, i.lg_contents, i.senior, i.profile, i.rules, i.day, i.numbered_channels)
     locked = [x for x in saved if x.start is not None and x.end is not None and x.start <= now]
-    if not locked:
-        rules = RuleSet(i.rules.rows, i.day, i.senior.wake_time, not_before=now) if saved else i.rules
-        return build_plan(i.programs, i.lg_contents, i.senior, i.profile, rules, i.day, i.numbered_channels)
-    lock_end = max([now, *(x.end for x in locked)])
     entries = [e for e in (_locked_entry(session, x) for x in locked) if e is not None]
+    return replan_locked(i, entries, max([now, *(x.end for x in locked)]), freed)
+
+
+def replan_locked(
+    i: DayInputs, entries: list[Entry], lock_end: datetime, freed: tuple[datetime, datetime] | None = None
+) -> Plan:
+    """replan_after 의 계산 부분 (DB 없이): 고정 칸 entries 는 그대로, lock_end 이후 시작하는 칸만 다시 짠다."""
     series = {e.source.series_key if isinstance(e.source, Program) else e.program_id for e in entries}
     # 고정 칸 시리즈·LG 콘텐츠는 다시 안 넣음 (M4 · 같은 LG 1번)
     minutes = lambda kinds: sum(e.minutes for e in entries if e.kind in kinds)
@@ -143,17 +148,28 @@ def replan_after(
         if prof.focus_budget_min is None
         else max(0.0, prof.focus_budget_min - minutes(("pick",))),
     )
-    rules = RuleSet(i.rules.rows, i.day, i.senior.wake_time, not_before=lock_end, locked_series=series)
-    rules.drop_prefers_met(
-        [(e.start, genres_of(e.source)) for e in entries]
-    )  # 고정 칸이 이미 채운 시간대 규칙
-    rest = build_plan(i.programs, i.lg_contents, i.senior, profile, rules, i.day, i.numbered_channels)
+    # 먼저 하루 전체를 지금 입력으로 짜 본다: 고정 시각 전 칸이 고정 칸과 똑같으면 그 하루표의 뒤를 그대로 씀.
+    # 수락·좋아요처럼 그날 입력이 안 바뀌는 반응이면 뒤 칸이 흔들리지 않는다 (D80). 다르면 고정 뒤만 다시 짬
+    whole = build_plan(i.programs, i.lg_contents, i.senior, i.profile, i.rules, i.day, i.numbered_channels)
+    if _same_slots([e for e in whole.entries if e.start < lock_end], entries):
+        rest = whole
+    else:
+        rules = RuleSet(i.rules.rows, i.day, i.senior.wake_time, not_before=lock_end, locked_series=series)
+        rules.drop_prefers_met(
+            [(e.start, genres_of(e.source)) for e in entries]
+        )  # 고정 칸이 이미 채운 시간대 규칙
+        rest = build_plan(i.programs, i.lg_contents, i.senior, profile, rules, i.day, i.numbered_channels)
     rest.entries = sorted(
         entries + [e for e in rest.entries if e.start >= lock_end], key=lambda e: (e.start, e.program_id)
     )
     if freed is not None:
         _replace_freed(rest, i, profile, lock_end, freed)
     return rest
+
+
+def _same_slots(a: list[Entry], b: list[Entry]) -> bool:
+    key = lambda e: (e.start, e.end, e.program_id, e.kind)
+    return sorted(map(key, a)) == sorted(map(key, b))
 
 
 def _replace_freed(
