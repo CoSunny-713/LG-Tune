@@ -7,6 +7,7 @@
 """
 
 import json
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from functools import cache
@@ -24,6 +25,8 @@ class ChannelDraft:
     id: str
     number: int  # U+ 채널 번호 (리모컨 번호)
     name: str
+    genre: str = ""  # 채널 장르 (출처 원문)
+    is_candidate: bool = True  # 하루표 후보 채널인지 (TODO: 후보 고르는 규칙)
 
 
 @dataclass
@@ -40,6 +43,12 @@ class ProgramDraft:
     is_live: bool = False
     series_key: str = ""
     source: str = ""  # 어느 출처에서 왔는지 (uplus / skylife)
+    # 아래는 수집 DB(src_programs)에만 저장. 공통 programs 표에는 안 들어감
+    clean_title: str = ""  # 회차 표기를 뗀 제목 (series_key 재료)
+    episode: int | None = None
+    description: str = ""
+    rating: str = ""
+    raw_genre: str = ""  # 출처의 장르 원문
 
     @property
     def id(self) -> str:
@@ -64,8 +73,19 @@ def to_standard_genre(raw_genre: str | None, title: str) -> str:
     return UNKNOWN_GENRE
 
 
+_EPISODE_RE = re.compile(r"\s*(?:(\d+)\s*회|\((\d+)\))\s*$")
+
+
+def clean_title(raw_title: str) -> tuple[str, int | None]:
+    """끝의 회차 표기("3회", "(3)")를 떼고 (제목, 회차)를 돌려준다. 그 밖의 표기는 TODO."""
+    m = _EPISODE_RE.search(raw_title)
+    if not m:
+        return raw_title.strip(), None
+    return raw_title[: m.start()].strip(), int(m.group(1) or m.group(2))
+
+
 def make_series_key(channel_id: str, title: str) -> str:
-    """같은 프로그램의 회차를 묶는 키. TODO: 회차 표기("3회", "(3)") 떼기 규칙."""
+    """같은 프로그램의 회차를 묶는 키. title 은 clean_title 로 회차를 뗀 제목."""
     return f"{channel_id}:{title}"
 
 
@@ -75,11 +95,14 @@ def normalize_uplus(raw: dict[str, Any]) -> tuple[list[ChannelDraft], list[Progr
     programs: list[ProgramDraft] = []
     day_end = datetime.fromisoformat(raw["day_end"])
     for ch in raw["channels"]:
-        channels.append(ChannelDraft(id=ch["id"], number=int(ch["number"]), name=ch["name"]))
+        channels.append(
+            ChannelDraft(id=ch["id"], number=int(ch["number"]), name=ch["name"], genre=ch.get("genre", ""))
+        )
         items = sorted(ch["programs"], key=lambda p: p["start"])
         starts = [datetime.fromisoformat(p["start"]) for p in items]
         ends = [*starts[1:], day_end]
         for p, start, end in zip(items, starts, ends, strict=True):
+            title, episode = clean_title(p["title"])
             programs.append(
                 ProgramDraft(
                     channel_id=ch["id"],
@@ -87,8 +110,13 @@ def normalize_uplus(raw: dict[str, Any]) -> tuple[list[ChannelDraft], list[Progr
                     start=start,
                     end=end,
                     genres=[to_standard_genre(p.get("genre"), p["title"])],
-                    series_key=make_series_key(ch["id"], p["title"]),
+                    series_key=make_series_key(ch["id"], title),
                     source="uplus",
+                    clean_title=title,
+                    episode=episode,
+                    description=p.get("description", ""),
+                    rating=p.get("rating", ""),
+                    raw_genre=p.get("genre", ""),
                 )
             )
     return channels, programs

@@ -29,9 +29,16 @@ class FakeUplusSource:
                     "id": "VCH1",
                     "number": 101,
                     "name": "가상채널1",
+                    "genre": "가상지상파",
                     "programs": [
                         {"title": "가상 아침 뉴스", "start": f"{d}T06:00:00", "genre": "보도"},
-                        {"title": "가상 마을 이야기 3회", "start": f"{d}T07:00:00", "genre": "드라마"},
+                        {
+                            "title": "가상 마을 이야기 3회",
+                            "start": f"{d}T07:00:00",
+                            "genre": "드라마",
+                            "description": "가상 줄거리 (전부 지어낸 값)",
+                            "rating": "12세",
+                        },
                         {"title": "가상 노래 교실", "start": f"{d}T08:00:00", "genre": "음악"},
                     ],
                 },
@@ -39,6 +46,7 @@ class FakeUplusSource:
                     "id": "VCH2",
                     "number": 102,
                     "name": "가상채널2",
+                    "genre": "가상교양",
                     "programs": [
                         {"title": "가상 건강 상담", "start": f"{d}T06:30:00", "genre": "교양"},
                         {"title": "가상 사극 별빛궁", "start": f"{d}T07:30:00", "genre": "드라마"},
