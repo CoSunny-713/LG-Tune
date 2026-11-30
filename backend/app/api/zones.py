@@ -9,6 +9,7 @@
 - GET    /zones/{id}/schedule?at=  ZONE 편성표 (그때 계산, 하루표 plan_items 안 바뀜)
 - GET    /zones/categories?at=   카테고리 기본 ZONE 목록 (취향 순, D67)
 - GET    /zones/categories/{key}/schedule?at=  카테고리 ZONE 오늘 편성표
+만들기·추가·관리(D81: 나의 ZONE 목록·숨기기·순서·칩·미리 보기·탐색)는 api/zone_manage.py.
 """
 
 from datetime import date, datetime, timedelta
@@ -24,6 +25,7 @@ from ..contracts.rest import (
     ScheduleResponse,
     Zone,
     ZoneCreate,
+    ZoneFill,
     ZoneListResponse,
     ZoneRejectRequest,
     ZoneTopicBody,
@@ -32,7 +34,8 @@ from ..contracts.rest import (
 from ..engine import config
 from ..engine.service import SeniorNotFound, load_inputs, plan_day_of, to_items
 from ..engine.zone import ZoneTopic, build_zone_plan, suggest_zones
-from ..models.db import Senior, WatchLog, ZoneRejection
+from ..engine.zone_shelf import Fill, Lookahead, zone_fill
+from ..models.db import Senior, WatchLog, ZoneRejection, ZoneSetting
 from ..models.db import Zone as ZoneRow
 from .schedules import (
     DEMO_DATE,
@@ -62,6 +65,16 @@ def _clean(values: list[str]) -> list[str]:
     return out
 
 
+TOPIC_KEYS = ("genres", "series", "cast", "keywords")
+
+
+def clean_topic(req) -> dict[str, list[str]]:
+    topic = {k: _clean(getattr(req, k)) for k in TOPIC_KEYS}
+    if not any(topic.values()):
+        raise HTTPException(422, "장르·시리즈·출연자·키워드 중 하나는 있어야 해요")
+    return topic
+
+
 def _senior(session: Session, senior_id: str) -> Senior:
     senior = session.get(Senior, senior_id)
     if senior is None:
@@ -86,8 +99,20 @@ def _topic(z: ZoneRow) -> ZoneTopic:
     )
 
 
-def _out(z: ZoneRow) -> Zone:
+def fill_out(f: Fill) -> ZoneFill:
+    return ZoneFill(
+        status=f.status,
+        item_count=f.item_count,
+        minutes=f.minutes,
+        taste=f.taste,
+        reason=f.reason,
+        next_date=f.next_date.isoformat() if f.next_date else None,
+    )
+
+
+def _out(z: ZoneRow, fill: Fill | None = None) -> Zone:
     return Zone(
+        fill=fill_out(fill) if fill else None,
         id=z.id,
         name=z.name,
         genres=list(z.genres or []),
@@ -99,16 +124,20 @@ def _out(z: ZoneRow) -> Zone:
     )
 
 
-def _list(session: Session, senior_id: str, day: date) -> ZoneListResponse:
-    rows = list(
+def active_zones(session: Session, senior_id: str) -> list[ZoneRow]:
+    return list(
         session.scalars(
             select(ZoneRow)
             .where(ZoneRow.senior_id == senior_id, ZoneRow.active)
             .order_by(ZoneRow.favorite.desc(), ZoneRow.id)
         )
     )
+
+
+def recent_logs(session: Session, senior_id: str, day: date) -> list[WatchLog]:
+    """ZONE 제안이 보는 기록 (그날 전 ZONE_SUGGEST_DAYS 일)."""
     day_start = datetime.combine(day, datetime.min.time())
-    logs = list(
+    return list(
         session.scalars(
             select(WatchLog)
             .where(
@@ -119,14 +148,24 @@ def _list(session: Session, senior_id: str, day: date) -> ZoneListResponse:
             .order_by(WatchLog.started_at, WatchLog.id)
         )
     )
+
+
+def rejected_on(session: Session, senior_id: str, day: date) -> dict[tuple[str, str], date]:
+    """{(genre|cast, 값): 마지막 거절 날짜}. 가상 날짜 기준이라 그날 뒤의 거절은 아직 없던 일."""
     rejected: dict[tuple[str, str], date] = {}
     for r in session.scalars(
         select(ZoneRejection).where(ZoneRejection.senior_id == senior_id).order_by(ZoneRejection.id)
     ):
         d = date.fromisoformat(r.date)
-        if d <= day:  # 가상 날짜 기준: 그날 뒤의 거절은 아직 없던 일
+        if d <= day:
             rejected[(r.kind, r.value)] = max(d, rejected.get((r.kind, r.value), d))
-    sug = suggest_zones(logs, [_topic(z) for z in rows], day, rejected)
+    return rejected
+
+
+def _list(session: Session, senior_id: str, day: date) -> ZoneListResponse:
+    rows = active_zones(session, senior_id)
+    logs = recent_logs(session, senior_id, day)
+    sug = suggest_zones(logs, [_topic(z) for z in rows], day, rejected_on(session, senior_id, day))
     suggestion = (
         ZoneTopicBody(name=sug[0].name, genres=list(sug[0].genres), cast=list(sug[0].cast)) if sug else None
     )
@@ -144,16 +183,31 @@ def list_zones(
 
 
 @router.post("/{senior_id}/zones", response_model=Zone, status_code=201)
-def create_zone(senior_id: str, req: ZoneCreate, session: Annotated[Session, Depends(get_session)]) -> Zone:
+def create_zone(
+    senior_id: str,
+    req: ZoneCreate,
+    session: Annotated[Session, Depends(get_session)],
+    at: Annotated[
+        datetime | None, Query(description="가상 시각 (선택). 주면 응답 fill 에 채워짐 정보·못 채우는 이유")
+    ] = None,
+) -> Zone:
+    """만들기. 오늘 못 채우는 주제여도 저장은 한다 (편성표는 날마다 바뀜) — 대신 fill 로 이유를 돌려준다 (D81)."""
     _senior(session, senior_id)
     name = _name(req.name)
-    topic = {k: _clean(getattr(req, k)) for k in ("genres", "series", "cast", "keywords")}
-    if not any(topic.values()):
-        raise HTTPException(422, "장르·시리즈·출연자·키워드 중 하나는 있어야 해요")
+    topic = clean_topic(req)
+    have = active_zones(session, senior_id)
+    if any(all(set(getattr(z, k) or []) == set(topic[k]) for k in TOPIC_KEYS) for z in have):
+        raise HTTPException(409, "같은 주제의 ZONE 이 이미 있어요")
+    if len(have) >= config.ZONE_MAX_CUSTOM:
+        raise HTTPException(
+            409, f"ZONE 은 {config.ZONE_MAX_CUSTOM}개까지 만들 수 있어요. 안 쓰는 ZONE 을 지워 주세요"
+        )
+    inputs = _inputs_at(session, senior_id, at) if at else None  # 시각이 틀리면 저장 전에 422
     z = ZoneRow(senior_id=senior_id, name=name, origin=req.origin, **topic)
     session.add(z)
     session.commit()
-    return _out(z)
+    fill = zone_fill(inputs, _topic(z), at, Lookahead(session, inputs))[1] if inputs else None
+    return _out(z, fill)
 
 
 @router.patch("/{senior_id}/zones/{zone_id}", response_model=Zone)
@@ -165,6 +219,12 @@ def update_zone(
         z.name = _name(req.name)
     if req.favorite is not None:
         z.favorite = req.favorite
+    changed = {k: _clean(getattr(req, k)) for k in TOPIC_KEYS if getattr(req, k) is not None}
+    if changed:
+        if not any({**{k: getattr(z, k) or [] for k in TOPIC_KEYS}, **changed}.values()):
+            raise HTTPException(422, "장르·시리즈·출연자·키워드 중 하나는 있어야 해요")
+        for k, v in changed.items():
+            setattr(z, k, v)
     session.commit()
     return _out(z)
 
@@ -183,6 +243,10 @@ def delete_zone(
     for kind, values in (("genre", z.genres), ("cast", z.cast)):
         for v in values or []:
             session.add(ZoneRejection(senior_id=senior_id, kind=kind, value=v, date=on))
+    for row in session.scalars(
+        select(ZoneSetting).where(ZoneSetting.senior_id == senior_id, ZoneSetting.ref == f"zone:{zone_id}")
+    ):
+        session.delete(row)  # 숨기기·순서 설정도 같이 지움
     session.commit()
     return Response(status_code=204)
 
@@ -211,13 +275,18 @@ def zone_schedule(
     """ZONE 편성표: 들어온 그때 계산해서 보여 줌. 하루표 저장(plan_items)은 안 바뀜."""
     check_at(at)
     z = _zone(session, senior_id, zone_id)
-    day = plan_day_of(_senior(session, senior_id), at)
-    try:
-        inputs = load_inputs(session, senior_id, day)
-    except SeniorNotFound:
-        raise HTTPException(404, f"없는 어르신이에요: {senior_id}") from None
-    plan = build_zone_plan(inputs, _topic(z), at)
-    return ScheduleResponse(senior_id=senior_id, date=day.isoformat(), items=to_items(session, plan))
+    return topic_schedule(session, _inputs_at(session, senior_id, at), _topic(z), at)
+
+
+def topic_schedule(session: Session, inputs, topic: ZoneTopic, at: datetime) -> ScheduleResponse:
+    """ZONE 편성표 응답. 칸이 없으면 empty_reason 에 이유 (조용히 비우지 않음, D81)."""
+    plan, fill = zone_fill(inputs, topic, at, Lookahead(session, inputs))
+    return ScheduleResponse(
+        senior_id=inputs.senior.id,
+        date=inputs.day.isoformat(),
+        items=to_items(session, plan),
+        empty_reason=fill.reason,
+    )
 
 
 def _category_topic(key: str) -> ZoneTopic:
@@ -272,6 +341,10 @@ def category_zone_schedule(
 ) -> ScheduleResponse:
     """카테고리 ZONE 오늘 편성표: 들어온 그때 계산. 하루표 저장(plan_items)은 안 바뀜."""
     topic = _category_topic(key)
-    inputs = _inputs_at(session, senior_id, at)
-    plan = build_zone_plan(inputs, topic, at)
-    return ScheduleResponse(senior_id=senior_id, date=inputs.day.isoformat(), items=to_items(session, plan))
+    return topic_schedule(session, _inputs_at(session, senior_id, at), topic, at)
+
+
+# 만들기·추가·관리 (D81): 이 파일의 도우미를 쓰므로 맨 아래에서 등록
+from .zone_manage import router as manage_router
+
+router.include_router(manage_router)

@@ -201,6 +201,19 @@ class ZoneRejection(Base):
     date: Mapped[str] = mapped_column(String)  # YYYY-MM-DD (가상 날짜)
 
 
+class ZoneSetting(Base):
+    """나의 ZONE 목록 설정 (D81): 숨기기·순서. 기본(카테고리) ZONE 과 만든 ZONE 을 같은 방식으로 다룸.
+    행이 없으면 = 보임·자동 순서. 새 표라서 옛 DB 도 그대로 열림."""
+
+    __tablename__ = "zone_settings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    senior_id: Mapped[str] = mapped_column(ForeignKey("seniors.id"), index=True)
+    ref: Mapped[str] = mapped_column(String)  # "cat:music"(기본 ZONE) | "zone:3"(만든 ZONE, zones.id)
+    hidden: Mapped[bool] = mapped_column(default=False)
+    position: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 직접 정한 순서 (없으면 자동)
+
+
 class ConversationTurn(Base):
     """음성 대화 한 마디 (D74, 설계/음성_기억_설계.md 10절). 원문은 건강 단어·번호를 가린 뒤 저장, 30일 뒤 삭제.
     effect_*: 이 말로 생긴 규칙·메모 ("방금 거 취소"가 끄는 대상)."""

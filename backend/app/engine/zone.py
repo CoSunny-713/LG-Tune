@@ -52,20 +52,19 @@ class ZoneTopic:
         )
 
 
-def build_zone_plan(i: DayInputs, topic: ZoneTopic, now: datetime) -> Plan:
-    """지금(now) ~ 취침의 ZONE 편성표. plan_items 에 저장하지 않는다."""
+def usable_programs(
+    i: DayInputs, programs: list[Program], now: datetime
+) -> tuple[dict, dict[str, str], bool]:
+    """지금 ZONE 에 넣을 수 있는 방송 고르기 (규칙·채널 번호·시간). ZONE 편성과 '만들기 칩'(zone_shelf)이 같이 씀.
+    → ({방송 id: (방송, 점수)}, {빠진 방송 id: 이유}, 규칙·번호를 통과한 방송이 하나라도 있었나)"""
     _, sleep = wake_and_sleep(i.senior, i.day)
     breaks = parse_breaks(i.senior)
     family = i.senior.family_picks or []
     numbered = i.numbered_channels
-    on_topic = sorted(
-        (p for p in i.programs if topic.matches(p)), key=lambda p: (p.start, p.channel_id, p.id)
-    )
-    lgs = sorted((c for c in i.lg_contents if topic.matches(c)), key=lambda c: c.id)
     dropped: dict[str, str] = {}
     allowed_any = False
     scored = {}
-    for p in on_topic:
+    for p in programs:
         if i.rules.blocks(p.series_key, genres_of(p)) or (
             numbered is not None and p.channel_id not in numbered
         ):
@@ -81,7 +80,23 @@ def build_zone_plan(i: DayInputs, topic: ZoneTopic, now: datetime) -> Plan:
             dropped[p.id] = "고정 비움 시간"
         else:
             scored[p.id] = (p, score_program(p, i.profile, family))
-    usable_lgs = [c for c in lgs if not i.rules.blocks(c.id, genres_of(c))]
+    return scored, dropped, allowed_any
+
+
+def usable_lg(i: DayInputs, lgs: list[LgContent]) -> list[LgContent]:
+    return [c for c in lgs if not i.rules.blocks(c.id, genres_of(c))]
+
+
+def build_zone_plan(i: DayInputs, topic: ZoneTopic, now: datetime) -> Plan:
+    """지금(now) ~ 취침의 ZONE 편성표. plan_items 에 저장하지 않는다."""
+    _, sleep = wake_and_sleep(i.senior, i.day)
+    breaks = parse_breaks(i.senior)
+    on_topic = sorted(
+        (p for p in i.programs if topic.matches(p)), key=lambda p: (p.start, p.channel_id, p.id)
+    )
+    lgs = sorted((c for c in i.lg_contents if topic.matches(c)), key=lambda c: c.id)
+    scored, dropped, allowed_any = usable_programs(i, on_topic, now)
+    usable_lgs = usable_lg(i, lgs)
     allowed_any = allowed_any or bool(usable_lgs)
 
     # 같은 회차는 점수 높은 것 하나만 (같으면 이른 시작 → ID)
