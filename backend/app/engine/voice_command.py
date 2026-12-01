@@ -91,6 +91,7 @@ class _Out:
     answer: AssistantAnswer | None = None  # 질문이면 도우미 답 (D82)
     sound: SoundCommand | None = None
     found: assistant.Found | None = None  # needs_llm 이면 그래프가 '답:LLM' 노드로
+    sample: bool = False  # 답에 시연용 예시 정보가 들어 있음 — 말에는 안 넣고 응답 칸으로만 (D86)
 
 
 def _again(session: Session, senior: Senior, at: datetime, why: str) -> ScheduleResponse:
@@ -402,7 +403,7 @@ def _save(session, senior, req, it, turn) -> _Out:
         return _Out(f"{eun(item.title)} 이미 찜해 두신 방송이에요.", memo_ids=[m.id], agent=who)
     home = resolve(session, senior.id, m.slots["zone"]) if m.slots["zone"] else None
     where = f"{home.zone_label}에 " if home else ""
-    extra = ""
+    extra, fake = "", False
     if home and home.special in (
         "place",
         "dish",
@@ -411,8 +412,8 @@ def _save(session, senior, req, it, turn) -> _Out:
         what = zone_special.KIND_NAME[home.special]
         tag = next((t for t in m.slots.get("tags", []) if t["kind"] == home.special), None)
         if tag:
-            mark = " (시연용 샘플 정보)" if tag["source"] == "sample" else ""
-            extra = f" {what}는 {tag['name']}{mark}로 적어 뒀어요."
+            fake = tag["source"] == "sample"
+            extra = f" {what}는 {zone_special.ro(tag['name'])} 적어 뒀어요."
         elif home.special == "place":
             extra = f" {what}는 방송 정보에 없어서 방송만 찜했어요."
     return _Out(
@@ -420,6 +421,7 @@ def _save(session, senior, req, it, turn) -> _Out:
         memo_ids=[m.id],
         effect=("memo", m.id),
         agent=who,
+        sample=fake,
     )
 
 
@@ -437,8 +439,7 @@ def _zone(session, senior, req, it: Intent, turn) -> _Out:
 
 
 def _ch_title(x) -> str:
-    where = f"{x.channel_number}번 {x.channel_id}" if x.channel_number else x.channel_id
-    return f"{where} {x.title}"
+    return zone_special.spot(x.channel_id, x.channel_number, x.title)
 
 
 def _sound(session, senior, req, it: Intent, turn) -> _Out:

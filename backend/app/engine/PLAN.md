@@ -321,6 +321,7 @@ Codex 활용 (항상, 코드는 고치지 말고 의견만 받기)
 | 2026-11-30 | ZONE 카드 한 장 (D86): engine/zone_fav.py·agents/zone_feature.py(새), service(DayInputs.favorites)·zone(build_zone_plan 가산점), assistant(Found.custom), zone_content(다음 방송·경기 일정·요리법 갈래), registry(nav_order, ordered 삭제)·main_agent.move(추천 포함), api/agents(saved/places·favorites), contracts(Recipe·SavedPlace·ZoneFavorites·ZoneCard, ZoneMove.kind). tests/test_zone_feature.py |
 | 2026-11-30 | 시연용 방송 (D86): agents/zone_demo_programs.json(새, 15편·채널 2개), zone_fav.add_demo_programs·is_demo, schedules.open_session(샘플만 쓸 때 덧붙임), config.ZONE_DEMO_EXTRAS. 공통 샘플(data/sample)은 안 고침. test_api_schedules 의 빈 날짜를 12/8 로 |
 | 2026-12-01 | 안 골라도 채워지는 카드 (D86, 사용자 11/30): zone_feature._tier·favorites(채우는 순서 event → watch_live → watch → live → zone, suggested 4개), config(BIG_EVENT_WORDS·ZONE_FAVORITE_SUGGEST), contracts(ZoneUpcoming.why·why_text·lead·sample, ZoneFavorites.suggested, basis 값 추가). 큰 대회는 제목에 있을 때만 — 시연 데이터엔 없어 생중계로 넘어감 |
+| 2026-12-01 | 듣는 말 다듬기 (D86): 샘플 안내 문장을 reply 에서 빼고 sample·sample_note 칸으로(contracts), zone_special.spot(채널 이름 겹침)·ro(으로/로), ZONE 다음 방송 답의 예요/이에요. 시연용 야구 시청 기록은 넣어 보니 s1 의 12/1 종합 하루표가 바뀌어(테스트 40개) 넣지 않음 |
 
 ## 시연 후 (지금 안 함)
 - 평일·주말 시청 패턴 분리 (지금은 섞어서 읽음 — 페르소나 테스트로 에러 없는 것만 확인)

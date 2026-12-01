@@ -906,6 +906,11 @@ export interface components {
              * @default false
              */
             sample: boolean;
+            /**
+             * Sample Note
+             * @description sample=true 일 때 표시용 문구. **text(어르신이 듣는 말)에는 샘플 안내가 없음** — 화면이 TV 밖 안내 줄에 표시
+             */
+            sample_note?: string | null;
             /** @description via=general 일 때만: 일반 요리법 (D86) */
             recipe?: components["schemas"]["Recipe"] | null;
         };
@@ -1179,6 +1184,17 @@ export interface components {
             memo_ids?: number[];
             /** @description 질문이면 도우미 답 (D82) */
             answer?: components["schemas"]["AssistantAnswer"] | null;
+            /**
+             * Sample
+             * @description reply 가 시연용 예시 정보에 기댐 (질문 답·찜). reply 문장에는 안내가 없음
+             * @default false
+             */
+            sample: boolean;
+            /**
+             * Sample Note
+             * @description sample=true 일 때 TV 밖 안내 줄에 보여 줄 문구
+             */
+            sample_note?: string | null;
             /** @description 소리를 바꿔야 하면 소리 명령 (D82) */
             sound?: components["schemas"]["SoundCommand"] | null;
             /**

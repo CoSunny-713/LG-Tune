@@ -268,6 +268,10 @@ class AssistantAnswer(BaseModel):
     sample: bool = Field(
         default=False, description="답에 시연용 샘플 정보가 들어 있음 (D85). 화면에 '예시' 표시"
     )
+    sample_note: str | None = Field(
+        default=None,
+        description="sample=true 일 때 표시용 문구. **text(어르신이 듣는 말)에는 샘플 안내가 없음** — 화면이 TV 밖 안내 줄에 표시",
+    )
     recipe: Recipe | None = Field(default=None, description="via=general 일 때만: 일반 요리법 (D86)")
 
 
@@ -366,6 +370,12 @@ class CommandResponse(BaseModel):
     switch: SwitchCommand | None = Field(default=None, description="채널을 바꿔야 하면 전환 명령 (D79)")
     memo_ids: list[int] = Field(default_factory=list, description="저장했거나 답에 쓴 기억")
     answer: AssistantAnswer | None = Field(default=None, description="질문이면 도우미 답 (D82)")
+    sample: bool = Field(
+        default=False, description="reply 가 시연용 예시 정보에 기댐 (질문 답·찜). reply 문장에는 안내가 없음"
+    )
+    sample_note: str | None = Field(
+        default=None, description="sample=true 일 때 TV 밖 안내 줄에 보여 줄 문구"
+    )
     sound: SoundCommand | None = Field(default=None, description="소리를 바꿔야 하면 소리 명령 (D82)")
     agent: str = Field(
         default="총괄",

@@ -253,7 +253,7 @@ def explore(
         new = [t for t in new if t.kind == agent.special] or new
         if new:
             t = new[0]
-            what = ieyo(f"{zone_special.label(t)} {zone_special.KIND_NAME[t.kind]}")
+            what = ieyo(f"{t.name} {zone_special.KIND_NAME[t.kind]}")
             return pick.model_copy(update={"tags": [t], "why": f"아직 안 보신 {what}. 맛보기로 어떠세요?"})
     return None
 
@@ -313,8 +313,7 @@ def _has(t: str, *words: str) -> bool:
 
 
 def _line(x: ZonePick | RelatedItem) -> str:
-    where = f"{x.channel_number}번 {x.channel_id}" if x.channel_number else x.channel_id
-    return f"{x.start:%H:%M} {where} {x.title}"
+    return f"{x.start:%H:%M} {zone_special.spot(x.channel_id, x.channel_number, x.title)}"
 
 
 def _related(ps: list[ZonePick]) -> list[RelatedItem]:
@@ -348,6 +347,7 @@ def answer(
                 sources=[source] if known else [],
                 related=_related(rel or []),
                 sample=sample,
+                sample_note=zone_special.SAMPLE_NOTE if sample else None,
             )
         )
 
@@ -360,8 +360,7 @@ def answer(
             names = ", ".join(dict.fromkeys(m.name for m in marks[:5]))
             fake = any(m.source == "sample" for m in marks)
             what = zone_special.KIND_NAME[agent.special]
-            tail = " (시연용 샘플 정보예요.)" if fake else ""
-            return found(f"{names} {eul(what)} 찜해 두셨어요.{tail}", True, "찜 목록", sample=fake)
+            return found(f"{names} {eul(what)} 찜해 두셨어요.", True, "찜 목록", sample=fake)
         names = ", ".join(r.title or r.text for r in rows[:3])
         return found(f"{agent.zone_label}에 찜해 두신 건 {names}, 모두 {len(rows)}개예요.", True, "찜 목록")
     if agent.special and _has(t, *agent.ask):  # 이 방송의 여행지·요리·종목 — 방송 정보에 있을 때만 (D85)
@@ -377,7 +376,7 @@ def answer(
             "dish": f"오늘 {p.title}의 요리는 {ieyo(tag.name)}.",
             "sport": f"{eun(p.title)} {ieyo(tag.name + ' 방송')}.",
         }.get(tag.kind, f"{eun(p.title)} {ieyo(tag.name)}.")
-        return found(say + (" (시연용 샘플 정보예요.)" if fake else ""), True, src, sample=fake)
+        return found(say, True, src, sample=fake)
     everything = picks(session, i, agent, at, 99)
     if _has(t, "새로 하", "새로하", "새 회차", "새로운 거", "본방", "새 방송"):
         new_keys = {p.id for p, _ in _zone_programs(i, agent, at) if p.is_new}
@@ -421,8 +420,7 @@ def answer(
         )
         if favs.basis == "asked" or _has(t, "다음 경기", "경기 일정", "경기 언제", "모아"):
             fake = any(u.sample for u in favs.upcoming)
-            tail = " (시연용 샘플 정보가 섞여 있어요.)" if fake else ""
-            return found(favs.text + tail, True, "편성표", sample=fake)
+            return found(favs.text, True, "편성표", sample=fake)
     if _has(t, "다음", "이따", "지금") and _has(
         t, "뭐", "언제", "무슨"
     ):  # 이 ZONE 편성 기준 (종합 하루표 아님, D86)
@@ -435,11 +433,9 @@ def answer(
             head = f"{agent.zone_label}의 다음 방송은"
         if x is None:
             return found(f"{head} 편성된 방송이 없어요.", True, f"{agent.zone_label} 편성표")
-        return found(
-            f"{head} {_line(x)}{'예요' if _has(t, '다음') else ' 하고 있어요'}.",
-            True,
-            f"{agent.zone_label} 편성표",
-        )
+        if _has(t, "다음"):
+            return found(f"{head} {ieyo(_line(x))}.", True, f"{agent.zone_label} 편성표")
+        return found(f"{head} {_line(x)} 하고 있어요.", True, f"{agent.zone_label} 편성표")
     if agent.general == "recipe" and _has(t, *agent.deep):  # 요리 ZONE 만: 일반 요리법 (방송 내용 아님, D86)
         p = session.get(Program, watching) if watching else None
         return zone_feature.recipe(session, senior.id, agent, text, p)

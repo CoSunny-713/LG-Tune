@@ -13,8 +13,9 @@ import app.api.commands as commands_api
 from app.api.schedules import get_session, open_session
 from app.contracts.rest import SavedItem, ZoneTag
 from app.engine import config, zone_fav
-from app.engine.agents import zone_feature
+from app.engine.agents import zone_feature, zone_special
 from app.engine.agents.registry import category_agents
+from app.engine.reason import ieyo
 from app.main import app
 from app.models.db import Program
 
@@ -309,7 +310,8 @@ def test_recipe_uses_dish_of_current_program_marked_sample(client, llm):
     r = say(client, "레시피 알려 줘", zone="cat:cooking", program_id=FOOD)
     assert stub.asked == "요리 이름: 된장찌개"
     assert r["answer"]["sample"] is True and r["answer"]["recipe"]["dish_source"] == "sample"
-    assert "시연용 샘플" in r["reply"] and "방송에 나온 레시피는 아니고" in r["reply"]
+    assert "샘플" not in r["reply"] and "방송에 나온 레시피는 아니고" in r["reply"]
+    assert r["sample"] is True and r["answer"]["sample_note"] == "요리 이름은 시연용 예시 정보예요."
 
 
 def test_recipe_without_dish_name_asks_and_skips_llm(client, llm):
@@ -410,7 +412,7 @@ def test_demo_games_show_team_options_marked_sample(client):
     assert "KBO" in ups[0]["title"] and all(m["source"] == "sample" for u in ups for m in u["matched"])
     assert ups[0]["in_zone_schedule"] is True
     spoken = say(client, "한화 경기 언제야?", at="17:40", zone="cat:sports")
-    assert spoken["answer"]["sample"] is True and "시연용 샘플" in spoken["reply"]
+    assert spoken["answer"]["sample"] is True and spoken["sample_note"] and "샘플" not in spoken["reply"]
 
 
 def test_demo_music_choices_give_different_results(client):
@@ -519,3 +521,45 @@ def test_chosen_without_programs_still_fills(client):
         and r["basis"] == "live"
         and len(r["upcoming"]) == 5
     )
+
+
+# ── 어르신이 듣는 말 (샘플 안내는 말에 없고, 채널 이름은 한 번만) ──
+
+
+def test_spoken_wording_helpers():
+    assert zone_special.spot("LG채널", None, "LG채널 집밥 한 그릇") == "LG채널 집밥 한 그릇"
+    assert zone_special.spot("MBC", 11, "시골 밥상") == "11번 MBC 시골 밥상"
+    assert [zone_special.ro(w) for w in ("통영", "서울", "잡채", "안동")] == [
+        "통영으로",
+        "서울로",
+        "잡채로",
+        "안동으로",
+    ]
+
+
+def test_next_in_zone_particle(client):
+    at = "09:00"
+    plan = client.get(f"{BASE}/zones/my/cat:cooking/schedule", params={"at": f"{DAY}T{at}:00"}).json()[
+        "items"
+    ]
+    nxt = next(x for x in plan if x["start"] > f"{DAY}T{at}:00")
+    r = say(client, "다음 요리 방송 뭐야?", at=at, zone="cat:cooking")
+    assert (
+        r["reply"].endswith(ieyo(nxt["title"]) + ".")
+        and f"{nxt['channel_id']} {nxt['channel_id']}" not in r["reply"]
+    )
+
+
+def test_replies_never_carry_sample_note(client):
+    for text, kw in [
+        ("여기 어디야?", {"at": "10:40", "zone": "cat:travel", "program_id": HOME}),
+        ("여기 찜해 줘", {"at": "10:40", "zone": "cat:travel", "program_id": HOME}),
+        ("찜한 여행지 어디야?", {"at": "10:41", "zone": "cat:travel"}),
+        ("이거 무슨 요리야?", {"zone": "cat:cooking", "program_id": FOOD}),
+        ("야구 언제 해?", {"at": "17:40", "zone": "cat:sports"}),
+    ]:
+        r = say(client, text, **kw)
+        assert "샘플" not in r["reply"] and "예시" not in r["reply"], text
+        assert r["sample"] is True and r["sample_note"] == "시연용 예시 정보가 들어 있어요.", text
+    picks = content(client, "cat:travel")
+    assert "샘플" not in (picks["explore"] or {}).get("why", "")

@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 from ..contracts.rest import CommandRequest, CommandResponse
 from ..models.db import ConversationTurn, Senior
 from . import assistant, config
-from .agents import main_agent, zone_schedule
+from .agents import main_agent, zone_schedule, zone_special
 from .agents.registry import resolve
 from .service import SeniorNotFound, load_inputs, plan_day_of
 from .voice_command import ACTIONS, BRANCH, HANDLERS, VIA, _Out
@@ -242,6 +242,7 @@ def handle(session: Session, req: CommandRequest, llm: Any = None) -> CommandRes
         ),
         "zone_content": out.agent,
     }
+    fake = out.sample or bool(out.answer and out.answer.sample)
     return CommandResponse(
         kind=st.intent.kind,
         reply=out.reply,
@@ -251,6 +252,8 @@ def handle(session: Session, req: CommandRequest, llm: Any = None) -> CommandRes
         switch=out.switch,
         memo_ids=out.memo_ids,
         answer=out.answer,
+        sample=fake,
+        sample_note=zone_special.SAMPLE_NOTE if fake else None,
         sound=out.sound,
         agent=names[layers[-1]],
         agent_layer=layers[-1],

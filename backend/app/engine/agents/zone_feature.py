@@ -236,8 +236,7 @@ def _fav_text(agent: Agent, basis: str, favs: list[tuple[str, str]], upcoming: l
             return f"{names} {what}은 앞으로 며칠 편성에 없어요."
         return f"{agent.zone_label} 방송은 앞으로 며칠 편성에 없어요."
     x = next((u for u in upcoming if u.lead), upcoming[0])
-    where = f"{x.channel_number}번 {x.channel_id}" if x.channel_number else x.channel_id
-    first = f"{x.when} {where} {x.title}"
+    first = f"{x.when} {zone_special.spot(x.channel_id, x.channel_number, x.title)}"
     if basis == "event":
         return f"큰 대회 생중계가 있어요. {first}부터 {len(upcoming)}편 골라 뒀어요."
     if basis == "live":
@@ -345,14 +344,14 @@ def recipe(
         if not ok:
             return fallback
         order = " ".join(f"{k}. {s}" for k, s in enumerate(steps, 1))
-        tail = " (요리 이름은 시연용 샘플 정보예요.)" if source == "sample" else ""
         return AssistantAnswer(
             question=text.strip(),
-            text=f"방송에 나온 레시피는 아니고, 일반적인 {dish} 요리법이에요.{tail} 재료는 {', '.join(ing)}. 만드는 법은 {order}",
+            text=f"방송에 나온 레시피는 아니고, 일반적인 {dish} 요리법이에요. 재료는 {', '.join(ing)}. 만드는 법은 {order}",
             known=True,
             via="general",
             sources=[RECIPE_SOURCE],
             sample=source == "sample",
+            sample_note="요리 이름은 시연용 예시 정보예요." if source == "sample" else None,
             recipe=Recipe(dish=dish, dish_source=source, ingredients=ing, steps=steps, notice=RECIPE_NOTICE),
         )
 

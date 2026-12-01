@@ -134,7 +134,10 @@ def test_sample_info_is_marked(client):
 
 def test_save_place(client):
     r = say(client, "여기 찜해 줘", zone="cat:travel", program_id=HOME)
-    assert r["kind"] == "save" and "통영" in r["reply"] and "샘플" in r["reply"]
+    assert r["kind"] == "save" and "통영으로 적어 뒀어요" in r["reply"]
+    assert (
+        "샘플" not in r["reply"] and r["sample"] is True and r["sample_note"]
+    )  # 말에는 없고 표시용 칸으로만
     s = client.get(f"{BASE}/saved", params={"zone": "cat:travel"}).json()["items"][0]
     assert (
         s["title"] == "고향 한 바퀴" and s["tags"][0]["name"] == "통영" and s["tags"][0]["source"] == "sample"

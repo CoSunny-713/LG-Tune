@@ -80,5 +80,20 @@ def main_tag(item: Any, agent: Agent) -> ZoneTag | None:
     return next((t for t in tags(item, agent) if t.kind == agent.special), None)
 
 
-def label(tag: ZoneTag) -> str:
-    return f"{tag.name}(시연용 샘플)" if tag.source == "sample" else tag.name
+SAMPLE_NOTE = "시연용 예시 정보가 들어 있어요."  # 어르신이 듣는 말에는 안 넣고, 응답의 sample_note 칸으로만 (화면이 TV 밖에 표시)
+
+
+def spot(channel_id: str, channel_number: int | None, title: str) -> str:
+    """'11번 MBC 시골 밥상'. 제목이 채널 이름으로 시작하면 채널 이름은 한 번만 ('LG채널 집밥 한 그릇')."""
+    name = "" if title.startswith(channel_id) else f"{channel_id} "
+    number = f"{channel_number}번 " if channel_number else ""
+    return f"{number}{name}{title}"
+
+
+def ro(word: str) -> str:
+    """'통영으로' / '안동으로' / '서울로' / '잡채로' (받침 없거나 ㄹ 받침이면 '로')."""
+    last = word.strip()[-1:] if word.strip() else ""
+    if "가" <= last <= "힣":
+        final = (ord(last) - ord("가")) % 28
+        return f"{word}로" if final in (0, 8) else f"{word}으로"
+    return f"{word}로"
