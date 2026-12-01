@@ -1,15 +1,15 @@
 """출처마다 다른 원본 → 공통 모양(ChannelDraft·ProgramDraft).
 
 - U+ 는 시작 시각만 있음 → 끝 = 같은 채널 다음 방송의 시작 (그날 마지막 방송은 모름 = None)
-- 제목 정리: 끝의 <재>·[N부]·(N부)·[N회]·(N회)·N회 를 떼어 회차·부·재방송 여부로 나눈다
-- "방송 시간이 아닙니다" 같은 빈 시간 안내는 방송이 아니므로 건너뛴다
+- 제목 정리 규칙은 titles.py (회차·부·<재>·부제·꼬리표·언어·지역·최종회 등). 뗀 부분은 extra 에 남김
+- "방송 시간이 아닙니다"·"성인 유료 채널" 같은 안내는 방송이 아니므로 건너뛴다
+- series_key 는 여기서는 임시값. 실제 묶기는 series.py (채널 무관, 핵심 제목 기준)
 - 장르는 data/sample/genre_map.json 의 표준 장르로 바꾼다
   (1) 장르 이름이 동의어 중 하나면 그 표준 장르 (2) 아니면 제목 키워드로 추정 (3) 그래도 없으면 "기타"
 - series_key(회차 묶음)는 제목에서 회차 표기를 떼어 만든다. 규칙으로 안 되면 enrich/judge.py (LLM)
 """
 
 import json
-import re
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from functools import cache
@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from .raw_store import REPO_ROOT
+from .titles import CleanTitle, clean_title, is_not_on_air  # noqa: F401 (다른 곳에서 normalize 를 통해 씀)
 
 GENRE_MAP_PATH = REPO_ROOT / "data" / "sample" / "genre_map.json"
 UNKNOWN_GENRE = "기타"
@@ -76,47 +77,6 @@ def to_standard_genre(raw_genre: str | None, title: str) -> str:
     return UNKNOWN_GENRE
 
 
-# ── 제목 정리 ───────────────────────────────────────────
-
-_RERUN_RE = re.compile(r"\s*[<(]재[>)]\s*$")
-_PART_RE = re.compile(r"\s*(?:\[(\d+)부\]|\((\d+)부\)|(?<=\s)(\d+)부)\s*$")
-_EPISODE_RE = re.compile(r"\s*(?:\[(\d+)회\]|\((\d+)회\)|\((\d+)\)|(?<=\s)(\d+)회)\s*$")
-_NOT_ON_AIR_RE = re.compile(r"^\s*방송\s*시간이\s*아닙니다")
-
-
-@dataclass
-class CleanTitle:
-    title: str
-    episode: int | None = None
-    part: int | None = None
-    rerun: bool = False
-
-
-def _first_int(m: re.Match) -> int:
-    return int(next(g for g in m.groups() if g))
-
-
-def clean_title(raw_title: str) -> CleanTitle:
-    """끝의 표기를 순서 상관없이 떼어 낸다. 예: '나의 이방인 [3부]<재>' → ('나의 이방인', 부=3, 재방송)."""
-    title, out = raw_title.strip(), CleanTitle(title="")
-    changed = True
-    while changed:
-        changed = False
-        if m := _RERUN_RE.search(title):
-            out.rerun, title, changed = True, title[: m.start()], True
-        if m := _PART_RE.search(title):
-            out.part, title, changed = _first_int(m), title[: m.start()], True
-        if m := _EPISODE_RE.search(title):
-            out.episode, title, changed = _first_int(m), title[: m.start()], True
-    out.title = title.strip() or raw_title.strip()
-    return out
-
-
-def is_not_on_air(raw_title: str) -> bool:
-    """'방송 시간이 아닙니다(5시부터 방송 예정)' 같은 빈 시간 안내인지."""
-    return bool(_NOT_ON_AIR_RE.match(raw_title))
-
-
 def make_series_key(channel_id: str, title: str) -> str:
     """같은 프로그램의 회차를 묶는 키. title 은 clean_title 로 표기를 뗀 제목."""
     return f"{channel_id}:{title}"
@@ -150,29 +110,33 @@ def normalize_uplus_channels(raw: dict[str, Any]) -> list[ChannelDraft]:
 
 def normalize_uplus_schedule(raw: dict[str, Any], channel_id: str, day: date) -> list[ProgramDraft]:
     """U+ 채널 하나의 그날 편성 원본 → 방송. 끝 = 다음 방송 시작, 마지막은 None."""
-    items = []
+    items, no_start = [], 0
     for p in raw.get("brdCntTvSchIDtoList") or []:
         if not isinstance(p, dict):
             raise TypeError(f"U+ 편성 항목 형식이 아님: {p!r:.80}")
         title = (p.get("brdPgmTitNm") or "").strip()
-        if not title or not p.get("epgStrtTme") or is_not_on_air(title):
+        if not title or is_not_on_air(title):
+            continue
+        if not p.get("epgStrtTme"):
+            no_start += 1
             continue
         bdate = p.get("brdCntrTvChnlBrdDt") or day.strftime("%Y%m%d")
         start = datetime.strptime(bdate + p["epgStrtTme"], "%Y%m%d%H:%M:%S")
         items.append((start, title, p))
+    if no_start and not items:
+        # 방송 항목은 왔는데 시작 시각이 하나도 없음 → 응답 이상. 빈 편성으로 보면 옛 편성을 지워 버린다
+        raise ValueError(f"채널 {channel_id}: 방송 {no_start}편 모두 시작 시각 없음")
     items.sort(key=lambda x: x[0])
 
     programs = []
     for i, (start, title, p) in enumerate(items):
         end = items[i + 1][0] if i + 1 < len(items) else None
         ct = clean_title(title)
-        extra = {
+        extra = ct.extra() | {
             k: v
             for k, v in {
-                "part": ct.part,
-                "rerun": ct.rerun,
                 "resolution": p.get("brdPgmRsolNm"),
-                "subtitle": p.get("subtBrdYn") == "Y",
+                "closed_caption": p.get("subtBrdYn") == "Y",  # 자막 방송 (부제 subtitle 과 다름)
                 "description_video": p.get("explBrdYn") == "Y",
                 "sign_language": p.get("silaBrdYn") == "Y",
             }.items()

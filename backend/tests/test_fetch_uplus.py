@@ -147,6 +147,14 @@ def test_client_rejects_bad_interval(bad):
         PoliteClient(interval_s=bad)
 
 
+def test_normalize_rejects_items_all_without_start_time():
+    with pytest.raises(ValueError):
+        normalize_uplus_schedule({"brdCntTvSchIDtoList": [{"brdPgmTitNm": "가상"}]}, "9001", DAY)
+    # 안내 항목만 있는 건 정상적인 빈 편성
+    notice = [{"brdPgmTitNm": "방송 시간이 아닙니다(5시부터 방송 예정)"}]
+    assert normalize_uplus_schedule({"brdCntTvSchIDtoList": notice}, "9001", DAY) == []
+
+
 def test_normalize_rejects_non_dict_items():
     with pytest.raises(TypeError):
         normalize_uplus_schedule({"brdCntTvSchIDtoList": [None]}, "9001", DAY)

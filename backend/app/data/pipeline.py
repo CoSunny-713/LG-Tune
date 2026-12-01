@@ -5,6 +5,7 @@
 - 채널 목록은 하루 1번 저장 (kind="channels", key=날짜)
 - 채널별 편성은 채널마다 저장 (kind="schedule", key="날짜:채널ID"), 중복 채널 목록은 뺀 원본
 - 한 채널이 실패해도 나머지는 계속. 실패 채널은 collect_runs.counts["failed_channels"] 에 기록
+- 같은 채널·같은 날을 다시 받으면 그날 옛 방송 줄을 지우고 새로 넣는다
 - 채널별 원본은 정리 전에 먼저 저장 (정리에 실패해도 원인을 볼 수 있게)
 - 그 밖의 오류는 실행 기록을 failed 로 닫은 뒤 다시 던진다 (running 으로 남기지 않음)
 - 실행마다 collect_runs 에 한 줄 (ok: 전부 성공 / partial: 일부 채널 실패 / failed: 채널 목록부터 실패)
@@ -18,9 +19,10 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any, Protocol
 
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from .collect_db import CollectRun, SrcChannel, SrcProgram, upsert
@@ -90,10 +92,10 @@ def run(
             collect.commit()  # 원본 먼저 저장 → 정리에 실패해도 원인을 볼 수 있음
             try:
                 programs = normalize_uplus_schedule(raw, ch.id, day)
-            except (KeyError, TypeError, ValueError) as e:
+            except (KeyError, TypeError, ValueError, AttributeError) as e:  # 칸 모양이 이상한 항목
                 _channel_failed(result, ch, e)
                 continue
-            save_programs(collect, uplus.name, programs)
+            replace_programs(collect, uplus.name, ch.id, day, programs)
             collect.commit()  # 채널마다 저장 → 중간에 멈춰도 받은 만큼은 남음
             result.programs += len(programs)
             if not programs:
@@ -148,6 +150,22 @@ def save_channels(collect: Session, source: str, channels: list[ChannelDraft]) -
         ],
         keys=["source", "src_id"],
     )
+
+
+def replace_programs(
+    collect: Session, source: str, channel_id: str, day: date, programs: list[ProgramDraft]
+) -> None:
+    """그 채널·그날 옛 줄을 지우고 새로 넣는다 (편성이 바뀌어 시작 시각이 달라져도 옛 줄이 남지 않게)."""
+    start = datetime.combine(day, datetime.min.time())
+    collect.execute(
+        delete(SrcProgram).where(
+            SrcProgram.source == source,
+            SrcProgram.src_channel_id == channel_id,
+            SrcProgram.start >= start,
+            SrcProgram.start < start + timedelta(days=1),
+        )
+    )
+    save_programs(collect, source, programs)
 
 
 def save_programs(collect: Session, source: str, programs: list[ProgramDraft]) -> None:
