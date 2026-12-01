@@ -323,6 +323,7 @@ Codex 활용 (항상, 코드는 고치지 말고 의견만 받기)
 | 2026-12-01 | 안 골라도 채워지는 카드 (D86, 사용자 11/30): zone_feature._tier·favorites(채우는 순서 event → watch_live → watch → live → zone, suggested 4개), config(BIG_EVENT_WORDS·ZONE_FAVORITE_SUGGEST), contracts(ZoneUpcoming.why·why_text·lead·sample, ZoneFavorites.suggested, basis 값 추가). 큰 대회는 제목에 있을 때만 — 시연 데이터엔 없어 생중계로 넘어감 |
 | 2026-12-01 | 듣는 말 다듬기 (D86): 샘플 안내 문장을 reply 에서 빼고 sample·sample_note 칸으로(contracts), zone_special.spot(채널 이름 겹침)·ro(으로/로), ZONE 다음 방송 답의 예요/이에요. 시연용 야구 시청 기록은 넣어 보니 s1 의 12/1 종합 하루표가 바뀌어(테스트 40개) 넣지 않음 |
 | 2026-12-01 | 시연용 어르신 demo1 (D86): zone_demo_programs.json 에 seniors·watch_logs(야구 위주 7건), zone_fav.add_demo_programs 가 같이 넣음. 채울 때 같은 단계면 많이 본 것과 더 많이 겹치는 방송을 먼저 |
+| 2026-12-01 | 스포츠 채우는 방식 다시 (D86, 사용자 12/1): 생중계 우선 삭제, 선호 기준 + 특별한 대회 생중계만 끼워 넣기. zone_fav.big_event(새), zone_feature._tier(event·watch·zone 만, 잘 안 보는 종목의 대회도 한 편), zone.build_zone_plan(ZONE_EVENT_BOOST), config(BIG_EVENT_WORDS 에 국대·평가전), contracts(why·basis 에서 watch_live·live 삭제). 목록 첫 줄 = lead = 문구의 방송(고른 경우는 시각 순), 후보 전부 확인하는 테스트 |
 
 ## 시연 후 (지금 안 함)
 - 평일·주말 시청 패턴 분리 (지금은 섞어서 읽음 — 페르소나 테스트로 에러 없는 것만 확인)

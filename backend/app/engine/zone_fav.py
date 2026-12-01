@@ -113,6 +113,16 @@ def hits(item: Any, favs: list[tuple[str, str]]) -> list[Mark]:
     return [m for m in marks(item) if (m[0], norm(m[1])) in want]
 
 
+def big_event(item: Any) -> bool:
+    """특별한 대회 생중계 (월드컵·올림픽·국가대표 경기 등). 편성표 제목에 그 말이 있고 생방송 표시가 있는 스포츠 방송만 —
+    제목에 없으면 큰 대회로 치지 않는다 (지어내지 않음)."""
+    return (
+        bool(getattr(item, "is_live", False))
+        and "스포츠" in genres_of(item)
+        and any(w in (item.title or "") for w in config.BIG_EVENT_WORDS)
+    )
+
+
 def form_of(item: Any) -> str:
     """game = 경기 (제목에 [팀:팀]이 있고 다시 보기 낱말이 없음) / highlight = 하이라이트·리뷰 / program = 그 밖."""
     title = item.title or ""

@@ -6069,12 +6069,11 @@
               "asked",
               "event",
               "watch",
-              "live",
               "zone",
               "none"
             ],
             "title": "Basis",
-            "description": "upcoming 을 무엇으로 채웠나 (맨 앞 방송 기준): chosen = 정한 것 / asked = 말로 물어본 이름 / 안 골랐을 때는 event(큰 대회 생중계) → watch(많이 본 것, 생중계 먼저) → live(그 밖의 생중계) → zone(이 ZONE 방송) / none = 앞으로 편성에 방송이 없음"
+            "description": "upcoming 을 무엇으로 채웠나 (맨 앞 방송 기준): chosen = 정한 것 / asked = 말로 물어본 이름 / 안 골랐을 때는 event(많이 보는 종목의 큰 대회 생중계) → watch(많이 본 것) → zone(이 ZONE 방송. 정규 경기 → 하이라이트) / none = 앞으로 편성에 방송이 없음"
           },
           "upcoming": {
             "items": {
@@ -7007,7 +7006,7 @@
           "lead": {
             "type": "boolean",
             "title": "Lead",
-            "description": "이 목록에서 가장 먼저 권하는 방송 (text 가 말하는 방송). 목록은 시각 순",
+            "description": "가장 먼저 권하는 방송 = text 가 말하는 방송 = 목록의 첫 줄 (언제나 upcoming[0]). 나머지는 시각 순",
             "default": false
           },
           "why": {
@@ -7016,18 +7015,16 @@
               "chosen",
               "asked",
               "event",
-              "watch_live",
               "watch",
-              "live",
               "zone"
             ],
             "title": "Why",
-            "description": "왜 골랐나: chosen = 정한 것 / asked = 물어본 것 / event = 큰 대회 생중계(제목에 월드컵·올림픽 등) / watch_live = 자주 보는 것의 생중계 / watch = 많이 본 것 / live = 그 밖의 생중계 / zone = 이 ZONE 방송"
+            "description": "왜 골랐나: chosen = 정한 것 / asked = 물어본 것 / event = 큰 대회 생중계(제목에 월드컵·올림픽 등) / watch = 많이 본 것 / zone = 이 ZONE 방송. 생중계라는 이유만으로는 앞세우지 않음"
           },
           "why_text": {
             "type": "string",
             "title": "Why Text",
-            "description": "화면에 그대로. 예: '자주 보신 야구 생중계'"
+            "description": "화면에 그대로. 예: '많이 보신 야구'"
           },
           "when": {
             "type": "string",

@@ -103,7 +103,8 @@ def build_zone_plan(i: DayInputs, topic: ZoneTopic, now: datetime) -> Plan:
     liked = {p.id: zone_fav.hits(p, i.favorites) for p, _ in scored.values()} if i.favorites else {}
 
     def rank(p: Program, s) -> float:
-        return s.score + (config.ZONE_FAVORITE_BOOST if liked.get(p.id) else 0.0)
+        event = config.ZONE_EVENT_BOOST if zone_fav.big_event(p) else 0.0  # 특별한 대회 생중계만 끼워 넣음
+        return s.score + event + (config.ZONE_FAVORITE_BOOST if liked.get(p.id) else 0.0)
 
     # 같은 회차는 점수 높은 것 하나만 (같으면 이른 시작 → ID)
     best_of: dict[str, tuple] = {}
@@ -146,6 +147,8 @@ def build_zone_plan(i: DayInputs, topic: ZoneTopic, now: datetime) -> Plan:
         e.reason, e.basis = r.text, r.basis
         if liked.get(e.program_id):
             e.reason = f"좋아한다고 정하신 {liked[e.program_id][0][1]} 방송이에요"
+        elif e.source is not None and zone_fav.big_event(e.source):
+            e.reason = "큰 대회 생중계라 넣었어요"
     notes = {}
     if not entries:
         notes["ZONE"] = NO_TOPIC if not (on_topic or lgs) else (NO_TIME if allowed_any else ALL_BLOCKED)

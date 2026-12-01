@@ -444,7 +444,7 @@ def test_demo_programs_replace_older_demo_set(db_path):
         assert zone_fav.add_demo_programs(s) == 0  # 같으면 다시 안 넣음
 
 
-# ── 안 골라도 채워지는 카드 (사용자 11/30: 큰 대회·자주 보는 종목 생중계 먼저, 없으면 많이 본 것) ──
+# ── 안 골라도 채워지는 카드 (사용자 12/1: 평소엔 선호 기준, 생중계는 특별한 대회가 있을 때만 끼워 넣음) ──
 
 
 def prog(title, live=False, genres=("스포츠",), key="x"):
@@ -457,35 +457,90 @@ def test_fill_order_tiers():
     a = next(x for x in category_agents() if x.ref == "cat:sports")
     watch = [("sport", "야구")]
     tier = lambda p: zone_feature._tier(p, a, watch)[:2]
+    # 많이 보는 종목의 특별한 대회 생중계가 맨 앞, 잘 안 보는 종목의 대회는 많이 본 것 뒤
+    assert tier(prog("2026 WBC [한국:일본]", live=True, genres=("스포츠", "야구"))) == (0, "event")
+    assert tier(prog("[KIA:한화] KBO리그", live=True, genres=("스포츠", "야구"))) == (1, "watch")
+    assert tier(prog("[KIA:한화] KBO리그 다시 보기", genres=("스포츠", "야구"))) == (1, "watch")
     assert tier(prog("2026 북중미 월드컵 [한국:멕시코]", live=True, genres=("스포츠", "축구"))) == (
-        0,
+        2,
         "event",
     )
-    assert tier(prog("2026 북중미 월드컵 하이라이트", genres=("스포츠", "축구"))) == (
-        4,
-        "zone",
-    )  # 생중계만 큰 대회로
-    assert tier(prog("[KIA:한화] KBO리그", live=True, genres=("스포츠", "야구"))) == (1, "watch_live")
-    assert tier(prog("[KIA:한화] KBO리그 다시 보기", genres=("스포츠", "야구"))) == (2, "watch")
-    assert tier(prog("[우리은행:신한은행] 여자프로농구", live=True, genres=("스포츠", "농구"))) == (3, "live")
-    assert tier(prog("스포츠 뉴스")) == (4, "zone")
+    assert tier(prog("축구 국가대표 평가전 [한국:일본]", live=True, genres=("스포츠", "축구"))) == (
+        2,
+        "event",
+    )
+    # 생중계라는 이유만으로는 앞세우지 않음. 대회 이름이 있어도 생중계가 아니면 보통 방송
+    assert tier(prog("[우리은행:신한은행] 여자프로농구", live=True, genres=("스포츠", "농구"))) == (3, "zone")
+    assert tier(prog("2026 북중미 월드컵 하이라이트", genres=("스포츠", "축구"))) == (3, "zone")
+    assert tier(prog("스포츠 뉴스")) == (3, "zone")
     music = next(x for x in category_agents() if x.ref == "cat:music")
     assert (
-        zone_feature._tier(prog("올림픽 기념 음악회", live=True, genres=("클래식",)), music, [])[1] == "live"
+        zone_feature._tier(prog("올림픽 기념 음악회", live=True, genres=("클래식",)), music, [])[1] == "zone"
     )
 
 
 def test_sports_card_is_filled_without_choosing(client):
+    """스포츠를 본 기록이 없는 분(s1): 정규 경기 → 하이라이트 순으로 이른 것부터. 생중계라고 앞세우지 않음."""
     fav = content(client, "cat:sports", at="17:40")["favorites"]
     assert fav["items"] == [] and len(fav["upcoming"]) == 5  # 아무것도 안 골라도 채워짐
-    assert fav["basis"] == "live"  # 시연 데이터에 큰 대회·스포츠 시청 기록이 없음 → 지어내지 않고 생중계로
+    assert fav["basis"] == "zone" and "생중계" not in fav["text"]
     ups = fav["upcoming"]
-    assert [u["start"] for u in ups] == sorted(u["start"] for u in ups)  # 보여 주는 건 시각 순
-    assert sum(u["live"] for u in ups) == 2 and not any(u["why"] == "event" for u in ups)
-    lead = next(u for u in ups if u["lead"])
-    assert lead["live"] is True and lead["why_text"] == "생중계" and lead["title"] in fav["text"]
+    assert ups[0]["lead"] and ups[0]["form"] == "game" and ups[0]["title"] in fav["text"]
+    assert ups[0]["start"] == min(u["start"] for u in ups if u["form"] == "game")  # 가장 이른 경기
+    assert all(u["form"] == "game" and u["why"] == "zone" for u in ups)  # 경기가 5편 넘게 있으면 경기만
+    assert [u["start"] for u in ups[1:]] == sorted(u["start"] for u in ups[1:])  # 나머지는 시각 순
     assert all(u["sample"] for u in ups if u["channel_id"] == "SPO1")
-    assert fav["text"].startswith("생중계 위주로 골라 뒀어요.")
+
+
+def add_event(db_path, pid, title, genre, hour, day=2):
+    for s in open_session(db_path):
+        s.add(
+            Program(
+                id=pid,
+                channel_id="SPO1",
+                title=title,
+                series_key=f"event-{pid}",
+                genre="스포츠",
+                genres=["스포츠", genre],
+                start=datetime(2026, 12, day, hour),
+                end=datetime(2026, 12, day, hour + 2),
+                cast=[],
+                is_new=True,
+                is_live=True,
+            )
+        )
+        s.commit()
+
+
+def fav_of(client, sid):
+    return client.get(f"/api/schedules/{sid}/zones/my/cat:sports/favorites", params=MOCK_AT).json()
+
+
+def test_special_event_is_slotted_in_by_preference(client, db_path):
+    """특별한 대회 생중계: 그 종목을 많이 보는 분은 맨 앞, 다른 종목을 보는 분은 한 편만 뒤쪽에, 기록 없는 분은 맨 앞."""
+    assert not any(u["why"] == "event" for u in fav_of(client, "demo1")["upcoming"])  # 대회가 없으면 없음
+    add_event(db_path, "EV1", "2026 북중미 월드컵 [한국:멕시코]", "축구", 4)
+    d = fav_of(client, "demo1")  # 야구를 보는 분
+    assert d["basis"] == "watch" and d["upcoming"][0]["why"] == "watch"
+    assert [u["program_id"] for u in d["upcoming"] if u["why"] == "event"] == ["EV1"] and len(
+        d["upcoming"]
+    ) == 5
+    s = fav_of(client, "s1")  # 스포츠 기록이 없는 분
+    assert s["basis"] == "event" and s["upcoming"][0]["program_id"] == "EV1" and "큰 대회" in s["text"]
+    add_event(db_path, "EV2", "2026 WBC [한국:일본]", "야구", 12)
+    d = fav_of(client, "demo1")
+    assert d["basis"] == "event" and d["upcoming"][0]["program_id"] == "EV2"
+    assert d["upcoming"][0]["why_text"] == "큰 대회 생중계" and d["upcoming"][0]["title"] in d["text"]
+
+
+def test_special_event_gets_into_zone_schedule(client, db_path):
+    at = {"at": f"{DAY}T17:40:00"}
+    before = client.get("/api/schedules/s1/zones/my/cat:sports/schedule", params=at).json()["items"]
+    assert not any("큰 대회" in x["reason"] for x in before)
+    add_event(db_path, "EV3", "축구 국가대표 평가전 [한국:일본]", "축구", 18, day=1)
+    items = client.get("/api/schedules/s1/zones/my/cat:sports/schedule", params=at).json()["items"]
+    row = next(x for x in items if x["program_id"] == "EV3")
+    assert row["reason"] == "큰 대회 생중계라 넣었어요"
 
 
 def test_suggested_is_short_and_watch_first(client):
@@ -518,7 +573,7 @@ def test_chosen_without_programs_still_fills(client):
     ).json()
     assert (
         r["items"] == [{"kind": "team", "name": "없는팀"}]
-        and r["basis"] == "live"
+        and r["basis"] == "zone"
         and len(r["upcoming"]) == 5
     )
 
@@ -614,3 +669,32 @@ def test_choosing_a_sport_leads_with_that_sport_game(client):
             and "스포츠 하이라이트부터" not in r["text"]
         )
         assert [u["start"] for u in r["upcoming"]] == sorted(u["start"] for u in r["upcoming"])
+
+
+def test_text_names_the_first_row_for_every_option(client):
+    """어떤 종목·팀·가수를 골라도 문구가 말하는 방송 = 목록 첫 줄 = lead (스포츠·음악 후보 전부, 안 고른 경우 포함)."""
+    checked = 0
+    for sid in ("demo1", "s1"):
+        for ref in ("cat:sports", "cat:music"):
+            url = f"/api/schedules/{sid}/zones/my/{ref}/favorites"
+            options = client.get(url, params=MOCK_AT).json()["options"]
+            assert options, ref
+            for items in [[], *([{"kind": o["kind"], "name": o["name"]}] for o in options)]:
+                r = client.put(url, params=MOCK_AT, json={"items": items}).json()
+                ups = r["upcoming"]
+                assert ups and [u["lead"] for u in ups] == [True] + [False] * (len(ups) - 1), (sid, items)
+                first = ups[0]
+                assert f"{first['when']} " in r["text"] and first["title"] in r["text"], (
+                    sid,
+                    items,
+                    r["text"],
+                )
+                others = [u["title"] for u in ups[1:] if u["title"] not in first["title"]]
+                assert not any(t in r["text"] for t in others), (sid, items, r["text"])
+                earliest = min(u["start"] for u in ups)
+                assert ("부터" in r["text"]) == (first["start"] == earliest), (sid, items, r["text"])
+                if items:
+                    assert r["basis"] == "chosen" and first["start"] == earliest, (sid, items)
+                    assert [u["start"] for u in ups] == sorted(u["start"] for u in ups)
+                checked += 1
+    assert checked > 20

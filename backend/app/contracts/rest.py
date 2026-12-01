@@ -556,13 +556,14 @@ class ZoneUpcoming(BaseModel):
         default=False, description="시연용으로 넣은 방송이거나 예시 정보로 고름. 화면에 '예시'"
     )
     lead: bool = Field(
-        default=False, description="이 목록에서 가장 먼저 권하는 방송 (text 가 말하는 방송). 목록은 시각 순"
+        default=False,
+        description="가장 먼저 권하는 방송 = text 가 말하는 방송 = 목록의 첫 줄 (언제나 upcoming[0]). 나머지는 시각 순",
     )
-    why: Literal["chosen", "asked", "event", "watch_live", "watch", "live", "zone"] = Field(
+    why: Literal["chosen", "asked", "event", "watch", "zone"] = Field(
         description="왜 골랐나: chosen = 정한 것 / asked = 물어본 것 / event = 큰 대회 생중계(제목에 월드컵·올림픽 등) / "
-        "watch_live = 자주 보는 것의 생중계 / watch = 많이 본 것 / live = 그 밖의 생중계 / zone = 이 ZONE 방송"
+        "watch = 많이 본 것 / zone = 이 ZONE 방송. 생중계라는 이유만으로는 앞세우지 않음"
     )
-    why_text: str = Field(description="화면에 그대로. 예: '자주 보신 야구 생중계'")
+    why_text: str = Field(description="화면에 그대로. 예: '많이 보신 야구'")
     when: str = Field(description="예: '오늘 19:00' · '내일 14:00' · '12월 3일 19:00'")
     in_zone_schedule: bool = Field(description="오늘 이 ZONE 편성에 들어가 있음")
 
@@ -576,9 +577,9 @@ class ZoneFavorites(BaseModel):
     kinds: list[str] = Field(description="이 ZONE 에서 정할 수 있는 종류. 비면 정하기 없음")
     max: int
     items: list[ZoneFavorite]
-    basis: Literal["chosen", "asked", "event", "watch", "live", "zone", "none"] = Field(
+    basis: Literal["chosen", "asked", "event", "watch", "zone", "none"] = Field(
         description="upcoming 을 무엇으로 채웠나 (맨 앞 방송 기준): chosen = 정한 것 / asked = 말로 물어본 이름 / "
-        "안 골랐을 때는 event(큰 대회 생중계) → watch(많이 본 것, 생중계 먼저) → live(그 밖의 생중계) → zone(이 ZONE 방송) / "
+        "안 골랐을 때는 event(많이 보는 종목의 큰 대회 생중계) → watch(많이 본 것) → zone(이 ZONE 방송. 정규 경기 → 하이라이트) / "
         "none = 앞으로 편성에 방송이 없음"
     )
     upcoming: list[ZoneUpcoming] = Field(default_factory=list)

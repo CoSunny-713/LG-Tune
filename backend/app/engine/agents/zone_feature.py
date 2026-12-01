@@ -109,25 +109,22 @@ def chosen(i: DayInputs, agent: Agent) -> list[tuple[str, str]]:
 
 _WHY_TEXT = {
     "event": "큰 대회 생중계",
-    "watch_live": "자주 보신 {name} 생중계",
     "watch": "많이 보신 {name}",
-    "live": "생중계",
     "zone": "{zone} 방송",
     "chosen": "좋아한다고 정하신 {name}",
     "asked": "물어보신 {name}",
 }
+_FORM_RANK = {"game": 0, "highlight": 1, "program": 2}
 
 
 def _tier(p: Program, agent: Agent, watch: list[tuple[str, str]]) -> tuple[int, str, list]:
-    """안 골라도 채우는 순서 (사용자 11/30): 큰 대회 생중계 → 자주 보는 것의 생중계 → 많이 본 것 → 그 밖의 생중계 → 나머지.
-    큰 대회는 편성표 제목에 그 말이 있을 때만 (지어내지 않음). 스포츠처럼 팀을 정하는 ZONE 에만 적용."""
+    """안 골라도 채우는 순서 (사용자 12/1): 평소엔 **선호**가 기준이고 생중계라는 이유만으로 앞세우지 않는다.
+    0 많이 보는 종목의 특별한 대회 생중계 → 1 많이 본 것(경기·하이라이트) → 2 그 밖의 특별한 대회 생중계 → 3 나머지.
+    특별한 대회는 zone_fav.big_event (제목에 그 말 + 생방송 표시, 스포츠만)."""
     hit = zone_fav.hits(p, watch)
-    live = bool(p.is_live)
-    if live and "team" in agent.favorite and any(w in (p.title or "") for w in config.BIG_EVENT_WORDS):
-        return 0, "event", hit
-    if hit:
-        return (1, "watch_live", hit) if live else (2, "watch", hit)
-    return (3, "live", []) if live else (4, "zone", [])
+    if zone_fav.big_event(p):
+        return (0 if hit else 2), "event", hit
+    return (1, "watch", hit) if hit else (3, "zone", [])
 
 
 def favorites(
@@ -159,25 +156,34 @@ def favorites(
     watch = [(x.kind, x.name) for x in seen if x.kind in agent.favorite][: config.ZONE_INTEREST_MAX]
     rows: list[tuple[Program, str, list]] = []  # (방송, 왜, 맞은 것)
     favs, basis = named or picked, "asked" if named else "chosen"
-    form_rank = {"game": 0, "highlight": 1, "program": 2}
+    form_rank = _FORM_RANK
 
     def order(p: Program, tier: int = 0) -> tuple:
         """고르는 순서: 단계 → 고른 것·많이 본 것과 더 많이 겹치는 방송 → 이른 시각 → 경기가 하이라이트보다 먼저.
-        '야구'를 골랐는데 같은 시각의 종합 하이라이트가 야구 경기보다 앞서지 않게."""
+        '야구'를 골랐는데 같은 시각의 종합 하이라이트가 야구 경기보다 앞서지 않게.
+        본 기록이 없어 '나머지'로 채울 때(3단계)는 정규 경기 → 하이라이트 → 그 밖 순서가 시각보다 먼저."""
         overlap = len(zone_fav.hits(p, [*favs, *watch]))
-        return (tier, -overlap, p.start, form_rank[zone_fav.form_of(p)], p.id)
+        form = form_rank[zone_fav.form_of(p)]
+        return (tier, -overlap, form if tier == 3 else 0, p.start, form, p.id)
 
     if favs:
+        # 고르거나 물어본 것은 전부 '그 방송'이라 이른 시각부터. 같은 시각이면 경기가 하이라이트보다 먼저.
         rows = [(p, basis, hit) for p in future if (hit := zone_fav.hits(p, favs))]
-        rows.sort(key=lambda r: order(r[0]))
+        rows.sort(key=lambda r: (r[0].start, *order(r[0])[1:]))
     if not rows and not named:  # 안 골랐거나, 고른 것의 방송이 없음 → 채워서 줌
         favs = watch
         ranked = sorted(((*_tier(p, agent, watch), p) for p in future), key=lambda r: order(r[3], r[0]))
         rows = [(p, why, hit) for _, why, hit, p in ranked]
-        basis = {"watch_live": "watch"}.get(rows[0][1], rows[0][1]) if rows else "none"
-    rows = rows[: config.ZONE_FAVORITE_UPCOMING]  # 고르는 건 위 순서로, 보여 주는 건 방송 시각 순으로
+        basis = rows[0][1] if rows else "none"
+        # 잘 안 보는 종목의 특별한 대회도 한 편은 끼워 넣음 (많이 본 것에 밀려 잘리지 않게, 맨 앞은 아님)
+        top, n = rows[: config.ZONE_FAVORITE_UPCOMING], config.ZONE_FAVORITE_UPCOMING
+        extra = next((r for r in rows[n:] if r[1] == "event"), None)
+        if extra and not any(r[1] == "event" for r in top):
+            rows = [*top[:-1], extra]
+    # 목록 첫 줄 = 먼저 권하는 방송(lead) = 문구가 말하는 방송. 나머지는 시각 순.
+    rows = rows[: config.ZONE_FAVORITE_UPCOMING]
     lead = rows[0][0].id if rows else None
-    rows.sort(key=lambda r: (r[0].start, r[0].id != lead, r[0].id))
+    rows.sort(key=lambda r: (r[0].id != lead, r[0].start, form_rank[zone_fav.form_of(r[0])], r[0].id))
     numbers = {c.id: c.number for c in session.scalars(select(Channel))}
     in_plan = {e.program_id for e in zone_fill(i, agent.topic, at, Lookahead(session, i))[0].entries}
     upcoming = [
@@ -242,12 +248,17 @@ def _fav_text(agent: Agent, basis: str, favs: list[tuple[str, str]], upcoming: l
         if basis in ("asked", "chosen"):
             return f"{names} {what}은 앞으로 며칠 편성에 없어요."
         return f"{agent.zone_label} 방송은 앞으로 며칠 편성에 없어요."
-    x = next((u for u in upcoming if u.lead), upcoming[0])
+    x = upcoming[0]  # 목록 첫 줄 (favorites 가 lead 를 맨 앞에 둠)
     first = f"{x.when} {zone_special.spot(x.channel_id, x.channel_number, x.title)}"
+    if any(u.start < x.start for u in upcoming):  # 권하는 방송이 가장 이른 방송이 아니면 '부터'라고 하지 않음
+        head = {
+            "event": "큰 대회 생중계가 있어요. ",
+            "zone": f"{agent.zone_label} 방송을 골라 뒀어요. ",
+            "watch": f"많이 보신 {names} {what}이에요. ",
+        }.get(basis, "")
+        return f"{head}{first} 등 {len(upcoming)}편 있어요."
     if basis == "event":
         return f"큰 대회 생중계가 있어요. {first}부터 {len(upcoming)}편 골라 뒀어요."
-    if basis == "live":
-        return f"생중계 위주로 골라 뒀어요. {first}부터 {len(upcoming)}편 있어요."
     if basis == "zone":
         return f"{agent.zone_label} 방송을 골라 뒀어요. {first}부터 {len(upcoming)}편 있어요."
     lead = "많이 보신 " if basis == "watch" else ""
