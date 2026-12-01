@@ -1,5 +1,6 @@
-"""데이터 수집 pipeline: 가짜 출처(값 전부 가상, 네트워크 없음)로 끝까지 돌아 두 DB에 들어가는지."""
+"""데이터 수집 pipeline: 가짜 U+(실제 응답과 같은 모양, 값은 가상, 네트워크 없음) → 수집 DB."""
 
+import json
 from datetime import date, datetime
 
 import pytest
@@ -15,18 +16,15 @@ from app.data.collect_db import (
     make_collect_session_factory,
 )
 from app.data.pipeline import run
-from app.data.sources.fake import FakeSkylifeSource, FakeUplusSource
-from app.models.db import Channel, Program, init_db, make_engine, make_session_factory
+from app.data.raw_store import load_raw
+from app.data.sources import SourceError
+from app.data.sources.fake import FAKE_DIR, FakeUplusSource
 
 DAY = date(2026, 12, 1)
 
 
-@pytest.fixture
-def session():
-    engine = make_engine(":memory:")
-    init_db(engine)
-    with make_session_factory(engine)() as s:
-        yield s
+def load_fake(name):
+    return json.loads((FAKE_DIR / name).read_text(encoding="utf-8").replace("{DATE}", "20261201"))
 
 
 @pytest.fixture
@@ -37,44 +35,108 @@ def collect():
         yield s
 
 
-def test_pipeline_runs_end_to_end_with_fake_sources(session, collect):
-    result = run(DAY, session, collect, FakeUplusSource(), FakeSkylifeSource())
+def count(s, model):
+    return s.scalar(select(func.count()).select_from(model))
 
-    assert result.used == "uplus+skylife"
-    # 공통 DB: 채널 번호 = U+ 채널 번호
-    assert session.get(Channel, "VCH1").number == 101
-    # U+ 는 시작 시각만 → 끝 = 다음 방송 시작, 마지막 방송은 day_end
-    progs = session.scalars(select(Program).where(Program.channel_id == "VCH1").order_by(Program.start)).all()
-    assert [p.end for p in progs] == [datetime(2026, 12, 1, h) for h in (7, 8, 9)]
-    # 장르는 표준 장르로 ("보도" → "뉴스"), 회차는 series_key 에서 뗌
-    assert progs[0].genre == "뉴스"
-    assert progs[1].series_key == "VCH1:가상 마을 이야기"
 
-    # 수집 DB: 원본·출처별 표·실행 기록
-    assert collect.scalar(select(func.count()).select_from(RawResponse)) == 2  # uplus, skylife
-    ch = collect.scalar(select(SrcChannel).where(SrcChannel.src_id == "VCH1"))
-    assert (ch.number, ch.genre) == (101, "가상지상파")
-    ep = collect.scalar(select(SrcProgram).where(SrcProgram.raw_title == "가상 마을 이야기 3회"))
-    assert (ep.title, ep.episode, ep.rating, ep.end) == ("가상 마을 이야기", 3, "12세", None)
-    run_row = collect.get(CollectRun, result.run_id)
-    assert (run_row.status, run_row.used) == ("ok", "uplus+skylife")
+def test_pipeline_saves_channels_and_programs_and_keeps_going_after_failure(collect):
+    r = run(DAY, collect, FakeUplusSource())
+
+    # 채널 4개 중 9003 은 실패, 9004 는 편성 없음 → 일부 실패(partial)
+    assert (r.status, r.channels, r.failed_channels, r.empty_channels) == ("partial", 4, ["9003"], ["9004"])
+    # 9001: 7편 중 '방송 시간이 아닙니다' 1편 빼고 6편, 9002: 2편
+    assert r.programs == 8 == count(collect, SrcProgram)
+
+    ch = collect.scalar(select(SrcChannel).where(SrcChannel.src_id == "9002"))
+    assert (ch.source, ch.number, ch.name, ch.genre, ch.is_candidate) == (
+        "uplus",
+        5,
+        "지역 가상방송",
+        "지상파/종편",
+        False,
+    )
+
+    p = collect.scalar(select(SrcProgram).where(SrcProgram.start == datetime(2026, 12, 1, 20, 0)))
+    assert (p.title, p.episode, p.rating, p.genre, p.end) == ("가상 일일극 별빛 마을", 12, "12세", "03", None)
+    first = collect.scalar(select(SrcProgram).where(SrcProgram.start == datetime(2026, 12, 1, 0, 20)))
+    assert first.title == "가상 특집 나의 이웃"
+    assert first.extra == {"part": 3, "rerun": True, "resolution": "HD"}
+
+    run_row = collect.get(CollectRun, r.run_id)
+    assert (run_row.status, run_row.used) == ("partial", "uplus")
+    assert run_row.counts["failed_channels"] == ["9003"]
     assert run_row.finished_at is not None
 
 
-def test_running_twice_overwrites_instead_of_duplicating(session, collect):
-    run(DAY, session, collect, FakeUplusSource(), FakeSkylifeSource())
-    run(DAY, session, collect, FakeUplusSource(), FakeSkylifeSource())
+def test_raw_channel_list_saved_once_and_removed_from_schedule_raw(collect):
+    run(DAY, collect, FakeUplusSource())
 
-    assert collect.scalar(select(func.count()).select_from(RawResponse)) == 2
-    assert collect.scalar(select(func.count()).select_from(SrcProgram)) == 5
-    assert session.scalar(select(func.count()).select_from(Program)) == 5
-    # 실행 기록은 덮어쓰지 않고 쌓임
-    assert collect.scalar(select(func.count()).select_from(CollectRun)) == 2
+    ch_raw = load_raw(collect, "uplus", "2026-12-01", kind="channels")
+    assert set(ch_raw) == {"brdCntrTvChnlIDtoList", "brdGnreDtoList"}
+    sch_raw = load_raw(collect, "uplus", "2026-12-01:9001", kind="schedule")
+    assert "brdCntrTvChnlIDtoList" not in sch_raw and "brdGnreDtoList" not in sch_raw
+    assert len(sch_raw["brdCntTvSchIDtoList"]) == 7  # 원본은 다듬기 전 그대로 (안내 항목 포함)
+    # 채널 목록 1 + 성공한 채널 3 (실패한 9003 은 원본 없음)
+    assert count(collect, RawResponse) == 4
 
 
-def test_failed_run_is_recorded(session, collect):
-    with pytest.raises(NotImplementedError):
-        run(DAY, session, collect, FakeUplusSource(fail=True), FakeSkylifeSource(fail=True))
-    run_row = collect.scalars(select(CollectRun)).one()
-    assert run_row.status == "failed"
-    assert "전날 저장본" in run_row.error
+def test_running_twice_overwrites_instead_of_duplicating(collect):
+    run(DAY, collect, FakeUplusSource())
+    run(DAY, collect, FakeUplusSource())
+
+    assert count(collect, SrcChannel) == 4
+    assert count(collect, SrcProgram) == 8
+    assert count(collect, RawResponse) == 4  # 채널 목록 1 + 채널 3, 덮어써서 그대로
+    assert count(collect, CollectRun) == 2  # 실행 기록은 쌓임
+
+
+def test_channel_list_failure_is_recorded(collect):
+    src = FakeUplusSource()
+    src.client.opener = lambda url, headers, timeout: (_ for _ in ()).throw(OSError("가짜 연결 실패"))
+    with pytest.raises(SourceError):
+        run(DAY, collect, src)
+    row = collect.scalars(select(CollectRun)).one()
+    assert row.status == "failed"
+    assert "채널 목록 실패" in row.error
+
+
+# ── 이상한 응답 (CodeRabbit 리뷰 반영) ─────────────────────
+
+
+def schedule_body(items) -> bytes:
+    return json.dumps({"brdCntTvSchIDtoList": items, "brdCntrTvChnlBrdDt": "20261201"}).encode()
+
+
+def test_null_schedule_item_fails_only_that_channel_and_keeps_raw(collect):
+    good = load_fake("uplus_schedule_9001.json")["brdCntTvSchIDtoList"][:2]
+    r = run(DAY, collect, FakeUplusSource(bodies={"9002": schedule_body([good[0], None])}))
+
+    assert r.status == "partial"
+    assert set(r.failed_channels) == {"9002", "9003"}
+    assert r.programs == 6  # 9001 은 그대로 다 들어감
+    # 정리에 실패한 9002 도 원본은 남아 원인을 볼 수 있음
+    assert load_raw(collect, "uplus", "2026-12-01:9002", kind="schedule")["brdCntTvSchIDtoList"][1] is None
+
+
+def test_schedule_response_without_list_is_failure_not_empty(collect):
+    r = run(DAY, collect, FakeUplusSource(bodies={"9002": b"{}"}))
+    assert "9002" in r.failed_channels
+    assert "9002" not in r.empty_channels
+    assert r.empty_channels == ["9004"]  # 진짜 빈 편성([])은 실패가 아님
+
+
+def test_empty_channel_list_response_fails_run(collect):
+    with pytest.raises(SourceError):
+        run(DAY, collect, FakeUplusSource(bodies={None: b"{}"}))
+    row = collect.scalars(select(CollectRun)).one()
+    assert (row.status, row.finished_at is not None) == ("failed", True)
+
+
+def test_bad_channel_item_closes_run_as_failed_not_running(collect):
+    body = json.dumps({"brdCntrTvChnlIDtoList": [{"urcBrdCntrTvChnlNo": "5"}], "brdGnreDtoList": []})
+    with pytest.raises(TypeError):
+        run(DAY, collect, FakeUplusSource(bodies={None: body.encode()}))
+    row = collect.scalars(select(CollectRun)).one()
+    assert row.status == "failed"
+    assert row.error.startswith("채널 목록 실패")
+    assert load_raw(collect, "uplus", "2026-12-01", kind="channels") is not None  # 원본은 남음

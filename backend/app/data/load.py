@@ -15,8 +15,10 @@ from .normalize import UNKNOWN_GENRE, ChannelDraft, ProgramDraft
 def load(session: Session, channels: list[ChannelDraft], programs: list[ProgramDraft]) -> dict[str, int]:
     """DB에 넣고 표별 줄 수를 돌려준다."""
     for c in channels:
-        session.merge(Channel(id=c.id, number=c.number, name=c.name))
+        session.merge(Channel(id=c.id, number=c.number or 0, name=c.name))
     for p in programs:
+        if p.end is None:  # 끝 시각을 모르는 방송(U+ 그날 마지막)은 공통 표에 넣지 않음 (end 필수)
+            continue
         genres = p.genres or [UNKNOWN_GENRE]
         session.merge(
             Program(
@@ -34,4 +36,4 @@ def load(session: Session, channels: list[ChannelDraft], programs: list[ProgramD
             )
         )
     session.commit()
-    return {"channels": len(channels), "programs": len(programs)}
+    return {"channels": len(channels), "programs": sum(p.end is not None for p in programs)}

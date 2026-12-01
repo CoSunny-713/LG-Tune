@@ -1,13 +1,13 @@
 # 데이터 수집 설계 (A · 데이터)
 
 > 이 폴더(`backend/app/data/`)의 작업 기준. 다른 담당이 기대는 약속(DB 칸, 채널 번호 규칙, 외부 자료 출처)은 `docs/명세.md` 에도 적는다.
-> 처음 작성: 이슈 #12 (2026-11-27) · 수집 DB: 이슈 #24 (2026-11-30)
+> 처음 작성: 이슈 #12 (2026-11-27) · 수집 DB: 이슈 #24 (2026-11-30) · U+ 받기: 이슈 #28 (2026-12-01)
 
 ## 출처
 | 순서 | 출처 | 가져오는 것 | 비고 |
 | --- | --- | --- | --- |
 | 기준 | U+tv 홈페이지 채널 안내 | 후보 채널, 시간표, **U+ 채널 번호** | 오늘 포함 5일치, **시작 시각만** 있음. epg2xml LG 코드 참고 (https://github.com/epg2xml/epg2xml/blob/main/epg2xml/providers/lg.py), 코드는 복사하지 않음 |
-| 보강 1 | 스카이라이프 편성표 `https://www.skylife.co.kr/api/api/public/tv/schedule/YYYYMMDD` | 출연진, 세부 장르, 생방송 여부 | 같은 채널 + 가까운 시각 + 비슷한 제목으로 U+ 방송과 짝지음 |
+| 보강 1 | 스카이라이프 편성표 | 출연진, 세부 장르, 생방송 여부 | 같은 채널 + 가까운 시각 + 비슷한 제목으로 U+ 방송과 짝지음. **옛 주소 `…/api/api/public/tv/schedule/YYYYMMDD` 는 404 → 새 주소 찾기 이슈 #29** |
 | 보강 2 | TMDB | 시리즈 출연진(고정/게스트 구분), 인물(동명이인) 확인 | API 키는 `backend/.env` → `settings` 로만 읽음 |
 
 ## 원칙
@@ -19,10 +19,32 @@
 ```
 받기(sources) → 원본 저장(raw_store) → 정리(normalize) → 출처별 저장 → 짝짓기(merge) → 보강(enrich) → 공통 DB 넣기(load)
 ```
+> **지금 동작하는 범위 (#28)**: U+ 받기 → 원본 저장 → 정리 → 출처별 저장(수집 DB)까지. 공통 DB 넣기는 후보 채널 규칙과 함께 다음 이슈, 짝짓기·보강·실패 시 대체는 그 뒤.
 - **매일 새벽 자동 수집.** 실행 입구는 `uv run python -m app.data --date YYYY-MM-DD` (매일 돌리는 방법은 나중에 정함)
 - **실패 시**: U+ 실패 → 스카이라이프만 / 둘 다 실패 → 전날 저장본으로 진행
 - U+ 는 시작 시각만 있으므로 **끝 시각 = 같은 채널 다음 방송의 시작 시각**
 - 장르는 `data/sample/genre_map.json` 표준 장르로 바꾼다
+
+## U+ 받기 (`sources/uplus.py`)
+- 주소 하나: `GET https://www.lguplus.com/uhdc/fo/prdv/chnlgid/v1/tv-schedule-list`
+  - 인자 없이 → 채널 목록 `brdCntrTvChnlIDtoList`(347개 안팎) + 채널 장르 `brdGnreDtoList`
+  - `urcBrdCntrTvChnlId=<채널ID>&brdCntrTvChnlBrdDt=YYYYMMDD` → 그 채널의 그날 편성 `brdCntTvSchIDtoList` (+ 채널 목록이 매번 중복으로 붙음)
+- 채널 번호는 지역 방송이 나눠 쓴다 (예: 5번 = SBS·TJB·KNN…). 채널은 번호가 아니라 **U+ 채널 ID** 로 구분
+- 하루 수집 = 채널 목록 1번 + 채널마다 1번 (약 350번), 간격 1초 → 6~7분
+- 원본: 채널 목록은 하루 1번(`kind="channels"`, `key=날짜`), 채널별 편성은 중복 채널 목록을 뺀 뒤 저장(`kind="schedule"`, `key="날짜:채널ID"`)
+
+**사이트 부담 줄이기 (`sources/http.py`)**
+- 요청 사이 최소 1초 (앞 요청이 끝난 때부터), 시간 제한 10초, 실패하면 재시도 2번 (더 오래 쉬었다가)
+- 4xx(404 등)는 다시 해도 같으므로 재시도하지 않음 (429 는 재시도)
+- User-Agent 는 브라우저로 꾸미지 않고 `LG-Tune student project (...)` 로 정체를 밝힘
+- 한 채널이 실패해도 나머지는 계속. 실패 채널은 `collect_runs.counts["failed_channels"]`, 상태는 `partial`
+
+**정리 규칙 (`normalize.py`)**
+- 끝 시각 = 같은 채널 다음 방송 시작. 그날 마지막 방송은 모름(`None`)
+- 제목 끝의 `<재>`, `[N부]`/`(N부)`/` N부`, `[N회]`/`(N회)`/` N회`/`(N)` 를 떼어 `title`(정리본)·`episode`·`extra.part`·`extra.rerun` 으로. 1부·2부는 같은 `series_key`
+- `방송 시간이 아닙니다(…)` 같은 빈 시간 안내는 건너뜀
+- 등급 코드 0~4 → 전체/7세/12세/15세/19세. 방송 장르는 아직 U+ 코드 그대로(`src_programs.genre`), 표준 장르로 바꾸는 표는 다음 이슈
+- 화질·자막·화면해설·수화는 `extra` 에
 
 ## 저장 위치
 | 무엇 | 어디 | Git |
@@ -58,17 +80,21 @@
 ## 파일
 | 파일 | 하는 일 |
 | --- | --- |
-| `sources/uplus.py` · `skylife.py` · `tmdb.py` | 외부 응답 받기 (아직 빈 함수) |
-| `sources/fake.py` | 테스트용 가짜 응답 (전부 가상 값) |
+| `sources/http.py` | 요청 간격·시간 제한·재시도·정직한 User-Agent |
+| `sources/uplus.py` | U+ 채널 목록·채널별 편성 받기 |
+| `sources/skylife.py` · `tmdb.py` | 아직 빈 함수 (스카이라이프는 #29) |
+| `sources/fake.py` · `sources/fake_data/` | 테스트용 가짜 응답. U+ 는 실제와 같은 칸 이름·모양, 값은 전부 가상 |
 | `collect_db.py` | 수집 DB 표 정의, DB 열기, 덮어쓰기 도우미, 인물 저장 |
 | `raw_store.py` | 원본 저장·읽기(`raw_responses`), 가장 최근 저장본 찾기 |
-| `normalize.py` | 출처별 응답 → 공통 모양(`ProgramDraft`), 제목에서 회차 떼기 |
+| `normalize.py` | 출처별 응답 → 공통 모양(`ChannelDraft`·`ProgramDraft`), 제목 정리 |
 | `merge.py` | U+ ↔ 스카이라이프 짝짓기 |
 | `enrich/cast.py` | TMDB 출연진·동명이인 |
 | `enrich/judge.py` | LLM 판단 (형식 검사·`llm_judgments` 저장) |
-| `load.py` | 공통 DB에 넣기 |
+| `load.py` | 공통 DB에 넣기 (지금은 안 부름, 다음 이슈) |
 | `pipeline.py` · `__main__.py` | 전체 순서 · 실행 입구 |
 
-## 남은 일 (공통 PR 필요)
-- `docs/명세.md` 7절 "외부 자료 출처"에 U+tv, 스카이라이프, TMDB, epg2xml(참고) 기록 + 이용약관 확인 → **실제 수집 코드를 넣기 전에**
-- `settings.py` 에 `tmdb_api_key` 추가
+## 남은 일
+- U+tv: 이용약관 제25조(자동화 수단 접근은 사전 허락 필요) → 멘토 피드백으로 비영리 교육 목적 수집 진행 중 (명세 7장). 하루 1번·간격 1초·프로젝트 이름 UA·재배포 안 함을 지킨다
+- 스카이라이프 이용약관 확인 (#29)
+- 후보 채널 규칙 + 공통 DB 넣기, U+ 방송 장르 코드 → 표준 장르 표
+- 스카이라이프 새 주소 (#29), TMDB (명세 7장 기록 + `settings.py` 에 `tmdb_api_key`, 공통 PR)
