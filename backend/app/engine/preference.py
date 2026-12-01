@@ -76,6 +76,9 @@ class Profile:
         default_factory=dict
     )  # 장르 목록 기준, 시청 시간 중 그 장르가 든 비율
     trial_genres: tuple[str, ...] = ()  # 관심사 맛보기 장르 (D73): 바꾼 뒤 며칠, 새로 추천 칸에 먼저
+    genre_by_band: dict[str, dict[str, float]] = field(
+        default_factory=dict
+    )  # 시간대(아침·낮·저녁·밤) → 장르 취향 0~1 (D88). 기록이 충분한 시간대만
     cold_fill: bool = False  # 첫 주 하루표 (D87): 켜짐 패턴을 몰라 기상~취침 전체를 채우는 중
     timeslot_seen: set[str] | None = (
         None  # 실제 시청 기록이 있는 시간대(아침·낮·저녁·밤). None = 손으로 만든 취향표
@@ -91,6 +94,18 @@ class Profile:
         if self.hour_weight.get(dt.hour, 0.0) >= config.TIMESLOT_HOUR_MIN_WEIGHT:
             return self.timeslot_hour.get(dt.hour, 0.0)
         return self.timeslot.get(band_of(dt), 0.0)
+
+    def genre_at(self, genre: str, dt: datetime) -> float:
+        """그 시각의 장르 점수 (D88): 전체 장르 취향에 그 시간대 장르 습관을 섞음. 그 시간대 기록이 적으면 전체 취향 그대로.
+        전체 취향이 0 인 장르는 0 (본 적 없는 장르를 시간대만으로 올리지 않음)."""
+        overall = self.genre.get(genre, 0.0)
+        band = self.genre_by_band.get(band_of(dt))
+        mix = config.BAND_GENRE_MIX
+        if overall <= 0 or band is None or mix <= 0:
+            return overall
+        return (1 - mix) * overall + mix * (
+            self.history_share * band.get(genre, 0.0) + (1 - self.history_share) * overall
+        )
 
     def tier(self, hour: int) -> str:
         """그 시각의 TV 켜짐 단계 (높음·중간·낮음). 패턴을 모르면 '중간'."""
@@ -309,6 +324,29 @@ def exposure_corrected_genre(weighted: list[WeightedLog], past_programs: list[Pr
     return {g: seen[g] / (expected[g] + config.GENRE_EXPOSURE_PRIOR) for g in seen}
 
 
+def band_genre_taste(
+    weighted: list[WeightedLog], past_programs: list[Program]
+) -> dict[str, dict[str, float]]:
+    """시간대별 장르 습관 (D88): 시간대(아침·낮·저녁·밤)마다 그 시간대 기록만으로 장르 점수(0~1)를 만든다.
+    전체 장르 취향과 같은 셈법 (신호 세기·반감기, 지난 편성이 있으면 노출 보정 D57). 그 시간대 기록 무게 합(반감기만)이
+    BAND_GENRE_MIN_WEIGHT 보다 적으면 그 시간대는 만들지 않음 (→ 전체 취향 그대로)."""
+    if config.BAND_GENRE_MIX <= 0:
+        return {}
+    by_band: dict[str, list[WeightedLog]] = defaultdict(list)
+    for w in weighted:
+        by_band[band_of(w.log.started_at)].append(w)
+    out = {}
+    for band, logs in by_band.items():
+        if sum(w.weight / config.SIGNAL[w.log.how_started] for w in logs) < config.BAND_GENRE_MIN_WEIGHT:
+            continue
+        raw: dict[str, float] = defaultdict(float)
+        for w in logs:
+            for g in genres_of(w.log):
+                raw[g] += w.weight
+        out[band] = _normalize(exposure_corrected_genre(logs, past_programs) or raw)
+    return out
+
+
 def build_profile(
     logs: list[WatchLog],
     senior: Senior,
@@ -341,6 +379,7 @@ def build_profile(
     corrected = exposure_corrected_genre(weighted, past_programs or [])
     if corrected:
         genre = corrected
+    genre_by_band = band_genre_taste(weighted, past_programs or [])
 
     n = len(weighted)
     share = n / (n + config.COLD_START_K)
@@ -360,6 +399,7 @@ def build_profile(
         focus_budget_min=config.DEFAULT_BUDGET_MIN if cold else focus_budget_min(logs, today),
         on_ratio=on_ratio,
         cold_fill=cold,
+        genre_by_band=genre_by_band,
         timeslot_hour={
             h: share * v + (1 - share) * config.NEUTRAL_TIMESLOT for h, v in _normalize(slot_hour).items()
         },
