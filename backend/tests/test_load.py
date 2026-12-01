@@ -5,6 +5,7 @@ from datetime import date, datetime
 import pytest
 from sqlalchemy import func, select
 
+from app.data import load as load_mod
 from app.data.__main__ import build_parser, day_range
 from app.data.collect_db import (
     Series,
@@ -14,7 +15,7 @@ from app.data.collect_db import (
     make_collect_engine,
     make_collect_session_factory,
 )
-from app.data.load import load_shelf, standard_genre
+from app.data.load import load_shelf
 from app.models.db import Channel, Program, Senior, init_db, make_engine, make_session_factory
 
 
@@ -66,7 +67,8 @@ def collect():
 
 
 @pytest.fixture
-def session():
+def session(monkeypatch):
+    monkeypatch.setattr(load_mod, "sample_channel_ids", lambda: {"가상샘플"})  # 가짜 샘플 채널
     engine = make_engine(":memory:")
     init_db(engine)
     with make_session_factory(engine)() as s:
@@ -144,10 +146,65 @@ def test_duplicate_candidate_names_are_refused(collect, session):
         load_shelf(collect, session, date(2026, 12, 1), date(2026, 12, 1))
 
 
-def test_standard_genre_order():
-    assert standard_genre("가상 9 뉴스", "여성/오락") == "뉴스"  # 제목 키워드가 먼저
-    assert standard_genre("가상 결투", "영화") == "영화"  # 채널 장르
-    assert standard_genre("가상 결투", "지상파/종편") == "기타"  # 모름
+def test_day_with_nothing_to_load_is_left_alone(collect, session):
+    st = load_shelf(collect, session, date(2026, 12, 3), date(2026, 12, 3))  # 12/3 수집분 없음
+    assert st.skipped_days == ["2026-12-03"]
+    assert "다른 날 샘플" in session.scalars(select(Program.title)).all()  # 지우지 않음
+    assert any("12-03: 수집 기록 없음" in w for w in st.warnings)
+
+
+def test_other_producers_rows_are_not_deleted(collect, session):
+    session.add(Channel(id="다른곳", number=1, name="다른곳"))
+    session.add(
+        Program(
+            id="다른곳-1",
+            channel_id="다른곳",
+            title="다른 곳 편성",
+            series_key="x",
+            genre="뉴스",
+            start=datetime(2026, 12, 1, 8),
+            end=datetime(2026, 12, 1, 9),
+        )
+    )
+    session.commit()
+    load_shelf(collect, session, date(2026, 12, 1), date(2026, 12, 1))
+    assert session.get(Program, "다른곳-1") is not None  # 후보·샘플 채널이 아니면 지우지 않음
+
+
+def test_stored_end_is_used_first(collect, session):
+    p = collect.scalar(select(SrcProgram).where(SrcProgram.start == datetime(2026, 12, 1, 6, 0)))
+    p.end = datetime(2026, 12, 1, 6, 40)  # 수집 때 정한 끝 (안내 = 공백 시작)
+    collect.commit()
+    load_shelf(collect, session, date(2026, 12, 1), date(2026, 12, 1))
+    assert session.get(Program, "가상1-20261201-0600").end == datetime(2026, 12, 1, 6, 40)
+
+
+def test_series_genre_is_unified(collect, session):
+    sid = collect.scalar(select(Series.id))
+    collect.add(
+        SrcProgram(
+            source="uplus",
+            src_channel_id="2",  # 영화 채널 → 혼자면 '영화' 가 되겠지만 같은 시리즈는 '뉴스' 로 통일
+            start=datetime(2026, 12, 1, 9),
+            raw_title="가상 아침 뉴스 재방",
+            title="가상 아침 뉴스 재방",
+            series_id=sid,
+        )
+    )
+    collect.add(
+        SrcProgram(
+            source="uplus",
+            src_channel_id="1",
+            start=datetime(2026, 12, 1, 12),
+            raw_title="가상 아침 뉴스",
+            title="가상 아침 뉴스",
+            series_id=sid,
+        )
+    )
+    collect.commit()
+    load_shelf(collect, session, date(2026, 12, 1), date(2026, 12, 1))
+    genres = set(session.scalars(select(Program.genre).where(Program.series_key == "title:가상아침뉴스")))
+    assert genres == {"뉴스"}
 
 
 def test_day_range_args():
@@ -160,3 +217,26 @@ def test_day_range_args():
     assert day_range(p.parse_args(["--date", "2026-12-02"])) == [date(2026, 12, 2)]
     with pytest.raises(SystemExit):
         day_range(p.parse_args(["--from", "2026-12-03", "--to", "2026-12-01"]))
+
+
+def test_fake_and_load_together_are_refused(monkeypatch):
+    from app.data import __main__ as cli
+
+    monkeypatch.setattr(cli.settings, "profile", "dev")
+    with pytest.raises(SystemExit, match="가짜"):
+        cli.check_args(build_parser().parse_args(["--fake", "--load"]))
+    monkeypatch.setattr(cli.settings, "profile", "test")
+    with pytest.raises(SystemExit):
+        cli.check_args(build_parser().parse_args(["--load"]))
+    monkeypatch.setattr(cli.settings, "profile", "dev")
+    cli.check_args(build_parser().parse_args(["--load"]))  # 진짜 출처면 괜찮음
+
+
+def test_end_is_capped_by_next_kept_row(collect, session):
+    # CodeRabbit #37 Major: 일부 시각이 빠져 옛 줄(07:00)이 남았을 때, 앞 방송(06:00)의 저장된 끝(23:00)이
+    # 남은 줄을 넘으면 겹침 → 다음 줄 시작으로 자름
+    p = collect.scalar(select(SrcProgram).where(SrcProgram.start == datetime(2026, 12, 1, 6, 0)))
+    p.end = datetime(2026, 12, 1, 23, 0)
+    collect.commit()
+    load_shelf(collect, session, date(2026, 12, 1), date(2026, 12, 1))
+    assert session.get(Program, "가상1-20261201-0600").end == datetime(2026, 12, 1, 7, 0)

@@ -23,10 +23,10 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Any, Protocol
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from .collect_db import CollectRun, SrcChannel, SrcProgram, upsert
+from .collect_db import CollectRun, RawResponse, SrcChannel, SrcProgram, upsert
 from .normalize import ChannelDraft, ProgramDraft, normalize_uplus_channels, normalize_uplus_schedule
 from .raw_store import save_raw
 from .sources import SourceError
@@ -167,6 +167,47 @@ def save_channels(collect: Session, source: str, channels: list[ChannelDraft]) -
     )
 
 
+@dataclass
+class ReparseResult:
+    day: date
+    channels: int = 0
+    programs: int = 0
+    failed_channels: list[str] = field(default_factory=list)
+    incomplete_channels: list[str] = field(default_factory=list)
+
+
+def reparse(collect: Session, day: date, source: str = "uplus") -> ReparseResult:
+    """저장된 원본(raw_responses)으로 그날 편성을 다시 정리해 넣는다 (네트워크 없음).
+
+    정리 규칙을 고친 뒤 옛 수집분에 적용할 때 쓴다. 원본이 없는 채널(수집 실패)은 그대로 둔다.
+    """
+    result = ReparseResult(day=day)
+    prefix = f"{day.isoformat()}:"
+    raws = collect.execute(
+        select(RawResponse.key, RawResponse.payload).where(
+            RawResponse.source == source, RawResponse.kind == "schedule", RawResponse.key.startswith(prefix)
+        )
+    ).all()
+    for key, raw in raws:
+        ch_id = key[len(prefix) :]
+        skipped: dict[str, int] = {}
+        try:
+            programs = normalize_uplus_schedule(raw, ch_id, day, stats=skipped)
+        except (KeyError, TypeError, ValueError, AttributeError) as e:
+            log.warning("다시 정리 실패: 채널 %s %s", ch_id, e)
+            result.failed_channels.append(ch_id)
+            continue
+        if skipped.get("no_start"):
+            result.incomplete_channels.append(ch_id)
+            save_programs(collect, source, programs)
+        else:
+            replace_programs(collect, source, ch_id, day, programs)
+        result.channels += 1
+        result.programs += len(programs)
+    collect.commit()
+    return result
+
+
 def replace_programs(
     collect: Session, source: str, channel_id: str, day: date, programs: list[ProgramDraft]
 ) -> None:
@@ -184,7 +225,10 @@ def replace_programs(
 
 
 def save_programs(collect: Session, source: str, programs: list[ProgramDraft]) -> None:
-    """방송을 출처별 표에 덮어쓰기로 저장한다. end 는 원본에 있을 때만 (U+ 는 없음)."""
+    """방송을 출처별 표에 덮어쓰기로 저장한다.
+
+    end: U+ 는 원본에 끝 시각이 없어 정리 때 계산한 값(다음 방송 시작 또는 안내=공백 시작). 그날 마지막은 None.
+    """
     upsert(
         collect,
         SrcProgram,
@@ -193,7 +237,7 @@ def save_programs(collect: Session, source: str, programs: list[ProgramDraft]) -
                 "source": source,
                 "src_channel_id": p.channel_id,
                 "start": p.start,
-                "end": None if source == "uplus" else p.end,
+                "end": p.end,
                 "raw_title": p.title,
                 "title": p.clean_title or p.title,
                 "episode": p.episode,

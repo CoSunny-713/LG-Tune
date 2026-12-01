@@ -23,7 +23,7 @@ from .collect_db import SrcChannel, SrcProgram
 # 장르째로 빼는 U+ 채널 장르. 공공/종교는 장르째로 빼지 않음 (공공 채널은 남기고 종교만 이름으로 뺌)
 EXCLUDE_GENRES = {"홈쇼핑", "어린이/교육"}
 
-ADULT_CHANNELS = {"플레이보이", "미드나잇", "핑크하우스", "비너스TV"}
+ADULT_CHANNELS = {"플레이보이", "미드나잇", "핑크하우스", "비너스TV", "비키", "허니TV", "디자이어TV"}
 RELIGION_CHANNELS = {
     "CTS",
     "CBS",

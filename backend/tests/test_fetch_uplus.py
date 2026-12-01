@@ -56,7 +56,9 @@ def test_normalize_uplus_schedule_end_is_next_start_and_last_is_unknown():
     progs = normalize_uplus_schedule(load("uplus_schedule_9001.json"), "9001", DAY)
     assert len(progs) == 6  # '방송 시간이 아닙니다' 제외
     assert progs[0].start == datetime(2026, 12, 1, 0, 20)
-    assert progs[0].end == datetime(2026, 12, 1, 5, 0)  # 다음 '진짜' 방송 시작
+    # 00:20 방송 다음에 01:45 '방송 시간이 아닙니다' → 안내 = 방송 공백, 앞 방송은 안내 시작에서 끝남
+    assert progs[0].end == datetime(2026, 12, 1, 1, 45)
+    assert progs[1].start == datetime(2026, 12, 1, 5, 0) and progs[1].end == datetime(2026, 12, 1, 6, 0)
     assert progs[-1].end is None
     assert progs[1].rating == "전체" and progs[1].extra == {"resolution": "SD"}
     assert progs[2].series_key == progs[3].series_key == "9001:가상 모닝쇼"  # 1부·2부는 같은 묶음

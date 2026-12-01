@@ -111,26 +111,32 @@ def normalize_uplus_channels(raw: dict[str, Any]) -> list[ChannelDraft]:
 def normalize_uplus_schedule(
     raw: dict[str, Any], channel_id: str, day: date, stats: dict[str, int] | None = None
 ) -> list[ProgramDraft]:
-    """U+ 채널 하나의 그날 편성 원본 → 방송. 끝 = 다음 방송 시작, 마지막은 None.
+    """U+ 채널 하나의 그날 편성 원본 → 방송.
 
+    끝 = 다음 방송 시작. 단 그 사이에 안내 항목('방송 시간이 아닙니다' 등)이 있으면 안내 시작에서 끝남
+    (안내 = 방송 공백, 안내 자체는 넣지 않음). 그날 마지막 방송은 None.
     stats 를 주면 건너뛴 항목 수를 센다: no_start(시작 시각 없음), other_day(요청 날짜와 다른 항목).
     """
-    items, no_start, other_day = [], 0, 0
+    items, breaks, no_start, other_day = [], [], 0, 0
     want = day.strftime("%Y%m%d")
     for p in raw.get("brdCntTvSchIDtoList") or []:
         if not isinstance(p, dict):
             raise TypeError(f"U+ 편성 항목 형식이 아님: {p!r:.80}")
         title = (p.get("brdPgmTitNm") or "").strip()
-        if not title or is_not_on_air(title):
-            continue
-        if not p.get("epgStrtTme"):
-            no_start += 1
+        if not title:
             continue
         bdate = p.get("brdCntrTvChnlBrdDt") or want
-        if bdate != want:  # 요청한 날짜와 다른 항목은 넣지 않음 (그날 편성을 바꾸는 중이므로)
+        if bdate != want:  # 요청한 날짜와 다른 항목은 넣지 않음 (날짜 검사를 시각 검사보다 먼저)
             other_day += 1
             continue
+        if not p.get("epgStrtTme"):
+            if not is_not_on_air(title):
+                no_start += 1
+            continue
         start = datetime.strptime(bdate + p["epgStrtTme"], "%Y%m%d%H:%M:%S")
+        if is_not_on_air(title):
+            breaks.append(start)  # 방송 공백의 시작
+            continue
         items.append((start, title, p))
     if stats is not None:
         stats["no_start"] = no_start
@@ -139,10 +145,13 @@ def normalize_uplus_schedule(
         # 방송 항목은 왔는데 시작 시각이 하나도 없음 → 응답 이상. 빈 편성으로 보면 옛 편성을 지워 버린다
         raise ValueError(f"채널 {channel_id}: 방송 {no_start}편 모두 시작 시각 없음")
     items.sort(key=lambda x: x[0])
+    breaks.sort()
 
     programs = []
     for i, (start, title, p) in enumerate(items):
-        end = items[i + 1][0] if i + 1 < len(items) else None
+        nxt = items[i + 1][0] if i + 1 < len(items) else None
+        gap = next((b for b in breaks if b > start), None)
+        end = min(t for t in (nxt, gap) if t is not None) if (nxt or gap) else None
         ct = clean_title(title)
         extra = ct.extra() | {
             k: v

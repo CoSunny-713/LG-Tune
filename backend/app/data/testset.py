@@ -1,0 +1,386 @@
+"""실제 편성 기반 테스트 세트: 진열대(공통 DB programs)의 실제 편성으로 시청자 3명·시청 기록·음성 규칙을 만든다.
+
+실행 (backend 폴더):  uv run python -m app.data.testset
+  1) 공통 DB(settings.mymode_db_path)의 seniors·watch_logs·user_rules·plan_items 를 바꿔 넣는다 (표 모양 그대로)
+  2) 팀원 공유용으로 공통 DB 를 통째로 backend/data/mymode-testset.db 에 복사한다 (Git 에서 빠짐: backend/data/*.db*)
+     받은 사람은 이 파일을 backend/data/mymode.db 로 두면 된다
+
+- 실제 편성 기반이라 **로컬 전용, 커밋하지 않는다.** data/sample(가짜 샘플)과 CI 테스트는 그대로
+- 날짜: HISTORY_DAYS(12/1~12/4) = 시청 기록, DEMO_DAY(12/5) = 하루표를 만들 날 (기록 없음)
+- 시청자 3명의 이름·나이·기상/취침·pref_source 는 data/sample/seniors.json 과 같다. 선호 시리즈는 실제 시리즈 키
+- 씨앗(SEED) 고정: 같은 진열대면 몇 번 돌려도 같은 결과
+- 출연진(cast)은 아직 없어 seed_prefs.cast·기록 cast 는 비운다. TMDB 뒤 다시 돌리면 채워진다
+  (그때 PROFILES 의 cast 만 채우면 됨)
+- 방송 공백(안내 항목)에는 진열대에 방송이 없으므로 기록도 생기지 않는다
+"""
+
+import random
+import sqlite3
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
+
+from app.models.db import (
+    PlanItem,
+    Program,
+    Senior,
+    UserRule,
+    WatchLog,
+    init_db,
+    make_engine,
+    make_session_factory,
+)
+from app.settings import settings
+
+SEED = 20261201
+HISTORY_DAYS = [date(2026, 12, 1) + timedelta(days=i) for i in range(4)]  # 12/1 ~ 12/4
+DEMO_DAY = date(2026, 12, 5)
+EXPORT_NAME = "mymode-testset.db"
+
+# ── 시청자 설정 (실제 시리즈 키는 진열대 12/1~12/4 에 매일 나오는 것으로 고름, 이슈 #36) ──
+
+
+@dataclass
+class RuleSpec:
+    kind: str  # exclude | pin
+    target: str  # series_key
+    created_at: datetime
+
+
+@dataclass
+class Profile:
+    id: str
+    name: str
+    age: int
+    wake: str
+    sleep: str
+    pref_source: str
+    genres: list[str]  # seed_prefs.genres
+    series: list[str]  # seed_prefs.series (실제 시리즈 키)
+    family_picks: list[str]
+    also_likes: list[str]  # 선호에 적진 않았지만 자주 보는 시리즈
+    channels: list[str]  # 자주 보는 채널
+    days: list[date]  # 기록을 만들 날
+    per_day: int  # 하루 기록 수 (이어보기 포함)
+    continued: float  # 이어보기 비율
+    plan: float  # 계획 시청 비율 (좋아하는 시리즈·가족 추천을 하루표로 봄)
+    short: float  # 5분 미만 중간 끄기 비율
+    feedback: tuple[str, float] = ("none", 0.0)  # (종류, 비율)
+    rules: list[RuleSpec] = field(default_factory=list)
+    prime_hours: tuple[int, int] = (18, 22)  # 이 시간대 방송을 더 자주 봄
+    early_views: dict[str, list[date]] = field(default_factory=dict)  # 규칙 전에 본 시리즈 → 날짜
+    cast: list[str] = field(default_factory=list)  # TMDB 뒤 채움
+
+
+PROFILES = [
+    Profile(
+        id="s1",
+        name="김영숙",
+        age=75,
+        wake="06:00",
+        sleep="22:00",
+        pref_source="child",
+        genres=["트로트", "드라마"],
+        series=["title:일일드라마욕망의덫", "title:가요무대"],
+        family_picks=["title:전국노래자랑"],
+        also_likes=["title:일일드라마엄마가미쳤어요", "title:가요사랑콘서트", "title:미스트롯4"],
+        channels=["KBS2", "KBS1", "THE M", "KBS LIFE"],
+        days=HISTORY_DAYS,
+        per_day=6,
+        continued=0.25,
+        plan=0.29,
+        short=0.16,
+        feedback=("next", 0.05),
+        rules=[RuleSpec("exclude", "title:가족관계증명서", datetime(2026, 12, 3, 8, 0))],
+        prime_hours=(18, 22),
+        early_views={"title:가족관계증명서": [date(2026, 12, 1), date(2026, 12, 2)]},
+    ),
+    Profile(
+        id="s2",
+        name="박철수",
+        age=80,
+        wake="05:30",
+        sleep="21:30",
+        pref_source="self",
+        genres=["뉴스", "드라마", "시사"],  # 사극: 낮에 매일 나오는 사극이 없어 드라마로 (야인시대)
+        series=["title:야인시대"],
+        family_picks=[],
+        also_likes=["title:kbs뉴스광장", "title:아침앤매일경제", "title:시사팩트오늘", "title:sbs8뉴스"],
+        channels=["KBS1", "MBN", "TV조선", "SBS"],
+        days=HISTORY_DAYS,
+        per_day=6,
+        continued=0.32,
+        plan=0.12,
+        short=0.16,
+        feedback=("help", 0.07),
+        rules=[RuleSpec("pin", "title:kbs뉴스7", datetime(2026, 11, 30, 19, 0))],
+        prime_hours=(6, 9),
+    ),
+    Profile(
+        id="s3",
+        name="이순자",
+        age=70,
+        wake="06:30",
+        sleep="22:30",
+        pref_source="age_default",
+        genres=["교양", "건강", "트로트"],
+        series=[],
+        family_picks=["title:행복한백세시대"],
+        also_likes=["title:굿모닝백세생활", "title:6시내고향"],
+        channels=["OBS", "KBS1", "MGTV"],
+        days=[HISTORY_DAYS[-1]],  # 신규 사용자: 12/4 하루치만
+        per_day=2,
+        continued=0.0,
+        plan=0.0,
+        short=0.4,
+        prime_hours=(6, 9),
+    ),
+]
+
+# ── 생성 ──────────────────────────────────────────────
+
+# 2단계로 고른다: ① 종류를 이 비율로 고르고 ② 그 종류 안에서 방송을 고른다 (자주 보는 시간대는 W_PRIME 배)
+# 한 번에 가중치로 고르면 후보 수천 편의 '그 밖' 방송이 선호 시리즈 몇 편을 압도해서 이렇게 나눔
+CATEGORY_SHARE = {
+    "favorite": 0.45,  # seed 시리즈·가족 추천·매일 챙김(pin)
+    "also": 0.25,  # 자주 보는 시리즈
+    "genre_channel": 0.15,  # 좋아하는 장르 + 자주 보는 채널
+    "genre": 0.10,  # 좋아하는 장르
+    "other": 0.05,  # 그 밖
+}
+W_PRIME = 3.0
+
+
+@dataclass
+class TestSet:
+    seniors: list[Senior]
+    logs: list[WatchLog]
+    rules: list[UserRule]
+
+    def summary(self) -> dict:
+        by_day: dict[str, Counter] = defaultdict(Counter)
+        genres: dict[str, Counter] = defaultdict(Counter)
+        how: dict[str, Counter] = defaultdict(Counter)
+        for lg in self.logs:
+            by_day[lg.senior_id][lg.started_at.date().isoformat()] += 1
+            genres[lg.senior_id][lg.genre] += 1
+            how[lg.senior_id][lg.how_started] += 1
+        return {"by_day": by_day, "genres": genres, "how": how}
+
+
+def _hm(day: date, text: str) -> datetime:
+    h, m = map(int, text.split(":"))
+    return datetime.combine(day, datetime.min.time()) + timedelta(hours=h, minutes=m)
+
+
+def _minutes(p: Program) -> float:
+    return (p.end - p.start).total_seconds() / 60
+
+
+def check_series_exist(session: Session, profiles: list[Profile]) -> None:
+    """고른 시리즈 키가 진열대 기록 날짜에 실제로 있는지. 없으면 진열대가 바뀐 것 → 고르기 다시."""
+    lo = datetime.combine(min(HISTORY_DAYS), datetime.min.time())
+    hi = datetime.combine(max(HISTORY_DAYS) + timedelta(days=1), datetime.min.time())
+    have = set(session.scalars(select(Program.series_key).where(Program.start >= lo, Program.start < hi)))
+    need = {
+        k
+        for pf in profiles
+        for k in [*pf.series, *pf.family_picks, *pf.also_likes] + [r.target for r in pf.rules]
+    }
+    if missing := sorted(need - have):
+        raise ValueError(
+            f"진열대 12/1~12/4 에 없는 시리즈 키: {missing} — 진열대를 넣었는지, PROFILES 를 다시 골라야 하는지 확인"
+        )
+
+
+def build_testset(session: Session, profiles: list[Profile] = PROFILES, seed: int = SEED) -> TestSet:
+    """진열대 편성으로 시청자·기록·규칙을 만든다 (DB 에 쓰지는 않음)."""
+    check_series_exist(session, profiles)
+    rng = random.Random(seed)
+    seniors, logs, rules = [], [], []
+    for pf in profiles:
+        seniors.append(
+            Senior(
+                id=pf.id,
+                name=pf.name,
+                age=pf.age,
+                wake_time=pf.wake,
+                sleep_time=pf.sleep,
+                pref_source=pf.pref_source,
+                seed_prefs={"series": pf.series, "cast": pf.cast, "genres": pf.genres},
+                family_picks=pf.family_picks,
+            )
+        )
+        for r in pf.rules:
+            rules.append(
+                UserRule(
+                    senior_id=pf.id,
+                    kind=r.kind,
+                    target_type="series",
+                    target=r.target,
+                    active=True,
+                    created_at=r.created_at,
+                )
+            )
+        mine = [lg for day in pf.days for lg in _day_logs(session, pf, day, rng)]
+        _apply_quotas(mine, pf, rng)
+        logs.extend(mine)
+    return TestSet(seniors=seniors, logs=logs, rules=rules)
+
+
+def _day_logs(session: Session, pf: Profile, day: date, rng: random.Random) -> list[WatchLog]:
+    wake, sleep = _hm(day, pf.wake), _hm(day, pf.sleep)
+    progs = list(
+        session.scalars(
+            select(Program)
+            .where(Program.start >= wake, Program.start < sleep)
+            .order_by(Program.start, Program.channel_id, Program.id)
+        )
+    )
+    by_channel: dict[str, list[Program]] = defaultdict(list)
+    for p in progs:
+        by_channel[p.channel_id].append(p)
+    excluded_from = {r.target: r.created_at for r in pf.rules if r.kind == "exclude"}
+
+    def excluded(p: Program) -> bool:  # "이거 이제 안 볼래" 뒤에 시작하는 방송은 안 봄
+        return p.series_key in excluded_from and p.start >= excluded_from[p.series_key]
+
+    favorites = set(pf.series) | set(pf.family_picks) | {r.target for r in pf.rules if r.kind == "pin"}
+
+    def category(p: Program) -> str:
+        if p.series_key in favorites:
+            return "favorite"
+        if p.series_key in pf.also_likes:
+            return "also"
+        if p.genre in pf.genres:
+            return "genre_channel" if p.channel_id in pf.channels else "genre"
+        return "other"
+
+    def pick(pool: list[Program]) -> Program:
+        groups: dict[str, list[Program]] = defaultdict(list)
+        for x in pool:
+            groups[category(x)].append(x)
+        cats = [c for c in CATEGORY_SHARE if groups[c]]
+        cat = rng.choices(cats, weights=[CATEGORY_SHARE[c] for c in cats])[0]
+        # 시리즈를 먼저 고른다 (하루 여러 번 나오는 시리즈만 계속 뽑히지 않게), 그다음 그 시리즈의 방송
+        by_series: dict[str, list[Program]] = defaultdict(list)
+        for x in groups[cat]:
+            by_series[x.series_key].append(x)
+        cands = by_series[rng.choice(sorted(by_series))]
+        prime = [W_PRIME if pf.prime_hours[0] <= x.start.hour < pf.prime_hours[1] else 1.0 for x in cands]
+        return rng.choices(cands, weights=prime)[0]
+
+    liked_share = CATEGORY_SHARE["favorite"] + CATEGORY_SHARE["also"]
+    # 계획 시청은 좋아하는 시리즈를 본 경우에만 → 그 안에서의 확률로 바꿔 전체 비율을 맞춤
+    p_plan = min(pf.plan / max((1 - pf.continued) * liked_share, 1e-9), 1.0)
+
+    taken: list[tuple[datetime, datetime]] = []
+
+    def free(p: Program) -> bool:
+        return p.end <= sleep + timedelta(hours=3) and all(p.end <= a or p.start >= b for a, b in taken)
+
+    picks: list[tuple[Program, str]] = []
+
+    def take(p: Program, how: str) -> None:
+        taken.append((p.start, p.end))
+        picks.append((p, how))
+
+    # 1) 반드시: 매일 챙기는(pin) 시리즈, 규칙 전에 본 시리즈
+    for target in [r.target for r in pf.rules if r.kind == "pin"] + [
+        k for k, ds in pf.early_views.items() if day in ds
+    ]:
+        if p := next((x for x in progs if x.series_key == target and free(x)), None):
+            take(p, "chosen")
+    # 2) 나머지: 종류·시리즈를 골라 보고, 하루 목표 개수만큼은 다음 방송까지 이어 봄(continued)
+    want_cont = round(pf.per_day * pf.continued)
+    conts = 0
+    tries = 0
+    while len(picks) < pf.per_day and tries < 200:
+        tries += 1
+        pool = [p for p in progs if not excluded(p) and free(p)]
+        if not pool:
+            break
+        p = pick(pool)
+        liked = p.series_key in favorites or p.series_key in pf.also_likes
+        take(p, "plan" if liked and rng.random() < p_plan else "chosen")
+        if conts < want_cont and len(picks) < pf.per_day:
+            ch = by_channel[p.channel_id]
+            nxt = next((x for x in ch if x.start == p.end and not excluded(x) and free(x)), None)
+            if nxt is not None:
+                take(nxt, "continued")
+                conts += 1
+
+    out = []
+    for p, how in sorted(picks, key=lambda x: x[0].start):
+        dur = _minutes(p)
+        if how == "continued":
+            watched = round(min(dur * rng.uniform(0.6, 1.0), 120), 1)  # 틀어만 놓음
+        else:
+            watched = round(min(dur * rng.uniform(0.5, 1.0), 120), 1)
+        out.append(
+            WatchLog(
+                senior_id=pf.id,
+                channel_id=p.channel_id,
+                series_key=p.series_key,
+                genre=p.genre,
+                genres=list(p.genres or [p.genre]),
+                cast=[],
+                started_at=p.start,
+                watched_min=max(watched, 0.5),
+                feedback="none",  # 비율은 _apply_quotas 에서
+                how_started=how,
+                cancelled=False,
+            )
+        )
+    return out
+
+
+def _apply_quotas(logs: list[WatchLog], pf: Profile, rng: random.Random) -> None:
+    """중간 끄기·피드백은 확률이 아니라 정확한 개수로 붙인다 (기록이 적어 확률이면 비율이 크게 흔들림)."""
+    n = len(logs)
+    for lg in rng.sample(logs, round(pf.short * n)):
+        lg.watched_min = round(rng.uniform(1.0, 4.9), 1)  # 중간에 끔
+    kind, ratio = pf.feedback
+    for lg in rng.sample(logs, round(ratio * n)) if ratio else []:
+        lg.feedback = kind
+
+
+def write_testset(session: Session, ts: TestSet) -> None:
+    """공통 DB 의 seniors·watch_logs·user_rules·plan_items 를 바꿔 넣는다 (다른 표는 그대로)."""
+    for model in (PlanItem, WatchLog, UserRule, Senior):
+        session.execute(delete(model))
+    session.add_all([*ts.seniors, *ts.rules, *ts.logs])
+    session.commit()
+
+
+def export_db(src: str | Path, dst: str | Path) -> Path:
+    """공통 DB 를 통째로 복사 (sqlite 백업 기능으로 안전하게)."""
+    dst = Path(dst)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(src) as a, sqlite3.connect(dst) as b:
+        a.backup(b)
+    return dst
+
+
+def main() -> None:
+    db_path = Path(settings.mymode_db_path)
+    engine = make_engine(db_path)
+    init_db(engine)
+    with make_session_factory(engine)() as session:
+        ts = build_testset(session)
+        write_testset(session, ts)
+    out = export_db(db_path, db_path.parent / EXPORT_NAME)
+    s = ts.summary()
+    print(f"시청자 {len(ts.seniors)}명, 기록 {len(ts.logs)}건, 규칙 {len(ts.rules)}개 → {db_path}")
+    for sid in sorted(s["by_day"]):
+        print(f"  {sid}: 날짜별 {dict(sorted(s['by_day'][sid].items()))}, 시작 {dict(s['how'][sid])}")
+        print(f"       장르 {dict(s['genres'][sid].most_common())}")
+    print(f"공유용 복사: {out}  (Git 에서 빠짐. 받은 사람은 backend/data/mymode.db 로 두기)")
+
+
+if __name__ == "__main__":
+    main()

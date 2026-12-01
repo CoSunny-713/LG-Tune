@@ -11,6 +11,8 @@
 
 --fake: 네트워크 없이 가짜 출처 (test 프로필이면 항상 가짜)
 --series-only: 받지 않고, 저장된 방송으로 제목 정리·시리즈 묶기·후보 고르기만 다시 (네트워크 없음)
+--reparse: 받지 않고, 저장된 원본(raw_responses)으로 그 날짜들 편성을 다시 정리 (정리 규칙을 고친 뒤)
+--load 는 --fake(또는 test 프로필)와 같이 쓸 수 없다 (가짜 편성이 진열대에 들어가지 않게)
 --interval: 요청 사이 간격(초). 사이트 부담 때문에 1초보다 줄이지 않는다
 """
 
@@ -25,7 +27,7 @@ from app.settings import settings
 from .candidates import mark_candidates
 from .collect_db import init_collect_db, make_collect_engine, make_collect_session_factory
 from .load import load_shelf
-from .pipeline import run
+from .pipeline import reparse, run
 from .series import assign_series
 from .sources.fake import FakeUplusSource
 from .sources.http import PoliteClient
@@ -55,6 +57,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--fake", action="store_true", help="가짜 출처 사용 (네트워크 없음)")
     parser.add_argument("--series-only", action="store_true", help="받지 않고 제목 정리·시리즈 묶기만 다시")
     parser.add_argument(
+        "--reparse",
+        action="store_true",
+        help="받지 않고 저장된 원본으로 그 날짜 편성을 다시 정리 (네트워크 없음)",
+    )
+    parser.add_argument(
         "--interval", type=interval_arg, default=MIN_INTERVAL_S, help="요청 사이 간격(초), 1~60"
     )
     return parser
@@ -71,8 +78,19 @@ def day_range(args: argparse.Namespace) -> list[date]:
     return [first + timedelta(days=i) for i in range((last - first).days + 1)]
 
 
+def check_args(args: argparse.Namespace) -> None:
+    """같이 쓰면 안 되는 옵션 거부."""
+    if args.load and (args.fake or settings.profile == "test"):
+        raise SystemExit(
+            "--load 는 가짜 출처(--fake 또는 test 프로필)와 같이 쓸 수 없음: 가짜 편성이 진열대에 들어감"
+        )
+    if args.reparse and args.series_only:
+        raise SystemExit("--reparse 와 --series-only 는 같이 쓸 수 없음 (--reparse 도 받지 않음)")
+
+
 def main() -> None:
     args = build_parser().parse_args()
+    check_args(args)
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
 
     if args.fake or settings.profile == "test":
@@ -89,7 +107,14 @@ def main() -> None:
     init_collect_db(engine)
     with make_collect_session_factory(engine)() as collect:
         run_id = None
-        if not args.series_only:
+        if args.reparse:
+            for day in days:
+                rp = reparse(collect, day)
+                print(
+                    f"{day} 다시 정리: 채널 {rp.channels}개, 방송 {rp.programs}편, "
+                    f"실패 {len(rp.failed_channels)}개, 일부 시각 없음 {len(rp.incomplete_channels)}개"
+                )
+        elif not args.series_only:
             for day in days:
                 r = run(day, collect, uplus, progress=progress)
                 run_id = r.run_id
@@ -121,6 +146,10 @@ def main() -> None:
                 f"진열대 {days[0]} ~ {days[-1]}: 채널 {ls.channels}개, 방송 {ls.programs}편 {ls.programs_by_day}, "
                 f"장르 '기타' {other}편 ({100 * other / max(ls.programs, 1):.1f}%), 끝 시각 추정 {ls.estimated_end}편"
             )
+            if ls.skipped_days:
+                print(f"넣을 방송이 없어 건드리지 않은 날짜: {ls.skipped_days}")
+            for w in ls.warnings:
+                print(f"경고: {w}")
 
 
 if __name__ == "__main__":

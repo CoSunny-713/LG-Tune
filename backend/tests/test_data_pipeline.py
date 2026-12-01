@@ -57,7 +57,8 @@ def test_pipeline_saves_channels_and_programs_and_keeps_going_after_failure(coll
     )
 
     p = collect.scalar(select(SrcProgram).where(SrcProgram.start == datetime(2026, 12, 1, 20, 0)))
-    assert (p.title, p.episode, p.rating, p.genre, p.end) == ("가상 일일극 별빛 마을", 12, "12세", "03", None)
+    assert (p.title, p.episode, p.rating, p.genre) == ("가상 일일극 별빛 마을", 12, "12세", "03")
+    assert p.end == datetime(2026, 12, 1, 23, 0)  # 정리 때 정한 끝(다음 방송 시작)을 저장
     first = collect.scalar(select(SrcProgram).where(SrcProgram.start == datetime(2026, 12, 1, 0, 20)))
     assert first.title == "가상 특집 나의 이웃"
     assert first.extra == {"part": 3, "rerun": True, "resolution": "HD"}
@@ -202,3 +203,37 @@ def test_other_day_items_are_not_saved(collect):
     assert r.other_day_items == 1
     days = collect.scalars(select(SrcProgram.start).where(SrcProgram.src_channel_id == "9002")).all()
     assert all(d.date() == DAY for d in days)
+
+
+def test_reparse_rebuilds_day_from_saved_raw_without_network(collect):
+    from app.data.pipeline import reparse
+
+    run(DAY, collect, FakeUplusSource())
+    # 정리된 줄을 일부러 망가뜨림 (옛 규칙으로 정리된 것처럼)
+    p = collect.scalar(select(SrcProgram).where(SrcProgram.start == datetime(2026, 12, 1, 0, 20)))
+    p.end = None
+    collect.add(
+        SrcProgram(
+            source="uplus",
+            src_channel_id="9001",
+            start=datetime(2026, 12, 1, 1, 45),
+            raw_title="방송 시간이 아닙니다(5시부터 방송 예정)",
+            title="방송 시간이 아닙니다",
+        )
+    )
+    collect.commit()
+    r = reparse(collect, DAY)
+    assert (r.channels, r.failed_channels) == (3, [])  # 원본이 있는 9001·9002·9004
+    p = collect.scalar(select(SrcProgram).where(SrcProgram.start == datetime(2026, 12, 1, 0, 20)))
+    assert p.end == datetime(2026, 12, 1, 1, 45)  # 안내 = 방송 공백
+    assert collect.scalar(select(SrcProgram).where(SrcProgram.start == datetime(2026, 12, 1, 1, 45))) is None
+
+
+def test_other_day_item_without_start_is_not_counted_as_incomplete(collect):
+    run(DAY, collect, FakeUplusSource())
+    odd = load_fake("uplus_schedule_9002.json")
+    odd["brdCntTvSchIDtoList"].append(
+        {"brdPgmTitNm": "가상 내일", "brdCntrTvChnlBrdDt": "20261202"}
+    )  # 시각 없음
+    r = run(DAY, collect, FakeUplusSource(bodies={"9002": json.dumps(odd).encode()}))
+    assert r.incomplete_channels == [] and r.other_day_items == 1
