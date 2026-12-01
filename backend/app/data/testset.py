@@ -9,11 +9,14 @@
 - 날짜: HISTORY_DAYS(12/1~12/4) = 시청 기록, DEMO_DAY(12/5) = 하루표를 만들 날 (기록 없음)
 - 시청자 3명의 이름·나이·기상/취침·pref_source 는 data/sample/seniors.json 과 같다. 선호 시리즈는 실제 시리즈 키
 - 씨앗(SEED) 고정: 같은 진열대면 몇 번 돌려도 같은 결과
-- 출연진(cast)은 아직 없어 seed_prefs.cast·기록 cast 는 비운다. TMDB 뒤 다시 돌리면 채워진다
-  (그때 PROFILES 의 cast 만 채우면 됨)
+- 좋아하는 출연자(PROFILES 의 cast → seed_prefs.cast): 진열대 programs.cast(TMDB 진행·고정)에 있는 이름.
+  기록의 cast 는 본 방송의 출연진 그대로. 신규 사용자 s3 은 비움
+- 덮어쓰기 전 확인: 시청자 관련 표에 테스트 세트(PROFILES 의 id) 밖의 시청자·기록이 있으면 멈춘다.
+  --force 를 줄 때만 덮어쓴다 (가짜 샘플 s1·s2·s3 은 같은 id 라 그대로 바꿔 넣음)
 - 방송 공백(안내 항목)에는 진열대에 방송이 없으므로 기록도 생기지 않는다
 """
 
+import argparse
 import random
 import sqlite3
 from collections import Counter, defaultdict
@@ -21,7 +24,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.models.db import (
@@ -73,7 +76,7 @@ class Profile:
     rules: list[RuleSpec] = field(default_factory=list)
     prime_hours: tuple[int, int] = (18, 22)  # 이 시간대 방송을 더 자주 봄
     early_views: dict[str, list[date]] = field(default_factory=dict)  # 규칙 전에 본 시리즈 → 날짜
-    cast: list[str] = field(default_factory=list)  # TMDB 뒤 채움
+    cast: list[str] = field(default_factory=list)  # 좋아하는 출연자 (진열대 programs.cast 의 이름)
 
 
 PROFILES = [
@@ -98,6 +101,7 @@ PROFILES = [
         rules=[RuleSpec("exclude", "title:가족관계증명서", datetime(2026, 12, 3, 8, 0))],
         prime_hours=(18, 22),
         early_views={"title:가족관계증명서": [date(2026, 12, 1), date(2026, 12, 2)]},
+        cast=["서권순", "남성진"],  # 욕망의 덫 / 엄마가 미쳤어요·전원일기 (12/5 에도 출연 방송 있음)
     ),
     Profile(
         id="s2",
@@ -119,6 +123,7 @@ PROFILES = [
         feedback=("help", 0.07),
         rules=[RuleSpec("pin", "title:kbs뉴스7", datetime(2026, 11, 30, 19, 0))],
         prime_hours=(6, 9),
+        cast=["안재모", "김영철"],  # 야인시대 (12/5 에도 출연 방송 있음)
     ),
     Profile(
         id="s3",
@@ -146,10 +151,11 @@ PROFILES = [
 # 2단계로 고른다: ① 종류를 이 비율로 고르고 ② 그 종류 안에서 방송을 고른다 (자주 보는 시간대는 W_PRIME 배)
 # 한 번에 가중치로 고르면 후보 수천 편의 '그 밖' 방송이 선호 시리즈 몇 편을 압도해서 이렇게 나눔
 CATEGORY_SHARE = {
-    "favorite": 0.45,  # seed 시리즈·가족 추천·매일 챙김(pin)
-    "also": 0.25,  # 자주 보는 시리즈
-    "genre_channel": 0.15,  # 좋아하는 장르 + 자주 보는 채널
-    "genre": 0.10,  # 좋아하는 장르
+    "favorite": 0.40,  # seed 시리즈·가족 추천·매일 챙김(pin)
+    "also": 0.22,  # 자주 보는 시리즈
+    "cast": 0.13,  # 좋아하는 출연자가 나오는 방송 (seed_prefs.cast)
+    "genre_channel": 0.12,  # 좋아하는 장르 + 자주 보는 채널
+    "genre": 0.08,  # 좋아하는 장르
     "other": 0.05,  # 그 밖
 }
 W_PRIME = 3.0
@@ -256,6 +262,8 @@ def _day_logs(session: Session, pf: Profile, day: date, rng: random.Random) -> l
             return "favorite"
         if p.series_key in pf.also_likes:
             return "also"
+        if pf.cast and set(p.cast or []) & set(pf.cast):
+            return "cast"
         if p.genre in pf.genres:
             return "genre_channel" if p.channel_id in pf.channels else "genre"
         return "other"
@@ -328,7 +336,7 @@ def _day_logs(session: Session, pf: Profile, day: date, rng: random.Random) -> l
                 series_key=p.series_key,
                 genre=p.genre,
                 genres=list(p.genres or [p.genre]),
-                cast=[],
+                cast=list(p.cast or []),
                 started_at=p.start,
                 watched_min=max(watched, 0.5),
                 feedback="none",  # 비율은 _apply_quotas 에서
@@ -349,8 +357,43 @@ def _apply_quotas(logs: list[WatchLog], pf: Profile, rng: random.Random) -> None
         lg.feedback = kind
 
 
-def write_testset(session: Session, ts: TestSet) -> None:
-    """공통 DB 의 seniors·watch_logs·user_rules·plan_items 를 바꿔 넣는다 (다른 표는 그대로)."""
+class NotTestSetData(Exception):
+    """시청자 관련 표에 테스트 세트가 아닌 시청자·기록이 있음."""
+
+
+def foreign_rows(session: Session, ids: set[str]) -> dict[str, int]:
+    """테스트 세트 id 밖의 줄 수 (표 이름 → 수). 비어 있으면 덮어써도 됨."""
+    out = {}
+    checks = [
+        ("seniors", Senior, Senior.id),
+        ("watch_logs", WatchLog, WatchLog.senior_id),
+        ("user_rules", UserRule, UserRule.senior_id),
+        ("plan_items", PlanItem, PlanItem.senior_id),
+    ]
+    for name, model, col in checks:
+        n = session.scalar(select(func.count()).select_from(model).where(col.not_in(ids)))
+        if n:
+            out[name] = n
+    return out
+
+
+def write_testset(session: Session, ts: TestSet, force: bool = False) -> None:
+    """공통 DB 의 seniors·watch_logs·user_rules·plan_items 를 바꿔 넣는다 (다른 표는 그대로).
+
+    테스트 세트 밖의 시청자·기록이 있으면 NotTestSetData (force=True 면 그래도 덮어씀).
+    """
+    ids = {s.id for s in ts.seniors}
+    if not force and (other := foreign_rows(session, ids)):
+        who = sorted(
+            {
+                *session.scalars(select(Senior.id).where(Senior.id.not_in(ids))),
+                *session.scalars(select(WatchLog.senior_id).where(WatchLog.senior_id.not_in(ids))),
+            }
+        )[:5]
+        raise NotTestSetData(
+            f"테스트 세트({sorted(ids)}) 밖의 시청자·기록이 있어 덮어쓰지 않음: {other}, 시청자 예 {who}. "
+            "정말 바꾸려면 --force"
+        )
     for model in (PlanItem, WatchLog, UserRule, Senior):
         session.execute(delete(model))
     session.add_all([*ts.seniors, *ts.rules, *ts.logs])
@@ -366,19 +409,29 @@ def export_db(src: str | Path, dst: str | Path) -> Path:
     return dst
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="실제 편성 기반 테스트 세트 (로컬 전용)")
+    parser.add_argument("--force", action="store_true", help="테스트 세트 밖의 시청자·기록이 있어도 덮어쓰기")
+    args = parser.parse_args(argv)
     db_path = Path(settings.mymode_db_path)
     engine = make_engine(db_path)
     init_db(engine)
     with make_session_factory(engine)() as session:
         ts = build_testset(session)
-        write_testset(session, ts)
+        try:
+            write_testset(session, ts, force=args.force)
+        except NotTestSetData as e:
+            raise SystemExit(str(e)) from None
     out = export_db(db_path, db_path.parent / EXPORT_NAME)
     s = ts.summary()
     print(f"시청자 {len(ts.seniors)}명, 기록 {len(ts.logs)}건, 규칙 {len(ts.rules)}개 → {db_path}")
     for sid in sorted(s["by_day"]):
         print(f"  {sid}: 날짜별 {dict(sorted(s['by_day'][sid].items()))}, 시작 {dict(s['how'][sid])}")
         print(f"       장르 {dict(s['genres'][sid].most_common())}")
+        likes = next(p.cast for p in PROFILES if p.id == sid)
+        if likes:
+            n = sum(bool(set(lg.cast) & set(likes)) for lg in ts.logs if lg.senior_id == sid)
+            print(f"       좋아하는 출연자 {likes} 가 나오는 방송 기록 {n}건")
     print(f"공유용 복사: {out}  (Git 에서 빠짐. 받은 사람은 backend/data/mymode.db 로 두기)")
 
 

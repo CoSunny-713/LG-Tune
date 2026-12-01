@@ -9,10 +9,12 @@ from sqlalchemy import func, select
 from app.data.testset import (
     HISTORY_DAYS,
     PROFILES,
+    NotTestSetData,
     Profile,
     RuleSpec,
     build_testset,
     export_db,
+    foreign_rows,
     write_testset,
 )
 from app.models.db import (
@@ -214,7 +216,10 @@ def test_missing_series_key_is_refused(session):
 
 def test_write_replaces_only_people_tables(session, tmp_path):
     before = session.scalar(select(func.count()).select_from(Program))
-    write_testset(session, build_testset(session, profiles()))
+    with pytest.raises(NotTestSetData, match="old"):  # 테스트 세트 밖 시청자('old')가 있으면 멈춤
+        write_testset(session, build_testset(session, profiles()))
+    assert session.get(Senior, "old") is not None  # 아무것도 안 바뀜
+    write_testset(session, build_testset(session, profiles()), force=True)
     assert sorted(session.scalars(select(Senior.id))) == ["t1", "t2", "t3"]
     assert session.scalar(select(func.count()).select_from(PlanItem)) == 0  # 옛 하루표 비움
     assert session.scalar(select(func.count()).select_from(UserRule)) == 2
@@ -240,7 +245,7 @@ def test_real_profiles_match_decisions():
     assert by["s1"].per_day == by["s2"].per_day == 6 and by["s3"].per_day == 2
     assert by["s3"].days == [HISTORY_DAYS[-1]]
     assert "드라마" in by["s2"].genres and "사극" not in by["s2"].genres
-    assert all(p.cast == [] for p in PROFILES)
+    assert len(by["s1"].cast) in (1, 2) and len(by["s2"].cast) in (1, 2) and by["s3"].cast == []
 
 
 def test_favorites_dominate_even_with_many_other_programs(session):
@@ -260,3 +265,27 @@ def test_short_and_feedback_are_exact_quotas(session):
     assert sum(lg.feedback == "next" for lg in t1) == round(0.05 * len(t1))
     t3 = [lg for lg in ts.logs if lg.senior_id == "t3"]
     assert sum(lg.watched_min < 5 for lg in t3) >= round(0.4 * len(t3))
+
+
+def test_rewrite_over_own_testset_needs_no_force(session):
+    session.query(PlanItem).delete()
+    session.query(Senior).delete()
+    session.commit()
+    write_testset(session, build_testset(session, profiles()))
+    write_testset(session, build_testset(session, profiles()))  # 두 번째도 자기 것뿐이라 그대로 됨
+    assert foreign_rows(session, {"t1", "t2", "t3"}) == {}
+
+
+def test_cast_preference_shows_up_in_logs(session):
+    # 가상 출연자 '가상배우' 가 나오는 방송(가상 낮 0~6) — 좋아하는 시리즈·장르가 아니어도 기록에 섞여야 함
+    for p in session.scalars(select(Program).where(Program.title.like("가상 낮%"))):
+        p.cast = ["가상배우", "가상조연"]
+    session.commit()
+    pfs = profiles()
+    pfs[0].cast = ["가상배우"]
+    ts = build_testset(session, pfs)
+    t1 = next(s for s in ts.seniors if s.id == "t1")
+    assert t1.seed_prefs["cast"] == ["가상배우"]
+    seen = [lg for lg in ts.logs if lg.senior_id == "t1" and "가상배우" in lg.cast]
+    assert seen and all(lg.cast == ["가상배우", "가상조연"] for lg in seen)  # 기록 cast = 본 방송 출연진
+    assert next(s for s in ts.seniors if s.id == "t3").seed_prefs["cast"] == []
