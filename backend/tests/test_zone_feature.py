@@ -596,3 +596,21 @@ def test_demo_senior_is_only_in_sample_db(client, tmp_path, monkeypatch):
 
     app.dependency_overrides[get_session] = plain
     assert client.get("/api/schedules/demo1", params={"date": DAY}).status_code == 404
+
+
+def test_choosing_a_sport_leads_with_that_sport_game(client):
+    """'야구'를 고르면 같은 시각의 종합 하이라이트가 아니라 야구 경기가 먼저 (자주 본 팀 경기 우선)."""
+    for sid in ("demo1", "s1"):
+        r = client.put(
+            f"/api/schedules/{sid}/zones/my/cat:sports/favorites",
+            params=MOCK_AT,
+            json={"items": [{"kind": "sport", "name": "야구"}]},
+        ).json()
+        lead = next(u for u in r["upcoming"] if u["lead"])
+        assert r["basis"] == "chosen" and lead["program_id"] == "SPO1-20261201-1800", sid
+        assert (
+            r["upcoming"][0] == lead
+            and "[KIA:한화]" in r["text"]
+            and "스포츠 하이라이트부터" not in r["text"]
+        )
+        assert [u["start"] for u in r["upcoming"]] == sorted(u["start"] for u in r["upcoming"])

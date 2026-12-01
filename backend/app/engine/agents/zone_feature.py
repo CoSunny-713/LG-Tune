@@ -159,24 +159,25 @@ def favorites(
     watch = [(x.kind, x.name) for x in seen if x.kind in agent.favorite][: config.ZONE_INTEREST_MAX]
     rows: list[tuple[Program, str, list]] = []  # (방송, 왜, 맞은 것)
     favs, basis = named or picked, "asked" if named else "chosen"
+    form_rank = {"game": 0, "highlight": 1, "program": 2}
+
+    def order(p: Program, tier: int = 0) -> tuple:
+        """고르는 순서: 단계 → 고른 것·많이 본 것과 더 많이 겹치는 방송 → 이른 시각 → 경기가 하이라이트보다 먼저.
+        '야구'를 골랐는데 같은 시각의 종합 하이라이트가 야구 경기보다 앞서지 않게."""
+        overlap = len(zone_fav.hits(p, [*favs, *watch]))
+        return (tier, -overlap, p.start, form_rank[zone_fav.form_of(p)], p.id)
+
     if favs:
         rows = [(p, basis, hit) for p in future if (hit := zone_fav.hits(p, favs))]
+        rows.sort(key=lambda r: order(r[0]))
     if not rows and not named:  # 안 골랐거나, 고른 것의 방송이 없음 → 채워서 줌
-        ranked = sorted(
-            ((*_tier(p, agent, watch), p) for p in future),
-            key=lambda r: (
-                r[0],
-                -len(r[2]),
-                r[3].start,
-                r[3].id,
-            ),  # 같은 단계면 많이 본 것과 더 많이 겹치는 방송 먼저
-        )
-        rows = [(p, why, hit) for _, why, hit, p in ranked]
         favs = watch
+        ranked = sorted(((*_tier(p, agent, watch), p) for p in future), key=lambda r: order(r[3], r[0]))
+        rows = [(p, why, hit) for _, why, hit, p in ranked]
         basis = {"watch_live": "watch"}.get(rows[0][1], rows[0][1]) if rows else "none"
     rows = rows[: config.ZONE_FAVORITE_UPCOMING]  # 고르는 건 위 순서로, 보여 주는 건 방송 시각 순으로
     lead = rows[0][0].id if rows else None
-    rows.sort(key=lambda r: (r[0].start, r[0].id))
+    rows.sort(key=lambda r: (r[0].start, r[0].id != lead, r[0].id))
     numbers = {c.id: c.number for c in session.scalars(select(Channel))}
     in_plan = {e.program_id for e in zone_fill(i, agent.topic, at, Lookahead(session, i))[0].entries}
     upcoming = [
