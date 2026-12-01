@@ -2209,6 +2209,35 @@ export interface components {
             content: components["schemas"]["ZoneContentAgent"];
         };
         /**
+         * ZoneAnytime
+         * @description LG 채널·LG VOD 에서 언제든 볼 수 있는 것 (방송 시각 없음). 앞으로의 방송이 모자랄 때만 채움.
+         */
+        ZoneAnytime: {
+            /** Content Id */
+            content_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Source
+             * @description LG채널 | LG VOD
+             */
+            source: string;
+            /** Duration Min */
+            duration_min: number;
+            /**
+             * Matched
+             * @description 고른 것·많이 본 것 중 이 콘텐츠에 맞은 것
+             */
+            matched?: components["schemas"]["ZoneTag"][];
+            /**
+             * Why
+             * @enum {string}
+             */
+            why: "chosen" | "asked" | "watch" | "zone";
+            /** Why Text */
+            why_text: string;
+        };
+        /**
          * ZoneCandidate
          * @description 추가할 만한 ZONE. 그대로 POST /zones 에 보내면 만들어짐.
          */
@@ -2445,6 +2474,11 @@ export interface components {
             basis: "chosen" | "asked" | "event" | "watch" | "zone" | "none";
             /** Upcoming */
             upcoming?: components["schemas"]["ZoneUpcoming"][];
+            /**
+             * Anytime
+             * @description upcoming 이 모자랄 때(5편 미만)만 그만큼 채우는 LG 채널·VOD 콘텐츠. 시각이 없어 upcoming 과 따로 옴
+             */
+            anytime?: components["schemas"]["ZoneAnytime"][];
             /**
              * Suggested
              * @description 화면에 내놓을 고르기 후보 몇 개 (정한 것 → 많이 본 것 → 편성에 많은 것). 고르기는 선택 사항

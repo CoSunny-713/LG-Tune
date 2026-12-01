@@ -5605,6 +5605,60 @@
         "title": "ZoneAgentCard",
         "description": "구조도의 'OO ZONE 에이전트' 한 칸 (D84): 편성표 생성 에이전트 + 콘텐츠 생성 에이전트."
       },
+      "ZoneAnytime": {
+        "properties": {
+          "content_id": {
+            "type": "string",
+            "title": "Content Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "LG채널 | LG VOD"
+          },
+          "duration_min": {
+            "type": "integer",
+            "title": "Duration Min"
+          },
+          "matched": {
+            "items": {
+              "$ref": "#/components/schemas/ZoneTag"
+            },
+            "type": "array",
+            "title": "Matched",
+            "description": "고른 것·많이 본 것 중 이 콘텐츠에 맞은 것"
+          },
+          "why": {
+            "type": "string",
+            "enum": [
+              "chosen",
+              "asked",
+              "watch",
+              "zone"
+            ],
+            "title": "Why"
+          },
+          "why_text": {
+            "type": "string",
+            "title": "Why Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "content_id",
+          "title",
+          "source",
+          "duration_min",
+          "why",
+          "why_text"
+        ],
+        "title": "ZoneAnytime",
+        "description": "LG 채널·LG VOD 에서 언제든 볼 수 있는 것 (방송 시각 없음). 앞으로의 방송이 모자랄 때만 채움."
+      },
       "ZoneCandidate": {
         "properties": {
           "name": {
@@ -6081,6 +6135,14 @@
             },
             "type": "array",
             "title": "Upcoming"
+          },
+          "anytime": {
+            "items": {
+              "$ref": "#/components/schemas/ZoneAnytime"
+            },
+            "type": "array",
+            "title": "Anytime",
+            "description": "upcoming 이 모자랄 때(5편 미만)만 그만큼 채우는 LG 채널·VOD 콘텐츠. 시각이 없어 upcoming 과 따로 옴"
           },
           "suggested": {
             "items": {

@@ -54,6 +54,12 @@ def sports_of(item: Any) -> list[tuple[str, str]]:
     return [(demo["sport"], "sample")] if "sport" in demo else []
 
 
+def borrowed(item: Any) -> bool:
+    """종목을 편성표(세부 장르·제목)가 아니라 손으로 붙인 예시 정보로만 아는 방송. 예: 종합 '스포츠 하이라이트'에 붙인 '야구'.
+    '야구'를 골랐을 때 이런 방송은 제목·장르가 야구인 방송이 모자랄 때만 넣는다."""
+    return any(src == "sample" for _, src in sports_of(item))
+
+
 DEMO_PREFIX = "demo-"  # 시연용으로 손으로 넣은 방송의 series_key (zone_demo_programs.json)
 
 

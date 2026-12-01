@@ -568,6 +568,20 @@ class ZoneUpcoming(BaseModel):
     in_zone_schedule: bool = Field(description="오늘 이 ZONE 편성에 들어가 있음")
 
 
+class ZoneAnytime(BaseModel):
+    """LG 채널·LG VOD 에서 언제든 볼 수 있는 것 (방송 시각 없음). 앞으로의 방송이 모자랄 때만 채움."""
+
+    content_id: str
+    title: str
+    source: str = Field(description="LG채널 | LG VOD")
+    duration_min: int
+    matched: list[ZoneTag] = Field(
+        default_factory=list, description="고른 것·많이 본 것 중 이 콘텐츠에 맞은 것"
+    )
+    why: Literal["chosen", "asked", "watch", "zone"]
+    why_text: str
+
+
 class ZoneFavorites(BaseModel):
     """ZONE 의 '좋아하는 것' (D86). 정하면 ① 그 ZONE 편성에 먼저 들어가고 ② upcoming 에 다음 방송이 모임.
     종합 하루표는 안 바뀜. 경기 결과·순위는 편성표에 없어 없음."""
@@ -583,6 +597,10 @@ class ZoneFavorites(BaseModel):
         "none = 앞으로 편성에 방송이 없음"
     )
     upcoming: list[ZoneUpcoming] = Field(default_factory=list)
+    anytime: list[ZoneAnytime] = Field(
+        default_factory=list,
+        description="upcoming 이 모자랄 때(5편 미만)만 그만큼 채우는 LG 채널·VOD 콘텐츠. 시각이 없어 upcoming 과 따로 옴",
+    )
     suggested: list[ZoneFavoriteOption] = Field(
         default_factory=list,
         description="화면에 내놓을 고르기 후보 몇 개 (정한 것 → 많이 본 것 → 편성에 많은 것). 고르기는 선택 사항",

@@ -693,8 +693,45 @@ def test_text_names_the_first_row_for_every_option(client):
                 assert not any(t in r["text"] for t in others), (sid, items, r["text"])
                 earliest = min(u["start"] for u in ups)
                 assert ("부터" in r["text"]) == (first["start"] == earliest), (sid, items, r["text"])
+                assert [u["start"] for u in ups[1:]] == sorted(u["start"] for u in ups[1:]), (sid, items)
                 if items:
-                    assert r["basis"] == "chosen" and first["start"] == earliest, (sid, items)
-                    assert [u["start"] for u in ups] == sorted(u["start"] for u in ups)
+                    assert r["basis"] == "chosen", (sid, items)
                 checked += 1
     assert checked > 20
+
+
+def test_chosen_sport_fills_with_that_sport_before_general_shows(client):
+    """'야구'를 고르면 제목·장르가 야구인 방송이 먼저. 종목을 예시 정보로만 아는 종합 '스포츠 하이라이트'는 모자랄 때만."""
+    url = "/api/schedules/demo1/zones/my/cat:sports/favorites"
+    r = client.put(url, params=MOCK_AT, json={"items": [{"kind": "sport", "name": "야구"}]}).json()
+    assert len(r["upcoming"]) == 5 and "스포츠 하이라이트" not in [u["title"] for u in r["upcoming"]]
+    assert all("KBO" in u["title"] for u in r["upcoming"]) and r["anytime"] == []
+    late = {"at": f"{DAY}T23:30:00"}  # 12/3 것만 남아 야구가 모자라는 때가 아니어도, 종합 방송은 맞는 방송 뒤
+    r = client.put(url, params=late, json={"items": [{"kind": "sport", "name": "야구"}]}).json()
+    assert r["upcoming"] and all("KBO" in u["title"] for u in r["upcoming"])
+
+
+def test_lg_channel_fills_the_card_when_broadcasts_run_short(client, db_path):
+    from app.models.db import LgContent
+
+    url = "/api/schedules/demo1/zones/my/cat:sports/favorites"
+    lotte = {"items": [{"kind": "team", "name": "롯데"}]}
+    assert client.put(url, params=MOCK_AT, json=lotte).json()["anytime"] == []  # 샘플엔 LG 채널 스포츠가 없음
+    for s in open_session(db_path):
+        s.add_all(
+            [
+                LgContent(
+                    id="LGS1", title="[롯데:두산] KBO 명승부", genre="스포츠", cast=[], duration_min=60
+                ),
+                LgContent(id="LGS2", title="V-리그 명장면", genre="스포츠", cast=[], duration_min=30),
+            ]
+        )
+        s.commit()
+    r = client.put(url, params=MOCK_AT, json=lotte).json()
+    assert len(r["upcoming"]) == 2 and [a["content_id"] for a in r["anytime"]] == ["LGS1"]  # 롯데 것만
+    assert r["anytime"][0]["why"] == "chosen" and r["text"].endswith(
+        "LG 채널에서 바로 볼 수 있는 것도 1편 있어요."
+    )
+    assert r["upcoming"][0]["title"] in r["text"]
+    full = client.put(url, params=MOCK_AT, json={"items": []}).json()
+    assert len(full["upcoming"]) == 5 and full["anytime"] == []  # 방송이 5편 차면 안 넣음
