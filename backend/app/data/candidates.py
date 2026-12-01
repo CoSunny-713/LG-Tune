@@ -6,7 +6,7 @@
 1. 편성 없는 채널 → 뺌
 2. 이름이 KEEP_CHANNELS 에 있으면 → 남김 (예외)
 3. 장르가 EXCLUDE_GENRES 이거나 장르가 없음 → 뺌 (홈쇼핑·어린이/교육, 장르 없음 = U+ 성인 분류)
-4. 이름이 ADULT_CHANNELS·RELIGION_CHANNELS 에 있음 → 뺌 (성인·종교)
+4. 이름이 PROMO_CHANNELS·ADULT_CHANNELS·RELIGION_CHANNELS 에 있음 → 뺌 (홍보·VOD 안내·성인·종교)
 5. 같은 번호를 지역 방송이 나눠 쓰면 SEOUL_BY_NUMBER 의 서울 채널만 남김 (같은 이름이 둘이면 하나만)
 """
 
@@ -37,6 +37,10 @@ RELIGION_CHANNELS = {
     "원음방송",
 }
 
+# 방송이 아니라 U+ 홍보·VOD 안내 채널 (이름 그대로, 또는 이름에 들어간 말)
+PROMO_CHANNELS = {"U+tv 라이브", "U+투데이", "유플릭스무비"}
+PROMO_NAME_PARTS = ("월정액",)
+
 # 장르로는 빠지지만 남기는 채널: 어른도 보는 EBS 계열 교육 채널
 KEEP_CHANNELS = {"EBS+1", "EBS+2", "EBS English"}
 
@@ -63,6 +67,8 @@ def exclude_reason(ch: SrcChannel, has_programs: bool) -> str:
         return "장르 없음(성인 분류)"
     if ch.genre in EXCLUDE_GENRES:
         return f"장르: {ch.genre}"
+    if ch.name in PROMO_CHANNELS or any(part in ch.name for part in PROMO_NAME_PARTS):
+        return "홍보·VOD 안내"
     if ch.name in ADULT_CHANNELS:
         return "성인"
     if ch.name in RELIGION_CHANNELS:

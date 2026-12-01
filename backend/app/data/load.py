@@ -2,12 +2,15 @@
 
 - `--load` 를 줄 때만 부른다. 고른 날짜 범위의 programs 만 바꾸고, seniors·watch_logs 등 다른 표와
   범위 밖 날짜는 그대로 둔다.
-  - 지우는 범위: 그 날짜의 '후보 채널 + 가짜 샘플 채널(data/sample/channels.json)' 방송만
+  - 지우는 범위: 그 날짜의 'U+ 채널(후보든 아니든) + 가짜 샘플 채널(data/sample/channels.json)' 방송만
+    (후보에서 빠진 채널의 옛 편성이 남지 않게. 다른 곳에서 넣은 채널은 건드리지 않음)
+  - 후보에서 빠졌고 남은 편성도 없는 U+ 채널은 channels 표에서도 지운다
   - 넣을 방송이 0편인 날짜는 지우지도 않는다 (수집이 비었을 때 진열대가 통째로 비지 않게)
   - 그 날짜 수집이 없거나 실패·불완전했으면 경고(warnings)에 남긴다
 - 표 모양은 그대로 (models/db.py). channels.id = U+ 채널 이름 (예: 'KBS1'), 후보 채널만 넣는다.
 - programs
-  - title = 정리한 제목, series_key = series.py 의 시리즈 키, cast = [] (출연진은 다음 단계)
+  - title = 정리한 제목, series_key = series.py 의 시리즈 키
+  - cast = TMDB 로 '확실' 하게 연결된 시리즈의 진행·고정 출연자 이름 (출연 회차 많은 순, 최대 8명). 모르면 []
   - 장르 = genres.py (U+ 코드 → 제목 키워드 → 채널 장르 → 기타), 같은 시리즈는 장르 하나로 통일
   - end = 수집 때 정한 끝과 다음 방송 시작(다음 날 첫 방송까지 봄) 중 이른 쪽 → 둘 다 없으면 시작 + 60분 (추정)
   - is_live = '(생)'·'<생>' 표시가 있을 때만. is_new 는 규칙으로 알 수 없어 False (모름)
@@ -26,6 +29,7 @@ from app.models.db import Channel, Program
 from app.models.sample import SAMPLE_DIR
 
 from .collect_db import CollectRun, Series, SrcChannel, SrcProgram
+from .enrich.cast import cast_names
 from .genres import standard_genre, unify_by_series
 from .series import compare_key
 from .titles import is_not_on_air
@@ -45,6 +49,7 @@ class LoadStats:
     programs_by_day: dict[str, int] = field(default_factory=dict)
     genres: Counter = field(default_factory=Counter)
     estimated_end: int = 0  # 끝 시각을 추정한 방송 수
+    with_cast: int = 0  # 출연진이 채워진 방송 수
     skipped_days: list[str] = field(default_factory=list)  # 넣을 방송이 없어 건드리지 않은 날짜
     warnings: list[str] = field(default_factory=list)
 
@@ -106,6 +111,7 @@ def load_shelf(
         .order_by(SrcProgram.src_channel_id, SrcProgram.start)
     ).all()
     series_keys = dict(collect.execute(select(Series.id, Series.series_key)).all())
+    casts = cast_names(collect)
     per_channel: dict[str, list[SrcProgram]] = defaultdict(list)
     for p in rows:
         per_channel[p.src_channel_id].append(p)
@@ -130,7 +136,12 @@ def load_shelf(
 
     load_days = {p.start.date() for _, p, *_ in drafts}
     stats.skipped_days = [d.isoformat() for d in days if d not in load_days]
-    owned = {c.name for c in cands} | sample_channel_ids()
+    dropped = set(
+        collect.scalars(
+            select(SrcChannel.name).where(SrcChannel.source == source, SrcChannel.is_candidate.is_not(True))
+        )
+    ) - {c.name for c in cands}
+    owned = {c.name for c in cands} | dropped | sample_channel_ids()
     for d in sorted(load_days):
         d_lo = datetime.combine(d, datetime.min.time())
         session.execute(
@@ -140,6 +151,11 @@ def load_shelf(
         )
     for c in cands:
         session.merge(Channel(id=c.name, number=c.number or 0, name=c.name))
+    session.flush()
+    still_used = set(
+        session.scalars(select(Program.channel_id).where(Program.channel_id.in_(dropped)).distinct())
+    )
+    session.execute(delete(Channel).where(Channel.id.in_(dropped - still_used)))
 
     ids: set[str] = set()
     for ch, p, end, key, _ in drafts:
@@ -158,7 +174,7 @@ def load_shelf(
                 genres=[genre],
                 start=p.start,
                 end=end,
-                cast=[],
+                cast=casts.get(p.series_id, []),
                 is_new=False,
                 is_live="생" in ((p.extra or {}).get("tags") or []),
             )
@@ -166,5 +182,6 @@ def load_shelf(
         day = p.start.date().isoformat()
         stats.programs_by_day[day] = stats.programs_by_day.get(day, 0) + 1
         stats.genres[genre] += 1
+        stats.with_cast += bool(casts.get(p.series_id))
     session.commit()
     return stats

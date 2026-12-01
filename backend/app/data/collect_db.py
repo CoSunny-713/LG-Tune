@@ -11,6 +11,7 @@
 | series | 프로그램(회차 묶음) | series_key |
 | people | 인물 한 명 | tmdb_id, 없으면 정규화한 이름(name_key) |
 | series_people | 프로그램 ↔ 인물 | series_id + person_id |
+| series_matches | 시리즈 ↔ 외부 작품(TMDB) 연결 결과 | series_id + source |
 | llm_judgments | LLM 판단 하나 | kind + question_key |
 """
 
@@ -165,6 +166,24 @@ class Person(CollectBase):
     status: Mapped[str] = mapped_column(String, default="name_only")  # PersonStatus
     birth: Mapped[str | None] = mapped_column(String, nullable=True)  # YYYY-MM-DD
     known_for: Mapped[list[str]] = mapped_column(default=list)  # 대표작 (동명이인 구분용)
+    department: Mapped[str] = mapped_column(String, default="")  # 활동 분야 (TMDB known_for_department)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+
+class SeriesMatch(CollectBase):
+    """시리즈 ↔ 외부 작품 연결 결과. 확실할 때만 series.tmdb_id 를 채우고, 애매하면 후보를 남겨 LLM 이 판단."""
+
+    __tablename__ = "series_matches"
+    __table_args__ = (UniqueConstraint("series_id", "source"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    series_id: Mapped[int] = mapped_column(ForeignKey("series.id"))
+    source: Mapped[str] = mapped_column(String, default="tmdb")
+    status: Mapped[str] = mapped_column(String)  # confident | ambiguous | none
+    external_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    query: Mapped[str] = mapped_column(String, default="")  # 실제로 찾은 검색어
+    reason: Mapped[str] = mapped_column(String, default="")
+    candidates: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
 
 
@@ -212,8 +231,18 @@ def make_collect_engine(db_path: str | Path = COLLECT_DB_PATH) -> Engine:
     return create_engine(f"sqlite:///{path}")
 
 
+# 예전 collect.db 에 나중에 생긴 칸 (create_all 은 있는 표에 칸을 더하지 않음 → 열 때 더함)
+ADDED_COLUMNS = {"people": {"department": "VARCHAR DEFAULT ''"}}
+
+
 def init_collect_db(engine: Engine) -> None:
     CollectBase.metadata.create_all(engine)
+    with engine.begin() as conn:
+        for table, cols in ADDED_COLUMNS.items():
+            have = {r[1] for r in conn.exec_driver_sql(f"PRAGMA table_info({table})")}
+            for col, ddl in cols.items():
+                if col not in have:
+                    conn.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}")
 
 
 def make_collect_session_factory(engine: Engine) -> sessionmaker:

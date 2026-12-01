@@ -240,3 +240,45 @@ def test_end_is_capped_by_next_kept_row(collect, session):
     collect.commit()
     load_shelf(collect, session, date(2026, 12, 1), date(2026, 12, 1))
     assert session.get(Program, "가상1-20261201-0600").end == datetime(2026, 12, 1, 7, 0)
+
+
+def test_cast_comes_from_tmdb_hosts_and_regulars(collect, session):
+    from app.data.collect_db import Person, SeriesPerson
+
+    series = collect.scalar(select(Series))
+    series.tmdb_id = 777  # 지금 TMDB 와 '확실' 히 연결된 시리즈만 cast 가 들어감
+    sid = series.id
+    for tmdb_id, name, role, eps in [
+        (1, "가상진행", "host", 50),
+        (2, "가상고정", "regular", 40),
+        (3, "가상손님", "guest", 1),
+    ]:
+        p = Person(tmdb_id=tmdb_id, name=name, name_key=name, status="tmdb_verified")
+        collect.add(p)
+        collect.flush()
+        collect.add(SeriesPerson(series_id=sid, person_id=p.id, role=role, source="tmdb", episode_count=eps))
+    collect.commit()
+    st = load_shelf(collect, session, date(2026, 12, 1), date(2026, 12, 1))
+    assert session.get(Program, "가상1-20261201-0600").cast == ["가상진행", "가상고정"]
+    assert session.get(Program, "가상영화-20261201-2000").cast == []  # 연결 안 된 시리즈
+    assert st.with_cast == 1
+
+
+def test_rows_of_channels_dropped_from_candidates_are_removed(collect, session):
+    # #38 의 4번: 전에 후보였다가 빠진 채널(가상쇼핑)의 옛 진열대 편성·채널 줄이 남지 않게
+    session.add(Channel(id="가상쇼핑", number=30, name="가상쇼핑"))
+    session.add(
+        Program(
+            id="가상쇼핑-1",
+            channel_id="가상쇼핑",
+            title="옛 홈쇼핑",
+            series_key="x",
+            genre="기타",
+            start=datetime(2026, 12, 1, 9),
+            end=datetime(2026, 12, 1, 10),
+        )
+    )
+    session.commit()
+    load_shelf(collect, session, date(2026, 12, 1), date(2026, 12, 1))
+    assert session.get(Program, "가상쇼핑-1") is None
+    assert session.get(Channel, "가상쇼핑") is None

@@ -6,6 +6,7 @@
 - 응답 안의 "{DATE}" 는 요청한 날짜(YYYYMMDD)로 바뀐다.
 """
 
+import json
 import urllib.error
 import urllib.parse
 from pathlib import Path
@@ -70,3 +71,118 @@ class FakeJudgeLLM:
     def ask_json(self, prompt: str) -> str:
         self.calls += 1
         return self.answer
+
+
+# ── 가짜 TMDB (값 전부 가상) ───────────────────────────
+
+FAKE_TMDB: dict[str, dict] = {
+    "search:가상 마을 이야기": {
+        "results": [
+            {
+                "id": 9001,
+                "name": "가상 마을 이야기",
+                "original_name": "가상 마을 이야기",
+                "origin_country": ["KR"],
+                "original_language": "ko",
+                "first_air_date": "2020-01-01",
+            },
+            {
+                "id": 9002,
+                "name": "가상 마을 이야기",
+                "original_name": "Virtual Village",
+                "origin_country": ["US"],
+                "original_language": "en",
+                "first_air_date": "2019-01-01",
+            },
+        ]
+    },
+    "search:가상 트롯쇼 4": {"results": []},
+    "search:가상 트롯쇼": {
+        "results": [
+            {"id": 9101, "name": "가상 트롯쇼", "original_name": "가상 트롯쇼", "origin_country": ["KR"]},
+        ]
+    },
+    "search:가상극": {  # 짧은 제목, 같은 이름 작품 둘
+        "results": [
+            {"id": 9201, "name": "가상극", "origin_country": ["KR"]},
+            {"id": 9202, "name": "가상극", "origin_country": ["JP"]},
+        ]
+    },
+    "search:가상 다른국": {
+        "results": [
+            {"id": 9301, "name": "가상 다른국", "origin_country": ["KR"], "first_air_date": "2021-05-05"}
+        ]
+    },
+    "tv:9001": {"id": 9001, "networks": [{"name": "KBS2"}], "number_of_episodes": 100},
+    "tv:9101": {"id": 9101, "networks": [{"name": "TV Chosun"}], "number_of_episodes": 10},
+    "tv:9301": {"id": 9301, "networks": [{"name": "MBC"}], "number_of_episodes": 20},
+    "credits:9001": {
+        "cast": [
+            {
+                "id": 501,
+                "name": "가상진행",
+                "known_for_department": "Acting",
+                "total_episode_count": 90,
+                "roles": [{"character": "진행", "episode_count": 90}],
+            },
+            {
+                "id": 502,
+                "name": "Gasang Baeu",
+                "known_for_department": "Acting",
+                "total_episode_count": 80,
+                "roles": [{"character": "가상 주인공", "episode_count": 80}],
+            },
+            {
+                "id": 503,
+                "name": "가상손님",
+                "known_for_department": "Acting",
+                "total_episode_count": 2,
+                "roles": [{"character": "본인", "episode_count": 2}],
+            },
+        ]
+    },
+    "credits:9101": {"cast": []},
+    "person:501": {
+        "id": 501,
+        "name": "가상진행",
+        "also_known_as": ["Gasang Jinhaeng"],
+        "birthday": "1960-01-01",
+        "known_for_department": "Acting",
+    },
+    "person:502": {
+        "id": 502,
+        "name": "Gasang Baeu",
+        "also_known_as": ["가상배우", "GB"],
+        "birthday": "1970-02-02",
+        "known_for_department": "Acting",
+    },
+}
+
+
+def fake_tmdb_opener(data: dict[str, dict] = FAKE_TMDB):
+    """TMDB 주소를 흉내 내는 요청기. 받은 머리글은 seen_headers 에 남겨 인증 시험에 쓴다."""
+    seen: list[dict[str, str]] = []
+
+    def opener(url: str, headers: dict[str, str], timeout: float) -> bytes:
+        seen.append(dict(headers))
+        parts = urllib.parse.urlsplit(url)
+        q = dict(urllib.parse.parse_qsl(parts.query))
+        path = parts.path.removeprefix("/3/")
+        if path == "search/tv":
+            key = f"search:{q.get('query', '')}"
+        elif path.endswith("/aggregate_credits"):
+            key = f"credits:{path.split('/')[1]}"
+        elif path.startswith("tv/"):
+            key = f"tv:{path.split('/')[1]}"
+        elif path.startswith("person/"):
+            key = f"person:{path.split('/')[1]}"
+        else:
+            key = path
+        if key.startswith("search:") and key not in data:
+            return b'{"results": []}'
+        if key not in data:
+            raise urllib.error.HTTPError(url, 404, "없는 가짜 TMDB", {}, None)
+        return json.dumps(data[key], ensure_ascii=False).encode("utf-8")
+
+    opener.seen_headers = seen
+    return opener

@@ -124,3 +124,7 @@ def test_episode_after_bracketed_title_is_removed():
     assert clean_title("[가상트롯3] [2부]").part == 2
     # 부제는 지금처럼 보호
     assert clean_title("[가상트롯3] [가수의 여정]").title == "[가상트롯3] [가수의 여정]"
+
+
+def test_next_program_notice_is_not_on_air():
+    assert is_not_on_air("다음 방송을 준비 중입니다")

@@ -12,6 +12,7 @@
 --fake: 네트워크 없이 가짜 출처 (test 프로필이면 항상 가짜)
 --series-only: 받지 않고, 저장된 방송으로 제목 정리·시리즈 묶기·후보 고르기만 다시 (네트워크 없음)
 --reparse: 받지 않고, 저장된 원본(raw_responses)으로 그 날짜들 편성을 다시 정리 (정리 규칙을 고친 뒤)
+--tmdb: 그 날짜들에 3편 이상 나온 대상 시리즈를 TMDB 와 짝짓고 출연진을 채운다 (키: backend/.env TMDB_API_KEY)
 --load 는 --fake(또는 test 프로필)와 같이 쓸 수 없다 (가짜 편성이 진열대에 들어가지 않게)
 --interval: 요청 사이 간격(초). 사이트 부담 때문에 1초보다 줄이지 않는다
 """
@@ -26,11 +27,13 @@ from app.settings import settings
 
 from .candidates import mark_candidates
 from .collect_db import init_collect_db, make_collect_engine, make_collect_session_factory
+from .enrich.cast import fill_cast
 from .load import load_shelf
 from .pipeline import reparse, run
 from .series import assign_series
 from .sources.fake import FakeUplusSource
 from .sources.http import PoliteClient
+from .sources.tmdb import TmdbClient
 from .sources.uplus import UplusSource
 
 MIN_INTERVAL_S = 1.0
@@ -56,6 +59,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--load", action="store_true", help="후보 채널 편성을 공통 DB 에 넣기")
     parser.add_argument("--fake", action="store_true", help="가짜 출처 사용 (네트워크 없음)")
     parser.add_argument("--series-only", action="store_true", help="받지 않고 제목 정리·시리즈 묶기만 다시")
+    parser.add_argument(
+        "--tmdb", action="store_true", help="대상 시리즈를 TMDB 와 짝짓고 출연진 채우기 (받은 응답은 캐시)"
+    )
     parser.add_argument(
         "--reparse",
         action="store_true",
@@ -84,6 +90,8 @@ def check_args(args: argparse.Namespace) -> None:
         raise SystemExit(
             "--load 는 가짜 출처(--fake 또는 test 프로필)와 같이 쓸 수 없음: 가짜 편성이 진열대에 들어감"
         )
+    if args.tmdb and (args.fake or settings.profile == "test"):
+        raise SystemExit("--tmdb 는 가짜 출처(--fake 또는 test 프로필)와 같이 쓸 수 없음: 네트워크를 씀")
     if args.reparse and args.series_only:
         raise SystemExit("--reparse 와 --series-only 는 같이 쓸 수 없음 (--reparse 도 받지 않음)")
 
@@ -136,6 +144,25 @@ def main() -> None:
             f"후보 채널 {cs.candidates}개 {dict(cs.by_genre.most_common())}, 뺀 이유 {dict(cs.excluded.most_common())}"
         )
 
+        if args.tmdb:
+
+            def tmdb_progress(i: int, total: int, series, m) -> None:
+                if i == 1 or i % 50 == 0 or i == total:
+                    print(f"  TMDB {i}/{total} {series.title} → {m.status}", flush=True)
+
+            tmdb = TmdbClient(collect)
+            ts = fill_cast(collect, tmdb, days[0], days[-1], progress=tmdb_progress)
+            print(
+                f"TMDB: 대상 {ts.targets}개 → {dict(ts.by_status)}, 인물 연결 {ts.links}건, "
+                f"실패 {len(ts.failed)}개, 요청 {tmdb.requests}번 (캐시 {tmdb.cache_hits}번)"
+            )
+            for g, cnt in sorted(ts.by_genre.items(), key=lambda x: -sum(x[1].values())):
+                n = sum(cnt.values())
+                print(
+                    f"  {g}: {n}개 — 확실 {cnt['confident']} ({100 * cnt['confident'] / n:.0f}%), "
+                    f"애매 {cnt['ambiguous']}, 없음 {cnt['none']}"
+                )
+
         if args.load:
             common = make_engine(settings.mymode_db_path)
             init_db(common)
@@ -144,7 +171,8 @@ def main() -> None:
             other = ls.genres.get("기타", 0)
             print(
                 f"진열대 {days[0]} ~ {days[-1]}: 채널 {ls.channels}개, 방송 {ls.programs}편 {ls.programs_by_day}, "
-                f"장르 '기타' {other}편 ({100 * other / max(ls.programs, 1):.1f}%), 끝 시각 추정 {ls.estimated_end}편"
+                f"장르 '기타' {other}편 ({100 * other / max(ls.programs, 1):.1f}%), 끝 시각 추정 {ls.estimated_end}편, "
+                f"출연진 있음 {ls.with_cast}편 ({100 * ls.with_cast / max(ls.programs, 1):.1f}%)"
             )
             if ls.skipped_days:
                 print(f"넣을 방송이 없어 건드리지 않은 날짜: {ls.skipped_days}")

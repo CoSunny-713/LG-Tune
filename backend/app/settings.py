@@ -5,6 +5,7 @@ PROFILE: dev(일상 개발) / test(자동 테스트, 전부 가짜) / demo(시�
 
 from typing import Literal
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -28,6 +29,8 @@ class Settings(BaseSettings):
     claude_batch_model: str = "claude-sonnet-5-5"
     openai_api_key: str = ""
     openai_model: str = ""  # 쓰는 사람이 backend/.env 에 모델 이름을 넣는다
+    # TMDB "API 읽기 액세스 토큰" (Bearer). SecretStr 이라 출력해도 값이 보이지 않음. 쓸 때 .get_secret_value()
+    tmdb_api_key: SecretStr = SecretStr("")
 
     db_path: str = "data/tune.db"  # 대화 기록(보류 기능)
     mymode_db_path: str = "data/mymode.db"  # 편성표·어르신·시청 기록 (SQLAlchemy)

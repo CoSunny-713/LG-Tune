@@ -57,13 +57,24 @@ class PoliteClient:
         self._last: float | None = None
         self.requests = 0  # 실제로 보낸 요청 수 (재시도 포함)
 
-    def get_json(self, url: str, params: dict[str, str] | None = None, referer: str = "") -> dict[str, Any]:
-        """JSON 하나를 받는다. 재시도까지 다 실패하면 SourceError."""
+    def get_json(
+        self,
+        url: str,
+        params: dict[str, str] | None = None,
+        referer: str = "",
+        headers: dict[str, str] | None = None,
+    ) -> dict[str, Any]:
+        """JSON 하나를 받는다. 재시도까지 다 실패하면 SourceError.
+
+        headers 는 인증 등 추가 머리글. 값은 로그·오류 메시지에 남기지 않는다 (주소만 남김).
+        """
         if params:
             url = f"{url}?{urllib.parse.urlencode(params)}"
+        extra = headers or {}
         headers = {"User-Agent": self.user_agent, "Accept": "application/json"}
         if referer:
             headers["Referer"] = referer
+        headers.update(extra)
 
         last_err: Exception | None = None
         for attempt in range(self.retries + 1):

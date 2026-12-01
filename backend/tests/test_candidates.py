@@ -93,3 +93,13 @@ def test_real_lists_cover_decisions():
     assert "공공/종교" not in cand.EXCLUDE_GENRES
     assert {"EBS+1", "EBS+2"} <= cand.KEEP_CHANNELS
     assert cand.SEOUL_BY_NUMBER == {5: "SBS", 7: "KBS2", 9: "KBS1", 11: "MBC"}
+
+
+def test_promo_channels_are_excluded():
+    class Ch:
+        def __init__(self, name):
+            self.name, self.genre, self.number = name, "여성/오락", 380
+
+    assert cand.exclude_reason(Ch("가상 월정액"), True) == "홍보·VOD 안내"
+    assert cand.exclude_reason(Ch("U+tv 라이브"), True) == "홍보·VOD 안내"
+    assert cand.exclude_reason(Ch("가상 오락"), True) == ""
