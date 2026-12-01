@@ -163,7 +163,13 @@ def favorites(
         rows = [(p, basis, hit) for p in future if (hit := zone_fav.hits(p, favs))]
     if not rows and not named:  # 안 골랐거나, 고른 것의 방송이 없음 → 채워서 줌
         ranked = sorted(
-            ((*_tier(p, agent, watch), p) for p in future), key=lambda r: (r[0], r[3].start, r[3].id)
+            ((*_tier(p, agent, watch), p) for p in future),
+            key=lambda r: (
+                r[0],
+                -len(r[2]),
+                r[3].start,
+                r[3].id,
+            ),  # 같은 단계면 많이 본 것과 더 많이 겹치는 방송 먼저
         )
         rows = [(p, why, hit) for _, why, hit, p in ranked]
         favs = watch

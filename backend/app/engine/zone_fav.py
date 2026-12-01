@@ -71,7 +71,7 @@ def marks(item: Any) -> list[Mark]:
 
 
 def add_demo_programs(session: Session) -> int:
-    """시연용 방송(zone_demo_programs.json)을 샘플 DB 에 덧붙임. 파일과 같으면 아무것도 안 함.
+    """시연용 방송과 시연용 어르신·시청 기록(zone_demo_programs.json)을 샘플 DB 에 덧붙임. 파일과 같으면 아무것도 안 함.
     파일이 바뀌었으면(예: 배구 → 프로야구) 예전 시연용 방송을 지우고 다시 넣음. 넣은 방송 수를 돌려줌."""
     from datetime import datetime
 
@@ -80,12 +80,23 @@ def add_demo_programs(session: Session) -> int:
     data = json.loads(
         (Path(__file__).parent / "agents" / "zone_demo_programs.json").read_text(encoding="utf-8")
     )
+    from ..models.db import Senior, WatchLog
+
+    people, logs = data.get("seniors", []), data.get("watch_logs", [])
+    ids = [x["id"] for x in people]
     old = list(session.scalars(select(Program).where(Program.series_key.startswith(DEMO_PREFIX))))
-    if {(p.id, p.title) for p in old} == {(p["id"], p["title"]) for p in data["programs"]}:
+    old_logs = list(session.scalars(select(WatchLog).where(WatchLog.senior_id.in_(ids)))) if ids else []
+    same = {(p.id, p.title) for p in old} == {(p["id"], p["title"]) for p in data["programs"]}
+    same = same and all(session.get(Senior, x) is not None for x in ids) and len(old_logs) >= len(logs)
+    if same:
         return 0
-    for p in old:
-        session.delete(p)
+    for row in [*old, *old_logs]:  # 시연용 어르신의 기록만 지움 (기존 어르신 기록은 안 건드림)
+        session.delete(row)
     session.flush()
+    for x in people:
+        if session.get(Senior, x["id"]) is None:
+            session.add(Senior(**x))
+    session.add_all(WatchLog(**{**w, "started_at": datetime.fromisoformat(w["started_at"])}) for w in logs)
     for c in data["channels"]:
         if session.get(Channel, c["id"]) is None:
             session.add(Channel(**c))

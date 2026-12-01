@@ -563,3 +563,36 @@ def test_replies_never_carry_sample_note(client):
         assert r["sample"] is True and r["sample_note"] == "시연용 예시 정보가 들어 있어요.", text
     picks = content(client, "cat:travel")
     assert "샘플" not in (picks["explore"] or {}).get("why", "")
+
+
+def test_demo_senior_who_watches_baseball(client):
+    """시연용 어르신 demo1: 야구를 자주 봄 → 안 골라도 '많이 보신 야구'로 채워짐. 12월은 비시즌이라 생중계라고 말하지 않음."""
+    r = client.get("/api/schedules/demo1/zones/my/cat:sports/agent", params=MOCK_AT)
+    assert r.status_code == 200, r.text
+    fav = r.json()["content"]["favorites"]
+    assert fav["items"] == [] and fav["basis"] == "watch" and len(fav["upcoming"]) == 5
+    assert fav["text"].startswith("많이 보신 야구, KIA, 한화 경기·방송은 오늘 18:00 51번 SPO1 [KIA:한화]")
+    assert "생중계" not in fav["text"]
+    for u in fav["upcoming"]:
+        assert (
+            u["why"] == "watch"
+            and u["live"] is False
+            and "생중계" not in u["why_text"]
+            and u["sample"] is True
+        )
+    lead = next(u for u in fav["upcoming"] if u["lead"])
+    assert lead["program_id"] == "SPO1-20261201-1800" and lead["form"] == "game"
+    assert [o["name"] for o in fav["suggested"]][:3] == ["야구", "KIA", "한화"] and fav["suggested"][0][
+        "watched_min"
+    ] > 0
+    assert client.get("/api/schedules/demo1", params={"date": DAY}).status_code == 200  # 그분의 하루표도 짜짐
+
+
+def test_demo_senior_is_only_in_sample_db(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "ZONE_DEMO_EXTRAS", False)
+
+    def plain():
+        yield from open_session(tmp_path / "plain2.db")
+
+    app.dependency_overrides[get_session] = plain
+    assert client.get("/api/schedules/demo1", params={"date": DAY}).status_code == 404
