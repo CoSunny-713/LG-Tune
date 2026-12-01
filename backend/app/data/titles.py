@@ -9,6 +9,7 @@
 - '[자막] 가상 드라마 (12회)'        → '가상 드라마'  labels=['자막'], episode=12
 - '[미스터트롯3] 김용빈의 위대한 여정' → 그대로 (목록에 없는 앞 꼬리표는 떼지 않음, label_role='모름')
 - 'KBS 뉴스광장(청주)'              → 'KBS 뉴스광장'  region='청주'
+- '일일드라마 욕망의 덫'            → '욕망의 덫'  slot='일일드라마' (재방송 '욕망의 덫' 과 같은 시리즈로 묶임)
 """
 
 import re
@@ -32,6 +33,24 @@ FLAG_LABELS = {
     "생방송",
     "생중계",
 }
+# 제목 앞 편성 꼬리표 (방송 시간대·형식 이름이지 프로그램 이름이 아님). 떼어 extra.slot 에 남김
+SLOT_PREFIXES = (
+    "일일드라마",
+    "일일연속극",
+    "아침드라마",
+    "저녁일일드라마",
+    "주말드라마",
+    "주말연속극",
+    "주말특별기획",
+    "월화드라마",
+    "수목드라마",
+    "금토드라마",
+    "토일드라마",
+    "대하드라마",
+    "밤드라마",
+    "특별기획",
+    "미니시리즈",
+)
 LANG_TAGS = {"원어", "영어", "자막", "더빙", "한국어 더빙", "한국어더빙", "우리말 더빙", "수어", "화면해설"}
 FINAL_TAGS = {"최종회", "마지막회", "마지막 회"}
 FIRST_TAGS = {"첫회", "첫 회", "첫방송", "첫방"}
@@ -108,6 +127,7 @@ class CleanTitle:
     region: str = ""  # (청주)·(광주 수중계) …
     episode_range: str = ""  # [1회-3회], [2부(16~38회)] 의 회차 범위
     part_range: str = ""  # '1~2부' 의 부 범위
+    slot: str = ""  # 앞 편성 꼬리표 ('일일드라마' 등)
     tags: list[str] = field(default_factory=list)  # 그 밖의 <…> 표시
 
     def extra(self) -> dict[str, Any]:
@@ -125,6 +145,7 @@ class CleanTitle:
             "region": self.region,
             "episode_range": self.episode_range,
             "part_range": self.part_range,
+            "slot": self.slot,
             "tags": self.tags,
         }
         return {k: v for k, v in d.items() if v not in (None, False, "", [])}
@@ -188,11 +209,14 @@ def _strip_lead_marks(t: str, out: CleanTitle) -> str:
                 out.tags.append(m.group(1))
         elif (m := _LEAD_LABEL.match(t)) and m.group(1).strip() in FLAG_LABELS:
             out.labels.append(m.group(1).strip())
+        elif m := _LEAD_SLOT.match(t):
+            out.slot = m.group(1)
         else:
             return t
         t = m.group(2)
 
 
+_LEAD_SLOT = re.compile(rf"^\s*({'|'.join(sorted(SLOT_PREFIXES, key=len, reverse=True))})\s+(\S.*)$")
 _ONLY_LABELS = re.compile(r"^\s*(?:\[[^\[\]]+\]\s*)*$")
 
 

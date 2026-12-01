@@ -156,6 +156,10 @@ def main() -> None:
                 f"TMDB: 대상 {ts.targets}개 → {dict(ts.by_status)}, 인물 연결 {ts.links}건, "
                 f"실패 {len(ts.failed)}개, 요청 {tmdb.requests}번 (캐시 {tmdb.cache_hits}번)"
             )
+            print(
+                f"  지금 기준 역할: '확인 필요' 시리즈 {len(ts.check_series)}개·연결 {ts.check_people}건, "
+                f"'지난 출연' 연결 {ts.former_people}건 (둘 다 진열대 cast 에서 빠짐)"
+            )
             for g, cnt in sorted(ts.by_genre.items(), key=lambda x: -sum(x[1].values())):
                 n = sum(cnt.values())
                 print(

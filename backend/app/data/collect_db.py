@@ -44,7 +44,9 @@ COLLECT_DB_PATH = Path(__file__).resolve().parents[2] / "data" / "collect.db"  #
 Source = Literal["uplus", "skylife", "tmdb"]
 RunStatus = Literal["running", "ok", "partial", "failed"]
 PersonStatus = Literal["name_only", "tmdb_verified", "ambiguous"]
-CastRole = Literal["host", "regular", "guest", "unknown"]
+CastRole = Literal[
+    "host", "regular", "guest", "unknown", "former", "check"
+]  # former=지난 출연, check=확인 필요
 CastSource = Literal["schedule", "tmdb", "llm"]
 
 

@@ -40,8 +40,9 @@ from app.models.db import (
 from app.settings import settings
 
 SEED = 20261201
-HISTORY_DAYS = [date(2026, 12, 1) + timedelta(days=i) for i in range(4)]  # 12/1 ~ 12/4
-DEMO_DAY = date(2026, 12, 5)
+SHELF_DAYS = [date(2026, 12, 1) + timedelta(days=i) for i in range(5)]  # 진열대 12/1 ~ 12/5
+DEMO_DAY = date(2026, 12, 5)  # 기본 시연일 (--demo-date 로 바꿈). 기록은 시연일 전날까지
+HISTORY_DAYS = [d for d in SHELF_DAYS if d < DEMO_DAY]  # 기본 12/1 ~ 12/4
 EXPORT_NAME = "mymode-testset.db"
 
 # ── 시청자 설정 (실제 시리즈 키는 진열대 12/1~12/4 에 매일 나오는 것으로 고름, 이슈 #36) ──
@@ -67,7 +68,7 @@ class Profile:
     family_picks: list[str]
     also_likes: list[str]  # 선호에 적진 않았지만 자주 보는 시리즈
     channels: list[str]  # 자주 보는 채널
-    days: list[date]  # 기록을 만들 날
+    days: list[date] | None  # 기록을 만들 날 (None = 시연일 전 모든 날). 시연일과 그 뒤는 늘 빠짐
     per_day: int  # 하루 기록 수 (이어보기 포함)
     continued: float  # 이어보기 비율
     plan: float  # 계획 시청 비율 (좋아하는 시리즈·가족 추천을 하루표로 봄)
@@ -77,6 +78,7 @@ class Profile:
     prime_hours: tuple[int, int] = (18, 22)  # 이 시간대 방송을 더 자주 봄
     early_views: dict[str, list[date]] = field(default_factory=dict)  # 규칙 전에 본 시리즈 → 날짜
     cast: list[str] = field(default_factory=list)  # 좋아하는 출연자 (진열대 programs.cast 의 이름)
+    recent_days: int | None = None  # 신규 사용자: 시연일 직전 며칠만 기록
 
 
 PROFILES = [
@@ -88,11 +90,11 @@ PROFILES = [
         sleep="22:00",
         pref_source="child",
         genres=["트로트", "드라마"],
-        series=["title:일일드라마욕망의덫", "title:가요무대"],
+        series=["title:욕망의덫", "title:가요무대"],  # 편성 꼬리표를 떼서 본방·재방이 한 시리즈
         family_picks=["title:전국노래자랑"],
-        also_likes=["title:일일드라마엄마가미쳤어요", "title:가요사랑콘서트", "title:미스트롯4"],
+        also_likes=["title:엄마가미쳤어요", "title:가요사랑콘서트", "title:미스트롯4"],
         channels=["KBS2", "KBS1", "THE M", "KBS LIFE"],
-        days=HISTORY_DAYS,
+        days=None,
         per_day=6,
         continued=0.25,
         plan=0.29,
@@ -101,7 +103,10 @@ PROFILES = [
         rules=[RuleSpec("exclude", "title:가족관계증명서", datetime(2026, 12, 3, 8, 0))],
         prime_hours=(18, 22),
         early_views={"title:가족관계증명서": [date(2026, 12, 1), date(2026, 12, 2)]},
-        cast=["서권순", "남성진"],  # 욕망의 덫 / 엄마가 미쳤어요·전원일기 (12/5 에도 출연 방송 있음)
+        cast=[
+            "장서희",
+            "남성진",
+        ],  # 욕망의 덫 주연 / 엄마가 미쳤어요·전원일기 (지난 진행자 아님, 12/5 에도 출연)
     ),
     Profile(
         id="s2",
@@ -113,17 +118,19 @@ PROFILES = [
         genres=["뉴스", "드라마", "시사"],  # 사극: 낮에 매일 나오는 사극이 없어 드라마로 (야인시대)
         series=["title:야인시대"],
         family_picks=[],
-        also_likes=["title:kbs뉴스광장", "title:아침앤매일경제", "title:시사팩트오늘", "title:sbs8뉴스"],
+        also_likes=["title:kbs뉴스광장", "title:아침앤매일경제", "title:시사팩트오늘", "title:kbs뉴스7"],
         channels=["KBS1", "MBN", "TV조선", "SBS"],
-        days=HISTORY_DAYS,
+        days=None,
         per_day=6,
         continued=0.32,
         plan=0.12,
         short=0.16,
         feedback=("help", 0.07),
-        rules=[RuleSpec("pin", "title:kbs뉴스7", datetime(2026, 11, 30, 19, 0))],
+        rules=[
+            RuleSpec("pin", "title:sbs8뉴스", datetime(2026, 11, 30, 20, 0))
+        ],  # 12/5(토)에도 방송, 21:30 전에 끝
         prime_hours=(6, 9),
-        cast=["안재모", "김영철"],  # 야인시대 (12/5 에도 출연 방송 있음)
+        cast=["안재모", "김영철"],  # 야인시대 (드라마 고정 출연, 12/5 에도 출연)
     ),
     Profile(
         id="s3",
@@ -137,7 +144,8 @@ PROFILES = [
         family_picks=["title:행복한백세시대"],
         also_likes=["title:굿모닝백세생활", "title:6시내고향"],
         channels=["OBS", "KBS1", "MGTV"],
-        days=[HISTORY_DAYS[-1]],  # 신규 사용자: 12/4 하루치만
+        days=None,
+        recent_days=1,  # 신규 사용자: 시연일 전날 하루치만
         per_day=2,
         continued=0.0,
         plan=0.0,
@@ -203,8 +211,15 @@ def check_series_exist(session: Session, profiles: list[Profile]) -> None:
         )
 
 
-def build_testset(session: Session, profiles: list[Profile] = PROFILES, seed: int = SEED) -> TestSet:
-    """진열대 편성으로 시청자·기록·규칙을 만든다 (DB 에 쓰지는 않음)."""
+def history_days(pf: Profile, demo_day: date) -> list[date]:
+    days = [d for d in (pf.days if pf.days is not None else SHELF_DAYS) if d < demo_day]
+    return days[-pf.recent_days :] if pf.recent_days else days
+
+
+def build_testset(
+    session: Session, profiles: list[Profile] = PROFILES, seed: int = SEED, demo_day: date = DEMO_DAY
+) -> TestSet:
+    """진열대 편성으로 시청자·기록·규칙을 만든다 (DB 에 쓰지는 않음). 기록은 demo_day 전날까지."""
     check_series_exist(session, profiles)
     rng = random.Random(seed)
     seniors, logs, rules = [], [], []
@@ -232,7 +247,7 @@ def build_testset(session: Session, profiles: list[Profile] = PROFILES, seed: in
                     created_at=r.created_at,
                 )
             )
-        mine = [lg for day in pf.days for lg in _day_logs(session, pf, day, rng)]
+        mine = [lg for day in history_days(pf, demo_day) for lg in _day_logs(session, pf, day, rng)]
         _apply_quotas(mine, pf, rng)
         logs.extend(mine)
     return TestSet(seniors=seniors, logs=logs, rules=rules)
@@ -377,6 +392,41 @@ def foreign_rows(session: Session, ids: set[str]) -> dict[str, int]:
     return out
 
 
+@dataclass
+class DemoCheck:
+    senior_id: str
+    item: str  # '선호 시리즈 …' / '가족 추천 …' / 'pin …' / '선호 출연자 …'
+    count: int  # 시연일 깨어 있는 시간의 방송 수
+    first: str = ""  # 첫 방송 예 'HH:MM 채널 제목'
+
+
+def check_demo_day(session: Session, profiles: list[Profile], demo_day: date) -> list[DemoCheck]:
+    """시연일에 선호 시리즈·pin·가족 추천·선호 출연자 방송이 깨어 있는 시간에 실제로 있는지."""
+    out = []
+    for pf in profiles:
+        wake, sleep = _hm(demo_day, pf.wake), _hm(demo_day, pf.sleep)
+        progs = list(
+            session.scalars(
+                select(Program).where(Program.start >= wake, Program.start < sleep).order_by(Program.start)
+            )
+        )
+        items = (
+            [(f"선호 시리즈 {k}", lambda p, k=k: p.series_key == k) for k in pf.series]
+            + [(f"가족 추천 {k}", lambda p, k=k: p.series_key == k) for k in pf.family_picks]
+            + [
+                (f"pin {r.target}", lambda p, k=r.target: p.series_key == k)
+                for r in pf.rules
+                if r.kind == "pin"
+            ]
+            + [(f"선호 출연자 {n}", lambda p, n=n: n in (p.cast or [])) for n in pf.cast]
+        )
+        for label, hit in items:
+            found = [p for p in progs if hit(p)]
+            first = f"{found[0].start:%H:%M} {found[0].channel_id} {found[0].title}" if found else ""
+            out.append(DemoCheck(pf.id, label, len(found), first))
+    return out
+
+
 def write_testset(session: Session, ts: TestSet, force: bool = False) -> None:
     """공통 DB 의 seniors·watch_logs·user_rules·plan_items 를 바꿔 넣는다 (다른 표는 그대로).
 
@@ -412,12 +462,29 @@ def export_db(src: str | Path, dst: str | Path) -> Path:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="실제 편성 기반 테스트 세트 (로컬 전용)")
     parser.add_argument("--force", action="store_true", help="테스트 세트 밖의 시청자·기록이 있어도 덮어쓰기")
+    parser.add_argument(
+        "--demo-date",
+        type=date.fromisoformat,
+        default=DEMO_DAY,
+        help="시연일 (기본 2026-12-05). 기록은 전날까지",
+    )
+    parser.add_argument("--check-only", action="store_true", help="DB 를 바꾸지 않고 시연일 점검만")
     args = parser.parse_args(argv)
     db_path = Path(settings.mymode_db_path)
     engine = make_engine(db_path)
     init_db(engine)
     with make_session_factory(engine)() as session:
-        ts = build_testset(session)
+        checks = check_demo_day(session, PROFILES, args.demo_date)
+        print(f"시연일 {args.demo_date} 점검 (깨어 있는 시간의 방송 수):")
+        for c in checks:
+            print(f"  {'  ' if c.count else '⚠ '}{c.senior_id} {c.item}: {c.count}편 {c.first}")
+        if missing := [c for c in checks if not c.count]:
+            print(
+                f"경고: 시연일에 방송이 없는 선호 {len(missing)}개 — 시연일을 바꾸거나 PROFILES 를 다시 고르기"
+            )
+        if args.check_only:
+            return
+        ts = build_testset(session, demo_day=args.demo_date)
         try:
             write_testset(session, ts, force=args.force)
         except NotTestSetData as e:

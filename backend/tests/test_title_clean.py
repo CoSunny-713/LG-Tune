@@ -128,3 +128,19 @@ def test_episode_after_bracketed_title_is_removed():
 
 def test_next_program_notice_is_not_on_air():
     assert is_not_on_air("다음 방송을 준비 중입니다")
+
+
+@pytest.mark.parametrize(
+    ("raw", "title", "slot"),
+    [
+        ("일일드라마 가상의 덫", "가상의 덫", "일일드라마"),
+        ("주말드라마 가상이 온다 (12회)", "가상이 온다", "주말드라마"),
+        ("대하드라마 가상왕", "가상왕", "대하드라마"),
+        ("[자막] 월화드라마 가상 이야기", "가상 이야기", "월화드라마"),
+        ("일일드라마", "일일드라마", ""),  # 꼬리표만 있으면 그대로
+        ("가상 일일드라마 이야기", "가상 일일드라마 이야기", ""),  # 앞이 아니면 그대로
+    ],
+)
+def test_slot_prefix_is_removed(raw, title, slot):
+    ct = clean_title(raw)
+    assert (ct.title, ct.slot) == (title, slot)

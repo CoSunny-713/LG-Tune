@@ -13,8 +13,10 @@ from app.data.testset import (
     Profile,
     RuleSpec,
     build_testset,
+    check_demo_day,
     export_db,
     foreign_rows,
+    history_days,
     write_testset,
 )
 from app.models.db import (
@@ -243,7 +245,13 @@ def test_export_db_copies_file(tmp_path):
 def test_real_profiles_match_decisions():
     by = {p.id: p for p in PROFILES}
     assert by["s1"].per_day == by["s2"].per_day == 6 and by["s3"].per_day == 2
-    assert by["s3"].days == [HISTORY_DAYS[-1]]
+    assert history_days(by["s3"], date(2026, 12, 5)) == [date(2026, 12, 4)]
+    assert history_days(by["s3"], date(2026, 12, 4)) == [date(2026, 12, 3)]
+    assert history_days(by["s1"], date(2026, 12, 4)) == [
+        date(2026, 12, 1),
+        date(2026, 12, 2),
+        date(2026, 12, 3),
+    ]
     assert "드라마" in by["s2"].genres and "사극" not in by["s2"].genres
     assert len(by["s1"].cast) in (1, 2) and len(by["s2"].cast) in (1, 2) and by["s3"].cast == []
 
@@ -289,3 +297,22 @@ def test_cast_preference_shows_up_in_logs(session):
     seen = [lg for lg in ts.logs if lg.senior_id == "t1" and "가상배우" in lg.cast]
     assert seen and all(lg.cast == ["가상배우", "가상조연"] for lg in seen)  # 기록 cast = 본 방송 출연진
     assert next(s for s in ts.seniors if s.id == "t3").seed_prefs["cast"] == []
+
+
+def test_demo_date_moves_history_and_keeps_demo_day_empty(session):
+    ts = build_testset(session, profiles(), demo_day=date(2026, 12, 3))
+    days = {lg.started_at.date() for lg in ts.logs}
+    assert days <= {date(2026, 12, 1), date(2026, 12, 2)}  # 시연일(12/3)과 그 뒤는 기록 없음
+    t3 = {lg.started_at.date() for lg in ts.logs if lg.senior_id == "t3"}
+    assert t3 <= {date(2026, 12, 2)}
+
+
+def test_check_demo_day_counts_and_warns(session):
+    pfs = profiles()
+    pfs[0].cast = ["없는 배우"]
+    checks = {(c.senior_id, c.item): c for c in check_demo_day(session, pfs, date(2026, 12, 5))}
+    assert checks[("t1", "선호 시리즈 title:가상 일일극")].count == 1  # 19:40 가상 일일극
+    assert checks[("t1", "선호 시리즈 title:가상 일일극")].first.startswith("19:40 가상1")
+    assert checks[("t1", "가족 추천 title:가상 노래")].count == 1
+    assert checks[("t2", "pin title:가상 저녁뉴스")].count == 1
+    assert checks[("t1", "선호 출연자 없는 배우")].count == 0  # 경고 대상

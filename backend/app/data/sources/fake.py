@@ -142,6 +142,108 @@ FAKE_TMDB: dict[str, dict] = {
         ]
     },
     "credits:9101": {"cast": []},
+    # 시즌 여러 개: 최신 시즌(2)엔 가상새진행만 → 가상옛진행은 former
+    "search:가상 여행 2": {"results": []},
+    "search:가상 여행": {"results": [{"id": 9501, "name": "가상 여행", "origin_country": ["KR"]}]},
+    "tv:9501": {
+        "id": 9501,
+        "networks": [{"name": "KBS2"}],
+        "number_of_episodes": 40,
+        "in_production": True,
+        "seasons": [
+            {"season_number": 0, "air_date": "2019-01-01", "episode_count": 2},
+            {"season_number": 1, "air_date": "2020-01-01", "episode_count": 20},
+            {"season_number": 2, "air_date": "2024-01-01", "episode_count": 20},
+        ],
+    },
+    "credits:9501": {
+        "cast": [
+            {
+                "id": 601,
+                "name": "가상옛진행",
+                "total_episode_count": 20,
+                "roles": [{"character": "진행", "episode_count": 20}],
+            },
+            {
+                "id": 602,
+                "name": "가상새진행",
+                "total_episode_count": 20,
+                "roles": [{"character": "진행", "episode_count": 20}],
+            },
+        ]
+    },
+    "season_credits:9501:2": {
+        "cast": [
+            {
+                "id": 602,
+                "name": "가상새진행",
+                "total_episode_count": 20,
+                "roles": [{"character": "MC", "episode_count": 20}],
+            }
+        ]
+    },
+    # 시즌 하나로 오래 계속 방송 중: 진행은 check(확인 필요)
+    "search:가상 노래자랑": {
+        "results": [
+            {"id": 9601, "name": "가상 노래자랑", "origin_country": ["KR"], "first_air_date": "1990-01-01"}
+        ]
+    },
+    "tv:9601": {
+        "id": 9601,
+        "networks": [{"name": "KBS1"}],
+        "number_of_episodes": 2000,
+        "in_production": True,
+        "first_air_date": "1990-01-01",
+        "seasons": [{"season_number": 1, "air_date": "1990-01-01", "episode_count": 2000}],
+    },
+    "credits:9601": {
+        "cast": [
+            {
+                "id": 701,
+                "name": "가상옛사회",
+                "total_episode_count": 1500,
+                "roles": [{"character": "진행", "episode_count": 1500}],
+            },
+            {
+                "id": 702,
+                "name": "가상지금사회",
+                "total_episode_count": 100,
+                "roles": [{"character": "진행", "episode_count": 100}],
+            },
+        ]
+    },
+    # 오래 방송 중인 일일드라마: 고정 출연은 그대로 regular
+    "search:가상 일일극": {"results": [{"id": 9701, "name": "가상 일일극", "origin_country": ["KR"]}]},
+    "tv:9701": {
+        "id": 9701,
+        "networks": [{"name": "KBS2"}],
+        "number_of_episodes": 120,
+        "in_production": True,
+        "first_air_date": "2026-06-01",
+        "seasons": [{"season_number": 1, "air_date": "2026-06-01", "episode_count": 120}],
+    },
+    "credits:9701": {
+        "cast": [
+            {"id": 801, "name": "가상주연", "total_episode_count": 110, "roles": [{"character": "가상 엄마"}]}
+        ]
+    },
+    # 최신 시즌 출연진이 빈 작품: 시즌 하나처럼 판단 (오래 방송 중 → check)
+    "search:가상 맛집": {"results": [{"id": 9801, "name": "가상 맛집", "origin_country": ["KR"]}]},
+    "tv:9801": {
+        "id": 9801,
+        "networks": [{"name": "MBC"}],
+        "number_of_episodes": 500,
+        "in_production": True,
+        "first_air_date": "2015-01-01",
+        "seasons": [
+            {"season_number": 1, "air_date": "2015-01-01", "episode_count": 480},
+            {"season_number": 2, "air_date": "2026-01-01", "episode_count": 20},
+        ],
+    },
+    "credits:9801": {
+        "cast": [{"id": 901, "name": "가상먹방", "total_episode_count": 450, "roles": [{"character": "MC"}]}]
+    },
+    "season_credits:9801:2": {"cast": []},
     "person:501": {
         "id": 501,
         "name": "가상진행",
@@ -157,6 +259,20 @@ FAKE_TMDB: dict[str, dict] = {
         "known_for_department": "Acting",
     },
 }
+for _pid, _name in [
+    (601, "가상옛진행"),
+    (602, "가상새진행"),
+    (701, "가상옛사회"),
+    (702, "가상지금사회"),
+    (801, "가상주연"),
+    (901, "가상먹방"),
+]:
+    FAKE_TMDB[f"person:{_pid}"] = {
+        "id": _pid,
+        "name": _name,
+        "also_known_as": [],
+        "known_for_department": "Acting",
+    }
 
 
 def fake_tmdb_opener(data: dict[str, dict] = FAKE_TMDB):
@@ -170,6 +286,9 @@ def fake_tmdb_opener(data: dict[str, dict] = FAKE_TMDB):
         path = parts.path.removeprefix("/3/")
         if path == "search/tv":
             key = f"search:{q.get('query', '')}"
+        elif "/season/" in path and path.endswith("/aggregate_credits"):
+            parts = path.split("/")
+            key = f"season_credits:{parts[1]}:{parts[3]}"
         elif path.endswith("/aggregate_credits"):
             key = f"credits:{path.split('/')[1]}"
         elif path.startswith("tv/"):

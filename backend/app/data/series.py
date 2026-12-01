@@ -69,6 +69,7 @@ TITLE_EXTRA_KEYS = {
     "region",
     "episode_range",
     "part_range",
+    "slot",
     "tags",
 }
 
