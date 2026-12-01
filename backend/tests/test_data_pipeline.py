@@ -180,3 +180,25 @@ def test_items_without_start_time_do_not_wipe_existing_schedule(collect):
 def test_truly_empty_schedule_is_not_failure(collect):
     r = run(DAY, collect, FakeUplusSource(bodies={"9002": schedule_body([])}))
     assert "9002" in r.empty_channels and "9002" not in r.failed_channels
+
+
+def test_some_items_without_start_keep_old_rows(collect):
+    # #32 Minor: 일부 방송만 시각이 없으면 지우지 않고 덮어쓰기만 (빠진 방송을 잃지 않게)
+    run(DAY, collect, FakeUplusSource())
+    partial = load_fake("uplus_schedule_9002.json")
+    del partial["brdCntTvSchIDtoList"][1]["epgStrtTme"]  # 19:00 방송의 시각이 빠짐
+    r = run(DAY, collect, FakeUplusSource(bodies={"9002": json.dumps(partial).encode()}))
+
+    assert r.incomplete_channels == ["9002"] and "9002" not in r.failed_channels
+    starts = collect.scalars(select(SrcProgram.start).where(SrcProgram.src_channel_id == "9002")).all()
+    assert len(starts) == 2  # 19:00 옛 줄이 남음
+    assert collect.get(CollectRun, r.run_id).counts["incomplete_channels"] == ["9002"]
+
+
+def test_other_day_items_are_not_saved(collect):
+    other = load_fake("uplus_schedule_9002.json")
+    other["brdCntTvSchIDtoList"][1]["brdCntrTvChnlBrdDt"] = "20261202"
+    r = run(DAY, collect, FakeUplusSource(bodies={"9002": json.dumps(other).encode()}))
+    assert r.other_day_items == 1
+    days = collect.scalars(select(SrcProgram.start).where(SrcProgram.src_channel_id == "9002")).all()
+    assert all(d.date() == DAY for d in days)

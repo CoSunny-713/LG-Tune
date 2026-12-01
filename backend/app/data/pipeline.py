@@ -6,6 +6,7 @@
 - 채널별 편성은 채널마다 저장 (kind="schedule", key="날짜:채널ID"), 중복 채널 목록은 뺀 원본
 - 한 채널이 실패해도 나머지는 계속. 실패 채널은 collect_runs.counts["failed_channels"] 에 기록
 - 같은 채널·같은 날을 다시 받으면 그날 옛 방송 줄을 지우고 새로 넣는다
+  (단, 일부 방송의 시작 시각이 없으면 지우지 않고 덮어쓰기만. 요청 날짜와 다른 항목은 넣지 않음)
 - 채널별 원본은 정리 전에 먼저 저장 (정리에 실패해도 원인을 볼 수 있게)
 - 그 밖의 오류는 실행 기록을 failed 로 닫은 뒤 다시 던진다 (running 으로 남기지 않음)
 - 실행마다 collect_runs 에 한 줄 (ok: 전부 성공 / partial: 일부 채널 실패 / failed: 채널 목록부터 실패)
@@ -51,6 +52,9 @@ class RunResult:
     channels: int = 0
     programs: int = 0
     empty_channels: list[str] = field(default_factory=list)  # 받았는데 그날 편성이 없는 채널
+    # 일부 방송의 시작 시각이 없던 채널: 옛 줄을 지우지 않고 덮어쓰기만 함 (빠진 방송을 잃지 않게)
+    incomplete_channels: list[str] = field(default_factory=list)
+    other_day_items: int = 0  # 요청 날짜와 다른 날짜라 넣지 않은 항목 수
     failed_channels: list[str] = field(default_factory=list)
     seconds: float = 0.0
 
@@ -91,11 +95,20 @@ def run(
             save_raw(collect, uplus.name, key, raw, kind="schedule", run_id=run_row.id)
             collect.commit()  # 원본 먼저 저장 → 정리에 실패해도 원인을 볼 수 있음
             try:
-                programs = normalize_uplus_schedule(raw, ch.id, day)
+                skipped: dict[str, int] = {}
+                programs = normalize_uplus_schedule(raw, ch.id, day, stats=skipped)
             except (KeyError, TypeError, ValueError, AttributeError) as e:  # 칸 모양이 이상한 항목
                 _channel_failed(result, ch, e)
                 continue
-            replace_programs(collect, uplus.name, ch.id, day, programs)
+            result.other_day_items += skipped.get("other_day", 0)
+            if skipped.get("no_start"):
+                log.warning(
+                    "채널 %s(%s): 시작 시각 없는 방송 %d편 → 옛 줄 유지", ch.id, ch.name, skipped["no_start"]
+                )
+                result.incomplete_channels.append(ch.id)
+                save_programs(collect, uplus.name, programs)
+            else:
+                replace_programs(collect, uplus.name, ch.id, day, programs)
             collect.commit()  # 채널마다 저장 → 중간에 멈춰도 받은 만큼은 남음
             result.programs += len(programs)
             if not programs:
@@ -127,6 +140,8 @@ def _finish(collect: Session, run_row: CollectRun, result: RunResult, t0: float,
         "programs": result.programs,
         "empty_channels": len(result.empty_channels),
         "failed_channels": result.failed_channels,
+        "incomplete_channels": result.incomplete_channels,
+        "other_day_items": result.other_day_items,
         "seconds": result.seconds,
     }
     collect.commit()

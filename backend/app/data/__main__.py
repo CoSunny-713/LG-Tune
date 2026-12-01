@@ -1,22 +1,30 @@
-"""실행 입구: cd backend && uv run python -m app.data --date 2026-12-01
+"""실행 입구 (cd backend)
 
-결과: 수집 DB(backend/data/collect.db, A 내부용)의 raw_responses·src_channels·src_programs·collect_runs.
-공통 DB(channels·programs) 넣기는 후보 채널 규칙과 함께 다음 이슈에서 켠다.
+    uv run python -m app.data                                  # 오늘 하루 수집 → 시리즈 묶기 → 후보 채널 고르기
+    uv run python -m app.data --from 2026-12-01 --to 2026-12-05  # 여러 날 수집
+    uv run python -m app.data --from 2026-12-01 --to 2026-12-05 --load   # + 진열대(공통 DB) 넣기
+    uv run python -m app.data --series-only --load --from 2026-12-01 --to 2026-12-05  # 받지 않고 다시 묶고 넣기
+
+결과: 수집 DB(backend/data/collect.db, A 내부용). --load 를 주면 그 날짜들의 후보 채널 편성을
+공통 DB(settings.mymode_db_path)의 channels·programs 에 넣는다 (그 날짜 programs 만 바꿈, 다른 표는 그대로).
 매일 새벽 자동으로 돌리는 방법(작업 스케줄러 / 서버 안 타이머)은 나중에 정한다.
 
 --fake: 네트워크 없이 가짜 출처 (test 프로필이면 항상 가짜)
---series-only: 받지 않고, 저장된 방송으로 제목 정리·시리즈 묶기만 다시 (네트워크 없음)
+--series-only: 받지 않고, 저장된 방송으로 제목 정리·시리즈 묶기·후보 고르기만 다시 (네트워크 없음)
 --interval: 요청 사이 간격(초). 사이트 부담 때문에 1초보다 줄이지 않는다
 """
 
 import argparse
 import logging
 import math
-from datetime import date
+from datetime import date, timedelta
 
+from app.models.db import init_db, make_engine, make_session_factory
 from app.settings import settings
 
+from .candidates import mark_candidates
 from .collect_db import init_collect_db, make_collect_engine, make_collect_session_factory
+from .load import load_shelf
 from .pipeline import run
 from .series import assign_series
 from .sources.fake import FakeUplusSource
@@ -39,14 +47,28 @@ def interval_arg(text: str) -> float:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="하루치 U+ 편성표 수집 → 수집 DB")
-    parser.add_argument("--date", type=date.fromisoformat, default=date.today())
+    parser = argparse.ArgumentParser(description="U+ 편성표 수집 → 수집 DB (→ --load 로 진열대)")
+    parser.add_argument("--date", type=date.fromisoformat, default=None, help="하루만 (기본 오늘)")
+    parser.add_argument("--from", dest="first", type=date.fromisoformat, default=None, help="범위 시작일")
+    parser.add_argument("--to", dest="last", type=date.fromisoformat, default=None, help="범위 끝일")
+    parser.add_argument("--load", action="store_true", help="후보 채널 편성을 공통 DB 에 넣기")
     parser.add_argument("--fake", action="store_true", help="가짜 출처 사용 (네트워크 없음)")
     parser.add_argument("--series-only", action="store_true", help="받지 않고 제목 정리·시리즈 묶기만 다시")
     parser.add_argument(
         "--interval", type=interval_arg, default=MIN_INTERVAL_S, help="요청 사이 간격(초), 1~60"
     )
     return parser
+
+
+def day_range(args: argparse.Namespace) -> list[date]:
+    """--date 또는 --from/--to → 날짜 목록. 아무것도 없으면 오늘 하루."""
+    if args.date and (args.first or args.last):
+        raise SystemExit("--date 와 --from/--to 는 같이 쓸 수 없음")
+    first = args.first or args.date or date.today()
+    last = args.last or args.date or first
+    if last < first:
+        raise SystemExit(f"날짜 범위가 거꾸로임: {first} ~ {last}")
+    return [first + timedelta(days=i) for i in range((last - first).days + 1)]
 
 
 def main() -> None:
@@ -62,21 +84,43 @@ def main() -> None:
         if i == 1 or i % 25 == 0 or i == total:
             print(f"  {i}/{total} {ch.name}", flush=True)
 
+    days = day_range(args)
     engine = make_collect_engine()
     init_collect_db(engine)
     with make_collect_session_factory(engine)() as collect:
+        run_id = None
         if not args.series_only:
-            r = run(args.date, collect, uplus, progress=progress)
-            print(
-                f"{r.day} 수집 {r.status}: 채널 {r.channels}개, 방송 {r.programs}편, "
-                f"편성 없는 채널 {len(r.empty_channels)}개, 실패 채널 {len(r.failed_channels)}개 "
-                f"{r.failed_channels[:20]}, {r.seconds}초, 요청 {getattr(uplus, 'requests', '?')}번"
-            )
-        st = assign_series(collect)
+            for day in days:
+                r = run(day, collect, uplus, progress=progress)
+                run_id = r.run_id
+                print(
+                    f"{r.day} 수집 {r.status}: 채널 {r.channels}개, 방송 {r.programs}편, "
+                    f"편성 없는 채널 {len(r.empty_channels)}개, 실패 채널 {len(r.failed_channels)}개 "
+                    f"{r.failed_channels[:20]}, 일부 시각 없음 {len(r.incomplete_channels)}개, "
+                    f"{r.seconds}초, 누적 요청 {getattr(uplus, 'requests', '?')}번"
+                )
+        st = assign_series(collect, run_id=run_id)
         print(
             f"시리즈 묶기: 방송 {st.programs}편 → 시리즈 {st.series}개 "
             f"(흔한/짧은 제목이라 채널별로 나눈 것 {st.split_generic}개, 뜻 모를 앞 꼬리표 {st.unknown_label}편)"
         )
+        if st.unlinked:
+            print(f"경고: 시리즈 연결이 빈 방송 {st.unlinked}편 → --series-only 로 다시 돌려 주세요")
+        cs = mark_candidates(collect)
+        print(
+            f"후보 채널 {cs.candidates}개 {dict(cs.by_genre.most_common())}, 뺀 이유 {dict(cs.excluded.most_common())}"
+        )
+
+        if args.load:
+            common = make_engine(settings.mymode_db_path)
+            init_db(common)
+            with make_session_factory(common)() as session:
+                ls = load_shelf(collect, session, days[0], days[-1])
+            other = ls.genres.get("기타", 0)
+            print(
+                f"진열대 {days[0]} ~ {days[-1]}: 채널 {ls.channels}개, 방송 {ls.programs}편 {ls.programs_by_day}, "
+                f"장르 '기타' {other}편 ({100 * other / max(ls.programs, 1):.1f}%), 끝 시각 추정 {ls.estimated_end}편"
+            )
 
 
 if __name__ == "__main__":

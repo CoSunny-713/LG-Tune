@@ -114,3 +114,13 @@ def test_not_on_air_includes_adult_placeholder():
     assert is_not_on_air("성인 유료 채널")
     assert is_not_on_air("방송 시간이 아닙니다(5시부터 방송 예정)")
     assert not is_not_on_air("가상 성인 건강 교실")
+
+
+def test_episode_after_bracketed_title_is_removed():
+    # #32 Minor: '[제목] (3회)' 의 회차가 제목에 남아 회차마다 다른 시리즈가 되던 문제
+    a, b = clean_title("[가상장보기] (3회)"), clean_title("[가상장보기] (4회)")
+    assert (a.title, a.episode) == ("가상장보기", 3)
+    assert a.title == b.title
+    assert clean_title("[가상트롯3] [2부]").part == 2
+    # 부제는 지금처럼 보호
+    assert clean_title("[가상트롯3] [가수의 여정]").title == "[가상트롯3] [가수의 여정]"

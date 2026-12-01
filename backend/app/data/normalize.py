@@ -108,9 +108,15 @@ def normalize_uplus_channels(raw: dict[str, Any]) -> list[ChannelDraft]:
     return channels
 
 
-def normalize_uplus_schedule(raw: dict[str, Any], channel_id: str, day: date) -> list[ProgramDraft]:
-    """U+ 채널 하나의 그날 편성 원본 → 방송. 끝 = 다음 방송 시작, 마지막은 None."""
-    items, no_start = [], 0
+def normalize_uplus_schedule(
+    raw: dict[str, Any], channel_id: str, day: date, stats: dict[str, int] | None = None
+) -> list[ProgramDraft]:
+    """U+ 채널 하나의 그날 편성 원본 → 방송. 끝 = 다음 방송 시작, 마지막은 None.
+
+    stats 를 주면 건너뛴 항목 수를 센다: no_start(시작 시각 없음), other_day(요청 날짜와 다른 항목).
+    """
+    items, no_start, other_day = [], 0, 0
+    want = day.strftime("%Y%m%d")
     for p in raw.get("brdCntTvSchIDtoList") or []:
         if not isinstance(p, dict):
             raise TypeError(f"U+ 편성 항목 형식이 아님: {p!r:.80}")
@@ -120,9 +126,15 @@ def normalize_uplus_schedule(raw: dict[str, Any], channel_id: str, day: date) ->
         if not p.get("epgStrtTme"):
             no_start += 1
             continue
-        bdate = p.get("brdCntrTvChnlBrdDt") or day.strftime("%Y%m%d")
+        bdate = p.get("brdCntrTvChnlBrdDt") or want
+        if bdate != want:  # 요청한 날짜와 다른 항목은 넣지 않음 (그날 편성을 바꾸는 중이므로)
+            other_day += 1
+            continue
         start = datetime.strptime(bdate + p["epgStrtTme"], "%Y%m%d%H:%M:%S")
         items.append((start, title, p))
+    if stats is not None:
+        stats["no_start"] = no_start
+        stats["other_day"] = other_day
     if no_start and not items:
         # 방송 항목은 왔는데 시작 시각이 하나도 없음 → 응답 이상. 빈 편성으로 보면 옛 편성을 지워 버린다
         raise ValueError(f"채널 {channel_id}: 방송 {no_start}편 모두 시작 시각 없음")

@@ -124,3 +124,16 @@ def test_assign_is_idempotent(collect):
     assign_series(collect)
     assign_series(collect)
     assert collect.scalar(select(func.count()).select_from(Series)) == 1
+
+
+def test_series_result_is_recorded_on_run(collect):
+    from app.data.collect_db import CollectRun
+
+    run_row = CollectRun(day="2026-12-01", counts={"programs": 1})
+    collect.add(run_row)
+    add(collect, "1", 7, "가상 자연인이다")
+    collect.commit()
+    st = assign_series(collect, run_id=run_row.id)
+    assert st.unlinked == 0
+    counts = collect.get(CollectRun, run_row.id).counts
+    assert counts["programs"] == 1 and counts["series"]["series"] == 1

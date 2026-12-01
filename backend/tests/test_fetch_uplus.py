@@ -160,3 +160,13 @@ def test_normalize_rejects_non_dict_items():
         normalize_uplus_schedule({"brdCntTvSchIDtoList": [None]}, "9001", DAY)
     with pytest.raises(TypeError):
         normalize_uplus_channels({"brdCntrTvChnlIDtoList": [{"urcBrdCntrTvChnlNo": "5"}]})
+
+
+def test_normalize_skips_items_from_other_day_and_counts():
+    raw = load("uplus_schedule_9002.json")
+    raw["brdCntTvSchIDtoList"][1]["brdCntrTvChnlBrdDt"] = "20261202"  # 다른 날짜 항목
+    raw["brdCntTvSchIDtoList"].append({"brdPgmTitNm": "가상 시각 없음", "brdCntrTvChnlBrdDt": "20261201"})
+    stats = {}
+    progs = normalize_uplus_schedule(raw, "9002", DAY, stats=stats)
+    assert [p.title for p in progs] == ["지역 가상 뉴스"]
+    assert stats == {"no_start": 1, "other_day": 1}

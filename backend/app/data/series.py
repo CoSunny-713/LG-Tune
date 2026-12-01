@@ -13,12 +13,12 @@
 
 import re
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .collect_db import Series, SrcChannel, SrcProgram, upsert
+from .collect_db import CollectRun, Series, SrcChannel, SrcProgram, upsert
 from .titles import clean_title
 
 # ── 고칠 수 있는 목록 ──────────────────────────────────
@@ -110,10 +110,14 @@ class SeriesStats:
     series: int = 0
     split_generic: int = 0  # 흔한/짧은 제목이라 채널 계열별로 나눈 시리즈 수
     unknown_label: int = 0  # 떼지 않은 앞 꼬리표가 있는 방송 수 (label_role='모름')
+    unlinked: int = 0  # 묶기 뒤에도 series_id 가 빈 방송 수 (0 이어야 정상)
 
 
-def assign_series(collect: Session, source: str = "uplus") -> SeriesStats:
-    """그 출처의 모든 방송을 다시 정리·묶어 series 표와 series_id 를 채운다 (몇 번 돌려도 같은 결과)."""
+def assign_series(collect: Session, source: str = "uplus", run_id: int | None = None) -> SeriesStats:
+    """그 출처의 모든 방송을 다시 정리·묶어 series 표와 series_id 를 채운다 (몇 번 돌려도 같은 결과).
+
+    run_id 를 주면 그 수집 실행 기록(collect_runs.counts["series"])에 결과를 남긴다.
+    """
     channels = list(collect.scalars(select(SrcChannel).where(SrcChannel.source == source)))
     fam = channel_families(channels)
     programs = list(collect.scalars(select(SrcProgram).where(SrcProgram.source == source)))
@@ -149,4 +153,12 @@ def assign_series(collect: Session, source: str = "uplus") -> SeriesStats:
 
     stats.series = len(titles)
     stats.split_generic = sum(k.startswith("ch:") for k in titles)
+    stats.unlinked = collect.scalar(
+        select(func.count())
+        .select_from(SrcProgram)
+        .where(SrcProgram.source == source, SrcProgram.series_id.is_(None))
+    )
+    if run_id is not None and (run := collect.get(CollectRun, run_id)) is not None:
+        run.counts = {**(run.counts or {}), "series": asdict(stats)}
+        collect.commit()
     return stats

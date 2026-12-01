@@ -163,6 +163,13 @@ def _bracket_tag(g: str, out: CleanTitle) -> None:
         out.subtitle = _join(g, out.subtitle)
 
 
+def _is_subtitle(g: str) -> bool:
+    """끝 괄호 내용이 회차·부·최종회·언어·지역 같은 '표시'가 아니라 부제로 분류되는지."""
+    probe = CleanTitle(title="")
+    _bracket_tag(g, probe)
+    return bool(probe.subtitle)
+
+
 def _join(inner: str, outer: str) -> str:
     return f"{inner} / {outer}" if outer else inner
 
@@ -219,10 +226,14 @@ def clean_title(raw_title: str) -> CleanTitle:
             out.subtitle = _join(m.group(1).strip(), out.subtitle)
             t, changed = t[: m.start()], True
             continue
-        if (m := _TAIL_BRACKET.search(t)) and _has_core(t[: m.start()]):
-            _bracket_tag(m.group(1) if m.group(1) is not None else m.group(2), out)
-            t, changed = t[: m.start()], True
-            continue
+        if m := _TAIL_BRACKET.search(t):
+            g = m.group(1) if m.group(1) is not None else m.group(2)
+            prefix = t[: m.start()]
+            # 부제는 앞에 진짜 제목이 있을 때만 떼고, 회차·부 같은 표시는 '[꼬리표]' 뒤여도 뗀다
+            if _has_core(prefix) or (prefix.strip() and not _is_subtitle(g)):
+                _bracket_tag(g, out)
+                t, changed = t[: m.start()], True
+                continue
         if m := _TAIL_PART_SUB.search(t):  # '… 2부 : 최후의 결전'
             n = int(m.group(1))
             if m.group(2) == "부":
