@@ -43,7 +43,16 @@ def band_of(dt: datetime) -> str:
 @dataclass(frozen=True)
 class WeightedLog:
     log: WatchLog
-    weight: float
+    weight: float  # 신호 세기 × 반감기 × 머문 시간 (취향 점수에 더하는 값)
+    recency: float = (
+        1.0  # 반감기만 (시간대 기록이 충분한지 셀 때 — 신호·머문 시간과 상관없이 '기록이 있었나')
+    )
+
+
+def dwell_factor(watched_min: float) -> float:
+    """머문 시간 무게 (D89): 본 분 ÷ DWELL_FULL_MIN, 최대 1. DWELL_FULL_MIN 이 0 이면 늘 1 (끔)."""
+    full = config.DWELL_FULL_MIN
+    return 1.0 if full <= 0 else min(1.0, watched_min / full)
 
 
 @dataclass
@@ -147,13 +156,13 @@ def weigh_logs(logs: list[WatchLog], today: date) -> list[WeightedLog]:
     viewing_days = sorted({lg.started_at.date() for lg in kept}, reverse=True)
     rank = {d: i for i, d in enumerate(viewing_days)}  # 0 = 가장 최근에 본 날
     # 반감기: 최근 본 날에서 14번째 본 날 전 기록은 무게 절반, 28번째는 1/4 ... (0.5 ^ (몇 번째 본 날 / 14))
-    return [
-        WeightedLog(
-            lg,
-            config.SIGNAL[lg.how_started] * 0.5 ** (rank[lg.started_at.date()] / config.HALF_LIFE_VIEW_DAYS),
+    out = []
+    for lg in kept:
+        recency = 0.5 ** (rank[lg.started_at.date()] / config.HALF_LIFE_VIEW_DAYS)
+        out.append(
+            WeightedLog(lg, config.SIGNAL[lg.how_started] * recency * dwell_factor(lg.watched_min), recency)
         )
-        for lg in kept
-    ]
+    return out
 
 
 def _recent(logs: list[WatchLog], today: date, signals: tuple[str, ...]) -> list[WatchLog]:
@@ -337,7 +346,7 @@ def band_genre_taste(
         by_band[band_of(w.log.started_at)].append(w)
     out = {}
     for band, logs in by_band.items():
-        if sum(w.weight / config.SIGNAL[w.log.how_started] for w in logs) < config.BAND_GENRE_MIN_WEIGHT:
+        if sum(w.recency for w in logs) < config.BAND_GENRE_MIN_WEIGHT:
             continue
         raw: dict[str, float] = defaultdict(float)
         for w in logs:
@@ -364,7 +373,7 @@ def build_profile(
                 w.log.end_reason or "completed", 1.0
             )
         slot_hour[w.log.started_at.hour] += w.weight
-        hour_weight[w.log.started_at.hour] += w.weight / config.SIGNAL[w.log.how_started]  # 반감기만
+        hour_weight[w.log.started_at.hour] += w.recency  # 반감기만
         for g in genres_of(w.log):
             genre[g] += w.weight
         slot[band_of(w.log.started_at)] += w.weight
