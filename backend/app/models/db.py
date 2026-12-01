@@ -1,4 +1,8 @@
-"""DB 구조 (공통 약속 · SQLite + SQLAlchemy).
+"""DB 구조 (공통 약속 · SQLAlchemy). PostgreSQL(팀 공용) 과 SQLite(파일·테스트) 둘 다에서 돈다.
+
+어느 DB 에 붙을지는 make_engine 에 주는 값으로 정한다 (보통 settings.mymode_db_path = backend/.env 의 MYMODE_DB_PATH):
+- `postgresql://아이디:비밀번호@주소:5432/DB이름` 처럼 주소면 PostgreSQL
+- `data/mymode.db` 처럼 파일 경로면 SQLite (지금까지와 같음)
 
 표 8개:
 | 표 | 한 줄 = | 누가 채우나 |
@@ -19,8 +23,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, ClassVar, Literal
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, create_engine
-from sqlalchemy.engine import Engine
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, create_engine, event
+from sqlalchemy import String as _String
+from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 # like·dislike = 시리즈 점수 ±1 (D59) / next(0.5)·help·dislike = 쉬어가기 무게 / none = 영향 없음
@@ -38,6 +43,11 @@ CastRole = Literal["host", "lead", "regular", "guest"]  # 진행자·주연 / �
 PrefSource = Literal[
     "child", "self", "none"
 ]  # 첫날 관심사 출처: 자녀가 설치 때 고름 > 본인이 고름 > 없음 (기본 장르는 두지 않음)
+
+
+# 글자 칸. PostgreSQL 에서는 글자 순서를 "C"(코드 순)로 고정한다 — SQLite·파이썬 정렬과 같은 순서.
+# 안 그러면 서버 설정(ko_KR, en_US …)에 따라 `order by 채널·방송 id` 순서가 달라져 하루표가 달라질 수 있다.
+String = _String().with_variant(_String(collation="C"), "postgresql")
 
 
 class Base(DeclarativeBase):
@@ -282,15 +292,84 @@ class UsageLog(Base):
     status: Mapped[str] = mapped_column(String, default="ok")  # ok | error | timeout
 
 
-def make_engine(db_path: str | Path) -> Engine:
-    path = Path(db_path)
+def is_url(target: str | Path) -> bool:
+    """DB 주소인가 (아니면 SQLite 파일 경로)."""
+    return "://" in str(target)
+
+
+def _pg_url(target: str) -> str:
+    """Supabase·Neon 등이 주는 `postgres://`·`postgresql://` 주소를 우리가 쓰는 드라이버(psycopg 3) 주소로 맞춘다."""
+    scheme, rest = target.split("://", 1)
+    return f"postgresql+psycopg://{rest}" if scheme in ("postgres", "postgresql") else target
+
+
+_shared: dict[
+    str, Engine
+] = {}  # 주소 → 엔진. 서버 DB 는 연결을 모아 두고 다시 쓴다 (요청마다 새로 붙지 않게)
+_ready: set[str] = set()  # 표를 이미 만든 주소 (요청마다 다시 확인하지 않게)
+
+
+def _sqlite_engine(path: Path, lock_wait_s: float | None = None) -> Engine:
     if str(path) != ":memory:":
         path.parent.mkdir(parents=True, exist_ok=True)
-    return create_engine(f"sqlite:///{path}")
+    engine = create_engine(
+        f"sqlite:///{path}", connect_args={} if lock_wait_s is None else {"timeout": lock_wait_s}
+    )
+
+    @event.listens_for(engine, "connect")
+    def _check_references(con: Any, _record: Any) -> None:
+        # PostgreSQL 처럼 "없는 채널·어르신을 가리키는 줄"을 막는다 (SQLite 는 기본이 꺼짐).
+        # 꺼 두면 SQLite 테스트는 통과하는데 팀 PostgreSQL 에서만 실패하는 코드가 생긴다
+        con.execute("PRAGMA foreign_keys=ON")
+
+    return engine
+
+
+def make_engine(target: str | Path, lock_wait_s: float | None = None) -> Engine:
+    """target 이 DB 주소면 그 서버(PostgreSQL)에, 파일 경로면 SQLite 파일(":memory:" 포함)에 붙는다.
+    lock_wait_s: SQLite 파일이 잠겨 있을 때 기다릴 시간(초). 서버 DB 에는 안 씀."""
+    if not str(target).strip():
+        raise ValueError("DB 위치가 비었어요. backend/.env 의 MYMODE_DB_PATH 를 지우거나 값을 채워 주세요")
+    if not is_url(target):
+        return _sqlite_engine(Path(target), lock_wait_s)
+    url = _pg_url(str(target))
+    if url.startswith("sqlite"):
+        return create_engine(url)
+    if url not in _shared:
+        # pool_pre_ping: 끊긴 연결을 쓰기 전에 알아채고 다시 붙음 (무료 클라우드 DB 는 쉬면 연결을 끊음)
+        # connect_timeout: 서버가 죽었을 때 요청이 끝없이 매달리지 않게 (초)
+        _shared[url] = create_engine(
+            url, pool_pre_ping=True, pool_size=5, max_overflow=5, connect_args={"connect_timeout": 5}
+        )
+    return _shared[url]
+
+
+def is_shared(engine: Engine) -> bool:
+    """여러 요청이 같이 쓰는 서버 DB 엔진인가. 그러면 쓰고 나서 dispose 하지 않는다 (close_engine 사용)."""
+    return any(e is engine for e in _shared.values())
+
+
+def close_engine(engine: Engine) -> None:
+    """다 쓴 엔진 정리. SQLite 는 파일 연결을 닫고 (Windows 파일 잠금 방지), 서버 DB 는 연결을 남겨 다시 쓴다."""
+    if not is_shared(engine):
+        engine.dispose()
+
+
+def describe(target: str | Path) -> str:
+    """사람에게 보여 줄 DB 이름 (비밀번호는 가림)."""
+    return (
+        make_url(_pg_url(str(target))).render_as_string(hide_password=True) if is_url(target) else str(target)
+    )
 
 
 def init_db(engine: Engine) -> None:
+    """없는 표를 만든다. 서버 DB 는 프로그램이 켜진 뒤 한 번만 확인한다."""
+    key = str(engine.url) if is_shared(engine) else ""
+    if key and key in _ready:
+        return
     Base.metadata.create_all(engine)
+    if key:
+        _ready.add(key)
 
 
 def make_session_factory(engine: Engine) -> sessionmaker:
