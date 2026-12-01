@@ -16,10 +16,11 @@
 
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 
 from ..models.db import Program, Senior, UserRule, WatchLog
 from . import config
+from .breaks import parse_hhmm
 from .genres import genres_of
 from .tv_pattern import (
     LOW,
@@ -75,6 +76,7 @@ class Profile:
         default_factory=dict
     )  # 장르 목록 기준, 시청 시간 중 그 장르가 든 비율
     trial_genres: tuple[str, ...] = ()  # 관심사 맛보기 장르 (D73): 바꾼 뒤 며칠, 새로 추천 칸에 먼저
+    cold_fill: bool = False  # 첫 주 하루표 (D87): 켜짐 패턴을 몰라 기상~취침 전체를 채우는 중
     timeslot_seen: set[str] | None = (
         None  # 실제 시청 기록이 있는 시간대(아침·낮·저녁·밤). None = 손으로 만든 취향표
     )
@@ -249,6 +251,14 @@ def rating_by_series(logs: list[WatchLog], weighted: list[WeightedLog]) -> dict[
     return out
 
 
+def waking_minutes(senior: Senior) -> float:
+    """기상~취침 길이(분). 취침이 기상보다 이르면 다음 날 그 시각, 깨진 값은 06:00·22:00 (planner.wake_and_sleep 과 같은 규칙)."""
+    wake = parse_hhmm(senior.wake_time) or time(6, 0)
+    sleep = parse_hhmm(senior.sleep_time) or time(22, 0)
+    minutes = (sleep.hour * 60 + sleep.minute) - (wake.hour * 60 + wake.minute)
+    return float(minutes if minutes > 0 else minutes + 24 * 60)
+
+
 def _normalize(d: dict[str, float]) -> dict[str, float]:
     top = max(d.values(), default=0.0)
     return {k: v / top for k, v in d.items()} if top > 0 else {}
@@ -337,6 +347,8 @@ def build_profile(
     seed = senior.seed_prefs or {}
     ones = lambda items: {k: 1.0 for k in items or []}
     neutral_slots = {name: config.NEUTRAL_TIMESLOT for name, _, _ in config.TIME_BANDS}
+    on_ratio = on_ratio_by_hour(logs, today)
+    cold = config.COLD_FILL and not on_ratio  # 첫 주 (D87): 하루 총 시간 = 기상~취침, 방송 칸은 기본 4시간 안
     return Profile(
         series=_blend(_normalize(series), ones(seed.get("series")), share),
         cast=_blend(_normalize(cast), ones(seed.get("cast")), share),
@@ -344,9 +356,10 @@ def build_profile(
         timeslot=_blend(_normalize(slot), neutral_slots, share),
         history_share=share,
         n_logs=n,
-        daily_budget_min=daily_budget_min(logs, today),
-        focus_budget_min=focus_budget_min(logs, today),
-        on_ratio=on_ratio_by_hour(logs, today),
+        daily_budget_min=waking_minutes(senior) if cold else daily_budget_min(logs, today),
+        focus_budget_min=config.DEFAULT_BUDGET_MIN if cold else focus_budget_min(logs, today),
+        on_ratio=on_ratio,
+        cold_fill=cold,
         timeslot_hour={
             h: share * v + (1 - share) * config.NEUTRAL_TIMESLOT for h, v in _normalize(slot_hour).items()
         },
