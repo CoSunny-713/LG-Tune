@@ -13,6 +13,7 @@ from datetime import date, datetime, timedelta
 
 from ..models.db import Program, Senior, WatchLog
 from ..models.sample import SAMPLE_DIR
+from . import config
 
 FIRST_DAY = date(2026, 12, 1)  # 1일째
 DAYS = 28
@@ -49,6 +50,9 @@ class TrueTaste:
     series: list[str]  # 좋아하는 시리즈 1~3개
     cast: list[str]  # 좋아하는 출연자 0~2명
     later_genres: dict[str, float] | None = None  # '취향 바뀜': SHIFT_DAY 부터의 장르 무게
+    band_genres: dict[str, dict[str, float]] | None = (
+        None  # '시간대별 취향': 시간대(아침·낮·저녁·밤) → 장르 무게
+    )
 
     def genres_on(self, day_no: int) -> dict[str, float]:
         return self.later_genres if self.later_genres and day_no >= SHIFT_DAY else self.genres
@@ -207,6 +211,15 @@ def make_senior(kind: str, seed: int, schedule: list[Program], loyalty: str = "�
         old_top = _top(weights, 2)
         later = _weights(rng, [g for g in aired if g not in old_top], 2)
         later = {g: later.get(g, 0.0) for g in genres}
+    bands = None
+    if (
+        kind == "시간대별 취향"
+    ):  # 시간대마다 다른 장르 2개 (전체 취향 = 그 평균). 기본 유형 목록(TYPES)엔 안 넣음
+        bands = {}
+        for name, _, _ in config.TIME_BANDS:
+            w = _weights(rng, aired, 2)
+            bands[name] = {g: w.get(g, 0.0) for g in genres}
+        weights = {g: sum(b[g] for b in bands.values()) / len(bands) for g in genres}
     liked_genres = later or weights
     by_series = {p.series_key: p for p in schedule if p.start.date() == FIRST_DAY}
     series_pool = sorted(k for k, p in by_series.items() if liked_genres.get(p.genre, 0) > 0.05) or sorted(
@@ -241,7 +254,7 @@ def make_senior(kind: str, seed: int, schedule: list[Program], loyalty: str = "�
         family_picks=[],
         fixed_breaks=[],
     )
-    sim = SimSenior(kind, senior, TrueTaste(weights, series, cast, later), behavior)
+    sim = SimSenior(kind, senior, TrueTaste(weights, series, cast, later, bands), behavior)
     sim.logs = simulate_logs(sim, schedule, rng)
     sim.first_log_day = 22 - SPARSE_DAYS if kind == "기록 적음" else 1
     return sim
@@ -253,11 +266,18 @@ def make_senior(kind: str, seed: int, schedule: list[Program], loyalty: str = "�
 def _liking(p: Program, taste: TrueTaste, n: int) -> float:
     """진짜 취향으로 본 '보고 싶은 정도' (0 이상). 장르 무게 + 좋아하는 시리즈·출연자 덤."""
     g = taste.genres_on(n)
+    if taste.band_genres:  # 시간대마다 보고 싶은 장르가 다름 (D88 검증용)
+        g = taste.band_genres.get(_band(p.start), g)
     value = max(g.get(x, 0.0) for x in (p.genres or [p.genre])) * len(g)  # 평균 장르 = 1
     if p.series_key in taste.series:
         value += 1.5
     value += 0.7 * sum(1 for c in p.cast if c in taste.cast)
     return value
+
+
+def _band(dt: datetime) -> str:
+    """시간대 이름 (config.TIME_BANDS — 엔진 preference.band_of 와 같은 구분, 0~5시는 밤)."""
+    return next((name for name, a, b in config.TIME_BANDS if a <= dt.hour < b), "밤")
 
 
 def _choose(rng: random.Random, airing: list[Program], taste: TrueTaste, n: int, noise: float) -> Program:

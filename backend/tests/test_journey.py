@@ -36,12 +36,21 @@ def test_first_day_knows_only_childs_interests(result):
     assert first["profile"]["n_logs"] == 0 and first["profile"]["history_share"] == 0
     picks = [s for s in first["schedule"] if s["kind"] == "pick"]
     assert picks and {s["genre"] for s in picks} <= set(PERSONA.interests)
-    assert first["taste_match"] == 0
+    # 첫날부터 하루를 꽉 채움 (D87): 관심사 밖 칸은 여러 장르를 고루 → 진짜 취향이 우연히 조금 섞이지만 아직 낮음
+    assert first["taste_match"] < 0.25
+    span = lambda s: (
+        (int(s["end"][:2]) * 60 + int(s["end"][3:])) - (int(s["start"][:2]) * 60 + int(s["start"][3:]))
+    )
+    assert sum(span(s) for s in first["schedule"]) >= 0.9 * first["profile"]["daily_budget_min"] >= 0.9 * 900
+    shown = sum(span(s) for s in first["schedule"] if s["genre"] in PERSONA.interests)
+    assert shown >= 0.25 * sum(span(s) for s in first["schedule"])  # 고른 관심사가 첫날 눈에 띔
 
 
 def test_schedule_moves_toward_hidden_taste(result):
     first, *_, last = result["days"]
-    assert last["taste_match"] >= first["taste_match"] + 0.5
+    # 하루 전체(15시간 반)가 분모라 비율은 전보다 천천히 오름. 진짜 취향 '시간'은 2.5배 이상 (첫날 약 150분 → 7일째 약 400분)
+    assert last["taste_match"] >= first["taste_match"] + 0.25
+    assert last["taste_match"] >= 2.5 * first["taste_match"]
     assert last["profile"]["history_share"] > 0.5  # 기록 비중이 관심사보다 커짐
     news = lambda d: [s for s in d["schedule"] if s["genre"] in PERSONA.dislikes]
     assert news(first) and not news(last)
