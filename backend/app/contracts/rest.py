@@ -79,6 +79,9 @@ class ScheduleResponse(BaseModel):
     senior_id: str
     date: str = Field(description="YYYY-MM-DD")
     items: list[ScheduleItem] = Field(description="시작 시각 순, 서로 겹치지 않음")
+    empty_reason: str | None = Field(
+        default=None, description="ZONE 편성표가 비었을 때만: 어르신께 보여 줄 이유 (하루표에선 항상 null)"
+    )
 
 
 class NowNextResponse(BaseModel):
@@ -193,14 +196,121 @@ class ZoneCreate(ZoneTopicBody):
 
 
 class ZoneUpdate(BaseModel):
+    """보낸 칸만 바꿈. 주제 칸을 바꾼 뒤에도 4칸 중 하나는 남아야 함."""
+
     name: str | None = Field(default=None, min_length=1, max_length=40)
     favorite: bool | None = None
+    genres: list[str] | None = None
+    series: list[str] | None = None
+    cast: list[str] | None = None
+    keywords: list[str] | None = None
+
+
+class ZoneFill(BaseModel):
+    """ZONE 이 at ~ 취침에 얼마나 채워지는지. 못 채우면 status·reason 으로 이유를 꼭 알려 줌 (D82)."""
+
+    status: Literal["ok", "not_today", "blocked", "no_content"] = Field(
+        description="ok=칸 있음 / not_today=오늘 남은 방송 없음(next_date 에 있으면 그날) / "
+        "blocked='안 볼래'·채널 번호 없음으로 전부 빠짐 / no_content=편성표에 이 주제가 아예 없음"
+    )
+    item_count: int = Field(description="at ~ 취침 편성 칸 수")
+    minutes: int = Field(description="편성 칸 시간 합 (분)")
+    taste: float = Field(description="편성 칸 평균 취향 점수 (칸 없으면 0)")
+    reason: str | None = Field(default=None, description="칸이 없을 때 어르신께 보여 줄 이유")
+    next_date: str | None = Field(default=None, description="오늘은 없지만 이날 방송이 있음 (YYYY-MM-DD)")
 
 
 class Zone(ZoneTopicBody):
     id: int
     origin: Literal["user", "suggested"]
     favorite: bool
+    fill: ZoneFill | None = Field(default=None, description="만들 때 at 을 주면 채워짐 정보, 아니면 null")
+
+
+class ZoneTopicIn(BaseModel):
+    """이름 없는 주제 (미리 보기용). 4칸 중 하나는 있어야 함."""
+
+    genres: list[str] = Field(default_factory=list)
+    series: list[str] = Field(default_factory=list)
+    cast: list[str] = Field(default_factory=list)
+    keywords: list[str] = Field(default_factory=list)
+
+
+class ZonePreview(BaseModel):
+    fill: ZoneFill
+    items: list[ScheduleItem] = Field(description="앞에서부터 몇 칸 (최대 3)")
+
+
+class MyZone(BaseModel):
+    """나의 ZONE 한 칸: 기본(카테고리) ZONE 또는 만든 ZONE."""
+
+    ref: str = Field(description="'cat:music'(기본) | 'zone:3'(만든 것). 숨기기·순서·편성표 경로에 씀")
+    kind: Literal["basic", "custom"]
+    name: str
+    genres: list[str]
+    series: list[str]
+    cast: list[str]
+    keywords: list[str]
+    hidden: bool
+    favorite: bool = Field(description="만든 ZONE 만 (기본 ZONE 은 항상 false)")
+    fill: ZoneFill
+
+
+class MyZoneListResponse(BaseModel):
+    senior_id: str
+    at: datetime
+    ordered: bool = Field(description="직접 정한 순서가 있음. false 면 전부 자동 순서")
+    hidden_count: int
+    zones: list[MyZone] = Field(
+        description="직접 정한 순서 먼저 → 나머지는 자동(즐겨찾기 → 평균 취향 점수 높은 순 → 빈 ZONE 맨 뒤)"
+    )
+
+
+class ZoneSettingUpdate(BaseModel):
+    hidden: bool
+
+
+class ZoneSettingOut(BaseModel):
+    ref: str
+    hidden: bool
+
+
+class ZoneOrder(BaseModel):
+    refs: list[str] = Field(max_length=40, description="앞에 둘 순서대로. 빈 목록 = 자동 순서로 되돌림")
+
+
+class ZoneChip(BaseModel):
+    value: str
+    count: int = Field(description="at ~ 취침에 볼 수 있는 방송·LG 콘텐츠 수 (1 이상)")
+    taste: float = Field(description="그분 취향 점수 0~1 (순서 기준)")
+
+
+class ZoneOptionsResponse(BaseModel):
+    """만들기 화면 칩. 오늘 실제로 방송이 있는 것만, 그분 취향 순 (정해 둔 기본 장르 없음)."""
+
+    senior_id: str
+    at: datetime
+    genres: list[ZoneChip]
+    cast: list[ZoneChip]
+
+
+class ZoneCandidate(BaseModel):
+    """추가할 만한 ZONE. 그대로 POST /zones 에 보내면 만들어짐."""
+
+    name: str
+    genres: list[str]
+    cast: list[str]
+    basis: Literal["watched", "taste"] = Field(
+        description="watched=최근 반복해서 직접 골라 봄 / taste=취향 점수가 높은데 아직 ZONE 이 없음"
+    )
+    fill: ZoneFill
+
+
+class ZoneExploreResponse(BaseModel):
+    senior_id: str
+    at: datetime
+    hidden: list[MyZone] = Field(description="숨겨 둔 ZONE (다시 보이기 할 수 있음)")
+    candidates: list[ZoneCandidate] = Field(description="오늘 채워지는 것만")
 
 
 class ZoneListResponse(BaseModel):

@@ -24,7 +24,7 @@ from .plan import BACKGROUND, NORMAL, NOVELTY, Entry
 from .preference import Profile
 from .rules import RuleSet
 from .scoring import Scored, score_lg, score_program
-from .tv_pattern import HIGH, LOW
+from .tv_pattern import HIGH, LOW, MID
 
 
 @dataclass
@@ -100,9 +100,28 @@ def fill_gaps(
     rests: list[tuple[datetime, datetime]] = []
     anchors = sorted(picks + preset_lg, key=lambda e: e.start)
     for start, end, before in _gaps(anchors, viewing_start, sleep):
+        if rules.not_before is not None and start < rules.not_before:
+            # 지금 칸 고정(D60) 뒤 다시 짤 때: 고정 칸에 걸친 빈 시간은 고정 끝부터 채움.
+            # 전에는 allows_start 로 구간 전체를 건너뛰어 수락 뒤 칸이 사라졌음 (D80)
+            if end <= rules.not_before:
+                continue
+            start, before = rules.not_before, None
         if not rules.allows_start(start):
             continue  # "오늘은 그만 볼래" 뒤
         channel = before.channel_id if before and before.kind != "lg" else None
+        if (
+            profile.cold_fill
+        ):  # 첫 주 (D87): 켜짐 단계 없이 빈 시간 전체를 고루 채움. 못 채운 틈은 LG → 채널 그대로
+            chosen, holes = _explore_fill(
+                start, end, channel, usable, used, anchors, fills, profile, rules, breaks, left
+            )
+            fills += chosen
+            for hole_start, hole_end, hole_channel in holes:
+                room = (hole_end - hole_start).total_seconds() / 60
+                slot = Slot(hole_start, hole_end, MID, False, room, keep_channel=hole_channel)
+                slots.append(slot)
+                keep_later.append((slot, hole_channel))
+            continue
         for seg_start, seg_end, tier in _segments(start, end, profile):
             if not rules.allows_start(seg_start):
                 break  # "오늘은 그만 볼래" 뒤 구간은 채우지도, 쉬는 시간으로 표시하지도 않음
@@ -249,7 +268,7 @@ def idle_gaps(
             return None
         if in_break(t, breaks):
             return IDLE_BREAK
-        if profile.tier(t.hour) != HIGH:
+        if profile.tier(t.hour) != HIGH and not profile.cold_fill:
             return IDLE_MID
         if left < config.SHORT_GAP_MIN:
             return IDLE_BUDGET
@@ -383,6 +402,122 @@ def _taste_fill(
     if hole is not None:
         holes.append((hole, min(max(t, hole), end)))
     return out, holes, channel
+
+
+def _explore_fill(
+    start: datetime,
+    end: datetime,
+    channel: str | None,
+    usable: list[Program],
+    used: list[Program],
+    anchors: list[Entry],
+    fills: list[Entry],
+    profile: Profile,
+    rules: RuleSet,
+    breaks: list[Break],
+    left: list[float],
+) -> tuple[list[Entry], list[tuple[datetime, datetime, str | None]]]:
+    """첫 주 고루 채우기 (D87): 켜짐 패턴을 모르는 동안 빈 시간을 처음부터 끝까지 채운다. 그 시각에 하는 방송 중
+    ① 같은 장르 3연속이 안 되는 것 → ② 아는 취향(시리즈·출연자) → ③ 오늘 '몫'에 비해 가장 덜 보여 준 장르
+    (취향을 모르는 장르는 COLD_UNKNOWN_MAX_MIN 분 이하 방송 먼저) → ④ 처음부터 볼 수 있는 것 → ⑤ 지금 채널 → 긴 것 → 채널·ID 순 (같은 입력이면 같은 결과).
+    장르 몫 ∝ (1 − 기록 비중) + COLD_TASTE_GAIN × 장르 취향 (새 회차·생방송이면 × COLD_FRESH_BOOST). 취향을 모르면 모든 장르가 같은 몫(고루),
+    관심사를 골랐으면 그 장르가 더 많이, 기록이 쌓이면 취향표가 기록 쪽으로 옮겨 가며 관심사 몫이 줄어듦.
+    JOIN_MIN_LEFT_MIN 분 미만으로 잘리는 자투리는 안 넣고 통째로 짧은 방송은 다른 게 없을 때만, COLD_SKIP_GENRES 는 안 넣음. 못 채운 틈은 (시작, 끝, 앞 채널)로 돌려줌."""
+    out: list[Entry] = []
+    holes: list[tuple[datetime, datetime, str | None]] = []
+    hole: datetime | None = None
+    genres_today = sorted({p.genre for p in usable} - set(config.COLD_SKIP_GENRES))
+    # 장르 몫: 고루 보여 주는 기본 몫은 기록을 믿는 만큼 줄고(1 − 기록 비중), 취향 몫은 그대로 → 볼수록 취향 쪽으로
+    base = 1.0 - profile.history_share
+    taste = {g: base + config.COLD_TASTE_GAIN * profile.genre.get(g, 0.0) for g in genres_today}
+    total_taste = sum(taste.values()) or 1.0
+
+    def behind(p: Program, t: datetime) -> float:
+        """그 장르가 지금까지 '몫'보다 얼마나 덜 나왔나 (분). 몫 = (t 전에 시작한 칸 전체 분 + COLD_SMOOTH_MIN) × 장르 몫 비율.
+        하루 시각 순으로 맞춰 가므로 관심사 장르가 아침에 몰리지 않고 하루에 퍼짐."""
+        seen = [e for e in [*anchors, *fills, *out] if e.start < t]
+        mine = sum(e.minutes for e in seen if getattr(e.source, "genre", "") == p.genre)
+        due = (sum(e.minutes for e in seen) + config.COLD_SMOOTH_MIN) * taste.get(p.genre, base) / total_taste
+        if p.is_new or p.is_live:
+            due *= config.COLD_FRESH_BOOST
+        return due - mine
+
+    def before(t: datetime) -> list[str]:
+        """t 바로 앞 두 칸의 장르 (3연속 확인용)."""
+        prev = sorted((e for e in [*anchors, *fills, *out] if e.end <= t), key=lambda e: e.end)
+        return [getattr(e.source, "genre", "") for e in prev[-config.STREAK_MAX :]]
+
+    def close(t: datetime) -> None:
+        nonlocal hole
+        if hole is not None and hole < t:
+            holes.append((hole, t, channel))
+        hole = None
+
+    t = start
+    while t < end and rules.allows_start(t):
+        if in_break(t, breaks):
+            close(t)
+            t = after_breaks(t, breaks)  # 고정 비움 시간은 건너뜀
+            continue
+        on_air = [
+            p
+            for p in usable
+            if p.start <= t < p.end
+            and can_join(p, t)
+            and p.genre not in config.COLD_SKIP_GENRES
+            and (
+                (min(p.end, end) - t).total_seconds() / 60 >= config.JOIN_MIN_LEFT_MIN
+                or (p.start == t and p.end <= end)  # 통째로 들어가는 짧은 방송은 다른 게 없을 때만 (rank)
+            )
+            and not any(same_episode(p, u) for u in used)
+        ]
+        if not on_air:
+            hole = hole or t
+            t = min((p.start for p in usable if t < p.start < end), default=end)
+            continue
+        prev = before(t)
+
+        def rank(p: Program, t=t, prev=prev, channel=channel):
+            s = score_program(p, profile, [])
+            liked = p.series_key not in profile.left_on_series and (
+                s.parts["series"] > 0 or (s.parts["cast"] > 0 and s.top_cast is not None)
+            )
+            stay = (min(p.end, end) - t).total_seconds() / 60
+            long_unknown = stay > config.COLD_UNKNOWN_MAX_MIN and profile.genre.get(p.genre, 0.0) <= 0
+            streak = len(prev) == config.STREAK_MAX and all(g == p.genre for g in prev)
+            return (
+                (
+                    stay < config.JOIN_MIN_LEFT_MIN,  # 자투리는 다른 게 없을 때만
+                    streak,
+                    not liked,
+                    long_unknown,
+                    -round(behind(p, t), 6),
+                    p.start < t,
+                    p.channel_id != channel,
+                ),
+                (-(min(p.end, end) - t).total_seconds(), p.channel_id, p.id),
+                s,
+            )
+
+        _, _, s, p = min(((*rank(p), p) for p in on_air), key=lambda x: (x[0], x[1]))
+        stop = min(p.end, end)
+        minutes = (stop - t).total_seconds() / 60
+        if minutes > left[0]:  # 하루 시간이 모자라면 남은 만큼 잘라 넣고, 너무 짧으면 끝
+            room = _cut_minutes(left[0])
+            if room is None:
+                hole = hole or t
+                t = end
+                break
+            stop, minutes = t + timedelta(minutes=room), room
+        close(t)
+        out.append(
+            Entry(p.id, p.channel_id, p.title, t, stop, 0.0, "fill", scored=s, source=p, fill_why="explore")
+        )
+        used.append(p)
+        left[0] -= minutes
+        t, channel = stop, p.channel_id
+    close(min(max(t, hole or t), end))
+    return out, holes
 
 
 def _by_fill_order(

@@ -655,6 +655,11 @@ from .report import router as report_router
 
 router.include_router(report_router)
 
+# 써 볼수록 바뀌는 하루표 — 가상 어르신 날짜 흐름 (api/journey.py): 같은 방법으로 등록
+from .journey import router as journey_router
+
+router.include_router(journey_router)
+
 # ZONE 저장·API (Z2, api/zones.py): 같은 방법으로 등록
 from .zones import router as zones_router
 
@@ -664,3 +669,8 @@ router.include_router(zones_router)
 from .voice import router as voice_router
 
 router.include_router(voice_router)
+
+# Performance Tracker 고객경험 지표 (api/tracker.py): 같은 방법으로 등록
+from .tracker import router as tracker_router
+
+router.include_router(tracker_router)

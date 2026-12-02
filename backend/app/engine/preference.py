@@ -16,10 +16,11 @@
 
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 
 from ..models.db import Program, Senior, UserRule, WatchLog
 from . import config
+from .breaks import parse_hhmm
 from .choice_model import ChoiceModel
 from .choice_model import features as choice_features
 from .choice_model import fit as fit_choice
@@ -45,7 +46,16 @@ def band_of(dt: datetime) -> str:
 @dataclass(frozen=True)
 class WeightedLog:
     log: WatchLog
-    weight: float
+    weight: float  # 신호 세기 × 반감기 × 머문 시간 (취향 점수에 더하는 값)
+    recency: float = (
+        1.0  # 반감기만 (시간대 기록이 충분한지 셀 때 — 신호·머문 시간과 상관없이 '기록이 있었나')
+    )
+
+
+def dwell_factor(watched_min: float) -> float:
+    """머문 시간 무게 (D89): 본 분 ÷ DWELL_FULL_MIN, 최대 1. DWELL_FULL_MIN 이 0 이면 늘 1 (끔)."""
+    full = config.DWELL_FULL_MIN
+    return 1.0 if full <= 0 else min(1.0, watched_min / full)
 
 
 @dataclass
@@ -82,6 +92,10 @@ class Profile:
     pick_rate: dict[int, float] = field(
         default_factory=dict
     )  # 시각 → 하루 평균 '직접 고른' 횟수/분 (기대 시청 D78). 비면 모름
+    genre_by_band: dict[str, dict[str, float]] = field(
+        default_factory=dict
+    )  # 시간대(아침·낮·저녁·밤) → 장르 취향 0~1 (D88). 기록이 충분한 시간대만
+    cold_fill: bool = False  # 첫 주 하루표 (D87): 켜짐 패턴을 몰라 기상~취침 전체를 채우는 중
     timeslot_seen: set[str] | None = (
         None  # 실제 시청 기록이 있는 시간대(아침·낮·저녁·밤). None = 손으로 만든 취향표
     )
@@ -96,6 +110,18 @@ class Profile:
         if self.hour_weight.get(dt.hour, 0.0) >= config.TIMESLOT_HOUR_MIN_WEIGHT:
             return self.timeslot_hour.get(dt.hour, 0.0)
         return self.timeslot.get(band_of(dt), 0.0)
+
+    def genre_at(self, genre: str, dt: datetime) -> float:
+        """그 시각의 장르 점수 (D88): 전체 장르 취향에 그 시간대 장르 습관을 섞음. 그 시간대 기록이 적으면 전체 취향 그대로.
+        전체 취향이 0 인 장르는 0 (본 적 없는 장르를 시간대만으로 올리지 않음)."""
+        overall = self.genre.get(genre, 0.0)
+        band = self.genre_by_band.get(band_of(dt))
+        mix = config.BAND_GENRE_MIX
+        if overall <= 0 or band is None or mix <= 0:
+            return overall
+        return (1 - mix) * overall + mix * (
+            self.history_share * band.get(genre, 0.0) + (1 - self.history_share) * overall
+        )
 
     def tier(self, hour: int) -> str:
         """그 시각의 TV 켜짐 단계 (높음·중간·낮음). 패턴을 모르면 '중간'."""
@@ -137,13 +163,13 @@ def weigh_logs(logs: list[WatchLog], today: date) -> list[WeightedLog]:
     viewing_days = sorted({lg.started_at.date() for lg in kept}, reverse=True)
     rank = {d: i for i, d in enumerate(viewing_days)}  # 0 = 가장 최근에 본 날
     # 반감기: 최근 본 날에서 14번째 본 날 전 기록은 무게 절반, 28번째는 1/4 ... (0.5 ^ (몇 번째 본 날 / 14))
-    return [
-        WeightedLog(
-            lg,
-            config.SIGNAL[lg.how_started] * 0.5 ** (rank[lg.started_at.date()] / config.HALF_LIFE_VIEW_DAYS),
+    out = []
+    for lg in kept:
+        recency = 0.5 ** (rank[lg.started_at.date()] / config.HALF_LIFE_VIEW_DAYS)
+        out.append(
+            WeightedLog(lg, config.SIGNAL[lg.how_started] * recency * dwell_factor(lg.watched_min), recency)
         )
-        for lg in kept
-    ]
+    return out
 
 
 def _recent(logs: list[WatchLog], today: date, signals: tuple[str, ...]) -> list[WatchLog]:
@@ -276,6 +302,14 @@ def rating_by_series(logs: list[WatchLog], weighted: list[WeightedLog]) -> dict[
     return out
 
 
+def waking_minutes(senior: Senior) -> float:
+    """기상~취침 길이(분). 취침이 기상보다 이르면 다음 날 그 시각, 깨진 값은 06:00·22:00 (planner.wake_and_sleep 과 같은 규칙)."""
+    wake = parse_hhmm(senior.wake_time) or time(6, 0)
+    sleep = parse_hhmm(senior.sleep_time) or time(22, 0)
+    minutes = (sleep.hour * 60 + sleep.minute) - (wake.hour * 60 + wake.minute)
+    return float(minutes if minutes > 0 else minutes + 24 * 60)
+
+
 def _normalize(d: dict[str, float]) -> dict[str, float]:
     top = max(d.values(), default=0.0)
     return {k: v / top for k, v in d.items()} if top > 0 else {}
@@ -364,6 +398,29 @@ def learn_choice(logs: list[WatchLog], today: date, past_programs: list[Program]
     return fit_choice(events, genres, seen)
 
 
+def band_genre_taste(
+    weighted: list[WeightedLog], past_programs: list[Program]
+) -> dict[str, dict[str, float]]:
+    """시간대별 장르 습관 (D88): 시간대(아침·낮·저녁·밤)마다 그 시간대 기록만으로 장르 점수(0~1)를 만든다.
+    전체 장르 취향과 같은 셈법 (신호 세기·반감기, 지난 편성이 있으면 노출 보정 D57). 그 시간대 기록 무게 합(반감기만)이
+    BAND_GENRE_MIN_WEIGHT 보다 적으면 그 시간대는 만들지 않음 (→ 전체 취향 그대로)."""
+    if config.BAND_GENRE_MIX <= 0:
+        return {}
+    by_band: dict[str, list[WeightedLog]] = defaultdict(list)
+    for w in weighted:
+        by_band[band_of(w.log.started_at)].append(w)
+    out = {}
+    for band, logs in by_band.items():
+        if sum(w.recency for w in logs) < config.BAND_GENRE_MIN_WEIGHT:
+            continue
+        raw: dict[str, float] = defaultdict(float)
+        for w in logs:
+            for g in genres_of(w.log):
+                raw[g] += w.weight
+        out[band] = _normalize(exposure_corrected_genre(logs, past_programs) or raw)
+    return out
+
+
 def build_profile(
     logs: list[WatchLog],
     senior: Senior,
@@ -381,7 +438,7 @@ def build_profile(
                 w.log.end_reason or "completed", 1.0
             )
         slot_hour[w.log.started_at.hour] += w.weight
-        hour_weight[w.log.started_at.hour] += w.weight / config.SIGNAL[w.log.how_started]  # 반감기만
+        hour_weight[w.log.started_at.hour] += w.recency  # 반감기만
         for g in genres_of(w.log):
             genre[g] += w.weight
         slot[band_of(w.log.started_at)] += w.weight
@@ -396,12 +453,15 @@ def build_profile(
     corrected = exposure_corrected_genre(weighted, past_programs or [])
     if corrected:
         genre = corrected
+    genre_by_band = band_genre_taste(weighted, past_programs or [])
 
     n = len(weighted)
     share = n / (n + config.COLD_START_K)
     seed = senior.seed_prefs or {}
     ones = lambda items: {k: 1.0 for k in items or []}
     neutral_slots = {name: config.NEUTRAL_TIMESLOT for name, _, _ in config.TIME_BANDS}
+    on_ratio = on_ratio_by_hour(logs, today)
+    cold = config.COLD_FILL and not on_ratio  # 첫 주 (D87): 하루 총 시간 = 기상~취침, 방송 칸은 기본 4시간 안
     return Profile(
         series=_blend(_normalize(series), ones(seed.get("series")), share),
         cast=_blend(_normalize(cast), ones(seed.get("cast")), share),
@@ -409,9 +469,11 @@ def build_profile(
         timeslot=_blend(_normalize(slot), neutral_slots, share),
         history_share=share,
         n_logs=n,
-        daily_budget_min=daily_budget_min(logs, today),
-        focus_budget_min=focus_budget_min(logs, today),
-        on_ratio=on_ratio_by_hour(logs, today),
+        daily_budget_min=waking_minutes(senior) if cold else daily_budget_min(logs, today),
+        focus_budget_min=config.DEFAULT_BUDGET_MIN if cold else focus_budget_min(logs, today),
+        on_ratio=on_ratio,
+        cold_fill=cold,
+        genre_by_band=genre_by_band,
         timeslot_hour={
             h: share * v + (1 - share) * config.NEUTRAL_TIMESLOT for h, v in _normalize(slot_hour).items()
         },
