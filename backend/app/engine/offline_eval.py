@@ -179,7 +179,10 @@ def engine_plan(session: Session, sid: str, day: date) -> tuple[set[str], dict[s
     """엔진 하루표의 방송 칸 ID(pick·채널 유지, LG 제외)와 그때 추정한 장르 취향."""
     i = load_inputs(session, sid, day)
     plan = build_plan(i.programs, i.lg_contents, i.senior, i.profile, i.rules, i.day, i.numbered_channels)
-    return {e.program_id for e in plan.entries if isinstance(e.source, Program)}, i.profile.genre
+    # 첫 주 고루 채우기 칸(D87)은 뺌: 취향으로 고른 칸이 아니라 하루를 채우는 칸이라, 넣으면 칸 수만 늘어 적중률이 부풀려짐
+    return {
+        e.program_id for e in plan.entries if isinstance(e.source, Program) and e.fill_why != "explore"
+    }, i.profile.genre
 
 
 def usual_channel_ranked(logs: list[WatchLog], progs: list[Program]) -> list[str]:

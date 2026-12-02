@@ -41,12 +41,15 @@ def _score(
         n: profile.cast.get(n, 0.0) * config.CAST_ROLE_WEIGHT.get((roles or {}).get(n), 1.0) for n in cast
     }
     top_cast = _best_liked(cast, liked_cast)  # 역할 무게 반영 (진행·주연 1.0 / 고정 0.6 / 손님 0.3)
-    top_genre = _best_liked(genres, profile.genre)
+    liked_genre = {
+        g: profile.genre_at(g, when) for g in genres
+    }  # 그 시각 장르 점수 (시간대별 장르 습관, D88)
+    top_genre = _best_liked(genres, liked_genre)
     w = config.WEIGHTS
     parts = {
         "series": w["series"] * (profile.series.get(series_key, 0.0) if series_key else 0.0),
         "cast": w["cast"] * (liked_cast[top_cast] if top_cast else 0.0),
-        "genre": w["genre"] * (profile.genre[top_genre] if top_genre else 0.0),
+        "genre": w["genre"] * (liked_genre[top_genre] if top_genre else 0.0),
         "timeslot": w["timeslot"] * profile.timeslot_score(when),
         "fresh": w["fresh"] * (1.0 if fresh else 0.0),
         "family": w["family"] * (1.0 if family else 0.0),

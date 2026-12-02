@@ -1,6 +1,6 @@
 """명령줄로 넣기: uv run python -m app.engine.ingest --watch logs.csv [--epg epg.csv] [--plan 2026-12-01] [--dry-run]
 
-DB 는 개발 DB(settings.mymode_db_path, API 와 같은 것). --db 로 바꿀 수 있음. 결과표를 JSON 으로 찍는다.
+DB 는 개발 DB(backend/.env 의 MYMODE_DB_PATH, API 와 같은 것. SQLite 파일 경로나 PostgreSQL 주소). --db 로 바꿀 수 있음. 결과표를 JSON 으로 찍는다.
 """
 
 import argparse
@@ -26,7 +26,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument("--mapping", help='칸 이름 매핑 JSON, 예: {"가구ID":"senior_id"}')
     ap.add_argument("--tz", help="시간대 없는 시각의 기준 (기본 Asia/Seoul)")
-    ap.add_argument("--db", help="DB 파일 (기본: 개발 DB)")
+    ap.add_argument("--db", help="DB 파일 경로 또는 PostgreSQL 주소 (기본: 개발 DB)")
     ap.add_argument("--dry-run", action="store_true", help="검사·미리보기만, DB 는 그대로")
     ap.add_argument(
         "--create-missing-seniors", action="store_true", help="모르는 어르신 id 면 빈 자리를 만듦"

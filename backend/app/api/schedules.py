@@ -29,6 +29,7 @@ from ..contracts.rest import (
     PreferRequest,
     ScheduleResponse,
 )
+from ..engine import config, zone_fav
 from ..engine import planner as P
 from ..engine.epg_snapshot import apply_snapshot
 from ..engine.genres import genres_of
@@ -59,7 +60,9 @@ from ..models.db import (
     Program,
     Senior,
     UserRule,
+    close_engine,
     init_db,
+    is_shared,
     make_engine,
     make_session_factory,
 )
@@ -72,27 +75,38 @@ router = APIRouter(prefix="/api/schedules", tags=["schedules"])
 
 
 def open_session(db_path: str | Path, with_epg: bool = False) -> Iterator[Session]:
-    """db_path 의 DB 를 열어 세션을 준다. 표가 없으면 만들고, 어르신이 한 명도 없으면 샘플을 넣는다.
+    """db_path(SQLite 파일 경로 또는 PostgreSQL 주소)의 DB 를 열어 세션을 준다.
+    표가 없으면 만들고, 어르신이 한 명도 없으면 샘플을 넣는다.
     with_epg 면 실제 편성표 스냅샷(engine/epg_snapshot, D68)을 샘플 위에 덮어 쓴다 (이미 있으면 그대로).
     DB 구조가 바뀐 뒤의 옛날 DB 파일이면 'pnpm sample' 로 다시 만들라고 안내한다."""
     engine = make_engine(db_path)
     try:
         init_db(engine)
-        missing = missing_columns(engine)
+        missing = [] if engine in _checked else missing_columns(engine)
         if missing:
             raise HTTPException(
                 500,
                 f"DB 구조가 옛날 거예요 ({', '.join(missing)} 없음). "
-                "루트 폴더에서 `pnpm sample` 로 다시 만들어 주세요 (샘플을 새로 넣음)",
+                "루트 폴더에서 `pnpm sample` 로 다시 만들어 주세요 (샘플을 새로 넣음). "
+                "팀 공용 PostgreSQL 이면 전부 지워지니 팀에 먼저 알리고 "
+                "`cd backend && uv run python scripts/load_sample.py --reset`",
             )
+        if is_shared(engine):
+            _checked.add(engine)  # 서버 DB 는 켜진 뒤 한 번만 검사 (요청마다 표 14개를 다시 묻지 않게)
         with make_session_factory(engine)() as session:
             if session.scalar(select(func.count()).select_from(Senior)) == 0:
                 load_sample(session)
             if with_epg:
                 apply_snapshot(session)
+            elif config.ZONE_DEMO_EXTRAS:  # 샘플만 쓸 때: ZONE 특화 기능이 보이게 시연용 방송을 덧붙임 (D86)
+                zone_fav.add_demo_programs(session)
             yield session
     finally:
-        engine.dispose()  # 요청마다 파일 연결을 닫음 (Windows 파일 잠금 방지)
+        # SQLite 는 요청마다 파일 연결을 닫음 (Windows 파일 잠금 방지), 서버 DB 는 연결을 남겨 다시 씀
+        close_engine(engine)
+
+
+_checked: set[Engine] = set()
 
 
 def missing_columns(engine: Engine) -> list[str]:
@@ -655,6 +669,11 @@ from .report import router as report_router
 
 router.include_router(report_router)
 
+# 써 볼수록 바뀌는 하루표 — 가상 어르신 날짜 흐름 (api/journey.py): 같은 방법으로 등록
+from .journey import router as journey_router
+
+router.include_router(journey_router)
+
 # ZONE 저장·API (Z2, api/zones.py): 같은 방법으로 등록
 from .zones import router as zones_router
 
@@ -669,3 +688,13 @@ router.include_router(voice_router)
 from .tracker import router as tracker_router
 
 router.include_router(tracker_router)
+
+# AI 시청 도우미 · 소리 설정 · 편성 변경 안내 (D82, api/assistant.py): 같은 방법으로 등록
+from .assistant import router as assistant_router
+
+router.include_router(assistant_router)
+
+# ZONE별 AI — 도우미 카드·찜 (D84, api/agents.py): 같은 방법으로 등록
+from .agents import router as agents_router
+
+router.include_router(agents_router)

@@ -51,12 +51,12 @@ def test_date_omitted_means_demo_day(client):
 
 
 def test_given_date_is_used(client):
-    # 샘플 편성표는 12/1 하루치뿐 → 다른 날은 방송 칸 없이 그 날짜로 답한다
+    # 샘플 편성표는 12/1 하루치뿐 (시연용 방송 D86 은 12/1~12/3) → 그 밖의 날은 방송 칸 없이 그 날짜로 답한다
     # (기준표 M9, 11/28: 빈 하루표 대신 취향에 맞는 LG 1칸은 나올 수 있음)
-    r = client.get("/api/schedules/s1", params={"date": "2026-12-02"})
+    r = client.get("/api/schedules/s1", params={"date": "2026-12-08"})
     assert r.status_code == 200
     body = r.json()
-    assert (body["senior_id"], body["date"]) == ("s1", "2026-12-02")
+    assert (body["senior_id"], body["date"]) == ("s1", "2026-12-08")
     assert all(i["kind"] == "lg" for i in body["items"]) and len(body["items"]) <= 1
 
 
@@ -127,6 +127,7 @@ def test_view_out_of_day_reason_uses_start_time_only(client):
         assert (m["why"] == "기상 전·취침 후") == (not starts_in_day), m
 
 
+@pytest.mark.sqlite_only
 def test_old_db_without_new_columns_gives_clear_message(tmp_path):
     """DB 구조가 바뀐 뒤 옛날 DB 파일을 그대로 쓰면, 이유 모를 오류 대신 'pnpm sample' 안내가 나온다."""
     import sqlite3
