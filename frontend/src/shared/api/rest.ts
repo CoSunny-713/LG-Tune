@@ -408,6 +408,228 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schedules/{senior_id}/assistant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Assistant */
+        get: operations["get_assistant_api_schedules__senior_id__assistant_get"];
+        /** Put Assistant */
+        put: operations["put_assistant_api_schedules__senior_id__assistant_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/assistant/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Questions */
+        get: operations["get_questions_api_schedules__senior_id__assistant_questions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/sound": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Sound */
+        get: operations["get_sound_api_schedules__senior_id__sound_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/sound/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo Sound */
+        post: operations["undo_sound_api_schedules__senior_id__sound_undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/change-prompt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Change Prompt */
+        get: operations["get_change_prompt_api_schedules__senior_id__change_prompt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/zones/nav": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Zone Nav
+         * @description ZONE 이동 (D85): 나의 ZONE 목록 순서로 다음·이전. 끝에서 돌아옴. 말로 하는 이동('다음 존')과 같은 결과.
+         */
+        get: operations["get_zone_nav_api_schedules__senior_id__zones_nav_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/zones/my/{ref}/agent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Zone Agent */
+        get: operations["get_zone_agent_api_schedules__senior_id__zones_my__ref__agent_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Agents
+         * @description 에이전트 구조도 그대로: 총괄 메인 → 추천 편성표 · ZONE 들(편성표 생성 + 콘텐츠 생성) · 기타 연동/확장.
+         */
+        get: operations["get_agents_api_schedules__senior_id__agents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Saved */
+        get: operations["get_saved_api_schedules__senior_id__saved_get"];
+        put?: never;
+        /** Post Saved */
+        post: operations["post_saved_api_schedules__senior_id__saved_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/saved/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Saved Places
+         * @description 찜한 여행지 지도 (D86): 찜을 여행지별로 묶어 이름·좌표로. 지도는 화면이 그림.
+         */
+        get: operations["get_saved_places_api_schedules__senior_id__saved_places_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/zones/my/{ref}/favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Zone Favorites
+         * @description 좋아하는 종목·팀(스포츠) · 가수·장르(음악)와 다음 방송 (D86). options = 고를 수 있는 보기.
+         */
+        get: operations["get_zone_favorites_api_schedules__senior_id__zones_my__ref__favorites_get"];
+        /**
+         * Put Zone Favorites
+         * @description 좋아하는 것 정하기 (통째로 바꿈, 빈 목록 = 지우기). 그 ZONE 편성에 먼저 들어가고 종합 하루표는 안 바뀜.
+         */
+        put: operations["put_zone_favorites_api_schedules__senior_id__zones_my__ref__favorites_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/saved/{saved_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Saved */
+        delete: operations["delete_saved_api_schedules__senior_id__saved__saved_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/commands": {
         parameters: {
             query?: never;
@@ -419,6 +641,87 @@ export interface paths {
         put?: never;
         /** Post Command */
         post: operations["post_command_api_commands_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/switch-prompt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Switch Prompt
+         * @description TV 가 1분마다 부름 (켤 때는 power_on=true). 글자 띠를 띄우고, "싫어" 는 POST /api/commands {answer_to: program_id}.
+         *     돌려준 switch.switch_id 는 한 번만 실행하고 결과를 POST switch-result 로 알림.
+         */
+        get: operations["get_switch_prompt_api_schedules__senior_id__switch_prompt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/switch-result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Switch Result
+         * @description TV 가 전환 결과를 알림 (D90). 받았다는 응답만으로는 confirmed 가 아님 — 실제 채널을 같이 보내야 함.
+         */
+        post: operations["post_switch_result_api_schedules__senior_id__switch_result_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/switch-state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Switch State
+         * @description 지금 전환의 상태 (D90). 보낸 뒤 확인이 없으면 unknown.
+         */
+        get: operations["get_switch_state_api_schedules__senior_id__switch_state_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Manual
+         * @description 리모컨·가족이 직접 채널을 바꿈 → 자동 편성 멈춤 (싫어함으로 학습 X). 돌려주는 paused_until 까지 안 바꿈.
+         */
+        post: operations["post_manual_api_schedules__senior_id__manual_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -587,6 +890,139 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AgentOverview
+         * @description 에이전트 구조도 그대로 (D84): 총괄 메인 → 추천 편성표 · ZONE 들(편성표 생성 + 콘텐츠 생성) · 기타 연동/확장.
+         */
+        AgentOverview: {
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            main: components["schemas"]["MainAgent"];
+            recommend: components["schemas"]["RecommendAgent"];
+            /** Zones */
+            zones: components["schemas"]["ZoneUnit"][];
+            /** Extensions */
+            extensions: components["schemas"]["ExtensionFeature"][];
+        };
+        /**
+         * AssistantAnswer
+         * @description AI 시청 도우미의 답 (D82, 피그마 18). 편성표·기억에서 바로 나오면 LLM 을 안 씀.
+         *     known=false 면 '확인할 수 없어요' — 지어내지 않음.
+         */
+        AssistantAnswer: {
+            /** Question */
+            question: string;
+            /** Text */
+            text: string;
+            /** Known */
+            known: boolean;
+            /**
+             * Via
+             * @description data = 편성표에서 바로 / memory = 어르신이 말해 준 기억 / llm = 편성표 정보를 AI 가 정리 / general = 방송 내용이 아닌 일반 정보를 AI 가 씀 (D86, 요리 ZONE 의 일반 요리법) / none = 모름
+             * @enum {string}
+             */
+            via: "data" | "memory" | "llm" | "general" | "none";
+            /**
+             * Sources
+             * @description 화면 '출처' 줄. 예 ['편성표 출연자 정보']
+             */
+            sources?: string[];
+            /**
+             * Program Id
+             * @description 무슨 방송에 대한 답인지
+             */
+            program_id?: string | null;
+            /**
+             * Related
+             * @description 더 알아보기 (최대 2개)
+             */
+            related?: components["schemas"]["RelatedItem"][];
+            /**
+             * Sample
+             * @description 답에 시연용 샘플 정보가 들어 있음 (D85). 화면에 '예시' 표시
+             * @default false
+             */
+            sample: boolean;
+            /**
+             * Sample Note
+             * @description sample=true 일 때 표시용 문구. **text(어르신이 듣는 말)에는 샘플 안내가 없음** — 화면이 TV 밖 안내 줄에 표시
+             */
+            sample_note?: string | null;
+            /** @description via=general 일 때만: 일반 요리법 (D86) */
+            recipe?: components["schemas"]["Recipe"] | null;
+        };
+        /**
+         * AssistantQuestions
+         * @description 지금 방송에서 물어볼 만한 질문 (피그마 17). 전부 편성표로 답이 나오는 것만 (막다른 질문 없음).
+         */
+        AssistantQuestions: {
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "low" | "mid" | "high";
+            /**
+             * Proactive
+             * @description true 면 어르신이 안 눌러도 화면이 먼저 띄워도 됨 (high)
+             */
+            proactive: boolean;
+            /** Program Id */
+            program_id?: string | null;
+            /** Title */
+            title?: string | null;
+            /**
+             * Questions
+             * @description 그대로 POST /api/commands text 로 보내면 됨 (context='ask')
+             */
+            questions: string[];
+        };
+        /**
+         * AssistantSettings
+         * @description AI 시청 도우미 설정 (D82, 피그마 16). 꺼도 자동 편성·ZONE·기본 음성 조작·편성표로 답하는 질문은 그대로.
+         */
+        AssistantSettings: {
+            /** Senior Id */
+            senior_id: string;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Level
+             * @description low = 물을 때만 / mid = + 방송이 바뀔 때 다음 편성을 소리로 안내 / high = + 관련 방송·질문을 먼저 제안
+             * @enum {string}
+             */
+            level: "low" | "mid" | "high";
+            /**
+             * Announce Next
+             * @description 전환 안내를 소리로도 읽을지 (켜짐 + mid 이상)
+             */
+            announce_next: boolean;
+            /**
+             * Suggest
+             * @description 질문·관련 방송을 먼저 띄울지 (켜짐 + high)
+             */
+            suggest: boolean;
+        };
+        /** AssistantSettingsUpdate */
+        AssistantSettingsUpdate: {
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Level */
+            level?: ("low" | "mid" | "high") | null;
+        };
+        /**
          * CategoryZone
          * @description 카테고리 기본 ZONE 하나 (음악·여행·운동 …). 오늘 편성은 at 때 새로 짬.
          */
@@ -636,6 +1072,47 @@ export interface components {
              * @description 취향 순 (평균 점수 높은 순, 칸 없는 카테고리는 맨 뒤)
              */
             categories: components["schemas"]["CategoryZone"][];
+        };
+        /** ChangeExample */
+        ChangeExample: {
+            /** Say */
+            say: string;
+            /**
+             * Does
+             * @description 이 말을 하면 생기는 일
+             */
+            does: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "exclude" | "pin" | "skip_today" | "rest_day" | "undo" | "change_channel" | "prefer" | "memo" | "question" | "chat" | "play" | "back" | "answer" | "sound" | "save" | "zone";
+        };
+        /**
+         * ChangePrompt
+         * @description '편성 변경' 버튼을 누르면 띄울 안내 (D82). 버튼 뒤 들은 말은 context 를 붙여 POST /api/commands 로.
+         */
+        ChangePrompt: {
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Prompt
+             * @description TV 가 보여 주거나 읽어 줄 한 문장
+             */
+            prompt: string;
+            /**
+             * Context
+             * @default schedule_change
+             * @constant
+             */
+            context: "schedule_change";
+            /** Examples */
+            examples: components["schemas"]["ChangeExample"][];
         };
         /** ChannelTarget */
         ChannelTarget: {
@@ -703,6 +1180,26 @@ export interface components {
              * @default false
              */
             confirm: boolean;
+            /**
+             * Answer To
+             * @description 전환 물음(GET switch-prompt)에 대한 대답이면 그 물음의 program_id. '응'·'나중에'·'안 볼래'를 이 칸에 대한 답으로 봄
+             */
+            answer_to?: string | null;
+            /**
+             * Context
+             * @description 어느 화면에서 들은 말인지 (D82). schedule_change = '편성 변경' 버튼 뒤 → 짧은 말도 편성 바꾸는 말로 봄 / ask = 도우미 '직접 질문하기' → 명령이 아니면 질문으로 봄. 없으면 보통 해석
+             */
+            context?: ("schedule_change" | "ask") | null;
+            /**
+             * Request Id
+             * @description 화면이 붙이는 요청 번호 (D90). 응답에 그대로 돌려줌 → 취소했거나 ZONE·방송을 바꾼 뒤 늦게 온 답을 화면이 버림
+             */
+            request_id?: string | null;
+            /**
+             * Zone
+             * @description 어느 ZONE 화면에서 들은 말인지 (D84). `cat:music`·`zone:3` (나의 ZONE 의 ref). 있으면 총괄이 질문·찜을 그 ZONE 의 콘텐츠 생성 에이전트로 보냄. 없으면 말 속 ZONE 이름으로 정하고, 그것도 없으면 총괄이 답함
+             */
+            zone?: string | null;
         };
         /**
          * CommandResponse
@@ -713,7 +1210,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "exclude" | "pin" | "skip_today" | "rest_day" | "undo" | "change_channel" | "prefer" | "memo" | "question" | "chat";
+            kind: "exclude" | "pin" | "skip_today" | "rest_day" | "undo" | "change_channel" | "prefer" | "memo" | "question" | "chat" | "play" | "back" | "answer" | "sound" | "save" | "zone";
             /** Reply */
             reply: string;
             /**
@@ -724,13 +1221,86 @@ export interface components {
             /** @description 하루표가 바뀌었으면 바뀐 하루표 */
             schedule?: components["schemas"]["ScheduleResponse"] | null;
             channel?: components["schemas"]["ChannelTarget"] | null;
+            /** @description 채널을 바꿔야 하면 전환 명령 (D79) */
+            switch?: components["schemas"]["SwitchCommand"] | null;
             /**
              * Memo Ids
              * @description 저장했거나 답에 쓴 기억
              */
             memo_ids?: number[];
+            /** @description 질문이면 도우미 답 (D82) */
+            answer?: components["schemas"]["AssistantAnswer"] | null;
+            /**
+             * Sample
+             * @description reply 가 시연용 예시 정보에 기댐 (질문 답·찜). reply 문장에는 안내가 없음
+             * @default false
+             */
+            sample: boolean;
+            /**
+             * Sample Note
+             * @description sample=true 일 때 TV 밖 안내 줄에 보여 줄 문구
+             */
+            sample_note?: string | null;
+            /** @description 소리를 바꿔야 하면 소리 명령 (D82) */
+            sound?: components["schemas"]["SoundCommand"] | null;
+            /**
+             * Agent
+             * @description 누가 답했나 (D84) = agent_layer 의 이름. '총괄'·'추천 편성표 에이전트'·'음악 ZONE 편성표 생성 에이전트'·'음악 ZONE 에이전트'
+             * @default 총괄
+             */
+            agent: string;
+            /**
+             * Agent Layer
+             * @description 이 응답을 마지막으로 만든 층 (D84). main = 총괄 메인 / recommend = 추천 편성표(하루표를 다시 짬) / zone_schedule = ZONE 편성표 생성(ZONE 편성을 다시 냄) / zone_content = ZONE 콘텐츠 생성. agent 는 이 층의 이름
+             * @default main
+             * @enum {string}
+             */
+            agent_layer: "main" | "recommend" | "zone_schedule" | "zone_content";
+            /**
+             * Agent Layers
+             * @description 실제로 일한 층 전부, 일한 순서 (D84). 결과가 응답에 있을 때만 적음: recommend ↔ schedule, zone_schedule ↔ zone_schedule
+             */
+            agent_layers?: ("main" | "recommend" | "zone_schedule" | "zone_content")[];
+            /** @description ZONE 이동 말('다음 존'·'여행 ZONE 틀어 줘')이면 옮겨 갈 ZONE (D85) */
+            zone_move?: components["schemas"]["ZoneMove"] | null;
+            /** @description ZONE 화면(zone)에서 한 말로 규칙이 바뀌어 다시 짠 그 ZONE 편성표 (D84). 그 밖에는 null */
+            zone_schedule?: components["schemas"]["ScheduleResponse"] | null;
+            /**
+             * Routed Zone
+             * @description 총괄이 이 말을 보낸 ZONE 의 ref (D84). 화면의 zone 또는 말 속 ZONE 이름으로 정함
+             */
+            routed_zone?: string | null;
             /** Turn Id */
             turn_id: number;
+            /**
+             * Request Id
+             * @description 요청의 request_id 그대로 (D90)
+             */
+            request_id?: string | null;
+            /**
+             * Steps
+             * @description 실행 그래프가 지나간 단계 (D79). 예 ['듣기', '이해:규칙', '갈래:전환', '필수규칙:통과', '실행:play', '답하기']
+             */
+            steps?: string[];
+        };
+        /**
+         * ExtensionFeature
+         * @description 구조도의 '기타 연동/확장 기능' 한 줄. status=planned 는 아직 안 만든 것 (있는 척하지 않음).
+         */
+        ExtensionFeature: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "planned";
+            /** Does */
+            does: string;
+            /** Paths */
+            paths?: string[];
         };
         /**
          * FeedbackRequest
@@ -841,6 +1411,50 @@ export interface components {
             genre_choices: string[];
         };
         /**
+         * MainAgent
+         * @description 구조도의 '총괄 메인 에이전트': 말을 듣고 추천 편성표·ZONE·확장 기능으로 나눠 보냄 (음성 실행 그래프).
+         */
+        MainAgent: {
+            /**
+             * Name
+             * @default 총괄 메인 에이전트
+             */
+            name: string;
+            /**
+             * Voice Path
+             * @description 말은 전부 여기로 — 총괄이 나눔
+             * @default /api/commands
+             */
+            voice_path: string;
+        };
+        /**
+         * ManualChange
+         * @description 리모컨·가족이 직접 채널을 바꿨을 때 TV 가 알림 (D79). 그 방송이 끝나고 다음 칸까지 자동 편성 멈춤.
+         *     '싫어함'으로 학습하지 않음 (시청 기록·평가 안 남김).
+         */
+        ManualChange: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Channel Id */
+            channel_id?: string | null;
+            /** Channel Number */
+            channel_number?: number | null;
+        };
+        /** MapBounds */
+        MapBounds: {
+            /** South */
+            south: number;
+            /** West */
+            west: number;
+            /** North */
+            north: number;
+            /** East */
+            east: number;
+        };
+        /**
          * Memo
          * @description 어르신 기억 한 줄 (가족 화면용). kind=proposal 은 밤 정리가 만든 제안 (승인하면 관심사·고정 비움에 반영).
          */
@@ -851,7 +1465,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "taste" | "routine" | "person" | "request" | "qa" | "proposal";
+            kind: "taste" | "routine" | "person" | "request" | "qa" | "proposal" | "saved";
             /** Text */
             text: string;
             /** Slots */
@@ -869,7 +1483,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "voice" | "family" | "consolidation";
+            source: "voice" | "family" | "consolidation" | "button";
             /**
              * Pinned
              * @default false
@@ -976,6 +1590,13 @@ export interface components {
              * @description next 다음 칸들 (최대 2개)
              */
             upcoming: components["schemas"]["ScheduleItem"][];
+            /**
+             * State
+             * @description airing = 지금 칸 있음 / nothing_now = 지금은 없고 이따 있음 / empty = 오늘 남은 칸 없음 / info_unavailable = 그날 편성 정보 자체가 없음 (방송이 없는 것과 다름, D90)
+             * @default airing
+             * @enum {string}
+             */
+            state: "airing" | "nothing_now" | "empty" | "info_unavailable";
         };
         /** PlanItem */
         PlanItem: {
@@ -1017,6 +1638,20 @@ export interface components {
             items: components["schemas"]["PlanItem"][];
         };
         /**
+         * Playing
+         * @description 실제로 틀려 있는 채널과 그 채널의 지금 방송 (D90). 선택한 ZONE·전환하려는 방송과 따로 본다.
+         */
+        Playing: {
+            /** Channel Id */
+            channel_id: string;
+            /** Channel Number */
+            channel_number?: number | null;
+            /** Program Id */
+            program_id?: string | null;
+            /** Title */
+            title?: string | null;
+        };
+        /**
          * PreferRequest
          * @description 시간대 장르 규칙 ("아침엔 뉴스", D70): from_time~to_time 에 시작하는 그 장르 방송 1편을 매일 넣음.
          *     같은 장르를 다시 보내면 시간대만 바뀜.
@@ -1043,6 +1678,210 @@ export interface components {
              * @description 가상 시각. 이 시각 전에 시작한 칸은 다시 짜도 안 바뀜
              */
             at: string;
+        };
+        /**
+         * Recipe
+         * @description 일반 요리법 (D86). **방송에 나온 레시피가 아님** — 요리 이름만 보고 AI 가 쓴 흔한 가정식 요리법.
+         *     화면은 notice 를 반드시 같이 보여 줌. 건강·식단 조언은 담지 않음.
+         */
+        Recipe: {
+            /** Dish */
+            dish: string;
+            /**
+             * Dish Source
+             * @description 요리 이름을 어디서 알았나: said = 어르신이 말함 / data = 편성표 / sample = 시연용 샘플
+             * @enum {string}
+             */
+            dish_source: "said" | "data" | "sample";
+            /** Ingredients */
+            ingredients: string[];
+            /** Steps */
+            steps: string[];
+            /**
+             * Source
+             * @default general
+             * @constant
+             */
+            source: "general";
+            /**
+             * Notice
+             * @description 화면에 그대로: '방송에 나온 레시피가 아니라 일반 요리법이에요'
+             */
+            notice: string;
+        };
+        /**
+         * RecommendAgent
+         * @description 구조도의 '추천 편성표 에이전트': 사용자 맞춤 종합 추천 편성표(하루표) 하나. 하루표 엔진 그대로.
+         */
+        RecommendAgent: {
+            /**
+             * Name
+             * @default 추천 편성표 에이전트
+             */
+            name: string;
+            /**
+             * Uses Llm
+             * @default false
+             */
+            uses_llm: boolean;
+            /**
+             * Now Title
+             * @description 하루표 지금 칸
+             */
+            now_title?: string | null;
+            /** Next Title */
+            next_title?: string | null;
+            /**
+             * Schedule Path
+             * @description 하루표 (?at= 을 붙여 GET)
+             */
+            schedule_path: string;
+        };
+        /**
+         * RelatedItem
+         * @description 답과 같이 권하는 오늘 방송 (같은 출연자 > 같은 장르). say 를 그대로 POST /api/commands 에 보내면 틀어 줌.
+         */
+        RelatedItem: {
+            /** Program Id */
+            program_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Channel Id */
+            channel_id: string;
+            /** Channel Number */
+            channel_number?: number | null;
+            /**
+             * Why
+             * @description 예: '송미란 님이 나와요' · '같은 트로트 방송이에요'
+             */
+            why: string;
+            /**
+             * Say
+             * @description 이 방송을 틀 때 보낼 말 (예: '가요무대 틀어 줘')
+             */
+            say: string;
+        };
+        /**
+         * SaveRequest
+         * @description 찜 버튼 (말 없이).
+         */
+        SaveRequest: {
+            /** Program Id */
+            program_id: string;
+            /**
+             * At
+             * Format: date-time
+             * @description 가상 시각 (시간대 표기 없음)
+             */
+            at: string;
+            /**
+             * Zone
+             * @description 비우면 방송에 맞는 기본 ZONE 에 담음
+             */
+            zone?: string | null;
+        };
+        /**
+         * SavedItem
+         * @description 찜 한 줄 (D84). what=program 은 방송, info 는 도우미가 알려 준 답. 하루표는 안 바꿈.
+         */
+        SavedItem: {
+            /** Id */
+            id: number;
+            /**
+             * What
+             * @enum {string}
+             */
+            what: "program" | "info";
+            /**
+             * Zone
+             * @description 담긴 ZONE 의 ref. 맞는 ZONE 이 없으면 null
+             */
+            zone?: string | null;
+            /** Text */
+            text: string;
+            /** Title */
+            title?: string | null;
+            /** Program Id */
+            program_id?: string | null;
+            /** Channel Id */
+            channel_id?: string | null;
+            /** Start */
+            start?: string | null;
+            /**
+             * Question
+             * @description what=info 일 때 물었던 말
+             */
+            question?: string | null;
+            /**
+             * Tags
+             * @description 찜할 때의 관심 정보 — 여행 ZONE 이면 여행지 이름·좌표 (D85)
+             */
+            tags?: components["schemas"]["ZoneTag"][];
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+        };
+        /** SavedListResponse */
+        SavedListResponse: {
+            /** Senior Id */
+            senior_id: string;
+            /** Items */
+            items: components["schemas"]["SavedItem"][];
+        };
+        /**
+         * SavedPlace
+         * @description 지도에 찍을 북마크 한 곳 (D86): 같은 여행지를 찜한 방송을 한 곳으로 묶음. 지도 그리기는 화면 몫.
+         */
+        SavedPlace: {
+            /** Name */
+            name: string;
+            /**
+             * Lat
+             * @description 지역 대표 지점. 좌표를 모르는 곳은 null (목록에만 표시)
+             */
+            lat?: number | null;
+            /** Lng */
+            lng?: number | null;
+            /**
+             * Source
+             * @description sample 이면 화면에 '예시' 표시
+             * @enum {string}
+             */
+            source: "data" | "sample";
+            /**
+             * Count
+             * @description 이 여행지로 찜한 방송 수
+             */
+            count: number;
+            /**
+             * Saved
+             * @description 그 찜들 (최근 것 먼저). 북마크 빼기 = DELETE saved/{id}
+             */
+            saved: components["schemas"]["SavedItem"][];
+        };
+        /**
+         * SavedPlacesResponse
+         * @description 찜한 여행지 지도 (D86). places 는 최근에 찜한 곳 먼저.
+         */
+        SavedPlacesResponse: {
+            /** Senior Id */
+            senior_id: string;
+            /** Places */
+            places: components["schemas"]["SavedPlace"][];
+            /** @description 좌표 있는 곳을 다 담는 범위. 없으면 null */
+            bounds?: components["schemas"]["MapBounds"] | null;
+            /**
+             * Without Place
+             * @description 여행 ZONE 에 찜했지만 여행지를 모르는 방송 (지도에 못 찍음)
+             */
+            without_place?: components["schemas"]["SavedItem"][];
         };
         /**
          * ScheduleItem
@@ -1155,6 +1994,231 @@ export interface components {
              * @default true
              */
             ok: boolean;
+        };
+        /**
+         * SoundCommand
+         * @description 소리 설정 명령 (D82, 피그마 21). 엔진은 '무엇을 얼마로'까지만 정하고 실제 조정은 TV(C).
+         *     dialogue_clarity: 0 기본 · 1 또렷하게 · 2 아주 또렷하게 (value = 바꿀 값). volume: 지금 음량에서 delta 칸 (엔진은 음량 숫자를 모름).
+         */
+        SoundCommand: {
+            /**
+             * Action
+             * @description restore = 직전 설정으로 되돌림
+             * @enum {string}
+             */
+            action: "set" | "restore";
+            /**
+             * Setting
+             * @enum {string}
+             */
+            setting: "dialogue_clarity" | "volume";
+            /**
+             * Value
+             * @description dialogue_clarity 의 새 값
+             * @default 0
+             */
+            value: number;
+            /**
+             * Previous
+             * @description dialogue_clarity 의 바꾸기 전 값
+             * @default 0
+             */
+            previous: number;
+            /**
+             * Delta
+             * @description volume 일 때 올릴(+)·내릴(-) 칸 수
+             * @default 0
+             */
+            delta: number;
+        };
+        /** SoundState */
+        SoundState: {
+            /** Senior Id */
+            senior_id: string;
+            /** Dialogue Clarity */
+            dialogue_clarity: number;
+            /**
+             * Can Undo
+             * @description '이전 설정으로 되돌리기' 버튼을 보여 줄지
+             */
+            can_undo: boolean;
+        };
+        /** SoundUndoResponse */
+        SoundUndoResponse: {
+            /** Reply */
+            reply: string;
+            /** @description 되돌릴 게 없으면 null */
+            sound?: components["schemas"]["SoundCommand"] | null;
+        };
+        /**
+         * SwitchCommand
+         * @description 채널 전환 명령 (D79). 엔진은 '무엇으로 바꿀지'까지만 정하고, 실제로 바꾸는 손은 TV(C).
+         *     route 별 손: broadcast = 셋톱이면 IR 블래스터로 채널 번호 · 안테나면 TV 가 직접 / lg_channel·vod = TV 앱.
+         *     실제 셋톱 자동 전환은 아직 미확인 → 시연은 시뮬레이션.
+         */
+        SwitchCommand: {
+            /**
+             * Action
+             * @description tune = 아래 대상으로 바꿈, back = 마이모드가 바꿔 놓은 채널을 직전 채널로 되돌림 (안 바꿨으면 그대로)
+             * @enum {string}
+             */
+            action: "tune" | "back";
+            /**
+             * Route
+             * @description back 이면 null
+             */
+            route?: ("broadcast" | "lg_channel" | "vod") | null;
+            /** Channel Id */
+            channel_id?: string | null;
+            /**
+             * Channel Number
+             * @description broadcast 일 때 리모컨 번호
+             */
+            channel_number?: number | null;
+            /** Program Id */
+            program_id?: string | null;
+            /** Title */
+            title?: string | null;
+            /**
+             * When
+             * @description 바꿀 시각. 요청 시각보다 늦으면 그때 바꿈 (예고)
+             */
+            when?: string | null;
+            /**
+             * Switch Id
+             * @description 전환 번호표 (D90). 같은 전환은 같은 값 → TV 는 같은 번호표를 한 번만 실행하고, 결과를 POST switch-result 에 이 값으로 알림. back 이면 null
+             */
+            switch_id?: string | null;
+        };
+        /**
+         * SwitchPrompt
+         * @description TV 가 1분마다 부르는 전환 안내 (D79, 11/30 기획 최종 방향). 물어보지 않고 편성표대로 바꾼다.
+         *     on = TV 켬 → 지금 칸 바로 재생 / slot = 칸이 바뀜 → switch.when 10초 전부터 상단 글자 띠(show_sec),
+         *     띠가 떠 있는 동안 "싫어" 면 취소 (POST /api/commands answer_to=program_id). 대답 없으면 when 에 TV 가 바꿈.
+         *     음성 예고는 옵션(voice, 기본 꺼짐). none = 할 일 없음 (paused_until 이 있으면 직접 고른 방송 보는 중이라 멈춤).
+         */
+        SwitchPrompt: {
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "on" | "slot" | "none";
+            /**
+             * Text
+             * @description 글자 띠 문구 (voice=true 면 읽어 줌)
+             * @default
+             */
+            text: string;
+            /**
+             * Voice
+             * @description 음성으로도 읽을지 (요청 그대로, 기본 꺼짐)
+             * @default false
+             */
+            voice: boolean;
+            /**
+             * Show Sec
+             * @description 글자 띠를 띄울 초 (when 직전)
+             * @default 10
+             */
+            show_sec: number;
+            /** Program Id */
+            program_id?: string | null;
+            switch?: components["schemas"]["SwitchCommand"] | null;
+            /**
+             * Paused Until
+             * @description 직접 채널을 바꿔 자동 편성이 멈춘 끝 시각 (그 다음 칸 시작부터 다시)
+             */
+            paused_until?: string | null;
+            /**
+             * Hold
+             * @description 전환을 안 내는 이유 (D90, kind=none 일 때). panel_open = 더 보기·질문·편성표가 열려 있어 미룸 / same_channel = 이미 그 채널 / changed = 편성이 바뀜(결방·시간 변경) / sent = 이미 보냄·확인 중 / failed = 못 바꿈 / unknown = 바뀌었는지 모름 / manual = 직접 고른 방송 보는 중
+             */
+            hold?: ("panel_open" | "same_channel" | "changed" | "sent" | "failed" | "unknown" | "manual") | null;
+            /**
+             * Status
+             * @description 이 칸 전환의 상태 (D90)
+             */
+            status?: ("requested" | "sent" | "confirmed" | "failed" | "unknown") | null;
+            /**
+             * Zone
+             * @description 어느 편성표 기준인지. null = 하루표(추천), 아니면 ZONE ref
+             */
+            zone?: string | null;
+        };
+        /**
+         * SwitchResult
+         * @description TV 가 전환 결과를 알림 (D90). sent = 셋톱·앱에 보냄 / confirmed = 실제 채널을 봄 (channel_id 필수 — 없으면 sent 로 적음,
+         *     목표와 다르면 failed) / failed = 못 바꿈. 시연(시뮬레이션)은 confirmed 를 바로 보내면 됨.
+         */
+        SwitchResult: {
+            /** Switch Id */
+            switch_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "sent" | "confirmed" | "failed";
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Channel Id
+             * @description 실제로 틀려 있는 채널 (봤을 때만)
+             */
+            channel_id?: string | null;
+        };
+        /**
+         * SwitchState
+         * @description 지금 전환 하나의 상태 (D90). '바꾸라고 함'과 '실제로 바뀜'을 따로 본다.
+         *     requested → sent → confirmed | failed. sent 뒤 SWITCH_CONFIRM_SEC 동안 확인이 없으면 unknown (성공으로 치지 않음).
+         */
+        SwitchState: {
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Switch Id */
+            switch_id?: string | null;
+            /** Status */
+            status?: ("requested" | "sent" | "confirmed" | "failed" | "unknown") | null;
+            /**
+             * Target Channel Id
+             * @description 바꾸려던 채널
+             */
+            target_channel_id?: string | null;
+            /** Program Id */
+            program_id?: string | null;
+            /**
+             * Seen Channel Id
+             * @description 마지막으로 실제로 본 채널
+             */
+            seen_channel_id?: string | null;
+            /** Seen At */
+            seen_at?: string | null;
+            /**
+             * Stale
+             * @description 알려 온 번호표가 지금 전환이 아님 (앞 전환의 늦은 결과) → 상태는 안 바뀜
+             * @default false
+             */
+            stale: boolean;
+            /**
+             * Text
+             * @description failed·unknown 일 때 어르신께 보여 줄 한 줄
+             * @default
+             */
+            text: string;
         };
         /** TtsRequest */
         TtsRequest: {
@@ -1281,6 +2345,59 @@ export interface components {
             fill?: components["schemas"]["ZoneFill"] | null;
         };
         /**
+         * ZoneAgentCard
+         * @description 구조도의 'OO ZONE 에이전트' 한 칸 (D84): 편성표 생성 에이전트 + 콘텐츠 생성 에이전트.
+         */
+        ZoneAgentCard: {
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Ref */
+            ref: string;
+            /** Zone Name */
+            zone_name: string;
+            /**
+             * Name
+             * @description 예: '요리 ZONE 에이전트'
+             */
+            name: string;
+            schedule: components["schemas"]["ZoneScheduleAgent"];
+            content: components["schemas"]["ZoneContentAgent"];
+        };
+        /**
+         * ZoneAnytime
+         * @description LG 채널·LG VOD 에서 언제든 볼 수 있는 것 (방송 시각 없음). 앞으로의 방송이 모자랄 때만 채움.
+         */
+        ZoneAnytime: {
+            /** Content Id */
+            content_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Source
+             * @description LG채널 | LG VOD
+             */
+            source: string;
+            /** Duration Min */
+            duration_min: number;
+            /**
+             * Matched
+             * @description 고른 것·많이 본 것 중 이 콘텐츠에 맞은 것
+             */
+            matched?: components["schemas"]["ZoneTag"][];
+            /**
+             * Why
+             * @enum {string}
+             */
+            why: "chosen" | "asked" | "watch" | "zone";
+            /** Why Text */
+            why_text: string;
+        };
+        /**
          * ZoneCandidate
          * @description 추가할 만한 ZONE. 그대로 POST /zones 에 보내면 만들어짐.
          */
@@ -1299,6 +2416,36 @@ export interface components {
             basis: "watched" | "taste";
             fill: components["schemas"]["ZoneFill"];
         };
+        /**
+         * ZoneCard
+         * @description ZONE 마다 한 장뿐인 AI 콘텐츠 카드 (D86). 여행 = map / 스포츠 = games / 요리 = recipe / 음악 = collection.
+         */
+        ZoneCard: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "map" | "games" | "recipe" | "collection";
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+            /**
+             * Path
+             * @description 카드 내용을 받는 GET 경로
+             */
+            path?: string | null;
+            /**
+             * Say
+             * @description 말로 여는 법 (POST /api/commands 에 zone 과 같이)
+             */
+            say?: string | null;
+            /**
+             * Uses Llm
+             * @description recipe 만 true (일반 요리법). 나머지는 편성표·기록 계산
+             */
+            uses_llm: boolean;
+        };
         /** ZoneChip */
         ZoneChip: {
             /** Value */
@@ -1313,6 +2460,59 @@ export interface components {
              * @description 그분 취향 점수 0~1 (순서 기준)
              */
             taste: number;
+        };
+        /**
+         * ZoneContentAgent
+         * @description 구조도의 'ZONE 콘텐츠 생성 에이전트' (D84). 방송 영상이나 사실을 만들어 내지 않는다 — 그 ZONE 방송을 더 깊게 보게 하는
+         *     읽을거리(취향 제안 · 물어볼 만한 질문 · 찜 · 다음 ZONE)를 편성표·시청 기록에서 만든다.
+         */
+        ZoneContentAgent: {
+            /**
+             * Name
+             * @description 예: '요리 ZONE 콘텐츠 생성 에이전트'
+             */
+            name: string;
+            /** Greeting */
+            greeting: string;
+            focus?: components["schemas"]["ZoneFocus"] | null;
+            /**
+             * Interests
+             * @description 이 ZONE 안 관심 (가수·장르·종목·여행지), 오래 본 순 (D85)
+             */
+            interests?: components["schemas"]["ZoneInterest"][];
+            /** @description 맛보기 하나 (D85): 이 ZONE 에서 아직 안 본 종목·가수·여행지의 오늘 방송. 없으면 null */
+            explore?: components["schemas"]["ZonePick"] | null;
+            /** Picks */
+            picks?: components["schemas"]["ZonePick"][];
+            /**
+             * Questions
+             * @description 전부 편성표·찜으로 답이 나오는 질문
+             */
+            questions?: string[];
+            /** Saved */
+            saved?: components["schemas"]["SavedItem"][];
+            /**
+             * Cannot
+             * @description 방송 내용 데이터가 없어 아직 못 알려 드리는 것 (예: '레시피·재료')
+             */
+            cannot: string;
+            /** @description 이 ZONE 의 AI 콘텐츠 카드 한 장 (D86) */
+            card?: components["schemas"]["ZoneCard"] | null;
+            /** @description 좋아하는 종목·팀·가수와 다음 방송 (정할 수 있는 ZONE 만, D86) */
+            favorites?: components["schemas"]["ZoneFavorites"] | null;
+            next_zones: components["schemas"]["ZoneNeighbors"];
+        };
+        /** ZoneContentBrief */
+        ZoneContentBrief: {
+            /** Name */
+            name: string;
+            /** Cannot */
+            cannot: string;
+            /**
+             * Card Path
+             * @description 콘텐츠 생성 에이전트 전체 (?at= 을 붙여 GET)
+             */
+            card_path: string;
         };
         /** ZoneCreate */
         ZoneCreate: {
@@ -1364,6 +2564,103 @@ export interface components {
             candidates: components["schemas"]["ZoneCandidate"][];
         };
         /**
+         * ZoneFavorite
+         * @description ZONE 에서 좋아한다고 정한 것 하나 (D86). 스포츠 = sport(종목)·team(팀), 음악 = artist(가수)·genre(장르).
+         */
+        ZoneFavorite: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "sport" | "team" | "artist" | "genre";
+            /** Name */
+            name: string;
+        };
+        /** ZoneFavoriteOption */
+        ZoneFavoriteOption: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "sport" | "team" | "artist" | "genre";
+            /** Name */
+            name: string;
+            /**
+             * Programs
+             * @description 앞으로 편성에 이게 나오는 방송 수
+             */
+            programs: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "data" | "sample";
+            /**
+             * Chosen
+             * @default false
+             */
+            chosen: boolean;
+            /**
+             * Watched Min
+             * @description 본인이 최근에 본 시간(분). 후보를 추리는 기준
+             * @default 0
+             */
+            watched_min: number;
+        };
+        /**
+         * ZoneFavorites
+         * @description ZONE 의 '좋아하는 것' (D86). 정하면 ① 그 ZONE 편성에 먼저 들어가고 ② upcoming 에 다음 방송이 모임.
+         *     종합 하루표는 안 바뀜. 경기 결과·순위는 편성표에 없어 없음.
+         */
+        ZoneFavorites: {
+            /** Senior Id */
+            senior_id: string;
+            /** Ref */
+            ref: string;
+            /**
+             * Kinds
+             * @description 이 ZONE 에서 정할 수 있는 종류. 비면 정하기 없음
+             */
+            kinds: string[];
+            /** Max */
+            max: number;
+            /** Items */
+            items: components["schemas"]["ZoneFavorite"][];
+            /**
+             * Basis
+             * @description upcoming 을 무엇으로 채웠나 (맨 앞 방송 기준): chosen = 정한 것 / asked = 말로 물어본 이름 / 안 골랐을 때는 event(많이 보는 종목의 큰 대회 생중계) → watch(많이 본 것) → zone(이 ZONE 방송. 정규 경기 → 하이라이트) / none = 앞으로 편성에 방송이 없음
+             * @enum {string}
+             */
+            basis: "chosen" | "asked" | "event" | "watch" | "zone" | "none";
+            /** Upcoming */
+            upcoming?: components["schemas"]["ZoneUpcoming"][];
+            /**
+             * Anytime
+             * @description upcoming 이 모자랄 때(5편 미만)만 그만큼 채우는 LG 채널·VOD 콘텐츠. 시각이 없어 upcoming 과 따로 옴
+             */
+            anytime?: components["schemas"]["ZoneAnytime"][];
+            /**
+             * Suggested
+             * @description 화면에 내놓을 고르기 후보 몇 개 (정한 것 → 많이 본 것 → 편성에 많은 것). 고르기는 선택 사항
+             */
+            suggested?: components["schemas"]["ZoneFavoriteOption"][];
+            /**
+             * Options
+             * @description 고를 수 있는 보기 전부 (앞으로 편성에 나오는 것만). 카드 응답에서는 비움
+             */
+            options?: components["schemas"]["ZoneFavoriteOption"][];
+            /**
+             * Text
+             * @description 한 줄 요약. 예: '다음 한화 경기는 내일 18:30 9번 KBS1 이에요.'
+             */
+            text: string;
+        };
+        /** ZoneFavoritesRequest */
+        ZoneFavoritesRequest: {
+            /** Items */
+            items: components["schemas"]["ZoneFavorite"][];
+        };
+        /**
          * ZoneFill
          * @description ZONE 이 at ~ 취침에 얼마나 채워지는지. 못 채우면 status·reason 으로 이유를 꼭 알려 줌 (D82).
          */
@@ -1400,6 +2697,43 @@ export interface components {
              */
             next_date?: string | null;
         };
+        /**
+         * ZoneFocus
+         * @description 그 ZONE 안에서 가장 오래 본 것 (본인 시청 기록, 최근 ZONE_SUGGEST_DAYS 일).
+         */
+        ZoneFocus: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "genre" | "cast";
+            /** Value */
+            value: string;
+            /** Minutes */
+            minutes: number;
+            /** Text */
+            text: string;
+        };
+        /**
+         * ZoneInterest
+         * @description 그 ZONE 안 관심 (본인 시청 기록, 최근 ZONE_SUGGEST_DAYS 일): 가수·장르·종목·여행지별 본 시간.
+         */
+        ZoneInterest: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "place" | "dish" | "artist" | "genre" | "sport" | "team";
+            /** Name */
+            name: string;
+            /** Minutes */
+            minutes: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "data" | "sample";
+        };
         /** ZoneListResponse */
         ZoneListResponse: {
             /** Senior Id */
@@ -1411,6 +2745,103 @@ export interface components {
             zones: components["schemas"]["Zone"][];
             /** @description 오늘의 ZONE 제안 (하루 1개, 없으면 null) */
             suggestion: components["schemas"]["ZoneTopicBody"] | null;
+        };
+        /**
+         * ZoneMove
+         * @description 옮겨 간 곳 (D85·D86) — 채널 ▲▼처럼 다음·이전, 또는 이름으로. 순서는 매번 같음: 추천 → 요리 → 여행 → 음악 → 스포츠
+         *     (config.ZONE_NAV_ORDER, 거기 없는 ZONE 은 뒤에). kind=recommend 는 추천(종합 하루표)이고 schedule 이 하루표 그대로다.
+         *     하루표·자동 편성은 안 바꿈. now 는 그 편성에서 지금 하는 칸 (없으면 null).
+         */
+        ZoneMove: {
+            /**
+             * Kind
+             * @default zone
+             * @enum {string}
+             */
+            kind: "recommend" | "zone";
+            /** Ref */
+            ref: string;
+            /** Zone Name */
+            zone_name: string;
+            /**
+             * Name
+             * @description 예: '여행 ZONE 에이전트'
+             */
+            name: string;
+            /**
+             * Position
+             * @description 목록에서 몇 번째 (1부터)
+             */
+            position: number;
+            /** Total */
+            total: number;
+            schedule: components["schemas"]["ScheduleResponse"];
+            now?: components["schemas"]["ScheduleItem"] | null;
+            /**
+             * Card Path
+             * @description ZONE 카드 경로. 추천이면 null
+             */
+            card_path?: string | null;
+            /**
+             * State
+             * @description 이 편성의 지금 상태 (D90). airing 이 아니면 now=null·switch=null — 보던 방송을 그대로 두고, 그 방송을 이 ZONE 방송처럼 부르지 않음 (playing 으로 따로)
+             * @default airing
+             * @enum {string}
+             */
+            state: "airing" | "nothing_now" | "empty" | "info_unavailable";
+            /** @description at 뒤에 시작하는 첫 칸 (없으면 null) */
+            next?: components["schemas"]["ScheduleItem"] | null;
+            /** @description now 로 바꾸는 전환 명령. 이미 그 채널이거나 now 가 없으면 null */
+            switch?: components["schemas"]["SwitchCommand"] | null;
+            /** @description 실제로 틀려 있는 방송 (요청의 current_channel 기준). 안 알려 주면 null — 짐작하지 않음 */
+            playing?: components["schemas"]["Playing"] | null;
+        };
+        /** ZoneNeighbor */
+        ZoneNeighbor: {
+            /** Ref */
+            ref: string;
+            /** Name */
+            name: string;
+            /**
+             * Households
+             * @description 이 ZONE 도 즐겨 보는 집 수
+             */
+            households: number;
+            /**
+             * Share
+             * @description households ÷ 기준 ZONE 을 즐겨 보는 집 수 (0~1)
+             */
+            share: number;
+            /** Text */
+            text: string;
+        };
+        /**
+         * ZoneNeighbors
+         * @description '이 ZONE 을 즐겨 보는 집은 저 ZONE 도 봐요' (D84). 여러 집 기록이 모자라면 만들지 않음 (status=not_enough).
+         *     virtual=true 는 가상 가구로 만든 예시 — 실제 고객 결과가 아님.
+         */
+        ZoneNeighbors: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "not_enough";
+            /**
+             * Virtual
+             * @default false
+             */
+            virtual: boolean;
+            /**
+             * Households
+             * @description 기준 ZONE 을 즐겨 보는 다른 집 수
+             */
+            households: number;
+            /** Min Households */
+            min_households: number;
+            /** Note */
+            note: string;
+            /** Items */
+            items?: components["schemas"]["ZoneNeighbor"][];
         };
         /**
          * ZoneOptionsResponse
@@ -1437,6 +2868,62 @@ export interface components {
              */
             refs: string[];
         };
+        /**
+         * ZonePick
+         * @description ZONE 도우미가 권하는 방송 (D84). 그 ZONE 방송 중 그분 취향 점수 순, 찜한 방송 먼저.
+         */
+        ZonePick: {
+            /** Program Id */
+            program_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Channel Id */
+            channel_id: string;
+            /** Channel Number */
+            channel_number?: number | null;
+            /**
+             * Why
+             * @description 예: '송미란 님이 나와요' · '같은 트로트 방송이에요'
+             */
+            why: string;
+            /**
+             * Say
+             * @description 이 방송을 틀 때 보낼 말 (예: '가요무대 틀어 줘')
+             */
+            say: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Saved
+             * @description 찜해 둔 방송인가
+             * @default false
+             */
+            saved: boolean;
+            /**
+             * In Schedule
+             * @description 오늘 하루표에 이미 들어 있나
+             * @default false
+             */
+            in_schedule: boolean;
+            /**
+             * Save Say
+             * @description 찜할 때 보낼 말 (예: '가요무대 찜해 줘')
+             */
+            save_say: string;
+            /**
+             * Tags
+             * @description 이 방송의 관심 정보 (여행지·요리·가수·종목, D85)
+             */
+            tags?: components["schemas"]["ZoneTag"][];
+        };
         /** ZonePreview */
         ZonePreview: {
             fill: components["schemas"]["ZoneFill"];
@@ -1461,6 +2948,48 @@ export interface components {
              */
             date: string;
         };
+        /**
+         * ZoneScheduleAgent
+         * @description 구조도의 'ZONE 편성표 생성 에이전트' (D84). 그 ZONE 의 오늘 편성 상태 — 계산이라 LLM 을 안 씀. 칸은 schedule_path 에서.
+         */
+        ZoneScheduleAgent: {
+            /**
+             * Name
+             * @description 예: '요리 ZONE 편성표 생성 에이전트'
+             */
+            name: string;
+            /**
+             * Uses Llm
+             * @default false
+             */
+            uses_llm: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "not_today" | "blocked" | "no_content";
+            /** Item Count */
+            item_count: number;
+            /** Minutes */
+            minutes: number;
+            /**
+             * Reason
+             * @description 칸이 없을 때 어르신께 보여 줄 이유
+             */
+            reason?: string | null;
+            /** Next Date */
+            next_date?: string | null;
+            /**
+             * First Start
+             * @description 첫 칸 시작 시각
+             */
+            first_start?: string | null;
+            /**
+             * Schedule Path
+             * @description 이 ZONE 편성표 (?at= 을 붙여 GET)
+             */
+            schedule_path: string;
+        };
         /** ZoneSettingOut */
         ZoneSettingOut: {
             /** Ref */
@@ -1472,6 +3001,38 @@ export interface components {
         ZoneSettingUpdate: {
             /** Hidden */
             hidden: boolean;
+        };
+        /**
+         * ZoneTag
+         * @description 방송에 붙는 관심 정보 한 개 (D85). source=sample 은 시연용으로 손으로 붙인 것 — 화면에 '예시'로 표시해야 함.
+         */
+        ZoneTag: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "place" | "dish" | "artist" | "genre" | "sport" | "team";
+            /** Name */
+            name: string;
+            /**
+             * Source
+             * @description data = 편성표에서 읽음 / sample = 시연용 샘플
+             * @enum {string}
+             */
+            source: "data" | "sample";
+            /**
+             * Basis
+             * @description 어디서 알았나: 제목 · 출연자 · 장르 · 시연용 샘플
+             * @default
+             */
+            basis: string;
+            /**
+             * Lat
+             * @description place 만: 그 지역의 대표 지점 위도 (지도는 화면이 그림)
+             */
+            lat?: number | null;
+            /** Lng */
+            lng?: number | null;
         };
         /**
          * ZoneTopicBody
@@ -1511,6 +3072,93 @@ export interface components {
             cast?: string[];
             /** Keywords */
             keywords?: string[];
+        };
+        /** ZoneUnit */
+        ZoneUnit: {
+            /** Ref */
+            ref: string;
+            /** Zone Name */
+            zone_name: string;
+            /**
+             * Name
+             * @description 예: '요리 ZONE 에이전트'
+             */
+            name: string;
+            schedule: components["schemas"]["ZoneScheduleAgent"];
+            content: components["schemas"]["ZoneContentBrief"];
+        };
+        /**
+         * ZoneUpcoming
+         * @description 좋아하는 것이 나오는 앞으로의 방송 한 편 (다음 경기 일정 · 좋아하는 가수 방송).
+         */
+        ZoneUpcoming: {
+            /** Program Id */
+            program_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Channel Id */
+            channel_id: string;
+            /** Channel Number */
+            channel_number?: number | null;
+            /**
+             * Form
+             * @description game = 경기(제목에 [팀:팀]) / highlight = 하이라이트·리뷰 / program = 그 밖
+             * @enum {string}
+             */
+            form: "game" | "highlight" | "program";
+            /**
+             * Live
+             * @description 편성표의 생방송 표시. false 면 녹화·재방송일 수 있음
+             */
+            live: boolean;
+            /**
+             * Matched
+             * @description 무엇 때문에 골랐나 (source=sample 이면 '예시')
+             */
+            matched: components["schemas"]["ZoneTag"][];
+            /**
+             * Sample
+             * @description 시연용으로 넣은 방송이거나 예시 정보로 고름. 화면에 '예시'
+             * @default false
+             */
+            sample: boolean;
+            /**
+             * Lead
+             * @description 가장 먼저 권하는 방송 = text 가 말하는 방송 = 목록의 첫 줄 (언제나 upcoming[0]). 나머지는 시각 순
+             * @default false
+             */
+            lead: boolean;
+            /**
+             * Why
+             * @description 왜 골랐나: chosen = 정한 것 / asked = 물어본 것 / event = 큰 대회 생중계(제목에 월드컵·올림픽 등) / watch = 많이 본 것 / zone = 이 ZONE 방송. 생중계라는 이유만으로는 앞세우지 않음
+             * @enum {string}
+             */
+            why: "chosen" | "asked" | "event" | "watch" | "zone";
+            /**
+             * Why Text
+             * @description 화면에 그대로. 예: '많이 보신 야구'
+             */
+            why_text: string;
+            /**
+             * When
+             * @description 예: '오늘 19:00' · '내일 14:00' · '12월 3일 19:00'
+             */
+            when: string;
+            /**
+             * In Zone Schedule
+             * @description 오늘 이 ZONE 편성에 들어가 있음
+             */
+            in_zone_schedule: boolean;
         };
         /**
          * ZoneUpdate
@@ -2404,6 +4052,515 @@ export interface operations {
             };
         };
     };
+    get_assistant_api_schedules__senior_id__assistant_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_assistant_api_schedules__senior_id__assistant_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_questions_api_schedules__senior_id__assistant_questions_get: {
+        parameters: {
+            query: {
+                at: string;
+                program_id?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantQuestions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sound_api_schedules__senior_id__sound_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoundState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_sound_api_schedules__senior_id__sound_undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoundUndoResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_change_prompt_api_schedules__senior_id__change_prompt_get: {
+        parameters: {
+            query: {
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangePrompt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_zone_nav_api_schedules__senior_id__zones_nav_get: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수) */
+                at: string;
+                /** @description 지금 있는 ZONE 의 ref. 비우면 첫 ZONE */
+                from?: string | null;
+                /** @description 리모컨 ▲▼처럼 한 칸 */
+                dir?: "next" | "prev";
+                /** @description 실제로 틀려 있는 채널 id (D90). 주면 playing 을 채우고 같은 채널로는 안 바꿈 */
+                current_channel?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneMove"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_zone_agent_api_schedules__senior_id__zones_my__ref__agent_get: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수). 이때부터 취침까지의 방송에서 고름 */
+                at: string;
+                /** @description 다음 ZONE 을 가상 가구로 계산 (시연용, virtual=true 로 표시) */
+                demo?: boolean;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneAgentCard"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_agents_api_schedules__senior_id__agents_get: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수) */
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_saved_api_schedules__senior_id__saved_get: {
+        parameters: {
+            query?: {
+                zone?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_saved_api_schedules__senior_id__saved_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_saved_places_api_schedules__senior_id__saved_places_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedPlacesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_zone_favorites_api_schedules__senior_id__zones_my__ref__favorites_get: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수) */
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneFavorites"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_zone_favorites_api_schedules__senior_id__zones_my__ref__favorites_put: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수) */
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZoneFavoritesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneFavorites"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_saved_api_schedules__senior_id__saved__saved_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+                saved_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     post_command_api_commands_post: {
         parameters: {
             query?: never;
@@ -2424,6 +4581,152 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommandResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_switch_prompt_api_schedules__senior_id__switch_prompt_get: {
+        parameters: {
+            query: {
+                at: string;
+                power_on?: boolean;
+                voice?: boolean;
+                /** @description 실제로 틀려 있는 채널 id. 목표와 같으면 다시 안 바꿈 (D90) */
+                current_channel?: string | null;
+                /** @description 더 보기 카드·질문·편성표가 열려 있음 → 자동 전환을 미룸 (D90) */
+                panel_open?: boolean;
+                /** @description 패널을 닫고 방송 화면으로 돌아옴 → 지금 칸만 한 번 다시 봄 (D90) */
+                resume?: boolean;
+                /** @description ZONE 화면이면 그 ZONE 의 ref → 그 ZONE 편성표만 봄 (D90) */
+                zone?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SwitchPrompt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_switch_result_api_schedules__senior_id__switch_result_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwitchResult"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SwitchState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_switch_state_api_schedules__senior_id__switch_state_get: {
+        parameters: {
+            query: {
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SwitchState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_manual_api_schedules__senior_id__manual_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SwitchPrompt"];
                 };
             };
             /** @description Validation Error */

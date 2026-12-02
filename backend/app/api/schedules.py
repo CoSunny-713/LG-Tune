@@ -29,6 +29,7 @@ from ..contracts.rest import (
     PreferRequest,
     ScheduleResponse,
 )
+from ..engine import config, zone_fav
 from ..engine import planner as P
 from ..engine.epg_snapshot import apply_snapshot
 from ..engine.genres import genres_of
@@ -97,6 +98,8 @@ def open_session(db_path: str | Path, with_epg: bool = False) -> Iterator[Sessio
                 load_sample(session)
             if with_epg:
                 apply_snapshot(session)
+            elif config.ZONE_DEMO_EXTRAS:  # 샘플만 쓸 때: ZONE 특화 기능이 보이게 시연용 방송을 덧붙임 (D86)
+                zone_fav.add_demo_programs(session)
             yield session
     finally:
         # SQLite 는 요청마다 파일 연결을 닫음 (Windows 파일 잠금 방지), 서버 DB 는 연결을 남겨 다시 씀
@@ -685,3 +688,13 @@ router.include_router(voice_router)
 from .tracker import router as tracker_router
 
 router.include_router(tracker_router)
+
+# AI 시청 도우미 · 소리 설정 · 편성 변경 안내 (D82, api/assistant.py): 같은 방법으로 등록
+from .assistant import router as assistant_router
+
+router.include_router(assistant_router)
+
+# ZONE별 AI — 도우미 카드·찜 (D84, api/agents.py): 같은 방법으로 등록
+from .agents import router as agents_router
+
+router.include_router(agents_router)
