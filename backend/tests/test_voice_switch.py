@@ -5,6 +5,8 @@ s1 12/1 하루표: 11:00 LG VOD · 11:40 LG채널 · 12:30 TVC(19) fill · 13:00
 판정은 응답·DB 를 직접 봄 (엔진 함수 재사용 X).
 """
 
+from datetime import datetime
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -279,3 +281,76 @@ def test_llm_only_for_unclear_words_and_cannot_skip_must_rules(db):
     assert (
         r.kind == "skip_today" and r.needs_confirm and "필수규칙:되묻기" in r.steps
     )  # LLM 결과도 고정 단계 지남
+
+
+# ── 직접 튼 방송도 시청 기록으로 (머문 시간으로 관심도, D89) ──
+
+
+def chosen(db):
+    s = next(open_session(db))
+    return [
+        (w.channel_id, f"{w.started_at:%H:%M}", round(w.watched_min), w.feedback, w.end_reason)
+        for w in s.scalars(
+            select(WatchLog).where(
+                WatchLog.how_started == "chosen", WatchLog.started_at >= datetime.fromisoformat(DAY)
+            )
+        )
+    ]
+
+
+def airing(db, channel, at):
+    from app.models.db import Program
+
+    s = next(open_session(db))
+    t = datetime.fromisoformat(f"{DAY}T{at}:00")
+    return s.scalars(
+        select(Program).where(Program.channel_id == channel, Program.start <= t, Program.end > t)
+    ).first()
+
+
+def test_manual_change_is_logged_as_chosen_until_program_end(client, db):
+    prompt(client, "16:00")
+    before = chosen(db)
+    client.post("/api/schedules/s1/manual", json={"at": f"{DAY}T16:10:00", "channel_id": "MBC"})
+    p = airing(db, "MBC", "16:10")
+    assert p is not None
+    new = [x for x in chosen(db) if x not in before]
+    left = round((p.end - p.start.replace(hour=16, minute=10)).total_seconds() / 60)
+    assert new == [("MBC", "16:10", left, "none", "completed")]  # 평가 없음 = 좋아함·싫어함 아님, 머문 시간만
+
+
+def test_manual_change_again_cuts_the_first_log(client, db):
+    prompt(client, "16:00")
+    before = chosen(db)
+    client.post("/api/schedules/s1/manual", json={"at": f"{DAY}T16:10:00", "channel_id": "MBC"})
+    client.post("/api/schedules/s1/manual", json={"at": f"{DAY}T16:13:00", "channel_id": "SBS"})
+    new = [x for x in chosen(db) if x not in before]
+    assert ("MBC", "16:10", 3, "none", "channel_change") in new  # 3분 = 5분 미만이라 취향 계산에서 무시됨
+    assert [x[0] for x in new] == ["MBC", "SBS"]
+
+
+def test_same_channel_twice_keeps_one_log(client, db):
+    prompt(client, "16:00")
+    before = chosen(db)
+    for at in ("16:10", "16:12"):
+        client.post("/api/schedules/s1/manual", json={"at": f"{DAY}T{at}:00", "channel_id": "MBC"})
+    new = [x for x in chosen(db) if x not in before]
+    assert len(new) == 1 and new[0][:2] == ("MBC", "16:10") and new[0][4] == "completed"
+
+
+def test_power_on_cuts_the_log_at_that_time(client, db):
+    prompt(client, "16:00")
+    before = chosen(db)
+    client.post("/api/schedules/s1/manual", json={"at": f"{DAY}T16:10:00", "channel_id": "MBC"})
+    full = next(x for x in chosen(db) if x not in before)[2]
+    client.get("/api/schedules/s1/switch-prompt", params={"at": f"{DAY}T16:20:00", "power_on": True})
+    new = [x for x in chosen(db) if x not in before]
+    assert new == [("MBC", "16:10", min(full, 10), "none", "power_off" if full > 10 else "completed")]
+
+
+def test_voice_channel_change_is_logged_too(client, db):
+    prompt(client, "16:00")
+    before = chosen(db)
+    say(client, "11번 틀어 줘", "16:10")
+    new = [x for x in chosen(db) if x not in before]
+    assert len(new) == 1 and new[0][1] == "16:10" and new[0][3] == "none"
