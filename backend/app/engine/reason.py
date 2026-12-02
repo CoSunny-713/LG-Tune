@@ -76,6 +76,16 @@ def _fill_reason(e: Entry) -> Reason:
         return Reason(f"{e.scored.top_cast} 님이 나와요", f"cast:{e.scored.top_cast}")
     if e.fill_why == "genre":
         return Reason(f"좋아하시는 {e.scored.top_genre} " + ieyo("방송"), f"genre:{e.scored.top_genre}")
+    if e.fill_why == "explore":  # 첫 주 고루 채우기 (D87): 아는 취향이면 그 이유, 모르면 '고루'
+        parts = e.scored.parts if e.scored else {}
+        if parts.get("series", 0) > 0:
+            return Reason("자주 보시는 " + ieyo("프로그램"), "series")
+        if parts.get("cast", 0) > 0 and e.scored.top_cast:
+            return Reason(f"{e.scored.top_cast} 님이 나와요", f"cast:{e.scored.top_cast}")
+        if parts.get("genre", 0) > 0 and e.scored.top_genre:
+            return Reason(f"좋아하시는 {e.scored.top_genre} " + ieyo("방송"), f"genre:{e.scored.top_genre}")
+        genre = getattr(e.source, "genre", "")
+        return Reason(f"여러 가지를 고루 보여 드려요 — {genre} " + ieyo("방송"), f"explore:{genre}")
     if e.scored and not e.scored.timeslot_seen:
         return Reason("채널을 그대로 두고 이어서 봐요", "fill")  # 기록 없는 시간대는 습관 이유를 못 댐
     return Reason("이 시간에 자주 보시는 " + ieyo("방송"), "timeslot")  # (habit 은 배경 편성 이유로)
