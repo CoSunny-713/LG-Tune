@@ -5,7 +5,7 @@ broadcast = 셋톱이면 IR 블래스터로 채널 번호 · 안테나면 TV 직
 셋톱 자동 전환 가능 여부는 미확인 → 시연은 시뮬레이션.
 
 - switch_prompt: TV 가 1분마다 부름 → 켜면 지금 칸 바로(on) · 칸 바뀔 때 글자 띠 10초(slot). 묻지 않음 (11/30 기획 최종 방향)
-- pause_for_manual: 직접 채널을 바꾸면 그 방송 끝난 뒤 다음 칸까지 자동 편성 멈춤 (학습 X)
+- pause_for_manual: 직접 채널을 바꾸면 그 방송 끝난 뒤 다음 칸까지 자동 편성 멈춤 (싫어함으로 학습 X, 시청 기록은 남김)
 - find_target: "가요무대 틀어 줘" → 하루표 칸 > 지금 방송 > 오늘 이따 방송 > LG 콘텐츠 순으로 찾음
 - guard: 직접 말한 전환도 잘 시간·식사·약 시간·'그만 볼래' 뒤면 한 번 더 물음 (필수 규칙은 자동 편성에만이 아님)
 """
@@ -220,7 +220,8 @@ def pause_for_manual(
     session: Session, senior: Senior, at: datetime, channel_id: str | None
 ) -> datetime | None:
     """직접 고른 채널 → 그 채널에서 지금 하는 방송이 끝난 뒤 첫 칸 시작까지 자동 편성 멈춤 (D79, 기준은 내 판단:
-    '직접 고른 방송이 끝나는 다음 칸 경계'). 시청 기록·평가는 안 남김 (싫어함으로 학습 X). 멈춘 끝 시각을 돌려줌."""
+    '직접 고른 방송이 끝나는 다음 칸 경계'). 평가는 안 남김 (싫어함으로 학습 X). 직접 튼 방송은 시청 기록(chosen)으로
+    남김 — 머문 시간이 관심도 (D89). 멈춘 끝 시각을 돌려줌."""
     day = plan_day_of(senior, at)
     _, sleep = wake_and_sleep(senior, day)
     prog = (
@@ -234,6 +235,27 @@ def pause_for_manual(
     items = saved_items_response(session, senior.id, day).items
     nxt = next((x.start for x in items if x.start >= ends), None)
     until = min(nxt or sleep, sleep)
+    same = _manual_log(session, senior, day, at, channel_id)
+    if same is None:
+        _close_manual_logs(session, senior, day, at, "channel_change")
+        if prog is not None:
+            genres = list(prog.genres or [prog.genre])
+            session.add(
+                WatchLog(  # 끝까지 본 것으로 적어 두고, 먼저 떠나면(채널 바꿈·껐다 켬) 그때 줄임
+                    senior_id=senior.id,
+                    channel_id=prog.channel_id,
+                    series_key=prog.series_key,
+                    genre=genres[0],
+                    genres=genres,
+                    cast=list(prog.cast or []),
+                    started_at=at,
+                    watched_min=(prog.end - at).total_seconds() / 60,
+                    feedback="none",
+                    how_started="chosen",
+                    cancelled=False,
+                    end_reason="completed",
+                )
+            )
     for r in _pauses(session, senior, day):
         r.active = False  # 새로 고른 게 앞의 멈춤을 대신함
     session.add(
@@ -249,6 +271,41 @@ def pause_for_manual(
     )
     session.flush()
     return until
+
+
+def _open_manual_logs(session: Session, senior: Senior, day, at: datetime) -> list[WatchLog]:
+    """직접 튼 방송의 시청 기록 중 at 에 아직 보고 있는 것으로 적혀 있는 것 (멈춤 규칙의 채널·시작 분으로 찾음)."""
+    out = []
+    for r in _pauses(session, senior, day):
+        a = rest_moment(day, r.from_time, senior.wake_time)
+        if a is None or not r.target:
+            continue
+        for w in session.scalars(
+            select(WatchLog).where(
+                WatchLog.senior_id == senior.id,
+                WatchLog.how_started == "chosen",
+                WatchLog.channel_id == r.target,
+                WatchLog.started_at >= a,
+                WatchLog.started_at < a + timedelta(minutes=1),
+            )
+        ):
+            if w.started_at <= at < w.started_at + timedelta(minutes=w.watched_min):
+                out.append(w)
+    return out
+
+
+def _manual_log(
+    session: Session, senior: Senior, day, at: datetime, channel_id: str | None
+) -> WatchLog | None:
+    """같은 채널을 또 고른 경우 — 보고 있던 기록을 그대로 둠."""
+    return next((w for w in _open_manual_logs(session, senior, day, at) if w.channel_id == channel_id), None)
+
+
+def _close_manual_logs(session: Session, senior: Senior, day, at: datetime, reason: str) -> None:
+    """직접 튼 방송을 at 에 떠남 → 본 시간을 거기까지로 줄임. 5분 미만이면 취향 계산이 알아서 무시."""
+    for w in _open_manual_logs(session, senior, day, at):
+        w.watched_min = (at - w.started_at).total_seconds() / 60
+        w.end_reason = reason
 
 
 def _pauses(session: Session, senior: Senior, day) -> list[UserRule]:
@@ -318,6 +375,9 @@ def switch_prompt(
         return _valid(session, saved_items_response(session, senior.id, day).items)
 
     if power_on:
+        _close_manual_logs(
+            session, senior, day, at, "power_off"
+        )  # 껐다 켬: 직접 튼 방송은 길어야 지금까지 봄
         for r in _pauses(session, senior, day):
             r.active = False
         items = lineup()
