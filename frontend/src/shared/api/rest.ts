@@ -657,8 +657,49 @@ export interface paths {
         /**
          * Get Switch Prompt
          * @description TV 가 1분마다 부름 (켤 때는 power_on=true). 글자 띠를 띄우고, "싫어" 는 POST /api/commands {answer_to: program_id}.
+         *     돌려준 switch.switch_id 는 한 번만 실행하고 결과를 POST switch-result 로 알림.
          */
         get: operations["get_switch_prompt_api_schedules__senior_id__switch_prompt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/switch-result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Switch Result
+         * @description TV 가 전환 결과를 알림 (D90). 받았다는 응답만으로는 confirmed 가 아님 — 실제 채널을 같이 보내야 함.
+         */
+        post: operations["post_switch_result_api_schedules__senior_id__switch_result_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/switch-state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Switch State
+         * @description 지금 전환의 상태 (D90). 보낸 뒤 확인이 없으면 unknown.
+         */
+        get: operations["get_switch_state_api_schedules__senior_id__switch_state_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1150,6 +1191,11 @@ export interface components {
              */
             context?: ("schedule_change" | "ask") | null;
             /**
+             * Request Id
+             * @description 화면이 붙이는 요청 번호 (D90). 응답에 그대로 돌려줌 → 취소했거나 ZONE·방송을 바꾼 뒤 늦게 온 답을 화면이 버림
+             */
+            request_id?: string | null;
+            /**
              * Zone
              * @description 어느 ZONE 화면에서 들은 말인지 (D84). `cat:music`·`zone:3` (나의 ZONE 의 ref). 있으면 총괄이 질문·찜을 그 ZONE 의 콘텐츠 생성 에이전트로 보냄. 없으면 말 속 ZONE 이름으로 정하고, 그것도 없으면 총괄이 답함
              */
@@ -1226,6 +1272,11 @@ export interface components {
             routed_zone?: string | null;
             /** Turn Id */
             turn_id: number;
+            /**
+             * Request Id
+             * @description 요청의 request_id 그대로 (D90)
+             */
+            request_id?: string | null;
             /**
              * Steps
              * @description 실행 그래프가 지나간 단계 (D79). 예 ['듣기', '이해:규칙', '갈래:전환', '필수규칙:통과', '실행:play', '답하기']
@@ -1539,6 +1590,13 @@ export interface components {
              * @description next 다음 칸들 (최대 2개)
              */
             upcoming: components["schemas"]["ScheduleItem"][];
+            /**
+             * State
+             * @description airing = 지금 칸 있음 / nothing_now = 지금은 없고 이따 있음 / empty = 오늘 남은 칸 없음 / info_unavailable = 그날 편성 정보 자체가 없음 (방송이 없는 것과 다름, D90)
+             * @default airing
+             * @enum {string}
+             */
+            state: "airing" | "nothing_now" | "empty" | "info_unavailable";
         };
         /** PlanItem */
         PlanItem: {
@@ -1578,6 +1636,20 @@ export interface components {
             date: string;
             /** Items */
             items: components["schemas"]["PlanItem"][];
+        };
+        /**
+         * Playing
+         * @description 실제로 틀려 있는 채널과 그 채널의 지금 방송 (D90). 선택한 ZONE·전환하려는 방송과 따로 본다.
+         */
+        Playing: {
+            /** Channel Id */
+            channel_id: string;
+            /** Channel Number */
+            channel_number?: number | null;
+            /** Program Id */
+            program_id?: string | null;
+            /** Title */
+            title?: string | null;
         };
         /**
          * PreferRequest
@@ -2012,6 +2084,11 @@ export interface components {
              * @description 바꿀 시각. 요청 시각보다 늦으면 그때 바꿈 (예고)
              */
             when?: string | null;
+            /**
+             * Switch Id
+             * @description 전환 번호표 (D90). 같은 전환은 같은 값 → TV 는 같은 번호표를 한 번만 실행하고, 결과를 POST switch-result 에 이 값으로 알림. back 이면 null
+             */
+            switch_id?: string | null;
         };
         /**
          * SwitchPrompt
@@ -2059,6 +2136,89 @@ export interface components {
              * @description 직접 채널을 바꿔 자동 편성이 멈춘 끝 시각 (그 다음 칸 시작부터 다시)
              */
             paused_until?: string | null;
+            /**
+             * Hold
+             * @description 전환을 안 내는 이유 (D90, kind=none 일 때). panel_open = 더 보기·질문·편성표가 열려 있어 미룸 / same_channel = 이미 그 채널 / changed = 편성이 바뀜(결방·시간 변경) / sent = 이미 보냄·확인 중 / failed = 못 바꿈 / unknown = 바뀌었는지 모름 / manual = 직접 고른 방송 보는 중
+             */
+            hold?: ("panel_open" | "same_channel" | "changed" | "sent" | "failed" | "unknown" | "manual") | null;
+            /**
+             * Status
+             * @description 이 칸 전환의 상태 (D90)
+             */
+            status?: ("requested" | "sent" | "confirmed" | "failed" | "unknown") | null;
+            /**
+             * Zone
+             * @description 어느 편성표 기준인지. null = 하루표(추천), 아니면 ZONE ref
+             */
+            zone?: string | null;
+        };
+        /**
+         * SwitchResult
+         * @description TV 가 전환 결과를 알림 (D90). sent = 셋톱·앱에 보냄 / confirmed = 실제 채널을 봄 (channel_id 필수 — 없으면 sent 로 적음,
+         *     목표와 다르면 failed) / failed = 못 바꿈. 시연(시뮬레이션)은 confirmed 를 바로 보내면 됨.
+         */
+        SwitchResult: {
+            /** Switch Id */
+            switch_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "sent" | "confirmed" | "failed";
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Channel Id
+             * @description 실제로 틀려 있는 채널 (봤을 때만)
+             */
+            channel_id?: string | null;
+        };
+        /**
+         * SwitchState
+         * @description 지금 전환 하나의 상태 (D90). '바꾸라고 함'과 '실제로 바뀜'을 따로 본다.
+         *     requested → sent → confirmed | failed. sent 뒤 SWITCH_CONFIRM_SEC 동안 확인이 없으면 unknown (성공으로 치지 않음).
+         */
+        SwitchState: {
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Switch Id */
+            switch_id?: string | null;
+            /** Status */
+            status?: ("requested" | "sent" | "confirmed" | "failed" | "unknown") | null;
+            /**
+             * Target Channel Id
+             * @description 바꾸려던 채널
+             */
+            target_channel_id?: string | null;
+            /** Program Id */
+            program_id?: string | null;
+            /**
+             * Seen Channel Id
+             * @description 마지막으로 실제로 본 채널
+             */
+            seen_channel_id?: string | null;
+            /** Seen At */
+            seen_at?: string | null;
+            /**
+             * Stale
+             * @description 알려 온 번호표가 지금 전환이 아님 (앞 전환의 늦은 결과) → 상태는 안 바뀜
+             * @default false
+             */
+            stale: boolean;
+            /**
+             * Text
+             * @description failed·unknown 일 때 어르신께 보여 줄 한 줄
+             * @default
+             */
+            text: string;
         };
         /** TtsRequest */
         TtsRequest: {
@@ -2622,6 +2782,19 @@ export interface components {
              * @description ZONE 카드 경로. 추천이면 null
              */
             card_path?: string | null;
+            /**
+             * State
+             * @description 이 편성의 지금 상태 (D90). airing 이 아니면 now=null·switch=null — 보던 방송을 그대로 두고, 그 방송을 이 ZONE 방송처럼 부르지 않음 (playing 으로 따로)
+             * @default airing
+             * @enum {string}
+             */
+            state: "airing" | "nothing_now" | "empty" | "info_unavailable";
+            /** @description at 뒤에 시작하는 첫 칸 (없으면 null) */
+            next?: components["schemas"]["ScheduleItem"] | null;
+            /** @description now 로 바꾸는 전환 명령. 이미 그 채널이거나 now 가 없으면 null */
+            switch?: components["schemas"]["SwitchCommand"] | null;
+            /** @description 실제로 틀려 있는 방송 (요청의 current_channel 기준). 안 알려 주면 null — 짐작하지 않음 */
+            playing?: components["schemas"]["Playing"] | null;
         };
         /** ZoneNeighbor */
         ZoneNeighbor: {
@@ -4083,6 +4256,8 @@ export interface operations {
                 from?: string | null;
                 /** @description 리모컨 ▲▼처럼 한 칸 */
                 dir?: "next" | "prev";
+                /** @description 실제로 틀려 있는 채널 id (D90). 주면 playing 을 채우고 같은 채널로는 안 바꿈 */
+                current_channel?: string | null;
             };
             header?: never;
             path: {
@@ -4425,6 +4600,14 @@ export interface operations {
                 at: string;
                 power_on?: boolean;
                 voice?: boolean;
+                /** @description 실제로 틀려 있는 채널 id. 목표와 같으면 다시 안 바꿈 (D90) */
+                current_channel?: string | null;
+                /** @description 더 보기 카드·질문·편성표가 열려 있음 → 자동 전환을 미룸 (D90) */
+                panel_open?: boolean;
+                /** @description 패널을 닫고 방송 화면으로 돌아옴 → 지금 칸만 한 번 다시 봄 (D90) */
+                resume?: boolean;
+                /** @description ZONE 화면이면 그 ZONE 의 ref → 그 ZONE 편성표만 봄 (D90) */
+                zone?: string | null;
             };
             header?: never;
             path: {
@@ -4441,6 +4624,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SwitchPrompt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_switch_result_api_schedules__senior_id__switch_result_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwitchResult"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SwitchState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_switch_state_api_schedules__senior_id__switch_state_get: {
+        parameters: {
+            query: {
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SwitchState"];
                 };
             };
             /** @description Validation Error */

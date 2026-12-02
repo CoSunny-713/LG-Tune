@@ -63,13 +63,17 @@ def get_zone_nav(
         str | None, Query(alias="from", description="지금 있는 ZONE 의 ref. 비우면 첫 ZONE")
     ] = None,
     dir: Annotated[Literal["next", "prev"], Query(description="리모컨 ▲▼처럼 한 칸")] = "next",
+    current_channel: Annotated[
+        str | None,
+        Query(description="실제로 틀려 있는 채널 id (D90). 주면 playing 을 채우고 같은 채널로는 안 바꿈"),
+    ] = None,
 ) -> ZoneMove:
     """ZONE 이동 (D85): 나의 ZONE 목록 순서로 다음·이전. 끝에서 돌아옴. 말로 하는 이동('다음 존')과 같은 결과."""
     senior = _senior(db, senior_id)
     if from_ not in (None, main_agent.RECOMMEND):
         _agent(db, senior_id, from_)
     i = load_inputs(db, senior_id, plan_day_of(senior, check_at(at)))
-    move = main_agent.move(db, i, at, from_, dir)
+    move = main_agent.move(db, i, at, from_, dir, current_channel=current_channel)
     if move is None:
         raise HTTPException(404, "보이는 ZONE 이 없어요")
     return move

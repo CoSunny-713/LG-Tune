@@ -13,11 +13,12 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
-from ...contracts.rest import AgentOverview, MainAgent, ZoneContentBrief, ZoneMove, ZoneUnit
+from ...contracts.rest import AgentOverview, MainAgent, Playing, ZoneContentBrief, ZoneMove, ZoneUnit
 from ...models.db import Senior
-from .. import config
-from ..service import DayInputs, load_inputs, plan_day_of, saved_items_response
+from .. import config, switch_state
+from ..service import DayInputs, lineup_state, load_inputs, plan_day_of, saved_items_response
 from ..voice_parse import Intent
+from ..voice_switch import tune_item
 from ..zone_shelf import Lookahead
 from . import extensions, recommend, zone_schedule
 from .registry import Agent, my_agents, nav_order, resolve
@@ -69,7 +70,13 @@ _RECOMMEND_WORDS = ("추천", "종합", "하루표")
 
 
 def move(
-    session: Session, i: DayInputs, at: datetime, current: str | None, direction: str | None, text: str = ""
+    session: Session,
+    i: DayInputs,
+    at: datetime,
+    current: str | None,
+    direction: str | None,
+    text: str = "",
+    current_channel: str | None = None,
 ) -> ZoneMove | None:
     """ZONE 이동 (D85·D86). direction next|prev = 고정 순서(config.ZONE_NAV_ORDER)로 한 칸, 끝에서 돌아옴.
     추천(종합 하루표)도 한 칸이다 — ZONE 밖(current 없음)은 추천에 있는 것으로 봄.
@@ -102,6 +109,19 @@ def move(
         sched = zone_schedule.schedule(session, i, target, at)
         ref, zone_name, name = target.ref, target.zone_name, target.name
         card = f"/api/schedules/{i.senior.id}/zones/my/{target.ref}/agent"
+    # 선택한 ZONE · 전환하려는 방송 · 실제로 틀려 있는 방송을 따로 (D90)
+    items = [x for x in sched.items if switch_state.still_airs(session, x)]
+    now = next((x for x in items if x.start <= at < x.end), None)
+    nxt = next((x for x in items if x.start > at), None)
+    switch_state.see(session, i.senior.id, current_channel, at)
+    switch = None
+    if now is not None and now.channel_id != current_channel:
+        scope = switch_state.PLAN if target == RECOMMEND else ref
+        switch = switch_state.request(
+            session, i.senior.id, tune_item(now, at), switch_state.id_of(scope, now), at
+        )
+    on = switch_state.playing(session, current_channel, at)
+    session.commit()
     return ZoneMove(
         kind="recommend" if target == RECOMMEND else "zone",
         ref=ref,
@@ -110,8 +130,12 @@ def move(
         position=refs.index(ref) + 1,
         total=len(stops),
         schedule=sched,
-        now=next((x for x in sched.items if x.start <= at < x.end), None),
+        now=now,
         card_path=card,
+        state=lineup_state(session, i.senior, i.day, now is not None, nxt is not None),
+        next=nxt,
+        switch=switch,
+        playing=Playing(**on) if on else None,
     )
 
 

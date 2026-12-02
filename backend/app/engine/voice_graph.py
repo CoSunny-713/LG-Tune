@@ -28,10 +28,10 @@ from sqlalchemy.orm import Session
 
 from ..contracts.rest import CommandRequest, CommandResponse
 from ..models.db import ConversationTurn, Senior
-from . import assistant, config
+from . import assistant, config, switch_state
 from .agents import main_agent, zone_schedule, zone_special
 from .agents.registry import resolve
-from .service import SeniorNotFound, load_inputs, plan_day_of
+from .service import SeniorNotFound, load_inputs, plan_day_of, saved_items_response
 from .voice_command import ACTIONS, BRANCH, HANDLERS, VIA, _Out
 from .voice_parse import Intent, llm_classify, mask, parse, parse_answer
 from .voice_switch import find_target, guard
@@ -243,6 +243,8 @@ def handle(session: Session, req: CommandRequest, llm: Any = None) -> CommandRes
         "zone_content": out.agent,
     }
     fake = out.sample or bool(out.answer and out.answer.sample)
+    if out.switch is not None and out.switch.action == "tune" and not out.needs_confirm:
+        out.switch = _ticket(session, senior, req, out.switch, st.turn.id)
     return CommandResponse(
         kind=st.intent.kind,
         reply=out.reply,
@@ -262,8 +264,22 @@ def handle(session: Session, req: CommandRequest, llm: Any = None) -> CommandRes
         zone_schedule=st.zone_schedule[1] if st.zone_schedule else None,
         routed_zone=st.zone.ref if st.zone else None,
         turn_id=st.turn.id,
+        request_id=req.request_id,
         steps=st.steps,
     )
+
+
+def _ticket(session: Session, senior: Senior, req: CommandRequest, sw, turn_id: int):
+    """말로 낸 전환에도 번호표 (D90). 하루표 칸이면 자동 전환과 같은 번호표 → 같은 칸을 두 번 안 바꿈."""
+    day = plan_day_of(senior, req.at)
+    item = next(
+        (x for x in saved_items_response(session, senior.id, day).items if x.program_id == sw.program_id),
+        None,
+    )
+    sid = switch_state.id_of(switch_state.PLAN, item) if item else f"say|{turn_id}"
+    sw = switch_state.request(session, senior.id, sw, sid, req.at)
+    session.commit()
+    return sw
 
 
 def graph_spec() -> dict:

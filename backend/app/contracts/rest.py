@@ -84,6 +84,9 @@ class ScheduleResponse(BaseModel):
     )
 
 
+LineupState = Literal["airing", "nothing_now", "empty", "info_unavailable"]
+
+
 class NowNextResponse(BaseModel):
     """지금·다음 방송 (저장된 하루표에서 꺼내기만, 다시 안 짬)."""
 
@@ -92,6 +95,11 @@ class NowNextResponse(BaseModel):
     now: ScheduleItem | None = Field(description="at 에 방송 중인 칸. 칸 사이 빈 시간이면 null")
     next: ScheduleItem | None = Field(description="at 뒤에 시작하는 첫 칸. 없으면 null")
     upcoming: list[ScheduleItem] = Field(description="next 다음 칸들 (최대 2개)")
+    state: LineupState = Field(
+        default="airing",
+        description="airing = 지금 칸 있음 / nothing_now = 지금은 없고 이따 있음 / empty = 오늘 남은 칸 없음 / "
+        "info_unavailable = 그날 편성 정보 자체가 없음 (방송이 없는 것과 다름, D90)",
+    )
 
 
 class FeedbackRequest(BaseModel):
@@ -162,6 +170,11 @@ class CommandRequest(BaseModel):
         description="어느 화면에서 들은 말인지 (D82). schedule_change = '편성 변경' 버튼 뒤 → 짧은 말도 편성 바꾸는 말로 봄 / "
         "ask = 도우미 '직접 질문하기' → 명령이 아니면 질문으로 봄. 없으면 보통 해석",
     )
+    request_id: str | None = Field(
+        default=None,
+        max_length=64,
+        description="화면이 붙이는 요청 번호 (D90). 응답에 그대로 돌려줌 → 취소했거나 ZONE·방송을 바꾼 뒤 늦게 온 답을 화면이 버림",
+    )
     zone: str | None = Field(
         default=None,
         description="어느 ZONE 화면에서 들은 말인지 (D84). `cat:music`·`zone:3` (나의 ZONE 의 ref). "
@@ -192,6 +205,14 @@ class SwitchCommand(BaseModel):
     when: datetime | None = Field(
         default=None, description="바꿀 시각. 요청 시각보다 늦으면 그때 바꿈 (예고)"
     )
+    switch_id: str | None = Field(
+        default=None,
+        description="전환 번호표 (D90). 같은 전환은 같은 값 → TV 는 같은 번호표를 한 번만 실행하고, "
+        "결과를 POST switch-result 에 이 값으로 알림. back 이면 null",
+    )
+
+
+SwitchHold = Literal["panel_open", "same_channel", "changed", "sent", "failed", "unknown", "manual"]
 
 
 class SwitchPrompt(BaseModel):
@@ -211,6 +232,47 @@ class SwitchPrompt(BaseModel):
     paused_until: datetime | None = Field(
         default=None, description="직접 채널을 바꿔 자동 편성이 멈춘 끝 시각 (그 다음 칸 시작부터 다시)"
     )
+    hold: SwitchHold | None = Field(
+        default=None,
+        description="전환을 안 내는 이유 (D90, kind=none 일 때). panel_open = 더 보기·질문·편성표가 열려 있어 미룸 / "
+        "same_channel = 이미 그 채널 / changed = 편성이 바뀜(결방·시간 변경) / sent = 이미 보냄·확인 중 / "
+        "failed = 못 바꿈 / unknown = 바뀌었는지 모름 / manual = 직접 고른 방송 보는 중",
+    )
+    status: SwitchStatus | None = Field(default=None, description="이 칸 전환의 상태 (D90)")
+    zone: str | None = Field(
+        default=None, description="어느 편성표 기준인지. null = 하루표(추천), 아니면 ZONE ref"
+    )
+
+
+SwitchStatus = Literal["requested", "sent", "confirmed", "failed", "unknown"]
+
+
+class SwitchResult(BaseModel):
+    """TV 가 전환 결과를 알림 (D90). sent = 셋톱·앱에 보냄 / confirmed = 실제 채널을 봄 (channel_id 필수 — 없으면 sent 로 적음,
+    목표와 다르면 failed) / failed = 못 바꿈. 시연(시뮬레이션)은 confirmed 를 바로 보내면 됨."""
+
+    switch_id: str
+    status: Literal["sent", "confirmed", "failed"]
+    at: datetime
+    channel_id: str | None = Field(default=None, description="실제로 틀려 있는 채널 (봤을 때만)")
+
+
+class SwitchState(BaseModel):
+    """지금 전환 하나의 상태 (D90). '바꾸라고 함'과 '실제로 바뀜'을 따로 본다.
+    requested → sent → confirmed | failed. sent 뒤 SWITCH_CONFIRM_SEC 동안 확인이 없으면 unknown (성공으로 치지 않음)."""
+
+    senior_id: str
+    at: datetime
+    switch_id: str | None = None
+    status: SwitchStatus | None = None
+    target_channel_id: str | None = Field(default=None, description="바꾸려던 채널")
+    program_id: str | None = None
+    seen_channel_id: str | None = Field(default=None, description="마지막으로 실제로 본 채널")
+    seen_at: datetime | None = None
+    stale: bool = Field(
+        default=False, description="알려 온 번호표가 지금 전환이 아님 (앞 전환의 늦은 결과) → 상태는 안 바뀜"
+    )
+    text: str = Field(default="", description="failed·unknown 일 때 어르신께 보여 줄 한 줄")
 
 
 class ManualChange(BaseModel):
@@ -343,6 +405,15 @@ class ChangePrompt(BaseModel):
     examples: list[ChangeExample]
 
 
+class Playing(BaseModel):
+    """실제로 틀려 있는 채널과 그 채널의 지금 방송 (D90). 선택한 ZONE·전환하려는 방송과 따로 본다."""
+
+    channel_id: str
+    channel_number: int | None = None
+    program_id: str | None = None
+    title: str | None = None
+
+
 class ZoneMove(BaseModel):
     """옮겨 간 곳 (D85·D86) — 채널 ▲▼처럼 다음·이전, 또는 이름으로. 순서는 매번 같음: 추천 → 요리 → 여행 → 음악 → 스포츠
     (config.ZONE_NAV_ORDER, 거기 없는 ZONE 은 뒤에). kind=recommend 는 추천(종합 하루표)이고 schedule 이 하루표 그대로다.
@@ -357,6 +428,19 @@ class ZoneMove(BaseModel):
     schedule: ScheduleResponse
     now: ScheduleItem | None = None
     card_path: str | None = Field(default=None, description="ZONE 카드 경로. 추천이면 null")
+    state: LineupState = Field(
+        default="airing",
+        description="이 편성의 지금 상태 (D90). airing 이 아니면 now=null·switch=null — 보던 방송을 그대로 두고, "
+        "그 방송을 이 ZONE 방송처럼 부르지 않음 (playing 으로 따로)",
+    )
+    next: ScheduleItem | None = Field(default=None, description="at 뒤에 시작하는 첫 칸 (없으면 null)")
+    switch: SwitchCommand | None = Field(
+        default=None, description="now 로 바꾸는 전환 명령. 이미 그 채널이거나 now 가 없으면 null"
+    )
+    playing: Playing | None = Field(
+        default=None,
+        description="실제로 틀려 있는 방송 (요청의 current_channel 기준). 안 알려 주면 null — 짐작하지 않음",
+    )
 
 
 class CommandResponse(BaseModel):
@@ -402,6 +486,7 @@ class CommandResponse(BaseModel):
         description="총괄이 이 말을 보낸 ZONE 의 ref (D84). 화면의 zone 또는 말 속 ZONE 이름으로 정함",
     )
     turn_id: int
+    request_id: str | None = Field(default=None, description="요청의 request_id 그대로 (D90)")
     steps: list[str] = Field(
         default_factory=list,
         description="실행 그래프가 지나간 단계 (D79). 예 ['듣기', '이해:규칙', '갈래:전환', '필수규칙:통과', '실행:play', '답하기']",

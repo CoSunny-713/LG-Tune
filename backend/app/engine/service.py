@@ -389,8 +389,25 @@ def now_next(session: Session, senior_id: str, at: datetime) -> NowNextResponse:
     now = next((x for x in items if x.start <= at < x.end), None)
     later = [x for x in items if x.start > at]
     return NowNextResponse(
-        senior_id=senior_id, at=at, now=now, next=later[0] if later else None, upcoming=later[1:3]
+        senior_id=senior_id,
+        at=at,
+        now=now,
+        next=later[0] if later else None,
+        upcoming=later[1:3],
+        state=lineup_state(session, senior, day, now is not None, bool(later)),
     )
+
+
+def lineup_state(session: Session, senior: Senior, day: date, has_now: bool, has_later: bool) -> str:
+    """지금 방송 없음(nothing_now·empty)과 편성 정보 자체가 없음(info_unavailable)을 가른다 (D90).
+    그날 기상~취침에 시작하는 방송이 편성표에 한 편도 없으면 '정보 없음' — 방송이 없는 날로 치지 않음."""
+    if has_now:
+        return "airing"
+    wake, sleep = wake_and_sleep(senior, day)
+    known = session.scalar(select(Program.id).where(Program.start >= wake, Program.start < sleep).limit(1))
+    if known is None:
+        return "info_unavailable"
+    return "nothing_now" if has_later else "empty"
 
 
 def saved_items(session: Session, senior_id: str, day: date) -> list[ScheduleItem] | None:
