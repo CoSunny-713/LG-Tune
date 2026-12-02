@@ -5,7 +5,8 @@ AI 하나가 말 이해부터 답까지 통째로 하지 않고, 하는 일을 �
 | 요소 | 여기서 |
 | 노드 | NODES — 듣기 · 이해(규칙) · 이해(LLM) · 대답 확인 · 갈래 · 필수규칙 · 실행 · 답(LLM) · 승인 대기 · 답하기 |
 | 엣지 | EDGES — 다음 노드를 정하는 함수. 조건 분기 4곳 (LLM 필요? / 필수규칙 통과? / 사람 확인 필요? / 답에 LLM 필요?) |
-| 갈래 | 전환 · 대답 · 규칙 · 기억 · 질문(= AI 시청 도우미, D82) · 소리(D82) · 잡담 |
+| 갈래 | 전환 · 대답 · 규칙 · 기억(+ 찜, D84) · 질문(= AI 시청 도우미, D82) · 소리(D82) · 잡담 |
+| 누가 | 이 그래프 = 총괄 메인 에이전트 (D84, engine/agents). '갈래' 노드가 질문·찜을 해당 ZONE 의 콘텐츠 생성 에이전트로 보냄 (새 노드 없음) |
 | 상태 | State — 노드마다 넘겨받아 채움 (말·해석·대화 줄·결과·지나간 길 steps) |
 | 사람 승인 | '승인 대기' 노드에서 멈추고 확인 질문을 돌려줌 → 어르신이 '네'(confirm=true)로 같은 말을 보내면 이어서 실행.
 |            | 하루표를 크게 바꾸는 기억 제안은 이 그래프 밖의 2차 승인 (밤 정리 → 가족 승인 API, D74) |
@@ -27,8 +28,10 @@ from sqlalchemy.orm import Session
 
 from ..contracts.rest import CommandRequest, CommandResponse
 from ..models.db import ConversationTurn, Senior
-from . import assistant, config
-from .service import SeniorNotFound
+from . import assistant, config, switch_state
+from .agents import main_agent, zone_schedule, zone_special
+from .agents.registry import resolve
+from .service import SeniorNotFound, load_inputs, plan_day_of, saved_items_response
 from .voice_command import ACTIONS, BRANCH, HANDLERS, VIA, _Out
 from .voice_parse import Intent, llm_classify, mask, parse, parse_answer
 from .voice_switch import find_target, guard
@@ -46,6 +49,8 @@ class State:
     masked: bool = False
     intent: Intent | None = None
     turn: ConversationTurn | None = None
+    zone_schedule: Any = None  # (ZONE, 다시 짠 ZONE 편성표) — ZONE 화면에서 규칙이 바뀌었을 때만
+    zone: Any = None  # 총괄이 이 말을 보낸 ZONE (agents.registry.Agent). 없으면 총괄이 직접
     blocked: str = ""  # 필수규칙이 멈춘 이유 → 승인 대기 질문
     out: _Out | None = None
     steps: list[str] = field(default_factory=list)
@@ -76,7 +81,15 @@ def answer_check(st: State) -> None:
 
 
 def branch(st: State) -> None:
+    st.intent = main_agent.in_zone(
+        st.intent, st.req.zone, st.req.text
+    )  # ZONE 화면의 '비슷한 거 더' → 질문 갈래
     st.steps[-1] = f"갈래:{BRANCH[st.intent.kind]}"
+    # 총괄이 어느 ZONE 일인지 나눔 (D84). ZONE 으로 간 말도 아래 필수규칙을 똑같이 지남
+    st.zone = main_agent.route(st.session, st.senior.id, st.req.zone, st.intent.kind, st.req.text)
+    if st.zone is not None:
+        st.intent.slots["zone_agent"] = st.zone
+        st.steps[-1] += f"→{st.zone.zone_label}"
     st.turn = ConversationTurn(
         senior_id=st.senior.id,
         role="user",
@@ -120,7 +133,14 @@ def act(st: State) -> None:
     it = st.intent
     st.out = HANDLERS[it.kind](st.session, st.senior, st.req, it, st.turn)
     tail = f"({VIA[st.out.answer.via]})" if st.out.answer else ""
-    st.steps[-1] = "실행:확인 질문" if st.out.needs_confirm else f"실행:{it.kind}{tail}"
+    if st.out.schedule is not None and st.req.zone and not st.out.needs_confirm:
+        # ZONE 화면에서 규칙이 바뀌어 하루표를 다시 짰으면 그 ZONE 편성표도 같은 규칙으로 다시 냄 (D84)
+        zone = resolve(st.session, st.senior.id, st.req.zone)
+        if zone is not None:
+            i = load_inputs(st.session, st.senior.id, plan_day_of(st.senior, st.req.at))
+            st.zone_schedule = (zone, zone_schedule.schedule(st.session, i, zone, st.req.at))
+    who = f"·{st.out.agent}" if st.out.agent else ""  # ZONE 에이전트가 답했으면 이름 (D84)
+    st.steps[-1] = "실행:확인 질문" if st.out.needs_confirm else f"실행:{it.kind}{tail}{who}"
 
 
 def answer_llm(st: State) -> None:
@@ -206,6 +226,25 @@ def handle(session: Session, req: CommandRequest, llm: Any = None) -> CommandRes
         raise SeniorNotFound(req.senior_id)
     st = run(State(session=session, senior=senior, req=req, llm=llm))
     out = st.out
+    # 실제로 일한 층만 적음 (D84): 총괄은 항상(말을 듣고 나눔), 나머지는 그 층의 결과가 응답에 있을 때만
+    layers = ["main"]
+    to_recommend = out.zone_move is not None and out.zone_move.kind == "recommend"  # 추천으로 이동 (D86)
+    layers += ["recommend"] if out.schedule is not None or to_recommend else []
+    layers += ["zone_schedule"] if st.zone_schedule or (out.zone_move and not to_recommend) else []
+    layers += ["zone_content"] if out.agent else []
+    names = {
+        "main": main_agent.GENERAL,
+        "recommend": "추천 편성표 에이전트",
+        "zone_schedule": (
+            st.zone_schedule[0].schedule_name
+            if st.zone_schedule
+            else (out.zone_move.name.replace("에이전트", "편성표 생성 에이전트") if out.zone_move else "")
+        ),
+        "zone_content": out.agent,
+    }
+    fake = out.sample or bool(out.answer and out.answer.sample)
+    if out.switch is not None and out.switch.action == "tune" and not out.needs_confirm:
+        out.switch = _ticket(session, senior, req, out.switch, st.turn.id)
     return CommandResponse(
         kind=st.intent.kind,
         reply=out.reply,
@@ -215,10 +254,32 @@ def handle(session: Session, req: CommandRequest, llm: Any = None) -> CommandRes
         switch=out.switch,
         memo_ids=out.memo_ids,
         answer=out.answer,
+        sample=fake,
+        sample_note=zone_special.SAMPLE_NOTE if fake else None,
         sound=out.sound,
+        agent=names[layers[-1]],
+        agent_layer=layers[-1],
+        agent_layers=layers,
+        zone_move=out.zone_move,
+        zone_schedule=st.zone_schedule[1] if st.zone_schedule else None,
+        routed_zone=st.zone.ref if st.zone else None,
         turn_id=st.turn.id,
+        request_id=req.request_id,
         steps=st.steps,
     )
+
+
+def _ticket(session: Session, senior: Senior, req: CommandRequest, sw, turn_id: int):
+    """말로 낸 전환에도 번호표 (D90). 하루표 칸이면 자동 전환과 같은 번호표 → 같은 칸을 두 번 안 바꿈."""
+    day = plan_day_of(senior, req.at)
+    item = next(
+        (x for x in saved_items_response(session, senior.id, day).items if x.program_id == sw.program_id),
+        None,
+    )
+    sid = switch_state.id_of(switch_state.PLAN, item) if item else f"say|{turn_id}"
+    sw = switch_state.request(session, senior.id, sw, sid, req.at)
+    session.commit()
+    return sw
 
 
 def graph_spec() -> dict:

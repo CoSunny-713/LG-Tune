@@ -1,0 +1,10 @@
+{
+  "_주의": "시연용으로 손으로 붙인 가짜 정보. data/sample 의 가상 방송에만 붙인다 (실제 편성표 방송에는 붙이지 않음 — 실제 방송 내용을 지어내는 게 됨). 응답에는 항상 source=sample 로 나간다.",
+  "kbs1-hometown": {"place": "통영"},
+  "ebs-korea": {"place": "안동"},
+  "mbc-countryfood": {"dish": "된장찌개"},
+  "kbs2-cook": {"dish": "잡채"},
+  "ebs-cook": {"dish": "김치전"},
+  "kbs2-sports": {"sport": "야구"},
+  "sbs-sports": {"sport": "배구"}
+}

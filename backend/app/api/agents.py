@@ -1,0 +1,188 @@
+"""ZONE별 AI API (D84, engine/agents/). schedules 라우터에 붙여 main.py 를 안 고침.
+
+- GET    /api/schedules/{senior_id}/agents?at=                       구조도 그대로: 총괄 메인 → 추천 편성표 · ZONE 들 · 기타 연동/확장
+- GET    /api/schedules/{senior_id}/zones/my/{ref}/agent?at=&demo=   ZONE 에이전트 한 칸: schedule(편성표 생성) + content(콘텐츠 생성: 취향 제안·질문·찜·다음 ZONE)
+- GET    /api/schedules/{senior_id}/zones/nav?at=&from=&dir=          ZONE 이동 (다음·이전, 채널 돌리듯)
+- GET    /api/schedules/{senior_id}/saved?zone=                       찜 목록 (zone 을 주면 그 ZONE 것만)
+- POST   /api/schedules/{senior_id}/saved                             찜 버튼 {program_id, at, zone?}
+- DELETE /api/schedules/{senior_id}/saved/{saved_id}                  찜 빼기
+
+ZONE 안에서 하는 말은 POST /api/commands 에 zone 을 실어 보냄 (실행 그래프의 질문·기억 갈래, 필수 규칙 그대로).
+demo=true 는 '다음 ZONE' 을 가상 가구로 계산 — 응답에 virtual=true 로 표시 (실제 고객 결과 아님).
+"""
+
+from datetime import datetime
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from sqlalchemy.orm import Session
+
+from ..contracts.rest import (
+    AgentOverview,
+    SavedItem,
+    SavedListResponse,
+    SavedPlacesResponse,
+    SaveRequest,
+    ZoneAgentCard,
+    ZoneFavorites,
+    ZoneFavoritesRequest,
+    ZoneMove,
+)
+from ..engine import config
+from ..engine.agents import main_agent, registry, zone_feature, zone_schedule
+from ..engine.agents import zone_content as Z
+from ..engine.service import load_inputs, plan_day_of
+from ..engine.zone_shelf import Lookahead
+from ..models.db import LgContent, Program, Senior
+from .schedules import check_at, get_session
+
+router = APIRouter()
+Db = Annotated[Session, Depends(get_session)]
+
+
+def _senior(db: Session, senior_id: str) -> Senior:
+    senior = db.get(Senior, senior_id)
+    if senior is None:
+        raise HTTPException(404, f"없는 어르신이에요: {senior_id}")
+    return senior
+
+
+def _agent(db: Session, senior_id: str, ref: str) -> registry.Agent:
+    agent = registry.resolve(db, senior_id, ref)
+    if agent is None:
+        raise HTTPException(404, f"없는 ZONE 이에요: {ref}")
+    return agent
+
+
+@router.get("/{senior_id}/zones/nav", response_model=ZoneMove)
+def get_zone_nav(
+    senior_id: str,
+    db: Db,
+    at: Annotated[datetime, Query(description="가상 시각 (필수)")],
+    from_: Annotated[
+        str | None, Query(alias="from", description="지금 있는 ZONE 의 ref. 비우면 첫 ZONE")
+    ] = None,
+    dir: Annotated[Literal["next", "prev"], Query(description="리모컨 ▲▼처럼 한 칸")] = "next",
+    current_channel: Annotated[
+        str | None,
+        Query(description="실제로 틀려 있는 채널 id (D90). 주면 playing 을 채우고 같은 채널로는 안 바꿈"),
+    ] = None,
+) -> ZoneMove:
+    """ZONE 이동 (D85): 나의 ZONE 목록 순서로 다음·이전. 끝에서 돌아옴. 말로 하는 이동('다음 존')과 같은 결과."""
+    senior = _senior(db, senior_id)
+    if from_ not in (None, main_agent.RECOMMEND):
+        _agent(db, senior_id, from_)
+    i = load_inputs(db, senior_id, plan_day_of(senior, check_at(at)))
+    move = main_agent.move(db, i, at, from_, dir, current_channel=current_channel)
+    if move is None:
+        raise HTTPException(404, "보이는 ZONE 이 없어요")
+    return move
+
+
+@router.get("/{senior_id}/zones/my/{ref}/agent", response_model=ZoneAgentCard)
+def get_zone_agent(
+    senior_id: str,
+    ref: str,
+    db: Db,
+    at: Annotated[datetime, Query(description="가상 시각 (필수). 이때부터 취침까지의 방송에서 고름")],
+    demo: Annotated[
+        bool, Query(description="다음 ZONE 을 가상 가구로 계산 (시연용, virtual=true 로 표시)")
+    ] = False,
+) -> ZoneAgentCard:
+    senior, agent = _senior(db, senior_id), _agent(db, senior_id, ref)
+    i = load_inputs(db, senior_id, plan_day_of(senior, check_at(at)))
+    return ZoneAgentCard(
+        senior_id=senior_id,
+        at=at,
+        ref=agent.ref,
+        zone_name=agent.zone_name,
+        name=agent.name,
+        schedule=zone_schedule.status(i, agent, at, Lookahead(db, i)),
+        content=Z.block(db, senior, agent, at, demo),
+    )
+
+
+@router.get("/{senior_id}/agents", response_model=AgentOverview)
+def get_agents(
+    senior_id: str,
+    db: Db,
+    at: Annotated[datetime, Query(description="가상 시각 (필수)")],
+) -> AgentOverview:
+    """에이전트 구조도 그대로: 총괄 메인 → 추천 편성표 · ZONE 들(편성표 생성 + 콘텐츠 생성) · 기타 연동/확장."""
+    return main_agent.overview(db, _senior(db, senior_id), check_at(at))
+
+
+@router.get("/{senior_id}/saved", response_model=SavedListResponse)
+def get_saved(senior_id: str, db: Db, zone: str | None = None) -> SavedListResponse:
+    _senior(db, senior_id)
+    return SavedListResponse(
+        senior_id=senior_id, items=[Z.saved_out(m) for m in Z.saved_rows(db, senior_id, zone)]
+    )
+
+
+@router.get("/{senior_id}/saved/places", response_model=SavedPlacesResponse)
+def get_saved_places(senior_id: str, db: Db) -> SavedPlacesResponse:
+    """찜한 여행지 지도 (D86): 찜을 여행지별로 묶어 이름·좌표로. 지도는 화면이 그림."""
+    _senior(db, senior_id)
+    return zone_feature.places(senior_id, [Z.saved_out(m) for m in Z.saved_rows(db, senior_id)])
+
+
+def _favorites(db: Session, senior: Senior, agent: registry.Agent, at: datetime) -> ZoneFavorites:
+    if not agent.favorite:
+        raise HTTPException(404, f"{agent.zone_label}에는 정할 수 있는 것이 없어요")
+    i = load_inputs(db, senior.id, plan_day_of(senior, at))
+    seen = Z.interests(db, senior.id, agent, i.day)
+    return zone_feature.favorites(db, i, agent, at, seen, with_options=True)
+
+
+@router.get("/{senior_id}/zones/my/{ref}/favorites", response_model=ZoneFavorites)
+def get_zone_favorites(
+    senior_id: str, ref: str, db: Db, at: Annotated[datetime, Query(description="가상 시각 (필수)")]
+) -> ZoneFavorites:
+    """좋아하는 종목·팀(스포츠) · 가수·장르(음악)와 다음 방송 (D86). options = 고를 수 있는 보기."""
+    return _favorites(db, _senior(db, senior_id), _agent(db, senior_id, ref), check_at(at))
+
+
+@router.put("/{senior_id}/zones/my/{ref}/favorites", response_model=ZoneFavorites)
+def put_zone_favorites(
+    senior_id: str,
+    ref: str,
+    body: ZoneFavoritesRequest,
+    db: Db,
+    at: Annotated[datetime, Query(description="가상 시각 (필수)")],
+) -> ZoneFavorites:
+    """좋아하는 것 정하기 (통째로 바꿈, 빈 목록 = 지우기). 그 ZONE 편성에 먼저 들어가고 종합 하루표는 안 바뀜."""
+    senior, agent = _senior(db, senior_id), _agent(db, senior_id, ref)
+    check_at(at)
+    if not agent.favorite:
+        raise HTTPException(404, f"{agent.zone_label}에는 정할 수 있는 것이 없어요")
+    if any(x.kind not in agent.favorite for x in body.items):
+        raise HTTPException(422, f"{agent.zone_label}에서 정할 수 있는 건 {'·'.join(agent.favorite)} 예요")
+    if len(body.items) > config.ZONE_FAVORITE_MAX:
+        raise HTTPException(422, f"{config.ZONE_FAVORITE_MAX}개까지 정할 수 있어요")
+    i = load_inputs(db, senior_id, plan_day_of(senior, at))
+    zone_feature.set_favorites(db, i, agent, body.items)
+    db.commit()
+    return _favorites(db, senior, agent, at)
+
+
+@router.post("/{senior_id}/saved", response_model=SavedItem, status_code=201)
+def post_saved(senior_id: str, body: SaveRequest, db: Db) -> SavedItem:
+    _senior(db, senior_id)
+    check_at(body.at)
+    if body.zone is not None:
+        _agent(db, senior_id, body.zone)
+    item = db.get(Program, body.program_id) or db.get(LgContent, body.program_id)
+    if item is None:
+        raise HTTPException(404, f"없는 방송이에요: {body.program_id}")
+    memo, _ = Z.save_program(db, senior_id, item, body.at, body.zone)
+    db.commit()
+    return Z.saved_out(memo)
+
+
+@router.delete("/{senior_id}/saved/{saved_id}", status_code=204)
+def delete_saved(senior_id: str, saved_id: int, db: Db) -> Response:
+    _senior(db, senior_id)
+    if not Z.unsave(db, senior_id, saved_id):
+        raise HTTPException(404, f"없는 찜이에요: {saved_id}")
+    return Response(status_code=204)
