@@ -597,6 +597,8 @@ def _detail(why: str, p: Program, inputs: DayInputs, plan: Plan) -> str:
         return "겹치는 방송: " + ", ".join(hits) if hits else "배치에서 밀림"
     return {
         P.NO_TASTE: "취향을 몰라 새 회차·생방송만 골라요",
+        P.TOO_SHORT: f"{P.config.MIN_SLOT_MIN}분보다 짧은 방송은 칸으로 안 넣어요",
+        P.HIDDEN_CHANNEL: "외국어·학습 채널은 직접 보신 적이 있거나 챙겨 달라고 하신 분에게만",
         P.NO_NUMBER: "리모컨 채널 번호가 없는 채널이라 틀어 드릴 수 없음",
         P.GENRE_SWAP: "다시 배치해도 장르 비율이 상한을 넘어서, 이 칸은 다른 장르 LG 콘텐츠로 바꿈",
         P.FIXED_BREAK: "매일 비우는 시간: " + ", ".join(inputs.senior.fixed_breaks or []),

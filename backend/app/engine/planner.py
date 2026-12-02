@@ -44,6 +44,8 @@ PAUSED = "쉬어가는 중"
 NO_NUMBER = "채널 번호 없음"
 LEFT_ON = "켜 두는 방송"
 NO_TASTE = "취향 정보 없음"
+TOO_SHORT = "너무 짧은 방송"
+HIDDEN_CHANNEL = "기본으로 숨긴 채널"
 BELOW_FLOOR = "기준점 미만"
 SAME_SERIES = "같은 시리즈"
 OVERLAP = "겹침"
@@ -193,6 +195,12 @@ def build_plan(
             dropped[p.id] = FIXED_BREAK
         elif p.series_key in profile.paused and not rules.is_pinned(p.series_key):
             dropped[p.id] = PAUSED  # 반복 거절 → 쉬어가기 (방송·채우기 모두 안 넣음)
+        elif (
+            p.channel_id in config.HIDDEN_CHANNELS
+            and p.channel_id not in profile.seen_channels
+            and not rules.is_pinned(p.series_key)
+        ):
+            dropped[p.id] = HIDDEN_CHANNEL  # 외국어·학습 채널 (D94): 직접 보신 적이 있거나 챙겨 줘면 넣음
         else:
             usable.append((p, s))
     eligible = []  # 점수로 고를 수 있는 방송: 시청 시간대 안 (+ 취향을 모르면 새 회차·생방송만)
@@ -203,6 +211,8 @@ def build_plan(
             dropped[p.id] = OFF_HOURS
         elif p.series_key in profile.left_on_series:  # 틀어만 놓던 방송 → 집중 시청 말고 배경 편성 후보 (D24)
             dropped[p.id] = LEFT_ON
+        elif (p.end - p.start) < timedelta(minutes=config.MIN_SLOT_MIN):
+            dropped[p.id] = TOO_SHORT  # 1~5분짜리가 칸이 되면 채널을 수십 번 바꾸게 됨 (D94)
         elif not knows_taste and not (p.is_new or p.is_live):
             dropped[p.id] = NO_TASTE
         elif (
@@ -603,9 +613,9 @@ def _place_with_diversity(
             key_factor[c.key] = key_factor.get(c.key, 1.0) * config.REPLAN_PENALTY
     v = _violations(best, fixed, d)
     if v.over:
-        d.notes["S2"] = f"다시 배치해도 비율을 못 맞춤 ({', '.join(v.over)}) — 후보가 부족함"
+        d.notes["S2"] = f"{config.MAX_REPLANS}번 다시 배치해도 비율을 못 맞춤 ({', '.join(v.over)})"
     if v.runs:
-        d.notes["S4"] = "다시 배치해도 같은 장르 3연속을 못 피함 — 후보가 부족함"
+        d.notes["S4"] = f"{config.MAX_REPLANS}번 다시 배치해도 같은 장르 3연속을 못 피함"
     for c in pool:  # 채택한 배치의 감점을 남겨 둠 (빠진 이유 판정에 씀)
         c.factor = best_factors.get(c.key, 1.0)
     return best
