@@ -7,17 +7,18 @@
 """
 
 import asyncio
-import sqlite3
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from sqlalchemy import text
 
 from app.engine import usage, usage_cost
 from app.engine.tts import TTSService, TTSSettings
 from app.engine.voice_parse import llm_classify
 from app.llm.base import Message
 from app.llm.fake import FakeLLM
+from app.models.db import close_engine, make_engine
 
 
 @pytest.fixture
@@ -29,12 +30,12 @@ def db(tmp_path, monkeypatch) -> Path:
 
 
 def rows(path: Path) -> list[dict]:
-    con = sqlite3.connect(path)
-    con.row_factory = sqlite3.Row
+    engine = make_engine(path)
     try:
-        return [dict(r) for r in con.execute("select * from usage_log order by id")]
+        with engine.connect() as con:
+            return [dict(r) for r in con.execute(text("select * from usage_log order by id")).mappings()]
     finally:
-        con.close()
+        close_engine(engine)
 
 
 # ── 한 줄 기록 ──

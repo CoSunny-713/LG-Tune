@@ -4,6 +4,7 @@
     uv run python -m app.engine.usage_cost                      # 전체 기간
     uv run python -m app.engine.usage_cost --since 2026-11-30   # 그날부터 (UTC 날짜)
     uv run python -m app.engine.usage_cost --db data/mymode.db --prices 내단가.toml
+    (--db 는 SQLite 파일 경로나 PostgreSQL 주소. 안 주면 기록이 쌓이는 DB)
 
 - 단가표에 없는 모델·숫자가 빈 줄은 '단가 없음' (0원으로 치지 않음, 합계에서 빠짐)
 - 캐시에서 꺼낸 TTS 는 요금 0 — '아낀 글자'로 따로 보여 줌
@@ -14,13 +15,16 @@
 from __future__ import annotations
 
 import argparse
-import sqlite3
 import sys
 import tomllib
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
+
+from sqlalchemy import func, inspect, select
+
+from ..models.db import ConversationTurn, UsageLog, close_engine, is_url, make_engine
 
 DEFAULT_PRICES = Path(__file__).with_name("usage_prices.toml")
 PRICE_KEYS = {"llm": ("input_per_mtok", "output_per_mtok"), "stt": ("per_minute",), "tts": ("per_mchars",)}
@@ -101,38 +105,36 @@ class Report:
     commands: int | None = None  # 음성 명령 수 (conversation_turns, 기간 조건 없을 때만)
 
 
-def _read(db: Path, since: date | None, until: date | None) -> tuple[list[dict[str, Any]], int | None]:
-    if not db.exists():
+def _read(db: str | Path, since: date | None, until: date | None) -> tuple[list[dict[str, Any]], int | None]:
+    if not is_url(db) and not Path(db).exists():
         return [], None
-    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
-    con.row_factory = sqlite3.Row
+    engine = make_engine(db)
     try:
-        tables = {r[0] for r in con.execute("select name from sqlite_master where type='table'")}
+        tables = set(inspect(engine).get_table_names())
         if "usage_log" not in tables:
             return [], None
-        sql, args = "select * from usage_log where 1=1", []
+        u = UsageLog.__table__
+        q = select(u)
         if since:
-            sql, args = (
-                sql + " and at >= ?",
-                [*args, datetime.combine(since, datetime.min.time()).isoformat(" ")],
-            )
+            q = q.where(u.c.at >= datetime.combine(since, datetime.min.time()))
         if until:
-            end = datetime.combine(until + timedelta(days=1), datetime.min.time())
-            sql, args = sql + " and at < ?", [*args, end.isoformat(" ")]
-        rows = [dict(r) for r in con.execute(sql + " order by at, id", args)]
-        commands = None
-        if not since and not until and "conversation_turns" in tables:
-            commands = con.execute("select count(*) from conversation_turns where role='user'").fetchone()[0]
+            q = q.where(u.c.at < datetime.combine(until + timedelta(days=1), datetime.min.time()))
+        with engine.connect() as con:
+            rows = [dict(r) for r in con.execute(q.order_by(u.c.at, u.c.id)).mappings()]
+            commands = None
+            if not since and not until and "conversation_turns" in tables:
+                t = ConversationTurn.__table__
+                commands = con.scalar(select(func.count()).select_from(t).where(t.c.role == "user"))
         return rows, commands
     finally:
-        con.close()
+        close_engine(engine)
 
 
 def report(
     db: str | Path, prices: str | Path = DEFAULT_PRICES, since: date | None = None, until: date | None = None
 ) -> Report:
     table = load_prices(prices)
-    rows, commands = _read(Path(db), since, until)
+    rows, commands = _read(db, since, until)
     rep = Report(krw_per_usd=table.krw_per_usd, commands=commands)
     if rows:
         rep.first, rep.last = str(rows[0]["at"])[:16], str(rows[-1]["at"])[:16]
@@ -239,7 +241,7 @@ def render(rep: Report) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="AI 호출(STT·LLM·TTS) 사용량 × 단가 = 비용")
-    ap.add_argument("--db", help="DB 파일 (기본: 기록이 쌓이는 DB)")
+    ap.add_argument("--db", help="DB 파일 경로 또는 PostgreSQL 주소 (기본: 기록이 쌓이는 DB)")
     ap.add_argument("--prices", default=str(DEFAULT_PRICES), help="단가표 TOML")
     ap.add_argument("--since", type=date.fromisoformat, help="이 날부터 (YYYY-MM-DD, UTC)")
     ap.add_argument("--until", type=date.fromisoformat, help="이 날까지")
