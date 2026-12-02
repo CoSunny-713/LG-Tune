@@ -24,10 +24,18 @@ USER_AGENT = "LG-Tune student project (non-commercial TV schedule research)"
 
 # (url, headers, timeout) → 응답 바이트. 실패하면 예외
 Opener = Callable[[str, dict[str, str], float], bytes]
+# (url, headers, timeout, 보낼 바이트) → 응답 바이트. POST 용
+PostOpener = Callable[[str, dict[str, str], float, bytes], bytes]
 
 
 def urllib_opener(url: str, headers: dict[str, str], timeout: float) -> bytes:
     req = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read()
+
+
+def urllib_post_opener(url: str, headers: dict[str, str], timeout: float, body: bytes) -> bytes:
+    req = urllib.request.Request(url, data=body, headers=headers, method="POST")
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read()
 
@@ -40,6 +48,7 @@ class PoliteClient:
         retries: int = 2,
         user_agent: str = USER_AGENT,
         opener: Opener = urllib_opener,
+        post_opener: PostOpener = urllib_post_opener,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
     ):
@@ -52,6 +61,7 @@ class PoliteClient:
         self.retries = retries
         self.user_agent = user_agent
         self.opener = opener
+        self.post_opener = post_opener
         self.sleep = sleep
         self.clock = clock
         self._last: float | None = None
@@ -75,14 +85,27 @@ class PoliteClient:
         if referer:
             headers["Referer"] = referer
         headers.update(extra)
+        return self._request(url, headers, lambda h: self.opener(url, h, self.timeout_s))
 
+    def post_json(
+        self, url: str, payload: dict[str, Any], headers: dict[str, str] | None = None
+    ) -> dict[str, Any]:
+        """JSON 을 보내고 JSON 을 받는다 (간격·재시도 규칙은 get_json 과 같음). headers 값은 로그에 안 남김."""
+        h = {"User-Agent": self.user_agent, "Accept": "application/json", "Content-Type": "application/json"}
+        h.update(headers or {})
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        return self._request(url, h, lambda hh: self.post_opener(url, hh, self.timeout_s, body))
+
+    def _request(
+        self, url: str, headers: dict[str, str], send: Callable[[dict[str, str]], bytes]
+    ) -> dict[str, Any]:
         last_err: Exception | None = None
         for attempt in range(self.retries + 1):
             self._wait(extra=attempt * self.interval_s)  # 재시도일수록 조금 더 쉼
             try:
                 self.requests += 1
                 try:
-                    body = self.opener(url, headers, self.timeout_s)
+                    body = send(headers)
                 finally:
                     self._last = self.clock()  # 요청이 끝난 시각부터 간격을 잰다
                 data = json.loads(body)

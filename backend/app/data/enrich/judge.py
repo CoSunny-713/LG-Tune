@@ -1,77 +1,174 @@
-"""LLM 판단: 규칙으로 안 되는 빈칸·애매한 판단만 맡긴다.
+"""LLM 판단: 규칙으로 안 되는 빈칸·애매한 판단만 맡긴다 (어댑터는 enrich/llm.py).
 
-- 정해진 JSON 형식({"value": ..., "confidence": 0~1})으로 받고, 서버가 검사한다. 형식이 틀리면 버린다.
-- 판단 결과는 수집 DB 의 llm_judgments 표에 저장해 같은 질문을 다시 하지 않는다.
-  형식이 틀린 답은 저장하지 않는다 (다음에 다시 물어봄).
-- 진짜 LLM 은 나중에 app/llm 의 Claude/OpenAI 연결을 감싸서 쓴다. 테스트는 sources/fake.FakeJudgeLLM.
+- 정해진 JSON 형식으로 받고, 서버가 검사한다(validate). 형식이 틀리면 버린다. 확신 없으면 '모름'
+- 판단 결과는 수집 DB 의 llm_judgments 표에 저장해 같은 질문을 다시 하지 않는다
+- 검색 판단(search_task)은 "검색 → JSON 정리" 2단계. 검색으로 찾은 이름은 근거 출처와 함께 저장하고,
+  근거 문장에 없는 이름은 validate 에서 버린다 (지어내기 방지)
+- 하루 검색 한도(settings.gemini_daily_search_limit)를 넘으면 SearchBudgetExceeded → 멈추고 다음 날 이어서.
+  사용량은 llm_judgments 에 kind='search_usage', key=날짜 로 센다
 """
 
 import hashlib
 import json
-from typing import Any, Protocol
+from collections.abc import Callable
+from datetime import date
+from typing import Any
 
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..collect_db import LlmJudgment, upsert
+from app.settings import settings
+
+from ..collect_db import LlmJudgment
+from .llm import LLMAdapter, SearchResult
 
 
-class JudgeLLM(Protocol):
-    def ask_json(self, prompt: str) -> str:
-        """질문 → JSON 문자열 답."""
-        ...
+class SearchBudgetExceeded(Exception):
+    """오늘 검색 한도를 다 씀. 다음 날 이어서."""
 
 
 class Judgment(BaseModel):
-    """LLM 이 돌려줘야 하는 모양."""
+    """ask() 의 기본 답 모양."""
 
     value: Any
     confidence: float = Field(ge=0, le=1)
 
 
+Validate = Callable[[dict[str, Any]], dict[str, Any] | None]
+SearchValidate = Callable[[dict[str, Any], SearchResult], dict[str, Any] | None]
+
+
 class Judge:
-    def __init__(self, llm: JudgeLLM, session: Session, model: str = "fake"):
+    def __init__(
+        self,
+        llm: LLMAdapter,
+        session: Session,
+        model: str | None = None,
+        daily_search_limit: int | None = None,
+    ):
         self.llm = llm
         self.session = session
-        self.model = model  # 어떤 LLM 이 판단했는지 기록용
+        self.model = model or getattr(llm, "name", "fake")  # 어떤 LLM 이 판단했는지 기록용
+        self.daily_search_limit = (
+            daily_search_limit if daily_search_limit is not None else settings.gemini_daily_search_limit
+        )
+        self.asked = 0  # 이번에 실제로 LLM 에 물은 수 (캐시 제외)
+        self.searched = 0
 
-    def ask(self, kind: str, question: dict[str, Any]) -> Judgment | None:
-        """판단 하나. 저장된 답이 있으면 LLM 을 부르지 않는다. 형식이 틀리면 None.
-
-        kind 예: "series_key"(회차 묶음), "match"(짝짓기), "genre"(장르), "person"(동명이인)
-        TODO: kind 별 질문 문구와 value 모양 검사.
-        """
-        qkey = self.question_key(kind, question)
-        saved = self.session.scalar(
+    # ── 저장·불러오기 ──
+    def _saved(self, kind: str, qkey: str) -> LlmJudgment | None:
+        return self.session.scalar(
             select(LlmJudgment).where(LlmJudgment.kind == kind, LlmJudgment.question_key == qkey)
         )
-        if saved is not None:
-            return Judgment.model_validate(saved.answer)
 
+    def _save(
+        self, kind: str, qkey: str, question: dict[str, Any], answer: dict[str, Any], model: str
+    ) -> None:
+        # SQLAlchemy 일반 방식 (찾아서 있으면 고치고 없으면 추가): SQLite·PostgreSQL 어느 쪽에서도 같게 동작
+        conf = answer.get("confidence")
+        values = {
+            "question": question,
+            "answer": answer,
+            "confidence": float(conf) if isinstance(conf, int | float) else 0.0,
+            "model": model,
+        }
+        if (row := self._saved(kind, qkey)) is not None:
+            for k, v in values.items():
+                setattr(row, k, v)
+        else:
+            self.session.add(LlmJudgment(kind=kind, question_key=qkey, **values))
+        self.session.commit()
+
+    # ── 예전 모양 (값 + 확신도) ──
+    def ask(self, kind: str, question: dict[str, Any]) -> Judgment | None:
+        """판단 하나 ({"value", "confidence"}). 저장된 답이 있으면 LLM 을 부르지 않는다. 형식이 틀리면 None."""
+        qkey = self.question_key(kind, question)
+        if (saved := self._saved(kind, qkey)) is not None:
+            return Judgment.model_validate(saved.answer)
+        self.asked += 1
         judgment = self.parse(self.llm.ask_json(self.prompt(kind, question)))
         if judgment is None:
             return None
-        upsert(
-            self.session,
-            LlmJudgment,
-            [
-                {
-                    "kind": kind,
-                    "question_key": qkey,
-                    "question": question,
-                    "answer": judgment.model_dump(),
-                    "confidence": judgment.confidence,
-                    "model": self.model,
-                }
-            ],
-            keys=["kind", "question_key"],
-        )
+        self._save(kind, qkey, question, judgment.model_dump(), self.model)
         return judgment
+
+    # ── 검색 없는 판단 ──
+    def ask_task(
+        self, kind: str, question: dict[str, Any], prompt: str, schema: dict[str, Any], validate: Validate
+    ) -> dict[str, Any] | None:
+        """JSON 판단. validate 가 None 을 돌려주면(형식·값이 틀림) 저장하지 않고 None (다음에 다시 물음)."""
+        qkey = self.question_key(kind, question)
+        if (saved := self._saved(kind, qkey)) is not None:
+            return saved.answer
+        self.asked += 1
+        obj = self._load_json(self.llm.ask_json(prompt, schema))
+        answer = self._check(validate, obj)
+        if answer is None:
+            return None
+        self._save(kind, qkey, question, answer, self.model)
+        return answer
+
+    # ── 검색 판단 ──
+    def searches_today(self) -> int:
+        row = self._saved("search_usage", date.today().isoformat())
+        return int((row.answer or {}).get("count", 0)) if row else 0
+
+    def _count_search(self) -> None:
+        n = self.searches_today() + 1
+        today = date.today().isoformat()
+        self._save("search_usage", today, {"date": today}, {"count": n}, self.model)
+
+    def search_task(
+        self,
+        kind: str,
+        question: dict[str, Any],
+        search_prompt: str,
+        structure_prompt: Callable[[SearchResult], str],
+        schema: dict[str, Any],
+        validate: SearchValidate,
+    ) -> dict[str, Any] | None:
+        """검색 → JSON 정리 → 근거 검사. 검색을 했으면 결과가 '모름'이어도 저장해 다시 검색하지 않는다."""
+        qkey = self.question_key(kind, question)
+        if (saved := self._saved(kind, qkey)) is not None:
+            return saved.answer
+        if self.searches_today() >= self.daily_search_limit:
+            raise SearchBudgetExceeded(f"오늘 검색 {self.daily_search_limit}회를 다 씀 — 내일 이어서")
+        result = self.llm.search(search_prompt)
+        self.searched += 1
+        self._count_search()
+        self.asked += 1
+        obj = self._load_json(self.llm.ask_json(structure_prompt(result), schema))
+        answer = self._check(validate, obj, result)
+        if answer is None:
+            answer = {"status": "모름", "reason": "정리 형식이 틀림", "confidence": 0}
+        answer["queries"] = result.queries
+        self._save(kind, qkey, question, answer, f"{self.model}+search")
+        return answer
+
+    # ── 도우미 ──
+    @staticmethod
+    def _check(
+        validate: Callable[..., dict[str, Any] | None], obj: dict[str, Any] | None, *extra: Any
+    ) -> dict[str, Any] | None:
+        """검사 함수를 부르되, 엉뚱한 모양의 답(예: 목록이어야 할 칸이 숫자) 때문에 오류가 나면 '형식 틀림'(None)으로 본다."""
+        if obj is None:
+            return None
+        try:
+            return validate(obj, *extra)
+        except (TypeError, KeyError, ValueError, AttributeError):
+            return None
+
+    @staticmethod
+    def _load_json(text: str) -> dict[str, Any] | None:
+        try:
+            obj = json.loads(text)
+        except (ValueError, TypeError):
+            return None
+        return obj if isinstance(obj, dict) else None
 
     @staticmethod
     def prompt(kind: str, question: dict[str, Any]) -> str:
-        """LLM 에 보낼 질문. TODO: kind 별 설명 문구."""
         q = json.dumps(question, ensure_ascii=False)
         return f'[{kind}] {q}\nJSON {{"value": ..., "confidence": 0~1}} 로만 답하세요.'
 
@@ -82,7 +179,7 @@ class Judge:
 
     @staticmethod
     def parse(answer: str) -> Judgment | None:
-        """LLM 답 검사. JSON 이 아니거나 모양이 틀리면 None."""
+        """ask() 답 검사. JSON 이 아니거나 모양이 틀리면 None."""
         try:
             return Judgment.model_validate_json(answer)
         except ValidationError:

@@ -1,7 +1,7 @@
 # 데이터 수집 설계 (A · 데이터)
 
 > 이 폴더(`backend/app/data/`)의 작업 기준. 다른 담당이 기대는 약속(DB 칸, 채널 번호 규칙, 외부 자료 출처)은 `docs/명세.md` 에도 적는다.
-> 처음 작성: 이슈 #12 (2026-11-27) · 수집 DB: 이슈 #24 (2026-11-30) · U+ 받기: 이슈 #28 (2026-12-01) · 제목 정리·시리즈 묶기: 이슈 #31 · 후보 채널·진열대: 이슈 #33 · 장르·방송 공백·테스트 세트: 이슈 #36 · TMDB 출연진: 이슈 #39 · 테스트 세트 출연자 선호: 이슈 #42 · 편성 꼬리표·지난 진행자·시연일 점검: 이슈 #44
+> 처음 작성: 이슈 #12 (2026-11-27) · 수집 DB: 이슈 #24 (2026-11-30) · U+ 받기: 이슈 #28 (2026-12-01) · 제목 정리·시리즈 묶기: 이슈 #31 · 후보 채널·진열대: 이슈 #33 · 장르·방송 공백·테스트 세트: 이슈 #36 · TMDB 출연진: 이슈 #39 · 테스트 세트 출연자 선호: 이슈 #42 · 편성 꼬리표·지난 진행자·시연일 점검: 이슈 #44 · LLM 어댑터·검색 없는 작업: 이슈 #47
 
 ## 출처
 | 순서 | 출처 | 가져오는 것 | 비고 |
@@ -166,6 +166,15 @@
 - 진열대 `programs.cast` = 확실히 연결된 시리즈의 진행·고정 이름 (회차 많은 순, 최대 8명). 게스트는 회마다 달라 안 넣음
 - 화면에 TMDB 로고·출처 문구 필요 (명세 7장)
 
+## LLM 판단 (`enrich/llm.py`, `enrich/judge.py`, `enrich/llm_tasks.py`)
+- **어댑터** (`LLMAdapter`): `ask_json(prompt, schema)` = 검색 없이 JSON 판단, `search(prompt)` = 검색 + 근거 출처. 진짜 `GeminiAdapter`(REST, 새 패키지 없음)와 `FakeLLM`(테스트). 다른 LLM(claude)도 같은 모양으로 추가. `DATA_LLM_PROVIDER`·모델 이름은 `backend/.env`, test 프로필은 늘 가짜
+- **판단기** (`Judge`): 정해진 JSON 형식을 서버가 검사 → 확신 없으면 '모름'. 결과는 `llm_judgments` 에 저장해 다시 안 물음. 검색 판단은 "검색 → JSON 정리" 2단계(Gemini 2.5·3.x 는 검색과 JSON 형식을 같이 못 씀)이고, **근거 문장에 없는 이름은 버림**. 하루 검색 한도(`GEMINI_DAILY_SEARCH_LIMIT`)를 넘으면 `SearchBudgetExceeded` 로 멈추고 다음 날 이어서
+- **작업 (검색 없음)**: ② `tmdb_pick`(TMDB '애매' → 후보 정보로 맞는 작품 고르기, 확신 0.7 미만은 모름), ⑤ `genre_keywords`(장르 검증·키워드 3~5개)·`label_role`(뜻 모를 꼬리표가 프로그램 이름인지)·`korean_name`(로마자 → 한글, 확신 0.8 미만은 모름). ⑤ 는 10개씩 묶어 물음
+- 보내는 건 **공개 편성 정보만** (시청자 정보 없음). Gemini 무료 등급은 입력이 구글 제품 개선에 쓰임 (명세 7장)
+- **시험 (2026-12-02, 30개씩)**: ② `gemini-3.5-flash` 답 23개 중 틀림 0 (확실 16·모름 7, 모름도 맞는 판단), `gemini-3-flash-preview` 답 23개 중 틀림 0 이지만 2025~2026년 작품을 '미래'로 보고 모름이 10개 → 기본 모델 `gemini-3.5-flash`. ⑤ 는 한도로 못 받음
+- **Gemini 무료 등급의 한계**: 모델당 하루 요청 약 20번(그 뒤 429), 구글 검색 도구는 3.x 모두 429, `gemini-2.5-flash` 는 새 사용자에게 막힘(404), `gemini-3.8-flash` 는 503. 그래서 검색(①③④)·대량 작업은 Claude 어댑터로 (다음 PR)
+- DB 이식성: 이 코드는 SQLAlchemy 일반 방식만 씀 (PostgreSQL 로 바뀔 수 있음). 기존 SQLite 전용 곳: `collect_db.upsert()`(on_conflict), `Person` 부분 인덱스(`sqlite_where`), `init_collect_db()` 의 `PRAGMA`·`ALTER TABLE`, `testset.export_db()`(SQLite 파일 복사)
+
 ## 테스트 세트 (`testset.py`, 로컬 전용)
 `uv run python -m app.data.testset` — 진열대의 실제 편성으로 시청자 3명·시청 기록·음성 규칙을 만든다 (씨앗 고정)
 - 12/1~12/4 = 시청 기록, 12/5 = 하루표를 만들 날(기록 없음). 공통 DB 의 `seniors`·`watch_logs`·`user_rules`·`plan_items` 만 바꿈
@@ -193,6 +202,7 @@
 | `genres.py` | 표준 장르 규칙과 U+ 코드 대응표 |
 | `sources/tmdb.py` · `enrich/tmdb_match.py` · `enrich/cast.py` | TMDB 받기(캐시) · 작품 짝짓기 · 출연진 채우기 |
 | `testset.py` | 실제 편성 기반 테스트 세트 (로컬 전용) |
+| `enrich/llm.py` · `judge.py` · `llm_tasks.py` | LLM 어댑터(Gemini·가짜) · 판단기(검사·저장·검색 한도) · 검색 없는 작업 ②⑤ |
 | `merge.py` | U+ ↔ 스카이라이프 짝짓기 |
 | `enrich/cast.py` | TMDB 출연진·동명이인 |
 | `enrich/judge.py` | LLM 판단 (형식 검사·`llm_judgments` 저장) |

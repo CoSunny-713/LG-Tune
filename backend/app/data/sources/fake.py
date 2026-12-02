@@ -68,7 +68,9 @@ class FakeJudgeLLM:
         self.answer = answer
         self.calls = 0
 
-    def ask_json(self, prompt: str) -> str:
+    name = "fake"
+
+    def ask_json(self, prompt: str, schema: dict | None = None) -> str:
         self.calls += 1
         return self.answer
 
