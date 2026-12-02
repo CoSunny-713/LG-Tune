@@ -467,13 +467,9 @@ def _explore_fill(
             and p.genre not in config.COLD_SKIP_GENRES
             and (
                 (min(p.end, end) - t).total_seconds() / 60 >= config.JOIN_MIN_LEFT_MIN
-                # 통째로 들어가는 짧은 방송은 다른 게 없을 때만 (rank). MIN_SLOT_MIN 보다 짧으면 아예 안 넣고
-                # 틈으로 남겨 앞 채널을 그대로 둠 (5분짜리를 보러 채널을 바꾸지 않게, D94)
-                or (
-                    p.start == t
-                    and p.end <= end
-                    and (p.end - p.start).total_seconds() / 60 >= config.MIN_SLOT_MIN
-                )
+                # 통째로 들어가는 짧은 방송은 다른 게 없을 때만 (rank). 남은 틈이 MIN_SLOT_MIN 보다 짧으면 아예 안 넣고
+                # 틈으로 남겨 앞 채널을 그대로 둠 (칸 사이 5~10분을 메우려고 채널을 바꾸지 않게, D94)
+                or (p.start == t and p.end <= end and (end - t).total_seconds() / 60 >= config.MIN_SLOT_MIN)
             )
             and not any(same_episode(p, u) for u in used)
         ]

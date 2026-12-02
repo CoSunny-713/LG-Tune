@@ -128,11 +128,26 @@ def test_pinned_short_program_is_kept():
     assert five.id in {e.program_id for e in plan.entries}
 
 
-def test_only_short_programs_gives_reasoned_empty_plan_not_failure():
-    """짧은 방송뿐이면 빈 하루표가 되지만 '후보가 있는데 칸 0개'(M9)로 틀리면 안 됨."""
-    programs = [show("YTN", f"{h:02d}:00", 5, f"짧은 소식 {h}") for h in range(6, 22)]
+def test_only_short_programs_still_fills_the_first_week():
+    """짧은 방송뿐인 편성: 방송 칸(pick)으로는 안 고르지만, 첫 주 고루 채우기는 다른 게 없으니 넣는다 (빈 하루보다 낫다)."""
+    programs = [
+        show("YTN", f"{h:02d}:{m:02d}", 10, f"짧은 소식 {h}-{m}")
+        for h in range(6, 22)
+        for m in range(0, 60, 10)
+    ]
     plan = plan_for(programs)  # plan_for 가 M 전부 통과를 확인
-    assert not plan.picks()
+    assert not plan.picks() and plan.entries
+
+
+def test_small_gap_between_slots_keeps_channel_instead_of_short_show():
+    """칸 사이 10분 틈: 딴 채널의 10분짜리를 끼우지 않는다 (채널 그대로이거나 비움)."""
+    programs = [show("KBS1", "06:00", 50, "첫 방송", "교양"), show("KBS1", "07:00", 60, "둘째 방송", "뉴스")]
+    programs += [
+        show("KBS1", f"{h:02d}:00", 60, f"보통 방송 {h}", "교양" if h % 2 else "뉴스") for h in range(8, 22)
+    ]
+    programs.append(show("YTN", "06:50", 10, "짧은 소식", "뉴스"))
+    plan = plan_for(programs)
+    assert "짧은 소식" not in [e.title for e in plan.entries]
 
 
 # ───────── 숨긴 채널 ─────────
