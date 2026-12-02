@@ -147,3 +147,41 @@ def test_copy_db_only_some_tables_with_replace(tmp_path):
     with db.make_session_factory(engine)() as session:
         assert session.get(Channel, "NEW") is None and session.get(Channel, "KBS1") is not None
     db.close_engine(engine)
+
+
+def test_copy_db_accepts_older_file_without_new_columns_and_tables(tmp_path):
+    """팀원이 옛 구조로 만든 SQLite 파일(새 칸·새 표 없음)도 올라간다. 없는 칸은 기본값."""
+    import sqlite3
+
+    copy_db = _copy_db()
+    src, dst = tmp_path / "old.db", tmp_path / "dst.db"
+    con = sqlite3.connect(src)
+    con.executescript(
+        """
+        create table channels (id varchar primary key, number integer, name varchar);
+        create table programs (id varchar primary key, channel_id varchar, title varchar, series_key varchar,
+            genre varchar, genres json, start datetime, "end" datetime, "cast" json, is_new boolean, is_live boolean);
+        create table seniors (id varchar primary key, name varchar, age integer, wake_time varchar,
+            sleep_time varchar, pref_source varchar, seed_prefs json, family_picks json);
+        insert into channels values ('Asia UHD', 101, 'Asia UHD');
+        insert into programs values ('Asia UHD-20261201-0000', 'Asia UHD', '히스토리야', 'title:히스토리야', '교양',
+            '["교양"]', '2026-12-01 00:00:00.000000', '2026-12-01 01:00:00.000000', '["나태주"]', 0, 0);
+        insert into seniors values ('s1', '김영숙', 75, '06:30', '21:30', 'child', '{}', '[]');
+        """
+    )
+    con.commit()
+    con.close()
+
+    got = copy_db.copy(str(src), str(dst))
+    assert got["channels"] == 1 and got["programs"] == 1 and got["seniors"] == 1
+    assert "zones" not in got  # 보내는 쪽에 없는 표는 건너뜀
+
+    engine = db.make_engine(dst)
+    with db.make_session_factory(engine)() as session:
+        p = session.get(Program, "Asia UHD-20261201-0000")
+        assert p.cast == ["나태주"] and p.episode is None and not p.cast_roles
+        assert session.get(Senior, "s1").name == "김영숙"
+    db.close_engine(engine)
+    from app.api.schedules import missing_columns
+
+    assert not missing_columns(db.make_engine(dst))  # 받는 쪽은 최신 구조
