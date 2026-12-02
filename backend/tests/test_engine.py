@@ -16,7 +16,7 @@ from app.engine.preference import Profile, build_profile, weigh_logs
 from app.engine.rules import RuleSet
 from app.engine.scoring import score_program
 from app.engine.selection import Candidate, select_best
-from app.models.db import LgContent, Program, Senior, UserRule, WatchLog
+from app.models.db import Channel, LgContent, Program, Senior, UserRule, WatchLog
 
 DAY = date(2026, 12, 1)
 ALL_DAY_ON = {h: 1.0 for h in range(24)}
@@ -462,6 +462,8 @@ def test_missing_is_new_is_live_defaults_to_false(tmp_path):
     engine = make_engine(tmp_path / "m.db")
     init_db(engine)
     with make_session_factory(engine)() as session:
+        session.add(Channel(id="KBS1", number=9, name="KBS1"))
+        session.commit()
         session.add(
             Program(
                 id="x",
