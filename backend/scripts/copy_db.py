@@ -8,6 +8,7 @@
 - --to 를 안 주면 backend/.env 의 MYMODE_DB_PATH
 - 받는 쪽 표에 이미 줄이 있으면 멈춘다. 지우고 덮어쓰려면 --replace (고른 표만 지움)
 - 한 번에 전부 성공하거나 전부 취소된다 (중간에 실패하면 받는 쪽은 그대로)
+- 보내는 쪽이 옛 구조(새 칸·새 표 없음)여도 된다: 없는 표는 건너뛰고 없는 칸은 기본값. 받는 쪽은 늘 최신 구조
 """
 
 import argparse
@@ -16,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from sqlalchemy import delete, func, insert, select, text
+from sqlalchemy import delete, func, insert, inspect, select, text
 
 from app.models.db import Base, close_engine, describe, is_url, make_engine
 from app.settings import settings
@@ -38,6 +39,20 @@ def copy(
     counts: dict[str, int] = {}
     try:
         Base.metadata.create_all(dst)
+        # 보내는 쪽이 옛 구조일 수 있다 (팀원이 만든 파일): 있는 표·있는 칸만 읽는다
+        src_cols = {
+            n: {c["name"] for c in inspect(src).get_columns(n)} for n in inspect(src).get_table_names()
+        }
+        tables = [t for t in tables if t.name in src_cols]
+        for t in tables:
+            lost = [
+                c.name
+                for c in t.c
+                if c.name not in src_cols[t.name]
+                and not (c.nullable or c.default is not None or c.server_default is not None)
+            ]
+            if lost:
+                raise SystemExit(f"보내는 쪽 {t.name} 표에 꼭 필요한 칸이 없어요: {', '.join(lost)}")
         with src.connect() as s, dst.begin() as d:
             if replace:
                 for t in reversed(tables):
@@ -50,7 +65,7 @@ def copy(
                     )
             for t in tables:
                 n = 0
-                rows = s.execute(select(t)).mappings()
+                rows = s.execute(select(*[c for c in t.c if c.name in src_cols[t.name]])).mappings()
                 while chunk := rows.fetchmany(BATCH):
                     d.execute(insert(t), [dict(r) for r in chunk])
                     n += len(chunk)

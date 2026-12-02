@@ -164,3 +164,26 @@ def test_zone_short_gaps_filled_by_lg_channel(tmp_path):
             assert gap < config.SHORT_GAP_MIN or music_lg <= used, (a["title"], b["title"], gap)
     finally:
         app.dependency_overrides.pop(get_session, None)
+
+
+def test_snapshot_leaves_db_alone_when_another_epg_is_loaded(tmp_path):
+    """팀이 수집한 편성표(샘플·스냅샷에 없는 채널)가 들어 있는 DB 에는 시연용 스냅샷을 덮지 않는다."""
+    from app.models.db import Channel
+
+    engine = make_engine(tmp_path / "team.db")
+    init_db(engine)
+    with make_session_factory(engine)() as s:
+        s.add_all(
+            [Channel(id="KBS1", number=9, name="KBS1"), Channel(id="Asia UHD", number=101, name="Asia UHD")]
+        )
+        s.flush()
+        keep = Program(
+            id="KBS1-20261201-0900", channel_id="KBS1", title="팀 수집 방송", series_key="title:팀수집방송",
+            genre="교양", genres=["교양"], start=datetime(2026, 12, 1, 9), end=datetime(2026, 12, 1, 10),
+            cast=[], is_new=False, is_live=False,
+        )  # fmt: skip
+        s.add(keep)
+        s.commit()
+        assert apply_snapshot(s) == {"channels": 0, "programs": 0, "removed": 0, "lg_contents": 0}
+        assert s.get(Program, "KBS1-20261201-0900") is not None
+        assert s.get(Program, "ARTE-20261201-1900") is None
