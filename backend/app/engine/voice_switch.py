@@ -20,12 +20,13 @@ from sqlalchemy.orm import Session
 from ..contracts.rest import ScheduleItem, SwitchCommand, SwitchPrompt
 from ..models.db import Channel, LgContent, Program, Senior, UserRule, WatchLog
 from . import config
+from . import switch_state as SS
 from .breaks import in_break, parse_breaks
 from .memo import eul
 from .planner import wake_and_sleep
 from .reason import ieyo
 from .rules import rest_moment
-from .service import now_next, plan_day_of, saved_items_response
+from .service import make_schedule, plan_day_of, saved_items_response
 
 
 def route_of(channel_id: str) -> str:
@@ -272,52 +273,122 @@ def paused_until(session: Session, senior: Senior, at: datetime) -> datetime | N
     return None
 
 
+def _valid(session: Session, items: list[ScheduleItem]) -> list[ScheduleItem]:
+    return [x for x in items if SS.still_airs(session, x)]
+
+
 def switch_prompt(
-    session: Session, senior: Senior, at: datetime, power_on: bool = False, voice: bool = False
+    session: Session,
+    senior: Senior,
+    at: datetime,
+    power_on: bool = False,
+    voice: bool = False,
+    *,
+    current_channel: str | None = None,
+    panel_open: bool = False,
+    resume: bool = False,
+    zone: str | None = None,
+    zone_items: list[ScheduleItem] | None = None,
 ) -> SwitchPrompt:
     """물어보지 않고 편성표대로 (11/30 기획 최종 방향).
     - on (TV 켬): 지금 칸 바로 재생. 앞의 '직접 고름' 멈춤은 풂
     - slot: 칸 시작 SWITCH_NOTICE_MIN 분 전 ~ 시작 뒤 SWITCH_LATE_MIN 분, 앞 칸과 채널이 달라 바꿔야 하는 칸, 아직 반응 없음
-    - 직접 고른 방송을 보는 중(멈춤)이면 none + paused_until"""
-    base = {"senior_id": senior.id, "at": at, "voice": voice, "show_sec": config.SWITCH_BANNER_SEC}
+    - 직접 고른 방송을 보는 중(멈춤)이면 none + paused_until
+
+    예외 (D90): 지난 칸을 몰아서 내지 않고 **지금 유효한 한 칸**만 본다.
+    - 낼 때마다 지금 편성으로 다시 봄 (결방·시간 변경이면 안 냄, 아직 시작 안 한 칸이 바뀌었으면 남은 구간을 한 번 다시 짬)
+    - 같은 전환은 같은 switch_id, 이미 보냈거나(sent) 끝난(confirmed·failed·unknown) 전환은 다시 안 냄
+    - current_channel(TV 가 알려 준 실제 채널)이 목표 채널이면 안 바꿈
+    - panel_open: 더 보기·질문·편성표가 열려 있으면 미룸. 닫을 때 resume=true 로 한 번 → 지금 칸만 다시 봄 (창 밖이어도)
+    - zone: 그 ZONE 편성표(zone_items)만 봄 — ZONE 안에서는 하루표 칸이 전환을 내지 않음"""
+    scope = zone or SS.PLAN
+    base = {
+        "senior_id": senior.id,
+        "at": at,
+        "voice": voice,
+        "show_sec": config.SWITCH_BANNER_SEC,
+        "zone": zone,
+    }
     day = plan_day_of(senior, at)
+    SS.see(session, senior.id, current_channel, at)
+
+    def lineup() -> list[ScheduleItem]:
+        if zone is not None:
+            return _valid(session, zone_items or [])
+        return _valid(session, saved_items_response(session, senior.id, day).items)
+
     if power_on:
         for r in _pauses(session, senior, day):
             r.active = False
-        session.commit()
-        nn = now_next(session, senior.id, at)
-        if nn.now is None:
-            text = (
-                f"다음은 {nn.next.start:%H:%M} {ieyo(nn.next.title)}."
-                if nn.next
-                else "오늘 편성표는 끝났어요."
-            )
+        items = lineup()
+        now = next((x for x in items if x.start <= at < x.end), None)
+        if now is None:
+            nxt = next((x for x in items if x.start > at), None)
+            text = f"다음은 {nxt.start:%H:%M} {ieyo(nxt.title)}." if nxt else "오늘 편성표는 끝났어요."
+            session.commit()
             return SwitchPrompt(kind="on", text=text, **base)
-        sw = tune_item(nn.now, at)
+        sw = SS.request(session, senior.id, tune_item(now, at), SS.id_of(scope, now), at, fresh=True)
+        session.commit()
         return SwitchPrompt(
             kind="on",
             text=f"편성표대로 {eul(label(sw))} 틀어요.",
-            program_id=nn.now.program_id,
+            program_id=now.program_id,
             switch=sw,
+            status=SS.status_of(session, senior.id, sw.switch_id, at),
             **base,
         )
+    if panel_open:
+        session.commit()
+        return SwitchPrompt(kind="none", hold="panel_open", **base)
     until = paused_until(session, senior, at)
     if until is not None:
-        return SwitchPrompt(kind="none", paused_until=until, **base)
+        session.commit()
+        return SwitchPrompt(kind="none", paused_until=until, hold="manual", **base)
+    changed = False
+    if zone is None and SS.stale_ahead(session, senior.id, day.isoformat(), at):
+        make_schedule(session, senior.id, day, reason="편성 변경", now=at)  # 지금 칸은 두고 뒤만
+        changed = True
     answered = {w.series_key for w in _logs_today(session, senior, at)}
-    items = saved_items_response(session, senior.id, day).items
+    saved = (zone_items or []) if zone is not None else saved_items_response(session, senior.id, day).items
+    items = _valid(session, saved)
+    changed = changed or any(x.end > at for x in saved if x not in items)  # 지난 칸은 안 따짐
     notice, late = timedelta(minutes=config.SWITCH_NOTICE_MIN), timedelta(minutes=config.SWITCH_LATE_MIN)
+    out = None
     for i, x in enumerate(items):
-        if not (x.start - notice <= at < min(x.start + late, x.end)):
+        if resume:
+            if not (x.start <= at < x.end):
+                continue
+        elif not (x.start - notice <= at < min(x.start + late, x.end)):
             continue
         prev = items[i - 1] if i else None
-        if prev and prev.end == x.start and prev.channel_id == x.channel_id:
+        if not resume and prev and prev.end == x.start and prev.channel_id == x.channel_id:
             continue  # 같은 채널에서 이어짐 → 안 바꿔도 됨
         if _series(session, x.program_id) in answered:
             continue
-        sw = tune_item(x, at)
-        text = f"곧 {where(sw)} {eul(x.title)} 틀어요. 싫으시면 '싫어'라고 하세요."
+        sid = SS.id_of(scope, x)
+        status = SS.status_of(session, senior.id, sid, at)
+        if status in SS.DONE:
+            hold = None if status == "confirmed" else status
+            out = SwitchPrompt(
+                kind="none",
+                hold=hold,
+                status=status,
+                program_id=x.program_id,
+                text=SS.SAY.get(status, ""),
+                **base,
+            )
+            break
+        if current_channel == x.channel_id:  # 이미 그 채널 → 다시 안 바꿈 (TV 가 알려 준 채널만 믿음)
+            out = SwitchPrompt(kind="none", hold="same_channel", program_id=x.program_id, **base)
+            break
+        sw = SS.request(session, senior.id, tune_item(x, at), sid, at)
+        head = "이제" if resume else "곧"
+        text = f"{head} {where(sw)} {eul(x.title)} 틀어요. 싫으시면 '싫어'라고 하세요."
         if sw.route != "broadcast":
-            text = f"곧 {eul(label(sw))} 틀어요. 싫으시면 '싫어'라고 하세요."
-        return SwitchPrompt(kind="slot", text=text, program_id=x.program_id, switch=sw, **base)
-    return SwitchPrompt(kind="none", **base)
+            text = f"{head} {eul(label(sw))} 틀어요. 싫으시면 '싫어'라고 하세요."
+        out = SwitchPrompt(
+            kind="slot", text=text, program_id=x.program_id, switch=sw, status="requested", **base
+        )
+        break
+    session.commit()
+    return out or SwitchPrompt(kind="none", hold="changed" if changed else None, **base)

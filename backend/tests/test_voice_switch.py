@@ -156,7 +156,7 @@ def test_later_answer_skips_today(client, db):
 def test_no_answer_after_auto_switch_goes_back(client, db):
     r = say(client, "싫어", "16:31", answer_to=SONG)
     assert r["switch"] == {"action": "back", "route": None, "channel_id": None, "channel_number": None,
-                           "program_id": None, "title": None, "when": None}  # fmt: skip
+                           "program_id": None, "title": None, "when": None, "switch_id": None}  # fmt: skip
     assert ("어르신 노래교실", "help") in logs(db) or any(f == "help" for _, f in logs(db))
 
 
