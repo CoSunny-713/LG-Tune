@@ -114,7 +114,9 @@ def _from_score(e: Entry) -> Reason:
     """점수를 가장 많이 올린 항목으로 이유를 고른다 (기여가 0 인 항목은 이유로 안 씀)."""
     p = e.source
     parts = e.scored.parts if e.scored else {}
-    positive = {k: v for k, v in parts.items() if v > 0}
+    positive = {
+        k: v for k, v in parts.items() if v > 0 and k != "graph"
+    }  # 그래프(D77)는 섞인 값이라 이유로 안 씀
     if e.scored and e.scored.top_cast is None:
         positive.pop("cast", None)  # 출연자 정보가 없을 때 넣은 기본값은 "○○ 님이 나와요"의 근거가 아님
     if e.scored and not e.scored.timeslot_seen:

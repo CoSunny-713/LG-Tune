@@ -99,6 +99,7 @@ class Profile:
     timeslot_seen: set[str] | None = (
         None  # 실제 시청 기록이 있는 시간대(아침·낮·저녁·밤). None = 손으로 만든 취향표
     )
+    graph: object | None = None  # 그래프 점수기 (D77, engine/graph.GraphScorer). None = 그래프 안 씀
 
     def timeslot_has_history(self, dt: datetime) -> bool:
         """그 시각의 시간대 습관이 실제 기록에서 나왔나 (기록이 없으면 중립값일 뿐이라 이유로 못 씀).
@@ -458,6 +459,8 @@ def build_profile(
     n = len(weighted)
     share = n / (n + config.COLD_START_K)
     seed = senior.seed_prefs or {}
+    from .graph import build_scorer  # 그래프 끄면(기본) None — 아래 계산은 전혀 안 바뀜
+
     ones = lambda items: {k: 1.0 for k in items or []}
     neutral_slots = {name: config.NEUTRAL_TIMESLOT for name, _, _ in config.TIME_BANDS}
     on_ratio = on_ratio_by_hour(logs, today)
@@ -486,6 +489,7 @@ def build_profile(
         genre_seen_share=(seen := genre_seen_share(logs, today)),
         trial_genres=find_trial_genres(senior.pref_source, seed, seen, today),
         timeslot_seen={band for band, w in slot.items() if w > 0},
+        graph=build_scorer(weighted, senior, today, past_programs, share),
         pick_rate=pick_rate_by_hour(logs, today),
         choice=learn_choice(logs, today, past_programs) if config.CHOICE_MODEL and past_programs else None,
     )

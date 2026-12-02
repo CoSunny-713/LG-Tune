@@ -11,6 +11,7 @@ from datetime import datetime
 from ..models.db import LgContent, Program
 from . import config
 from .genres import genres_of
+from .graph import Item, item_of_program
 from .preference import Profile
 
 
@@ -34,6 +35,7 @@ def _score(
     fresh: bool,
     family: bool,
     roles: dict | None = None,
+    graph: float | None = None,
 ) -> Scored:
     liked_cast = {
         n: profile.cast.get(n, 0.0) * config.CAST_ROLE_WEIGHT.get((roles or {}).get(n), 1.0) for n in cast
@@ -55,6 +57,9 @@ def _score(
     if not cast:  # 출연자 정보 없음 → 출연자 항목 빼고 나머지로 비율 맞춤
         rescale = 1.0 / (1.0 - w["cast"])
         parts = {k: v * rescale for k, v in parts.items()}
+    if graph is not None:  # 그래프 점수 섞기 (D77): 기존 항목을 (1-λ)로 줄이고 λ×그래프 → 합은 여전히 0~1
+        lam = config.GRAPH_BLEND
+        parts = {k: v * (1 - lam) for k, v in parts.items()} | {"graph": lam * graph}
     return Scored(
         score=sum(parts.values()),
         parts=parts,
@@ -70,6 +75,10 @@ def _best_liked(names: list[str], liked: dict[str, float]) -> str | None:
     return best if best is not None and liked.get(best, 0.0) > 0 else None
 
 
+def _graph(profile: Profile, item) -> float | None:
+    return profile.graph.score(item) if profile.graph is not None else None
+
+
 def score_program(p: Program, profile: Profile, family_picks: list[str]) -> Scored:
     return _score(
         profile,
@@ -80,6 +89,7 @@ def score_program(p: Program, profile: Profile, family_picks: list[str]) -> Scor
         roles=getattr(p, "cast_roles", None),
         fresh=bool(p.is_new or p.is_live),
         family=p.series_key in (family_picks or []),
+        graph=_graph(profile, item_of_program(p)) if profile.graph is not None else None,
     )
 
 
@@ -92,4 +102,7 @@ def score_lg(c: LgContent, profile: Profile, when: datetime) -> Scored:
         when=when,
         fresh=False,
         family=False,
+        graph=_graph(profile, Item(None, tuple(genres_of(c)), None, when, tuple(c.cast or [])))
+        if profile.graph is not None
+        else None,
     )
