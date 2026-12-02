@@ -380,6 +380,7 @@ def _basis_holds(b: str, e: Entry, plan: Plan, senior: Senior, profile: Profile,
         "lg": lambda: arg in genres_of(src) and e.kind == "lg",
         "unknown_taste": lambda: not plan.knows_taste and bool(src.is_new or src.is_live),
         "background": lambda: f.high(e.start.hour),
+        "explore": lambda: e.kind == "fill" and not f.on_ratio and arg == src.genre,
         "none": lambda: True,
     }
     return kind in checks and checks[kind]()
