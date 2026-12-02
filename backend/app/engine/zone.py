@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
 from ..models.db import LgContent, Program, WatchLog
-from . import config
+from . import config, zone_fav
 from .breaks import after_breaks, in_break, parse_breaks
 from .gaps import can_join
 from .genres import episode_key, genres_of
@@ -99,9 +99,16 @@ def build_zone_plan(i: DayInputs, topic: ZoneTopic, now: datetime) -> Plan:
     usable_lgs = usable_lg(i, lgs)
     allowed_any = allowed_any or bool(usable_lgs)
 
+    # 좋아한다고 정한 종목·팀·가수가 나오는 방송은 이 ZONE 편성에서 먼저 (D86). 종합 하루표 점수는 그대로
+    liked = {p.id: zone_fav.hits(p, i.favorites) for p, _ in scored.values()} if i.favorites else {}
+
+    def rank(p: Program, s) -> float:
+        event = config.ZONE_EVENT_BOOST if zone_fav.big_event(p) else 0.0  # 특별한 대회 생중계만 끼워 넣음
+        return s.score + event + (config.ZONE_FAVORITE_BOOST if liked.get(p.id) else 0.0)
+
     # 같은 회차는 점수 높은 것 하나만 (같으면 이른 시작 → ID)
     best_of: dict[str, tuple] = {}
-    for p, s in sorted(scored.values(), key=lambda ps: (-ps[1].score, ps[0].start, ps[0].id)):
+    for p, s in sorted(scored.values(), key=lambda ps: (-rank(*ps), ps[0].start, ps[0].id)):
         if episode_key(p) in best_of:
             dropped[p.id] = "같은 회차"
         else:
@@ -111,7 +118,7 @@ def build_zone_plan(i: DayInputs, topic: ZoneTopic, now: datetime) -> Plan:
             key=p.id,
             start=p.start,
             end=p.end,
-            score=s.score,
+            score=rank(p, s),
             floor=0.0,
             genre=p.genre,
             series_key=p.series_key,
@@ -138,6 +145,10 @@ def build_zone_plan(i: DayInputs, topic: ZoneTopic, now: datetime) -> Plan:
     for e in entries:
         r = explain(e, knows_taste, favorite)
         e.reason, e.basis = r.text, r.basis
+        if liked.get(e.program_id):
+            e.reason = f"좋아한다고 정하신 {liked[e.program_id][0][1]} 방송이에요"
+        elif e.source is not None and zone_fav.big_event(e.source):
+            e.reason = "큰 대회 생중계라 넣었어요"
     notes = {}
     if not entries:
         notes["ZONE"] = NO_TOPIC if not (on_topic or lgs) else (NO_TIME if allowed_any else ALL_BLOCKED)

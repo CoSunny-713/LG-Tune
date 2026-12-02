@@ -35,6 +35,12 @@ def db(tmp_path):
     return tmp_path / "zm.db"
 
 
+@pytest.fixture(autouse=True)
+def _all_zones(monkeypatch):
+    """이 파일은 ZONE 관리 틀을 기본 ZONE 전부로 본다 (시연용 4개 제한 D85 는 test_zone_special 에서)."""
+    monkeypatch.setattr(config, "ZONE_DEMO_ONLY", None)
+
+
 @pytest.fixture
 def client(db):
     def session_on_tmp_db():

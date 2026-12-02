@@ -171,6 +171,9 @@ ZONE_SUGGEST_MIN_MINUTES = 120  # 그 주제 직접 고른 시청 합 (분)
 ZONE_REJECT_DAYS = 14  # 제안을 거절하면 며칠 동안 같은 주제를 다시 제안 안 함 (⚠ 근거 데이터 없음, 나중 조정)
 
 # 카테고리 기본 ZONE (결정 D67, 11/29 사용자): 모두에게 같은 카테고리 목록. 안 내용은 그분 취향 점수로, 목록 순서는
+# special = 그 ZONE 방송에 붙이는 정보 종류 (D85, agents/zone_special.py): place 여행지 · dish 요리 이름 · artist 가수 · sport 종목.
+# ask = 그 정보를 묻는 말 (방송에 정보가 있으면 답하고 없으면 "방송 정보에 없어요"). deep = 데이터가 아예 없는 것 (항상 모름).
+# ZONE 하나 = 한 줄. 줄을 더하면 그 ZONE 의 편성·운영과 추가 기능 AI 가 같은 구조로 붙음 (D84, engine/agents). deep·deep_name 은 선택.
 # 오늘 편성 칸 평균 점수 순. 주제는 ZoneTopic 과 같은 합집합 (장르 또는 제목 키워드). 기본 장르가 아님 (순서·내용은 사람마다 다름)
 CATEGORY_ZONES = (
     # genres 는 대표 장르 또는 세부 태그 (실제 편성표 epg_snapshot/classify.py 가 붙임, D68).
@@ -180,22 +183,56 @@ CATEGORY_ZONES = (
         "name": "음악",
         "genres": ("트로트", "가요", "클래식", "오페라", "국악"),
         "keywords": ("노래", "클래식", "오페라", "국악"),
+        "deep": ("가사", "무슨 노래", "노래 제목", "곡 제목", "누가 부른", "부른 사람"),
+        "deep_name": "노래 제목·가사",
+        "special": "artist",
+        "favorite": ("artist", "genre"),
+        "card": ("collection", "좋아하는 가수 방송 모아 보기"),
     },
-    {"key": "travel", "name": "여행", "genres": ("여행",), "keywords": ("기행", "한 바퀴")},
+    {
+        "key": "travel",
+        "name": "여행",
+        "genres": ("여행",),
+        "keywords": ("기행", "한 바퀴"),
+        "deep": ("가는 길", "가는 법", "맛집", "숙소", "얼마나 걸"),
+        "deep_name": "가는 길·맛집",
+        "special": "place",
+        "card": ("map", "찜한 여행지 지도"),
+        "ask": ("어디야", "어디예요", "어디냐", "어디지", "여행지", "어느 동네", "어느 나라"),
+    },
     # 운동 = 따라 하는 체조·요가·걷기, 스포츠 = 경기 보기. 어르신에겐 다른 시간이라 나눔 (사용자 11/29)
     {
         "key": "exercise",
         "name": "운동",
         "genres": ("운동",),
         "keywords": ("체조", "운동", "걷기", "스트레칭"),
+        "deep": ("동작", "자세", "어떻게 하", "몇 번씩", "따라 하"),
+        "deep_name": "운동 동작",
     },
     {
         "key": "sports",
         "name": "스포츠 중계",
         "genres": ("스포츠", "야구", "축구", "농구", "배구"),
         "keywords": ("야구", "축구", "농구", "배구"),
+        "deep": ("점수", "스코어", "이겼", "졌어", "순위", "몇 대 몇"),
+        "deep_name": "경기 결과·순위",
+        "special": "sport",
+        "favorite": ("sport", "team"),
+        "card": ("games", "좋아하는 팀 경기 일정"),
+        "ask": ("무슨 종목", "무슨 경기", "어떤 종목", "무슨 운동"),
     },
-    {"key": "cooking", "name": "요리", "genres": ("요리",), "keywords": ("밥상", "집밥")},
+    {
+        "key": "cooking",
+        "name": "요리",
+        "genres": ("요리",),
+        "keywords": ("밥상", "집밥"),
+        "deep": ("레시피", "재료", "만드는 법", "어떻게 만들", "양념", "조리"),
+        "deep_name": "레시피·재료",
+        "special": "dish",
+        "general": "recipe",  # 이 ZONE 만: 방송 정보에 없는 레시피를 LLM 이 '일반 요리법'으로 답함 (D86)
+        "card": ("recipe", "요리법 물어보기"),
+        "ask": ("무슨 요리", "어떤 요리", "뭐 만들", "뭘 만들", "요리 이름", "메뉴"),
+    },
     {"key": "nature", "name": "자연·동물", "genres": ("자연·동물",), "keywords": ("자연", "동물 ")},
 )
 
@@ -211,6 +248,9 @@ ZONE_PREVIEW_ITEMS = 3  # 미리 보기에 보여 줄 칸 수
 VOICE_CONFIRM_BELOW = 0.6  # 음성 인식 신뢰도가 이보다 낮으면 실행 전에 되묻기 (임시값, 실측 후 조정)
 SWITCH_NOTICE_MIN = 1  # TV 가 1분마다 부름 → 칸 시작 1분 전부터 전환 안내를 돌려줌 (D79)
 SWITCH_BANNER_SEC = 10  # 상단 글자 띠 10초 (11/30 기획 최종 방향). 띠 동안 "싫어" 면 취소
+SWITCH_CONFIRM_SEC = (
+    30  # 보낸 뒤 이 초 동안 실제 채널 확인이 없으면 unknown (D90, 임시값 — 실제 셋톱 응답 시간을 재면 바꿈)
+)
 SWITCH_LATE_MIN = 5  # 칸 시작 뒤 이 분 안이면 아직 물음 (늦게 켠 경우)
 MEMO_MAX_READ = 50  # 답할 때 통째로 읽는 메모 수 (검색 없음)
 MEMO_KEEP_DAYS = 90  # 고정 안 한 메모는 마지막으로 말한 뒤 90일이면 지움
@@ -218,3 +258,66 @@ TURN_KEEP_DAYS = 30  # 대화 원문 보관
 MEMO_PROPOSE_WINDOW_DAYS = 7  # 관심사 장르 제안: 이 기간 안에
 MEMO_PROPOSE_MIN_MENTIONS = 2  # 이만큼 말하면 제안
 MEMO_BREAK_MIN = 30  # 식사·약 시간 → 고정 비움 길이(분) 제안
+
+# AI 시청 도우미 · 소리 설정 (D82, 전부 임시값)
+ASSISTANT_DEFAULT_LEVEL = "low"  # 처음엔 '물을 때만' (피그마 17 기본 표시)
+ASSISTANT_QUESTIONS_MAX = 3  # 추천 질문 개수 (피그마 17 이 3개)
+ASSISTANT_RELATED_MAX = 2  # 답에 붙이는 관련 방송
+ASSISTANT_CAST_MAX = 4  # 한 번에 읽어 줄 출연자 수
+ASSISTANT_CONTEXT_ITEMS = 5  # LLM 에 주는 '이따 편성' 줄 수 (토큰 아끼기)
+ASSISTANT_ANSWER_MAX = 200  # LLM 답 길이 상한 (넘으면 버림)
+SOUND_CLARITY_MAX = 2  # 말소리 또렷하게 0·1·2
+SOUND_VOLUME_STEP = 2  # "소리 키워 줘" 한 번에 음량 칸
+
+# ── ZONE별 AI (D84) — 총괄(하루표 엔진 + 음성 실행 그래프) 하나 + ZONE 마다 도우미 하나 ──
+# 구조는 engine/agents/__init__.py. ZONE 하나 = 위 CATEGORY_ZONES 한 줄 (새 ZONE 은 거기 한 줄만 더하면 됨).
+# 그 줄의 deep = 그 ZONE 에서 '더 깊게' 묻는 말, deep_name = 그 말로 찾는 것. 지금 편성표엔 방송 내용(줄거리·레시피)이 없어
+# "아직 없어요 + 찜해 둘까요" 로 답하고 LLM 에는 안 보냄 (지어낼 위험 + 토큰). deep 을 안 적으면 아래 기본 말.
+ZONE_AGENT_DEFAULT = {
+    "deep": ("줄거리", "무슨 내용", "어떤 내용", "자세히"),
+    "deep_name": "방송 내용",
+}  # 그 밖의 기본·만든 ZONE
+ZONE_AGENT_PICKS = 3  # 카드에 권하는 방송 수 (한 번에 메시지 적게)
+ZONE_AGENT_CONTEXT_ITEMS = 5  # LLM 에 주는 ZONE 방송 줄 수 (토큰 아끼기)
+ZONE_FOCUS_MIN_MINUTES = 30  # ZONE 안 '가장 오래 본 것'을 말하려면 이만큼은 봤어야 함 (⚠ 임시값)
+ZONE_SAVE_RECENT_MIN = 10  # "방금 알려 준 거 저장" = 이 시간 안의 답 (분)
+# ZONE 추천: 집마다 '즐겨 보는 ZONE' = 최근 ZONE_NEIGHBOR_DAYS 일 시청 분 상위 TOP 개 (MIN_MINUTES 이상).
+# 기준 ZONE 을 즐겨 보는 다른 집이 MIN_HOUSEHOLDS 미만이면 추천을 만들지 않음 — 몇 집으로 %를 말하지 않고, 한 집이 드러나지 않게.
+ZONE_NEIGHBOR_DAYS = 28
+ZONE_NEIGHBOR_TOP = 2
+ZONE_NEIGHBOR_MIN_MINUTES = 60
+ZONE_NEIGHBOR_MIN_HOUSEHOLDS = 20  # ⚠ 임시값 (실제 가입 규모를 보고 정함)
+ZONE_NEIGHBOR_MIN_SHARE = 0.3  # 이 비율 미만이면 '같이 본다'고 안 함
+ZONE_NEIGHBOR_MAX = 2
+ZONE_NEIGHBOR_DEMO_N = 120  # demo=true 가상 가구 수 (sim.make_population, 항상 같은 사람들)
+
+# ── ZONE 특화 기능 (D85, 11/30 회의) ──
+# 시연에 보일 기본 ZONE (회의 결정: 여행·요리·음악·스포츠). None 이면 전부. 숨긴 ZONE 은 지운 게 아니라 목록·이동에서만 빠짐.
+ZONE_DEMO_ONLY: tuple[str, ...] | None = ("travel", "cooking", "music", "sports")
+# 샘플 DB 에 시연용 방송(팀 경기 중계·가수별 방송)을 덧붙임. 실제 편성표 스냅샷을 쓸 때는 안 넣음
+ZONE_DEMO_EXTRAS = True
+# ZONE 이동 순서 (채널 ▲▼처럼 매번 같게). recommend = 추천(종합 하루표). 여기 없는 ZONE 은 뒤에 붙음
+ZONE_NAV_ORDER = ("recommend", "cooking", "travel", "music", "sports")
+ZONE_FAVORITE_BOOST = 10.0  # 좋아하는 종목·팀·가수 방송이 그 ZONE 편성에서 겹치면 이기게 (점수는 0~1 대)
+ZONE_FAVORITE_MAX = 5  # 정할 수 있는 수
+ZONE_FAVORITE_UPCOMING = 5  # 다음 경기·방송 줄 수
+ZONE_FAVORITE_SUGGEST = 4  # 화면에 내놓을 고르기 후보 수 (고르는 부담 줄이기)
+# 특별한 대회 (사용자 12/1): 평소 스포츠 ZONE 은 좋아하는 종목·팀의 경기·하이라이트·LG 채널로 채우고,
+# 생중계는 이런 대회가 있을 때만 끼워 넣는다. 편성표 제목에 이 말이 있고 생방송 표시가 있을 때만 (지어내지 않음)
+BIG_EVENT_WORDS = ("월드컵", "올림픽", "아시안게임", "WBC", "국가대표", "국대", "A매치", "평가전")
+# ZONE 편성에서 특별한 대회 생중계에 얹는 점수. 취향 점수(0~1)에 더해져 평소 선호가 그대로 반영됨:
+# 그 종목을 잘 보는 분은 확실히 들어가고, 전혀 안 보는 분은 아주 좋아하는 다른 방송과 겹치면 밀림
+ZONE_EVENT_BOOST = 0.5
+ZONE_FAVORITE_OPTIONS = 30  # 고를 수 있는 보기 수
+RECIPE_MAX_ITEMS, RECIPE_MAX_LINE = 8, 80  # 일반 요리법: 재료·순서 줄 수와 한 줄 길이 상한
+ZONE_INTEREST_MAX = 3  # 카드의 '관심' 줄 수 (가수·장르·종목·여행지)
+# 제목 속 말 → 종목 (편성표에 종목 칸이 없어 제목·세부 장르로만 앎). 긴 말 먼저 볼 필요 없는 것만
+SPORT_WORDS = {
+    "야구": "야구", "메이저리그": "야구", "KBO": "야구",
+    "축구": "축구", "K리그": "축구", "프리미어리그": "축구",
+    "농구": "농구", "바스켓볼": "농구", "KBL": "농구",
+    "배구": "배구", "V-리그": "배구",
+    "당구": "당구", "PBA": "당구",
+    "골프": "골프", "탁구": "탁구", "배드민턴": "배드민턴", "육상": "육상", "레슬링": "레슬링",
+    "쇼트트랙": "쇼트트랙", "봅슬레이": "봅슬레이", "테니스": "테니스", "씨름": "씨름",
+}  # fmt: skip

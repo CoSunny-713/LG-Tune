@@ -5,7 +5,7 @@
 - now_next() / record_feedback(): 지금·다음 꺼내기, 칸 반응 기록 후 지금 칸 고정으로 다시 짜기 (D62)
 """
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import and_, delete, or_, select
@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from ..contracts.rest import FeedbackRequest, NowNextResponse, ScheduleItem, ScheduleResponse
 from ..models.db import Channel, LgContent, PlanItem, PlanVersion, Program, Senior, UserRule, WatchLog
-from . import config
+from . import config, zone_fav
 from .genres import genres_of
 from .plan import Entry, Plan
 from .planner import BUDGET, build_plan, wake_and_sleep
@@ -39,6 +39,9 @@ class DayInputs:
     rules: RuleSet
     day: date
     numbered_channels: set[str]  # 리모컨 번호가 있는 채널 (기준표 M8)
+    favorites: list[tuple[str, str]] = field(
+        default_factory=list
+    )  # ZONE 에서 정한 종목·팀·가수 (D86, ZONE 편성만)
 
 
 def past_programs(session: Session, logs: list[WatchLog], day_start: datetime) -> list[Program]:
@@ -86,7 +89,16 @@ def load_inputs(session: Session, senior_id: str, day: date) -> DayInputs:
     profile = build_profile(
         logs, senior, day, rules, past_programs(session, logs, day_start)
     )  # rules: 쉬어가기 되돌리기(unpause), 지난 편성: 장르 노출 보정(D57)
-    return DayInputs(senior, programs, lg, profile, RuleSet(rules, day, senior.wake_time), day, numbered)
+    return DayInputs(
+        senior,
+        programs,
+        lg,
+        profile,
+        RuleSet(rules, day, senior.wake_time),
+        day,
+        numbered,
+        zone_fav.load(session, senior_id),
+    )
 
 
 def plan_day(session: Session, senior_id: str, day: date) -> tuple[Plan, Report]:
@@ -377,8 +389,25 @@ def now_next(session: Session, senior_id: str, at: datetime) -> NowNextResponse:
     now = next((x for x in items if x.start <= at < x.end), None)
     later = [x for x in items if x.start > at]
     return NowNextResponse(
-        senior_id=senior_id, at=at, now=now, next=later[0] if later else None, upcoming=later[1:3]
+        senior_id=senior_id,
+        at=at,
+        now=now,
+        next=later[0] if later else None,
+        upcoming=later[1:3],
+        state=lineup_state(session, senior, day, now is not None, bool(later)),
     )
+
+
+def lineup_state(session: Session, senior: Senior, day: date, has_now: bool, has_later: bool) -> str:
+    """지금 방송 없음(nothing_now·empty)과 편성 정보 자체가 없음(info_unavailable)을 가른다 (D90).
+    그날 기상~취침에 시작하는 방송이 편성표에 한 편도 없으면 '정보 없음' — 방송이 없는 날로 치지 않음."""
+    if has_now:
+        return "airing"
+    wake, sleep = wake_and_sleep(senior, day)
+    known = session.scalar(select(Program.id).where(Program.start >= wake, Program.start < sleep).limit(1))
+    if known is None:
+        return "info_unavailable"
+    return "nothing_now" if has_later else "empty"
 
 
 def saved_items(session: Session, senior_id: str, day: date) -> list[ScheduleItem] | None:
