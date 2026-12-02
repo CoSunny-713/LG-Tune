@@ -46,6 +46,9 @@ ACTION_LABEL = {
 }
 
 
+KEEP_CHANNEL = "채널을 그대로 두고 이어서 봐요"  # reason.explain 의 '채널 그대로' 칸 문구
+
+
 @dataclass(frozen=True)
 class Persona:
     """가상 어르신. likes·dislikes 는 숨긴 진짜 취향 — 반응을 만드는 데만 쓰고 엔진엔 안 준다."""
@@ -181,6 +184,7 @@ def live_day(
     rejected: 지금까지 거절해 본 장르 (날을 넘겨 이어 씀)"""
     sid = persona.id
     morning = service.schedule_for_day(session, sid, day).items
+    cold = service.load_inputs(session, sid, day).profile.cold_fill
     _, sleep = wake_and_sleep(session.get(Senior, sid), day)
     items, done, events = morning, set(), []
     watched: list[tuple[datetime, datetime]] = []  # 실제로 TV 를 본 구간 (겹쳐 볼 수 없음)
@@ -190,8 +194,8 @@ def live_day(
         if slot is None:
             break
         done.add(slot.program_id)
-        if slot.kind == "fill":  # 채널 그대로 두는 칸은 반응 없음
-            continue
+        if slot.kind == "fill" and not (cold and slot.reason != KEEP_CHANNEL):
+            continue  # 채널 그대로 두는 칸은 반응 없음. 첫 주 고루 채우기 칸(D87)은 자동 전환되는 칸이라 방송 칸처럼 반응
         genre = _genre(session, slot.program_id)
         at = slot.start + timedelta(minutes=1)
 

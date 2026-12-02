@@ -1,4 +1,4 @@
-"""DB 위치 고르기: 파일 경로면 SQLite, 주소면 PostgreSQL (D87). 여기 테스트는 PostgreSQL 없이도 돈다.
+"""DB 위치 고르기: 파일 경로면 SQLite, 주소면 PostgreSQL (D91). 여기 테스트는 PostgreSQL 없이도 돈다.
 PostgreSQL 에서 전체 테스트를 돌려 보는 법은 conftest.py 맨 위."""
 
 import importlib.util
