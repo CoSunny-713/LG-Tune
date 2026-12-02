@@ -1803,6 +1803,24 @@
               "title": "Dir"
             },
             "description": "리모컨 ▲▼처럼 한 칸"
+          },
+          {
+            "name": "current_channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "실제로 틀려 있는 채널 id (D90). 주면 playing 을 채우고 같은 채널로는 안 바꿈",
+              "title": "Current Channel"
+            },
+            "description": "실제로 틀려 있는 채널 id (D90). 주면 playing 을 채우고 같은 채널로는 안 바꿈"
           }
         ],
         "responses": {
@@ -2337,7 +2355,7 @@
           "commands"
         ],
         "summary": "Get Switch Prompt",
-        "description": "TV 가 1분마다 부름 (켤 때는 power_on=true). 글자 띠를 띄우고, \"싫어\" 는 POST /api/commands {answer_to: program_id}.",
+        "description": "TV 가 1분마다 부름 (켤 때는 power_on=true). 글자 띠를 띄우고, \"싫어\" 는 POST /api/commands {answer_to: program_id}.\n돌려준 switch.switch_id 는 한 번만 실행하고 결과를 POST switch-result 로 알림.",
         "operationId": "get_switch_prompt_api_schedules__senior_id__switch_prompt_get",
         "parameters": [
           {
@@ -2378,6 +2396,66 @@
               "default": false,
               "title": "Voice"
             }
+          },
+          {
+            "name": "current_channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "실제로 틀려 있는 채널 id. 목표와 같으면 다시 안 바꿈 (D90)",
+              "title": "Current Channel"
+            },
+            "description": "실제로 틀려 있는 채널 id. 목표와 같으면 다시 안 바꿈 (D90)"
+          },
+          {
+            "name": "panel_open",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "더 보기 카드·질문·편성표가 열려 있음 → 자동 전환을 미룸 (D90)",
+              "default": false,
+              "title": "Panel Open"
+            },
+            "description": "더 보기 카드·질문·편성표가 열려 있음 → 자동 전환을 미룸 (D90)"
+          },
+          {
+            "name": "resume",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "패널을 닫고 방송 화면으로 돌아옴 → 지금 칸만 한 번 다시 봄 (D90)",
+              "default": false,
+              "title": "Resume"
+            },
+            "description": "패널을 닫고 방송 화면으로 돌아옴 → 지금 칸만 한 번 다시 봄 (D90)"
+          },
+          {
+            "name": "zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ZONE 화면이면 그 ZONE 의 ref → 그 ZONE 편성표만 봄 (D90)",
+              "title": "Zone"
+            },
+            "description": "ZONE 화면이면 그 ZONE 의 ref → 그 ZONE 편성표만 봄 (D90)"
           }
         ],
         "responses": {
@@ -2387,6 +2465,112 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SwitchPrompt"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{senior_id}/switch-result": {
+      "post": {
+        "tags": [
+          "commands"
+        ],
+        "summary": "Post Switch Result",
+        "description": "TV 가 전환 결과를 알림 (D90). 받았다는 응답만으로는 confirmed 가 아님 — 실제 채널을 같이 보내야 함.",
+        "operationId": "post_switch_result_api_schedules__senior_id__switch_result_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchResult"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwitchState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{senior_id}/switch-state": {
+      "get": {
+        "tags": [
+          "commands"
+        ],
+        "summary": "Get Switch State",
+        "description": "지금 전환의 상태 (D90). 보낸 뒤 확인이 없으면 unknown.",
+        "operationId": "get_switch_state_api_schedules__senior_id__switch_state_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "At"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwitchState"
                 }
               }
             }
@@ -3450,6 +3634,19 @@
             "title": "Context",
             "description": "어느 화면에서 들은 말인지 (D82). schedule_change = '편성 변경' 버튼 뒤 → 짧은 말도 편성 바꾸는 말로 봄 / ask = 도우미 '직접 질문하기' → 명령이 아니면 질문으로 봄. 없으면 보통 해석"
           },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id",
+            "description": "화면이 붙이는 요청 번호 (D90). 응답에 그대로 돌려줌 → 취소했거나 ZONE·방송을 바꾼 뒤 늦게 온 답을 화면이 버림"
+          },
           "zone": {
             "anyOf": [
               {
@@ -3654,6 +3851,18 @@
           "turn_id": {
             "type": "integer",
             "title": "Turn Id"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id",
+            "description": "요청의 request_id 그대로 (D90)"
           },
           "steps": {
             "items": {
@@ -4283,6 +4492,18 @@
             "type": "array",
             "title": "Upcoming",
             "description": "next 다음 칸들 (최대 2개)"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "airing",
+              "nothing_now",
+              "empty",
+              "info_unavailable"
+            ],
+            "title": "State",
+            "description": "airing = 지금 칸 있음 / nothing_now = 지금은 없고 이따 있음 / empty = 오늘 남은 칸 없음 / info_unavailable = 그날 편성 정보 자체가 없음 (방송이 없는 것과 다름, D90)",
+            "default": "airing"
           }
         },
         "type": "object",
@@ -4376,6 +4597,53 @@
           "items"
         ],
         "title": "PlanResponse"
+      },
+      "Playing": {
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "title": "Channel Id"
+          },
+          "channel_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Number"
+          },
+          "program_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "channel_id"
+        ],
+        "title": "Playing",
+        "description": "실제로 틀려 있는 채널과 그 채널의 지금 방송 (D90). 선택한 ZONE·전환하려는 방송과 따로 본다."
       },
       "PreferRequest": {
         "properties": {
@@ -5196,6 +5464,18 @@
             ],
             "title": "When",
             "description": "바꿀 시각. 요청 시각보다 늦으면 그때 바꿈 (예고)"
+          },
+          "switch_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Switch Id",
+            "description": "전환 번호표 (D90). 같은 전환은 같은 값 → TV 는 같은 번호표를 한 번만 실행하고, 결과를 POST switch-result 에 이 값으로 알림. back 이면 null"
           }
         },
         "type": "object",
@@ -5276,6 +5556,58 @@
             ],
             "title": "Paused Until",
             "description": "직접 채널을 바꿔 자동 편성이 멈춘 끝 시각 (그 다음 칸 시작부터 다시)"
+          },
+          "hold": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "panel_open",
+                  "same_channel",
+                  "changed",
+                  "sent",
+                  "failed",
+                  "unknown",
+                  "manual"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold",
+            "description": "전환을 안 내는 이유 (D90, kind=none 일 때). panel_open = 더 보기·질문·편성표가 열려 있어 미룸 / same_channel = 이미 그 채널 / changed = 편성이 바뀜(결방·시간 변경) / sent = 이미 보냄·확인 중 / failed = 못 바꿈 / unknown = 바뀌었는지 모름 / manual = 직접 고른 방송 보는 중"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "requested",
+                  "sent",
+                  "confirmed",
+                  "failed",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status",
+            "description": "이 칸 전환의 상태 (D90)"
+          },
+          "zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone",
+            "description": "어느 편성표 기준인지. null = 하루표(추천), 아니면 ZONE ref"
           }
         },
         "type": "object",
@@ -5286,6 +5618,156 @@
         ],
         "title": "SwitchPrompt",
         "description": "TV 가 1분마다 부르는 전환 안내 (D79, 11/30 기획 최종 방향). 물어보지 않고 편성표대로 바꾼다.\non = TV 켬 → 지금 칸 바로 재생 / slot = 칸이 바뀜 → switch.when 10초 전부터 상단 글자 띠(show_sec),\n띠가 떠 있는 동안 \"싫어\" 면 취소 (POST /api/commands answer_to=program_id). 대답 없으면 when 에 TV 가 바꿈.\n음성 예고는 옵션(voice, 기본 꺼짐). none = 할 일 없음 (paused_until 이 있으면 직접 고른 방송 보는 중이라 멈춤)."
+      },
+      "SwitchResult": {
+        "properties": {
+          "switch_id": {
+            "type": "string",
+            "title": "Switch Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "sent",
+              "confirmed",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "channel_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Id",
+            "description": "실제로 틀려 있는 채널 (봤을 때만)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "switch_id",
+          "status",
+          "at"
+        ],
+        "title": "SwitchResult",
+        "description": "TV 가 전환 결과를 알림 (D90). sent = 셋톱·앱에 보냄 / confirmed = 실제 채널을 봄 (channel_id 필수 — 없으면 sent 로 적음,\n목표와 다르면 failed) / failed = 못 바꿈. 시연(시뮬레이션)은 confirmed 를 바로 보내면 됨."
+      },
+      "SwitchState": {
+        "properties": {
+          "senior_id": {
+            "type": "string",
+            "title": "Senior Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "switch_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Switch Id"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "requested",
+                  "sent",
+                  "confirmed",
+                  "failed",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "target_channel_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Channel Id",
+            "description": "바꾸려던 채널"
+          },
+          "program_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program Id"
+          },
+          "seen_channel_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen Channel Id",
+            "description": "마지막으로 실제로 본 채널"
+          },
+          "seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen At"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "description": "알려 온 번호표가 지금 전환이 아님 (앞 전환의 늦은 결과) → 상태는 안 바뀜",
+            "default": false
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "failed·unknown 일 때 어르신께 보여 줄 한 줄",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "senior_id",
+          "at"
+        ],
+        "title": "SwitchState",
+        "description": "지금 전환 하나의 상태 (D90). '바꾸라고 함'과 '실제로 바뀜'을 따로 본다.\nrequested → sent → confirmed | failed. sent 뒤 SWITCH_CONFIRM_SEC 동안 확인이 없으면 unknown (성공으로 치지 않음)."
       },
       "TtsRequest": {
         "properties": {
@@ -6423,6 +6905,51 @@
             ],
             "title": "Card Path",
             "description": "ZONE 카드 경로. 추천이면 null"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "airing",
+              "nothing_now",
+              "empty",
+              "info_unavailable"
+            ],
+            "title": "State",
+            "description": "이 편성의 지금 상태 (D90). airing 이 아니면 now=null·switch=null — 보던 방송을 그대로 두고, 그 방송을 이 ZONE 방송처럼 부르지 않음 (playing 으로 따로)",
+            "default": "airing"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScheduleItem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "at 뒤에 시작하는 첫 칸 (없으면 null)"
+          },
+          "switch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SwitchCommand"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "now 로 바꾸는 전환 명령. 이미 그 채널이거나 now 가 없으면 null"
+          },
+          "playing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Playing"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "실제로 틀려 있는 방송 (요청의 current_channel 기준). 안 알려 주면 null — 짐작하지 않음"
           }
         },
         "type": "object",

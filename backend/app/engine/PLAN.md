@@ -325,6 +325,7 @@ Codex 활용 (항상, 코드는 고치지 말고 의견만 받기)
 | 2026-12-01 | 시연용 어르신 demo1 (D86): zone_demo_programs.json 에 seniors·watch_logs(야구 위주 7건), zone_fav.add_demo_programs 가 같이 넣음. 채울 때 같은 단계면 많이 본 것과 더 많이 겹치는 방송을 먼저 |
 | 2026-12-01 | 스포츠 채우는 방식 다시 (D86, 사용자 12/1): 생중계 우선 삭제, 선호 기준 + 특별한 대회 생중계만 끼워 넣기. zone_fav.big_event(새), zone_feature._tier(event·watch·zone 만, 잘 안 보는 종목의 대회도 한 편), zone.build_zone_plan(ZONE_EVENT_BOOST), config(BIG_EVENT_WORDS 에 국대·평가전), contracts(why·basis 에서 watch_live·live 삭제). 목록 첫 줄 = lead = 문구의 방송(고른 경우는 시각 순), 후보 전부 확인하는 테스트 |
 | 2026-12-01 | 카드에 LG 채널 채우기 (D86): zone_feature._anytime + contracts ZoneAnytime·ZoneFavorites.anytime (방송이 5편에 모자랄 때만). zone_fav.borrowed: 종목을 예시 정보로만 아는 종합 방송은 고른 종목 방송 뒤. 공통 샘플 LG 콘텐츠엔 스포츠가 없어 시연 응답에선 빈 목록 |
+| 2026-12-02 | 자동 전환 예외 동작 (D90, 경쟁 서비스 공식 문서 분석 반영): engine/switch_state.py(새: 전환 번호표·상태·전환 직전 다시 보기), voice_switch.switch_prompt(같은 전환 한 번만·이미 그 채널이면 안 바꿈·패널 열림 미룸·resume 은 지금 칸만·ZONE 편성표 기준·편성 바뀌면 남은 구간 다시 짬), service.lineup_state(방송 없음 ≠ 편성 정보 없음), main_agent.move(선택한 ZONE·전환할 방송·실제 방송 따로), api/commands.py switch-result·switch-state, voice_graph(말로 낸 전환도 번호표·request_id 돌려주기), 🔶 contracts(SwitchCommand.switch_id·SwitchPrompt.hold·SwitchResult·SwitchState·Playing·LineupState) + 명세, config.SWITCH_CONFIRM_SEC. 테스트 29개. 안 한 것: 채널 ▲▼ 로 ZONE 이동·직접 고른 뒤 말할 때까지 자동 정지(사용자 12/1 결정과 다름), 시청 가능 여부(데이터 없음), 실기기 항목 | (이 PR) | GET …/switch-prompt?at=2026-12-01T21:29:00 → POST …/switch-result |
 
 ## 시연 후 (지금 안 함)
 - 평일·주말 시청 패턴 분리 (지금은 섞어서 읽음 — 페르소나 테스트로 에러 없는 것만 확인)

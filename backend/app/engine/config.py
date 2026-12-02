@@ -224,6 +224,9 @@ ZONE_PREVIEW_ITEMS = 3  # 미리 보기에 보여 줄 칸 수
 VOICE_CONFIRM_BELOW = 0.6  # 음성 인식 신뢰도가 이보다 낮으면 실행 전에 되묻기 (임시값, 실측 후 조정)
 SWITCH_NOTICE_MIN = 1  # TV 가 1분마다 부름 → 칸 시작 1분 전부터 전환 안내를 돌려줌 (D79)
 SWITCH_BANNER_SEC = 10  # 상단 글자 띠 10초 (11/30 기획 최종 방향). 띠 동안 "싫어" 면 취소
+SWITCH_CONFIRM_SEC = (
+    30  # 보낸 뒤 이 초 동안 실제 채널 확인이 없으면 unknown (D90, 임시값 — 실제 셋톱 응답 시간을 재면 바꿈)
+)
 SWITCH_LATE_MIN = 5  # 칸 시작 뒤 이 분 안이면 아직 물음 (늦게 켠 경우)
 MEMO_MAX_READ = 50  # 답할 때 통째로 읽는 메모 수 (검색 없음)
 MEMO_KEEP_DAYS = 90  # 고정 안 한 메모는 마지막으로 말한 뒤 90일이면 지움
