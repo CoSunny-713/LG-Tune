@@ -461,6 +461,7 @@
           "schedules"
         ],
         "summary": "Create Zone",
+        "description": "만들기. 오늘 못 채우는 주제여도 저장은 한다 (편성표는 날마다 바뀜) — 대신 fill 로 이유를 돌려준다 (D82).",
         "operationId": "create_zone_api_schedules__senior_id__zones_post",
         "parameters": [
           {
@@ -471,6 +472,25 @@
               "type": "string",
               "title": "Senior Id"
             }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "가상 시각 (선택). 주면 응답 fill 에 채워짐 정보·못 채우는 이유",
+              "title": "At"
+            },
+            "description": "가상 시각 (선택). 주면 응답 fill 에 채워짐 정보·못 채우는 이유"
           }
         ],
         "requestBody": {
@@ -846,6 +866,421 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ScheduleResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{senior_id}/zones/my": {
+      "get": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "My Zones",
+        "operationId": "my_zones_api_schedules__senior_id__zones_my_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "가상 시각 (필수). 이때부터 취침까지로 셈",
+              "title": "At"
+            },
+            "description": "가상 시각 (필수). 이때부터 취침까지로 셈"
+          },
+          {
+            "name": "include_hidden",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Hidden"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyZoneListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{senior_id}/zones/my/order": {
+      "put": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "Set Order",
+        "description": "순서 저장. 목록에 든 것이 그 순서로 앞에 오고, 안 든 것은 자동 순서로 뒤에. 빈 목록이면 전부 자동.",
+        "operationId": "set_order_api_schedules__senior_id__zones_my_order_put",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoneOrder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneOrder"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{senior_id}/zones/my/{ref}": {
+      "patch": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "Set Hidden",
+        "description": "숨기기·다시 보이기. 기본 ZONE 은 지울 수 없고 숨기기만 됨. 숨겨도 편성표 경로는 그대로 열림.",
+        "operationId": "set_hidden_api_schedules__senior_id__zones_my__ref__patch",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ref"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoneSettingUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneSettingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{senior_id}/zones/my/{ref}/schedule": {
+      "get": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "My Zone Schedule",
+        "description": "ZONE 편성표: 들어온 그때 계산. 하루표 저장(plan_items)은 안 바뀜. 비면 empty_reason.",
+        "operationId": "my_zone_schedule_api_schedules__senior_id__zones_my__ref__schedule_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ref"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "가상 시각 (필수). 이때부터 취침까지로 셈",
+              "title": "At"
+            },
+            "description": "가상 시각 (필수). 이때부터 취침까지로 셈"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{senior_id}/zones/options": {
+      "get": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "Zone Options",
+        "operationId": "zone_options_api_schedules__senior_id__zones_options_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "가상 시각 (필수). 이때부터 취침까지로 셈",
+              "title": "At"
+            },
+            "description": "가상 시각 (필수). 이때부터 취침까지로 셈"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneOptionsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{senior_id}/zones/preview": {
+      "post": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "Preview Zone",
+        "operationId": "preview_zone_api_schedules__senior_id__zones_preview_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "가상 시각 (필수). 이때부터 취침까지로 셈",
+              "title": "At"
+            },
+            "description": "가상 시각 (필수). 이때부터 취침까지로 셈"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoneTopicIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZonePreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{senior_id}/zones/explore": {
+      "get": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "Explore Zones",
+        "operationId": "explore_zones_api_schedules__senior_id__zones_explore_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "가상 시각 (필수). 이때부터 취침까지로 셈",
+              "title": "At"
+            },
+            "description": "가상 시각 (필수). 이때부터 취침까지로 셈"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneExploreResponse"
                 }
               }
             }
@@ -2254,6 +2689,121 @@
         ],
         "title": "MemoListResponse"
       },
+      "MyZone": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref",
+            "description": "'cat:music'(기본) | 'zone:3'(만든 것). 숨기기·순서·편성표 경로에 씀"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "basic",
+              "custom"
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "genres": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Genres"
+          },
+          "series": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "cast": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cast"
+          },
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keywords"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden"
+          },
+          "favorite": {
+            "type": "boolean",
+            "title": "Favorite",
+            "description": "만든 ZONE 만 (기본 ZONE 은 항상 false)"
+          },
+          "fill": {
+            "$ref": "#/components/schemas/ZoneFill"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "kind",
+          "name",
+          "genres",
+          "series",
+          "cast",
+          "keywords",
+          "hidden",
+          "favorite",
+          "fill"
+        ],
+        "title": "MyZone",
+        "description": "나의 ZONE 한 칸: 기본(카테고리) ZONE 또는 만든 ZONE."
+      },
+      "MyZoneListResponse": {
+        "properties": {
+          "senior_id": {
+            "type": "string",
+            "title": "Senior Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "ordered": {
+            "type": "boolean",
+            "title": "Ordered",
+            "description": "직접 정한 순서가 있음. false 면 전부 자동 순서"
+          },
+          "hidden_count": {
+            "type": "integer",
+            "title": "Hidden Count"
+          },
+          "zones": {
+            "items": {
+              "$ref": "#/components/schemas/MyZone"
+            },
+            "type": "array",
+            "title": "Zones",
+            "description": "직접 정한 순서 먼저 → 나머지는 자동(즐겨찾기 → 평균 취향 점수 높은 순 → 빈 ZONE 맨 뒤)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "senior_id",
+          "at",
+          "ordered",
+          "hidden_count",
+          "zones"
+        ],
+        "title": "MyZoneListResponse"
+      },
       "NowNextResponse": {
         "properties": {
           "senior_id": {
@@ -2518,6 +3068,18 @@
             "type": "array",
             "title": "Items",
             "description": "시작 시각 순, 서로 겹치지 않음"
+          },
+          "empty_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empty Reason",
+            "description": "ZONE 편성표가 비었을 때만: 어르신께 보여 줄 이유 (하루표에선 항상 null)"
           }
         },
         "type": "object",
@@ -3021,6 +3583,17 @@
           "favorite": {
             "type": "boolean",
             "title": "Favorite"
+          },
+          "fill": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ZoneFill"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "만들 때 at 을 주면 채워짐 정보, 아니면 null"
           }
         },
         "type": "object",
@@ -3031,6 +3604,75 @@
           "favorite"
         ],
         "title": "Zone"
+      },
+      "ZoneCandidate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "genres": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Genres"
+          },
+          "cast": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cast"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "watched",
+              "taste"
+            ],
+            "title": "Basis",
+            "description": "watched=최근 반복해서 직접 골라 봄 / taste=취향 점수가 높은데 아직 ZONE 이 없음"
+          },
+          "fill": {
+            "$ref": "#/components/schemas/ZoneFill"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "genres",
+          "cast",
+          "basis",
+          "fill"
+        ],
+        "title": "ZoneCandidate",
+        "description": "추가할 만한 ZONE. 그대로 POST /zones 에 보내면 만들어짐."
+      },
+      "ZoneChip": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "at ~ 취침에 볼 수 있는 방송·LG 콘텐츠 수 (1 이상)"
+          },
+          "taste": {
+            "type": "number",
+            "title": "Taste",
+            "description": "그분 취향 점수 0~1 (순서 기준)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "count",
+          "taste"
+        ],
+        "title": "ZoneChip"
       },
       "ZoneCreate": {
         "properties": {
@@ -3088,6 +3730,106 @@
         ],
         "title": "ZoneCreate"
       },
+      "ZoneExploreResponse": {
+        "properties": {
+          "senior_id": {
+            "type": "string",
+            "title": "Senior Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "hidden": {
+            "items": {
+              "$ref": "#/components/schemas/MyZone"
+            },
+            "type": "array",
+            "title": "Hidden",
+            "description": "숨겨 둔 ZONE (다시 보이기 할 수 있음)"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/ZoneCandidate"
+            },
+            "type": "array",
+            "title": "Candidates",
+            "description": "오늘 채워지는 것만"
+          }
+        },
+        "type": "object",
+        "required": [
+          "senior_id",
+          "at",
+          "hidden",
+          "candidates"
+        ],
+        "title": "ZoneExploreResponse"
+      },
+      "ZoneFill": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "not_today",
+              "blocked",
+              "no_content"
+            ],
+            "title": "Status",
+            "description": "ok=칸 있음 / not_today=오늘 남은 방송 없음(next_date 에 있으면 그날) / blocked='안 볼래'·채널 번호 없음으로 전부 빠짐 / no_content=편성표에 이 주제가 아예 없음"
+          },
+          "item_count": {
+            "type": "integer",
+            "title": "Item Count",
+            "description": "at ~ 취침 편성 칸 수"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes",
+            "description": "편성 칸 시간 합 (분)"
+          },
+          "taste": {
+            "type": "number",
+            "title": "Taste",
+            "description": "편성 칸 평균 취향 점수 (칸 없으면 0)"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "칸이 없을 때 어르신께 보여 줄 이유"
+          },
+          "next_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Date",
+            "description": "오늘은 없지만 이날 방송이 있음 (YYYY-MM-DD)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "item_count",
+          "minutes",
+          "taste"
+        ],
+        "title": "ZoneFill",
+        "description": "ZONE 이 at ~ 취침에 얼마나 채워지는지. 못 채우면 status·reason 으로 이유를 꼭 알려 줌 (D82)."
+      },
       "ZoneListResponse": {
         "properties": {
           "senior_id": {
@@ -3122,6 +3864,81 @@
         ],
         "title": "ZoneListResponse"
       },
+      "ZoneOptionsResponse": {
+        "properties": {
+          "senior_id": {
+            "type": "string",
+            "title": "Senior Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "genres": {
+            "items": {
+              "$ref": "#/components/schemas/ZoneChip"
+            },
+            "type": "array",
+            "title": "Genres"
+          },
+          "cast": {
+            "items": {
+              "$ref": "#/components/schemas/ZoneChip"
+            },
+            "type": "array",
+            "title": "Cast"
+          }
+        },
+        "type": "object",
+        "required": [
+          "senior_id",
+          "at",
+          "genres",
+          "cast"
+        ],
+        "title": "ZoneOptionsResponse",
+        "description": "만들기 화면 칩. 오늘 실제로 방송이 있는 것만, 그분 취향 순 (정해 둔 기본 장르 없음)."
+      },
+      "ZoneOrder": {
+        "properties": {
+          "refs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Refs",
+            "description": "앞에 둘 순서대로. 빈 목록 = 자동 순서로 되돌림"
+          }
+        },
+        "type": "object",
+        "required": [
+          "refs"
+        ],
+        "title": "ZoneOrder"
+      },
+      "ZonePreview": {
+        "properties": {
+          "fill": {
+            "$ref": "#/components/schemas/ZoneFill"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleItem"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "앞에서부터 몇 칸 (최대 3)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fill",
+          "items"
+        ],
+        "title": "ZonePreview"
+      },
       "ZoneRejectRequest": {
         "properties": {
           "kind": {
@@ -3150,6 +3967,37 @@
           "date"
         ],
         "title": "ZoneRejectRequest"
+      },
+      "ZoneSettingOut": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "hidden"
+        ],
+        "title": "ZoneSettingOut"
+      },
+      "ZoneSettingUpdate": {
+        "properties": {
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hidden"
+        ],
+        "title": "ZoneSettingUpdate"
       },
       "ZoneTopicBody": {
         "properties": {
@@ -3198,6 +4046,41 @@
         "title": "ZoneTopicBody",
         "description": "ZONE 주제: 4칸 중 하나라도 맞으면 후보 (합집합)."
       },
+      "ZoneTopicIn": {
+        "properties": {
+          "genres": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Genres"
+          },
+          "series": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "cast": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cast"
+          },
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keywords"
+          }
+        },
+        "type": "object",
+        "title": "ZoneTopicIn",
+        "description": "이름 없는 주제 (미리 보기용). 4칸 중 하나는 있어야 함."
+      },
       "ZoneUpdate": {
         "properties": {
           "name": {
@@ -3223,10 +4106,67 @@
               }
             ],
             "title": "Favorite"
+          },
+          "genres": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Genres"
+          },
+          "series": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Series"
+          },
+          "cast": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cast"
+          },
+          "keywords": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keywords"
           }
         },
         "type": "object",
-        "title": "ZoneUpdate"
+        "title": "ZoneUpdate",
+        "description": "보낸 칸만 바꿈. 주제 칸을 바꾼 뒤에도 4칸 중 하나는 남아야 함."
       }
     }
   }

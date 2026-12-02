@@ -120,7 +120,10 @@ export interface paths {
         /** List Zones */
         get: operations["list_zones_api_schedules__senior_id__zones_get"];
         put?: never;
-        /** Create Zone */
+        /**
+         * Create Zone
+         * @description 만들기. 오늘 못 채우는 주제여도 저장은 한다 (편성표는 날마다 바뀜) — 대신 fill 로 이유를 돌려준다 (D82).
+         */
         post: operations["create_zone_api_schedules__senior_id__zones_post"];
         delete?: never;
         options?: never;
@@ -218,6 +221,134 @@ export interface paths {
          * @description 카테고리 ZONE 오늘 편성표: 들어온 그때 계산. 하루표 저장(plan_items)은 안 바뀜.
          */
         get: operations["category_zone_schedule_api_schedules__senior_id__zones_categories__key__schedule_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/zones/my": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Zones */
+        get: operations["my_zones_api_schedules__senior_id__zones_my_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/zones/my/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Order
+         * @description 순서 저장. 목록에 든 것이 그 순서로 앞에 오고, 안 든 것은 자동 순서로 뒤에. 빈 목록이면 전부 자동.
+         */
+        put: operations["set_order_api_schedules__senior_id__zones_my_order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/zones/my/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set Hidden
+         * @description 숨기기·다시 보이기. 기본 ZONE 은 지울 수 없고 숨기기만 됨. 숨겨도 편성표 경로는 그대로 열림.
+         */
+        patch: operations["set_hidden_api_schedules__senior_id__zones_my__ref__patch"];
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/zones/my/{ref}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Zone Schedule
+         * @description ZONE 편성표: 들어온 그때 계산. 하루표 저장(plan_items)은 안 바뀜. 비면 empty_reason.
+         */
+        get: operations["my_zone_schedule_api_schedules__senior_id__zones_my__ref__schedule_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/zones/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Zone Options */
+        get: operations["zone_options_api_schedules__senior_id__zones_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/zones/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Zone */
+        post: operations["preview_zone_api_schedules__senior_id__zones_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/zones/explore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Explore Zones */
+        get: operations["explore_zones_api_schedules__senior_id__zones_explore_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -836,6 +967,62 @@ export interface components {
             memos: components["schemas"]["Memo"][];
         };
         /**
+         * MyZone
+         * @description 나의 ZONE 한 칸: 기본(카테고리) ZONE 또는 만든 ZONE.
+         */
+        MyZone: {
+            /**
+             * Ref
+             * @description 'cat:music'(기본) | 'zone:3'(만든 것). 숨기기·순서·편성표 경로에 씀
+             */
+            ref: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "basic" | "custom";
+            /** Name */
+            name: string;
+            /** Genres */
+            genres: string[];
+            /** Series */
+            series: string[];
+            /** Cast */
+            cast: string[];
+            /** Keywords */
+            keywords: string[];
+            /** Hidden */
+            hidden: boolean;
+            /**
+             * Favorite
+             * @description 만든 ZONE 만 (기본 ZONE 은 항상 false)
+             */
+            favorite: boolean;
+            fill: components["schemas"]["ZoneFill"];
+        };
+        /** MyZoneListResponse */
+        MyZoneListResponse: {
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Ordered
+             * @description 직접 정한 순서가 있음. false 면 전부 자동 순서
+             */
+            ordered: boolean;
+            /** Hidden Count */
+            hidden_count: number;
+            /**
+             * Zones
+             * @description 직접 정한 순서 먼저 → 나머지는 자동(즐겨찾기 → 평균 취향 점수 높은 순 → 빈 ZONE 맨 뒤)
+             */
+            zones: components["schemas"]["MyZone"][];
+        };
+        /**
          * NowNextResponse
          * @description 지금·다음 방송 (저장된 하루표에서 꺼내기만, 다시 안 짬).
          */
@@ -986,6 +1173,11 @@ export interface components {
              * @description 시작 시각 순, 서로 겹치지 않음
              */
             items: components["schemas"]["ScheduleItem"][];
+            /**
+             * Empty Reason
+             * @description ZONE 편성표가 비었을 때만: 어르신께 보여 줄 이유 (하루표에선 항상 null)
+             */
+            empty_reason?: string | null;
         };
         /**
          * SetupRequest
@@ -1235,6 +1427,42 @@ export interface components {
             origin: "user" | "suggested";
             /** Favorite */
             favorite: boolean;
+            /** @description 만들 때 at 을 주면 채워짐 정보, 아니면 null */
+            fill?: components["schemas"]["ZoneFill"] | null;
+        };
+        /**
+         * ZoneCandidate
+         * @description 추가할 만한 ZONE. 그대로 POST /zones 에 보내면 만들어짐.
+         */
+        ZoneCandidate: {
+            /** Name */
+            name: string;
+            /** Genres */
+            genres: string[];
+            /** Cast */
+            cast: string[];
+            /**
+             * Basis
+             * @description watched=최근 반복해서 직접 골라 봄 / taste=취향 점수가 높은데 아직 ZONE 이 없음
+             * @enum {string}
+             */
+            basis: "watched" | "taste";
+            fill: components["schemas"]["ZoneFill"];
+        };
+        /** ZoneChip */
+        ZoneChip: {
+            /** Value */
+            value: string;
+            /**
+             * Count
+             * @description at ~ 취침에 볼 수 있는 방송·LG 콘텐츠 수 (1 이상)
+             */
+            count: number;
+            /**
+             * Taste
+             * @description 그분 취향 점수 0~1 (순서 기준)
+             */
+            taste: number;
         };
         /** ZoneCreate */
         ZoneCreate: {
@@ -1265,6 +1493,63 @@ export interface components {
              */
             origin: "user" | "suggested";
         };
+        /** ZoneExploreResponse */
+        ZoneExploreResponse: {
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Hidden
+             * @description 숨겨 둔 ZONE (다시 보이기 할 수 있음)
+             */
+            hidden: components["schemas"]["MyZone"][];
+            /**
+             * Candidates
+             * @description 오늘 채워지는 것만
+             */
+            candidates: components["schemas"]["ZoneCandidate"][];
+        };
+        /**
+         * ZoneFill
+         * @description ZONE 이 at ~ 취침에 얼마나 채워지는지. 못 채우면 status·reason 으로 이유를 꼭 알려 줌 (D82).
+         */
+        ZoneFill: {
+            /**
+             * Status
+             * @description ok=칸 있음 / not_today=오늘 남은 방송 없음(next_date 에 있으면 그날) / blocked='안 볼래'·채널 번호 없음으로 전부 빠짐 / no_content=편성표에 이 주제가 아예 없음
+             * @enum {string}
+             */
+            status: "ok" | "not_today" | "blocked" | "no_content";
+            /**
+             * Item Count
+             * @description at ~ 취침 편성 칸 수
+             */
+            item_count: number;
+            /**
+             * Minutes
+             * @description 편성 칸 시간 합 (분)
+             */
+            minutes: number;
+            /**
+             * Taste
+             * @description 편성 칸 평균 취향 점수 (칸 없으면 0)
+             */
+            taste: number;
+            /**
+             * Reason
+             * @description 칸이 없을 때 어르신께 보여 줄 이유
+             */
+            reason?: string | null;
+            /**
+             * Next Date
+             * @description 오늘은 없지만 이날 방송이 있음 (YYYY-MM-DD)
+             */
+            next_date?: string | null;
+        };
         /** ZoneListResponse */
         ZoneListResponse: {
             /** Senior Id */
@@ -1276,6 +1561,40 @@ export interface components {
             zones: components["schemas"]["Zone"][];
             /** @description 오늘의 ZONE 제안 (하루 1개, 없으면 null) */
             suggestion: components["schemas"]["ZoneTopicBody"] | null;
+        };
+        /**
+         * ZoneOptionsResponse
+         * @description 만들기 화면 칩. 오늘 실제로 방송이 있는 것만, 그분 취향 순 (정해 둔 기본 장르 없음).
+         */
+        ZoneOptionsResponse: {
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Genres */
+            genres: components["schemas"]["ZoneChip"][];
+            /** Cast */
+            cast: components["schemas"]["ZoneChip"][];
+        };
+        /** ZoneOrder */
+        ZoneOrder: {
+            /**
+             * Refs
+             * @description 앞에 둘 순서대로. 빈 목록 = 자동 순서로 되돌림
+             */
+            refs: string[];
+        };
+        /** ZonePreview */
+        ZonePreview: {
+            fill: components["schemas"]["ZoneFill"];
+            /**
+             * Items
+             * @description 앞에서부터 몇 칸 (최대 3)
+             */
+            items: components["schemas"]["ScheduleItem"][];
         };
         /** ZoneRejectRequest */
         ZoneRejectRequest: {
@@ -1291,6 +1610,18 @@ export interface components {
              * @description 거절한 날 (가상 날짜)
              */
             date: string;
+        };
+        /** ZoneSettingOut */
+        ZoneSettingOut: {
+            /** Ref */
+            ref: string;
+            /** Hidden */
+            hidden: boolean;
+        };
+        /** ZoneSettingUpdate */
+        ZoneSettingUpdate: {
+            /** Hidden */
+            hidden: boolean;
         };
         /**
          * ZoneTopicBody
@@ -1317,12 +1648,37 @@ export interface components {
              */
             keywords?: string[];
         };
-        /** ZoneUpdate */
+        /**
+         * ZoneTopicIn
+         * @description 이름 없는 주제 (미리 보기용). 4칸 중 하나는 있어야 함.
+         */
+        ZoneTopicIn: {
+            /** Genres */
+            genres?: string[];
+            /** Series */
+            series?: string[];
+            /** Cast */
+            cast?: string[];
+            /** Keywords */
+            keywords?: string[];
+        };
+        /**
+         * ZoneUpdate
+         * @description 보낸 칸만 바꿈. 주제 칸을 바꾼 뒤에도 4칸 중 하나는 남아야 함.
+         */
         ZoneUpdate: {
             /** Name */
             name?: string | null;
             /** Favorite */
             favorite?: boolean | null;
+            /** Genres */
+            genres?: string[] | null;
+            /** Series */
+            series?: string[] | null;
+            /** Cast */
+            cast?: string[] | null;
+            /** Keywords */
+            keywords?: string[] | null;
         };
     };
     responses: never;
@@ -1607,7 +1963,10 @@ export interface operations {
     };
     create_zone_api_schedules__senior_id__zones_post: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 가상 시각 (선택). 주면 응답 fill 에 채워짐 정보·못 채우는 이유 */
+                at?: string | null;
+            };
             header?: never;
             path: {
                 senior_id: string;
@@ -1834,6 +2193,253 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScheduleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_zones_api_schedules__senior_id__zones_my_get: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수). 이때부터 취침까지로 셈 */
+                at: string;
+                include_hidden?: boolean;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyZoneListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_order_api_schedules__senior_id__zones_my_order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZoneOrder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneOrder"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_hidden_api_schedules__senior_id__zones_my__ref__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZoneSettingUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneSettingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_zone_schedule_api_schedules__senior_id__zones_my__ref__schedule_get: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수). 이때부터 취침까지로 셈 */
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zone_options_api_schedules__senior_id__zones_options_get: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수). 이때부터 취침까지로 셈 */
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneOptionsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_zone_api_schedules__senior_id__zones_preview_post: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수). 이때부터 취침까지로 셈 */
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZoneTopicIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZonePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explore_zones_api_schedules__senior_id__zones_explore_get: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수). 이때부터 취침까지로 셈 */
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneExploreResponse"];
                 };
             };
             /** @description Validation Error */

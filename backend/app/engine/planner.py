@@ -203,6 +203,14 @@ def build_plan(
             dropped[p.id] = LEFT_ON
         elif not knows_taste and not (p.is_new or p.is_live):
             dropped[p.id] = NO_TASTE
+        elif (
+            not knows_taste
+            and profile.cold_fill
+            and (p.end - p.start) < timedelta(minutes=config.JOIN_MIN_LEFT_MIN)
+        ):
+            dropped[p.id] = (
+                NO_TASTE  # 첫 주 (D87): 취향을 모를 땐 점수가 다 같아 5분짜리 자투리가 먼저 뽑힘 → 뺌
+            )
         else:
             eligible.append((p, s))
     floor = candidate_floor([s.score for _, s in eligible])

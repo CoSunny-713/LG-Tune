@@ -10,6 +10,7 @@ dependencies = [
     "anthropic>=0.40",
     "sqlalchemy>=2.0",
     "openai>=1.50",
+    "psycopg[binary]>=3.2",
 ]
 
 [dependency-groups]
@@ -29,3 +30,4 @@ testpaths = ["tests"]
 pythonpath = ["."]
 # Windows 공용 PC에서 기본 임시 폴더 권한 오류가 나서, 프로젝트 안 폴더를 쓴다
 addopts = "--basetemp=.pytest_tmp"
+markers = ["sqlite_only: SQLite 파일을 직접 다뤄서 PostgreSQL 로 돌릴 때는 건너뛰는 테스트"]

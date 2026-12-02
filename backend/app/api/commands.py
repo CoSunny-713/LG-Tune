@@ -42,9 +42,11 @@ def _llm():
     """규칙이 잡담으로 본 말만 LLM 에 한 번 더 (fake·test 프로필이면 안 씀 — 네트워크 금지)."""
     if settings.profile == "test" or settings.llm_provider == "fake":
         return None
+    from ..engine.usage import metered
     from ..llm import make_llm
 
-    return make_llm(settings)
+    # 부를 때마다 usage_log 에 한 줄 (모델·토큰, D81)
+    return metered(make_llm(settings), "voice.understand_llm", provider=settings.llm_provider)
 
 
 @router.post("/api/commands", response_model=CommandResponse)
