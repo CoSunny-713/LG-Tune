@@ -16,7 +16,7 @@ LLM 어댑터(app/llm)는 글자만 돌려줘서 토큰 수를 알 수 없다 �
 
 설정은 backend/.env 의 TUNE_USAGE_* (공용 settings.py 를 안 고치려고 따로 읽음, tts.py 와 같은 방식)
   TUNE_USAGE_ENABLED=true     끄려면 false
-  TUNE_USAGE_DB_PATH=         비우면 하루표 DB (MYMODE_DB_PATH) 안의 usage_log 표
+  TUNE_USAGE_DB_PATH=         비우면 하루표 DB (MYMODE_DB_PATH) 안의 usage_log 표. 파일 경로·PostgreSQL 주소 둘 다 됨
 """
 
 from __future__ import annotations
@@ -30,9 +30,9 @@ from datetime import UTC, datetime
 from typing import Any
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import create_engine, insert
+from sqlalchemy import insert
 
-from ..models.db import UsageLog
+from ..models.db import UsageLog, close_engine, is_shared, make_engine
 
 log = logging.getLogger(__name__)
 
@@ -58,6 +58,9 @@ def _db_path() -> str:
     return settings.mymode_db_path
 
 
+_made: set[str] = set()  # usage_log 표를 이미 확인한 서버 DB (호출마다 다시 묻지 않게)
+
+
 def record(
     kind: str,
     model: str,
@@ -77,9 +80,12 @@ def record(
     try:
         if kind not in KINDS:
             raise ValueError(f"모르는 종류: {kind}")
-        engine = create_engine(f"sqlite:///{_db_path()}", connect_args={"timeout": LOCK_WAIT_S})
+        engine = make_engine(_db_path(), lock_wait_s=LOCK_WAIT_S)
         try:
-            UsageLog.__table__.create(engine, checkfirst=True)
+            if str(engine.url) not in _made:
+                UsageLog.__table__.create(engine, checkfirst=True)
+                if is_shared(engine):
+                    _made.add(str(engine.url))
             with engine.begin() as con:
                 con.execute(
                     insert(UsageLog).values(
@@ -97,7 +103,7 @@ def record(
                     )
                 )
         finally:
-            engine.dispose()
+            close_engine(engine)
         return True
     except Exception as e:  # noqa: BLE001 — 기록 때문에 원래 호출이 깨지면 안 됨. 오류 글엔 경로 등이 섞일 수 있어 종류만
         log.warning("AI 호출 기록 실패 (%s %s): %s", kind, model, type(e).__name__)
