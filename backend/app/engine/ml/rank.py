@@ -20,6 +20,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from .. import config
 from ..preference import build_profile
 from ..scoring import score_program
 from . import features as F
@@ -74,11 +75,18 @@ def engine_scorer(world: World, ps: Persona, cutoff: int):
 
     def score(idx: np.ndarray) -> np.ndarray:
         out = np.empty(len(idx), dtype=np.float32)
-        for j, i in enumerate(idx):
-            i = int(i)
-            if i not in cache:
-                cache[i] = score_program(world.programs[i], profile, []).score
-            out[j] = cache[i]
+        was, config.CHANNEL_WEIGHT = (
+            config.CHANNEL_WEIGHT,
+            0.0,
+        )  # 비교 기준 = 채널 항목을 끈 엔진 (켠 것은 따로 잼)
+        try:
+            for j, i in enumerate(idx):
+                i = int(i)
+                if i not in cache:
+                    cache[i] = score_program(world.programs[i], profile, []).score
+                out[j] = cache[i]
+        finally:
+            config.CHANNEL_WEIGHT = was
         return out
 
     return score, profile
@@ -235,7 +243,7 @@ def baselines(test: TestSet, seed: int = 0) -> dict[str, np.ndarray]:
         "무작위": np.random.default_rng(seed).random(len(x)).astype(np.float32),
         "인기 채널 (모두 같은 순서)": x[:, 15] + 0.01 * x[:, 14],
         "평소 채널 (그분이 그 시각에 켜던 채널)": x[:, 7] + 0.01 * x[:, 5] + 1e-4 * x[:, 14],
-        "지금 엔진 점수": x[:, F.ENGINE],
+        "엔진 점수 (자주 보는 채널 끔)": x[:, F.ENGINE],
         # 엔진의 '자주 보는 채널' 항목 (D96, config.CHANNEL_WEIGHT): scoring._score 와 같은 식
         **{
             f"엔진 점수 + 자주 보는 채널 (무게 {cw})": (1 - cw) * x[:, F.ENGINE] + cw * test.ch_like

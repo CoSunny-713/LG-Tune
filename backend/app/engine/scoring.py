@@ -57,7 +57,8 @@ def _score(
         rescale = 1.0 / (1.0 - w["cast"])
         parts = {k: v * rescale for k, v in parts.items()}
     cw = config.CHANNEL_WEIGHT
-    if cw > 0 and channel_id is not None:  # 자주 보는 채널 (D96, 기본 끔 → 이 줄을 안 탐)
+    # 자주 보는 채널 (D96). 골라 본 채널 기록이 아직 없는 분은 이 항목을 빼고 나머지 무게 그대로 (출연자 정보 없을 때와 같은 방식)
+    if cw > 0 and channel_id is not None and profile.channel:
         parts = {k: v * (1 - cw) for k, v in parts.items()}
         parts["channel"] = cw * profile.channel.get(channel_id, 0.0)
     return Scored(

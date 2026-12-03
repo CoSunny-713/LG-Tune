@@ -62,11 +62,11 @@ CHANNEL_WEIGHT = 0.2  # 하루표에 넣어 볼 '자주 보는 채널' 무게 (�
 def _planned(i, ml_scores: dict[str, float] | None = None, channel_weight: float = 0.0) -> set[str]:
     i.profile.ml_scores = ml_scores or {}
     config.ML_SCORE_MODE = "rank" if ml_scores else "off"
-    config.CHANNEL_WEIGHT = channel_weight
+    was, config.CHANNEL_WEIGHT = config.CHANNEL_WEIGHT, channel_weight
     try:
         plan = build_plan(i.programs, i.lg_contents, i.senior, i.profile, i.rules, i.day, i.numbered_channels)
     finally:
-        config.ML_SCORE_MODE, config.CHANNEL_WEIGHT = "off", 0.0
+        config.ML_SCORE_MODE, config.CHANNEL_WEIGHT = "off", was
     return {e.program_id for e in plan.entries if isinstance(e.source, Program) and e.fill_why != "explore"}
 
 

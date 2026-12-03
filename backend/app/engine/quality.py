@@ -21,7 +21,14 @@ from .preference import Profile, band_of
 from .rules import RuleSet
 from .scoring import score_lg, score_program
 
-TASTE_BASIS = ("series", "cast:", "genre:", "timeslot", "representative")
+TASTE_BASIS = (
+    "series",
+    "cast:",
+    "genre:",
+    "timeslot",
+    "representative",
+    "channel",
+)  # channel = 직접 골라 본 채널 (D96)
 
 
 def _clock(text) -> time | None:

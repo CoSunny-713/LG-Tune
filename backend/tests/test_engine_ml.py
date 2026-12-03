@@ -54,11 +54,12 @@ def _program(channel):
     )  # fmt: skip
 
 
-def test_channel_term_is_off_by_default():
-    """자주 보는 채널 (D96): 꺼져 있으면 채널 취향이 있어도 점수·내역이 전과 똑같다."""
+def test_channel_term_off_means_no_change(monkeypatch):
+    """자주 보는 채널 (D96): 무게를 0 으로 두면 채널 취향이 있어도 점수·내역이 전과 똑같다 (되돌리는 길)."""
     from app.engine.scoring import score_program
 
-    assert config.CHANNEL_WEIGHT == 0.0
+    assert config.CHANNEL_WEIGHT == 0.2  # 12/3 사용자 결정으로 켬
+    monkeypatch.setattr(config, "CHANNEL_WEIGHT", 0.0)
     plain = score_program(_program("KBS1"), _profile(), [])
     liked = score_program(_program("KBS1"), _profile(channel={"KBS1": 1.0}), [])
     assert liked == plain and "channel" not in liked.parts
@@ -68,6 +69,7 @@ def test_channel_term_blends_when_on(monkeypatch):
     from app.engine.scoring import score_program
 
     profile = _profile(channel={"KBS1": 1.0, "MBC": 0.5})
+    monkeypatch.setattr(config, "CHANNEL_WEIGHT", 0.0)
     base = score_program(_program("KBS1"), profile, []).score
     monkeypatch.setattr(config, "CHANNEL_WEIGHT", 0.2)
     on = {c: score_program(_program(c), profile, []) for c in ("KBS1", "MBC", "SBS")}
