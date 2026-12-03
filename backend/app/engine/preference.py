@@ -89,6 +89,12 @@ class Profile:
     )  # 장르 목록 기준, 시청 시간 중 그 장르가 든 비율
     trial_genres: tuple[str, ...] = ()  # 관심사 맛보기 장르 (D73): 바꾼 뒤 며칠, 새로 추천 칸에 먼저
     choice: "ChoiceModel | None" = None  # 배운 선택 모형 (D78). None = 손 가중치
+    channel: dict[str, float] = field(
+        default_factory=dict
+    )  # 채널 → 골라 본 정도 0~1 (D96, config.CHANNEL_WEIGHT 가 0 이면 안 씀)
+    ml_scores: dict[str, float] = field(
+        default_factory=dict
+    )  # 방송 ID → 밖에서 학습한 모델 점수 (D95). 비어 있으면 엔진 점수 그대로
     pick_rate: dict[int, float] = field(
         default_factory=dict
     )  # 시각 → 하루 평균 '직접 고른' 횟수/분 (기대 시청 D78). 비면 모름
@@ -431,13 +437,15 @@ def build_profile(
     """시청 기록과 첫날 관심사(seed_prefs)를 섞어 취향표를 만든다. 관심사를 바꾸면 다음 계산에 바로 반영된다."""
     weighted = weigh_logs(logs, today)
     series, cast, genre, slot = defaultdict(float), defaultdict(float), defaultdict(float), defaultdict(float)
-    slot_hour, hour_weight = defaultdict(float), defaultdict(float)
+    slot_hour, hour_weight, channel = defaultdict(float), defaultdict(float), defaultdict(float)
     for w in weighted:
         if w.log.feedback != "next":  # '다음에'는 시리즈 점수 변화 0 (D59)
             series[w.log.series_key] += w.weight * config.END_REASON_WEIGHT.get(
                 w.log.end_reason or "completed", 1.0
             )
         slot_hour[w.log.started_at.hour] += w.weight
+        if w.log.how_started != "continued":  # 틀어 둔 것 말고 직접 고른 채널만
+            channel[w.log.channel_id] += w.weight
         hour_weight[w.log.started_at.hour] += w.recency  # 반감기만
         for g in genres_of(w.log):
             genre[g] += w.weight
@@ -474,6 +482,7 @@ def build_profile(
         on_ratio=on_ratio,
         cold_fill=cold,
         genre_by_band=genre_by_band,
+        channel=_normalize(channel),
         timeslot_hour={
             h: share * v + (1 - share) * config.NEUTRAL_TIMESLOT for h, v in _normalize(slot_hour).items()
         },

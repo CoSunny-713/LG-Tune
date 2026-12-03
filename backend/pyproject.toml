@@ -20,6 +20,11 @@ dev = [
     "ruff>=0.7",
     "hypothesis>=6.170.21",
 ]
+# 추천 모델 학습·시험용 (app/engine/ml). 서버 실행에는 필요 없음: uv sync --group ml
+ml = [
+    "lightgbm>=4.5",
+    "numpy>=2.0",
+]
 
 [tool.ruff]
 line-length = 110

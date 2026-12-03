@@ -76,7 +76,12 @@ def test_empty_means_no_default(client, db):
     assert client.get("/api/schedules/s3", params={"date": DAY}).status_code == 200
 
 
-def test_change_reaches_schedule(client):
+def test_change_reaches_schedule(client, monkeypatch):
+    from app.engine import config
+
+    # 되돌릴 때 '맛보기' 칸이 새로 생기는데, 샘플에서는 그 칸이 원래 방송과 우연히 같아서 "그대로"가 성립함.
+    # 채널 항목(D96)을 켜면 맛보기 칸이 다른 방송으로 잡혀 이 비교가 깨지므로 여기서는 끄고 본다.
+    monkeypatch.setattr(config, "CHANNEL_WEIGHT", 0.0)
     before = plan_of(client, "s3")  # s3: 기록 적음 → 관심사 영향 큼
     client.put(URL.format("s3"), json={"genres": ["뉴스", "시사"], "date": DAY})
     after = plan_of(client, "s3")

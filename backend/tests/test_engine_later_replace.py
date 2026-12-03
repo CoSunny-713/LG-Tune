@@ -21,6 +21,12 @@ DECLINED = "KBS1-20261201-1630"
 REPLACEMENT = "TVC-20261201-1630"
 
 
+@pytest.fixture(autouse=True)
+def _channel_term_off(monkeypatch):
+    """이 파일의 사례는 샘플 편성에서 '어느 방송이 뽑히는지'까지 정해 둔 것 — 다른 규칙을 보는 테스트라 채널 항목(D96)은 끄고 본다."""
+    monkeypatch.setattr(config, "CHANNEL_WEIGHT", 0.0)
+
+
 @pytest.fixture
 def db(tmp_path):
     return tmp_path / "later.db"

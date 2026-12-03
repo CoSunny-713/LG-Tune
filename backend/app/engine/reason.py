@@ -132,6 +132,8 @@ def _from_score(e: Entry) -> Reason:
         return Reason(f"좋아하시는 {e.scored.top_genre} " + ieyo("방송"), f"genre:{e.scored.top_genre}")
     if top == "timeslot":
         return Reason("이 시간에 자주 보시는 " + ieyo("방송"), "timeslot")
+    if top == "channel":  # 자주 보는 채널 (D96, config.CHANNEL_WEIGHT 를 켰을 때만 생김)
+        return Reason(f"자주 보시는 채널({e.channel_id})의 " + ieyo("방송"), "channel")
     if top == "fresh":
         if getattr(p, "is_live", False):
             return Reason(ieyo("생방송"), "live")
