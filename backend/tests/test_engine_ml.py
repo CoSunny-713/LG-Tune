@@ -40,6 +40,65 @@ def test_remap_leaves_programs_without_model_score():
     assert remap(scored, {}) == scored and remap(scored, {"p0": 1.0}) == scored
 
 
+def _profile(**kw):
+    from app.engine.preference import Profile
+
+    return Profile(series={}, cast={}, genre={"뉴스": 1.0}, timeslot={}, history_share=0.5, n_logs=10, **kw)
+
+
+def _program(channel):
+    t = datetime(2026, 12, 1, 9)
+    return SimpleNamespace(
+        id=f"{channel}-1", channel_id=channel, series_key="s", genre="뉴스", genres=["뉴스"], cast=[],
+        cast_roles={}, is_new=False, is_live=False, start=t, end=t + timedelta(minutes=60),
+    )  # fmt: skip
+
+
+def test_channel_term_is_off_by_default():
+    """자주 보는 채널 (D96): 꺼져 있으면 채널 취향이 있어도 점수·내역이 전과 똑같다."""
+    from app.engine.scoring import score_program
+
+    assert config.CHANNEL_WEIGHT == 0.0
+    plain = score_program(_program("KBS1"), _profile(), [])
+    liked = score_program(_program("KBS1"), _profile(channel={"KBS1": 1.0}), [])
+    assert liked == plain and "channel" not in liked.parts
+
+
+def test_channel_term_blends_when_on(monkeypatch):
+    from app.engine.scoring import score_program
+
+    profile = _profile(channel={"KBS1": 1.0, "MBC": 0.5})
+    base = score_program(_program("KBS1"), profile, []).score
+    monkeypatch.setattr(config, "CHANNEL_WEIGHT", 0.2)
+    on = {c: score_program(_program(c), profile, []) for c in ("KBS1", "MBC", "SBS")}
+    assert on["KBS1"].score == pytest.approx(0.8 * base + 0.2 * 1.0)  # ml/rank.py 의 비교 줄과 같은 식
+    assert on["KBS1"].score > on["MBC"].score > on["SBS"].score
+    assert on["SBS"].parts["channel"] == 0.0
+
+
+def test_profile_learns_picked_channels_not_left_on():
+    from app.engine.preference import build_profile
+    from app.models.db import Senior, WatchLog
+
+    def log(channel, how, day):
+        return WatchLog(
+            senior_id="x", channel_id=channel, series_key=f"s-{channel}", genre="뉴스", genres=["뉴스"], cast=[],
+            started_at=datetime(2026, 12, day, 9), watched_min=40, feedback="none", how_started=how,
+            cancelled=False, end_reason="completed",
+        )  # fmt: skip
+
+    senior = Senior(id="x", name="x", age=70, wake_time="06:00", sleep_time="22:00", pref_source="child",
+                    seed_prefs={}, family_picks=[], fixed_breaks=[])  # fmt: skip
+    logs = [
+        log("KBS1", "chosen", 1),
+        log("KBS1", "chosen", 2),
+        log("MBC", "chosen", 3),
+        log("SBS", "continued", 3),
+    ]
+    channel = build_profile(logs, senior, datetime(2026, 12, 4).date()).channel
+    assert channel["KBS1"] == 1.0 and 0 < channel["MBC"] < 1 and "SBS" not in channel
+
+
 # ───────── 아래는 numpy 가 있을 때만 ─────────
 
 
@@ -103,7 +162,7 @@ def test_hit_table_splits_ties_fairly():
 
     z = np.zeros(1, dtype=np.int32)
     test = TestSet(
-        x=np.zeros((4, 1)), cand=np.zeros(4, dtype=np.int32), off=np.array([0, 4]), pos=np.array([2]),
+        x=np.zeros((4, 1)), ch_like=np.zeros(4), cand=np.zeros(4, dtype=np.int32), off=np.array([0, 4]), pos=np.array([2]),
         uid=z, day=z, t=np.zeros(1), true=np.array([[0, 1]]), taste=np.array([[0, 1]]),
     )  # fmt: skip
     assert hit_table(test, np.array([0.0, 0.0, 0.0, 0.0]))["hit1"] == 0.25  # 넷이 같으면 1/4
@@ -129,3 +188,17 @@ def test_ranker_learns_and_beats_random(small_world):
     res = rank.evaluate(test, scores, seen)
     assert res["model"]["전체"]["hit5"] > res["무작위"]["전체"]["hit5"]
     assert set(test.uid.tolist()) - seen  # 학습에 안 쓴 분도 시험에 들어 있음
+
+
+def test_world_matches_public_numbers(small_world):
+    """요인 세기 (D96): 채널 점유율 표가 100% 이고, 관성이 있는 세계에서 '틀어 둔' 시청이 실제로 생긴다."""
+    from app.engine.ml.world import CHANNEL_SHARE, OTHER_SHARE, channel_popularity, keep_prob, static_weight
+
+    world, people = small_world
+    assert abs(sum(CHANNEL_SHARE.values()) + OTHER_SHARE - 100.0) < 1e-9 and OTHER_SHARE > 0
+    pop = channel_popularity(["KBS1", *[f"작은채널{i}" for i in range(50)]])
+    assert abs(pop.sum() - 1.0) < 1e-9 and pop[0] > pop[1]
+    assert any(e.how == "continued" for p in people for e in p.events)
+    ps = people[0]
+    keep = keep_prob(world, ps, static_weight(world, ps), 0)
+    assert ps.stickiness <= keep <= 1.0  # 아무리 안 맞아도 관성만큼은 그대로 봄

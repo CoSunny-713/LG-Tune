@@ -38,11 +38,13 @@ from .world import (
 
 NEG = 40  # 학습 때 한 선택마다 뽑는 '안 고른 방송' 수
 KS = (1, 5, 10)
+CHANNEL_WEIGHTS = (0.1, 0.2, 0.3)  # 엔진에 넣어 볼 '자주 보는 채널' 무게
 
 
 @dataclass
 class TestSet:
     x: np.ndarray  # (줄, 특징)
+    ch_like: np.ndarray  # 줄 → 엔진 취향표의 '그 채널을 골라 본 정도' (Profile.channel, 0~1)
     cand: np.ndarray  # 줄 → 방송 번호
     off: np.ndarray  # 선택 → 줄 시작 (길이 = 선택 수 + 1)
     pos: np.ndarray  # 선택 → 그 안에서 실제 고른 줄
@@ -88,7 +90,8 @@ def _user_rows(uid: int) -> dict:
     by_day: dict[int, list] = {}
     for e in picks(ps):
         by_day.setdefault(e.d, []).append(e)
-    out: dict[str, list] = {k: [] for k in ("tx", "ty", "tg", "vx", "vy", "vg", "ex", "ec", "en", "ep", "em")}
+    keys = ("tx", "ty", "tg", "vx", "vy", "vg", "ex", "ec", "en", "ep", "em", "eh")
+    out: dict[str, list] = {k: [] for k in keys}
     if uid in _G["seen"]:
         for d in [*TRAIN_DAYS, VAL_DAY]:
             if not by_day.get(d):
@@ -109,10 +112,12 @@ def _user_rows(uid: int) -> dict:
                 out[kg].append(len(idx))
     crowd = _G["crowd"][TEST_CUTOFF]
     st = F.make_state(world, lg, TEST_CUTOFF)
-    cf, (eng, _) = F.crowd_taste(st, crowd), engine_scorer(world, ps, TEST_CUTOFF)
+    cf, (eng, profile) = F.crowd_taste(st, crowd), engine_scorer(world, ps, TEST_CUTOFF)
+    liked_ch = np.asarray([profile.channel.get(c, 0.0) for c in world.channels], dtype=np.float32)
     for d in TEST_DAYS:
         for e in by_day.get(d, []):
             cand = world.airing(d, e.t)
+            out["eh"].append(liked_ch[world.ch[cand]])
             out["ex"].append(F.rows(world, st, crowd, cf, cand, e.t, d, eng(cand)))
             out["ec"].append(cand)
             out["en"].append(len(cand))
@@ -144,6 +149,7 @@ def build_dataset(workers: int = 4):
     meta = np.asarray(flat("em"), dtype=np.float64)
     test = TestSet(
         x=cat("ex"),
+        ch_like=cat("eh").astype(np.float32),
         cand=cat("ec").astype(np.int32),
         off=np.r_[0, np.cumsum(flat("en"))].astype(np.int64),
         pos=np.asarray(flat("ep"), dtype=np.int64),
@@ -230,7 +236,11 @@ def baselines(test: TestSet, seed: int = 0) -> dict[str, np.ndarray]:
         "인기 채널 (모두 같은 순서)": x[:, 15] + 0.01 * x[:, 14],
         "평소 채널 (그분이 그 시각에 켜던 채널)": x[:, 7] + 0.01 * x[:, 5] + 1e-4 * x[:, 14],
         "지금 엔진 점수": x[:, F.ENGINE],
-        "엔진 점수 + 그분이 고르던 채널 (손으로 더함, 학습 없음)": x[:, F.ENGINE] + x[:, 6],
+        # 엔진의 '자주 보는 채널' 항목 (D96, config.CHANNEL_WEIGHT): scoring._score 와 같은 식
+        **{
+            f"엔진 점수 + 자주 보는 채널 (무게 {cw})": (1 - cw) * x[:, F.ENGINE] + cw * test.ch_like
+            for cw in CHANNEL_WEIGHTS
+        },
     }
 
 

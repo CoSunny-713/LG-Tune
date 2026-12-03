@@ -55,6 +55,64 @@ _HIDDEN_FALLBACK = frozenset(
 HIDDEN_CHANNELS = getattr(config, "HIDDEN_CHANNELS", _HIDDEN_FALLBACK)
 
 
+# ───────── 요인 세기의 근거 (D96) ─────────
+# 공개 통계에 맞춘 것과, 근거를 못 찾아 가정으로 둔 것을 나눠 적는다. 결과 문서의 표도 이 목록에서 나온다.
+CALIBRATION = [
+    # (요인, 값, 근거)
+    (
+        "하루 시청 시간",
+        "평균 약 3시간 30분 (1시간~6시간 10분)",
+        "통계청 2025 고령자 통계: 방송 시청 하루 3시간 30분",
+    ),
+    (
+        "채널 쏠림",
+        "지상파 5 + 종편 4 채널이 시청의 약 65%",
+        "방미통위 2024년도 시청점유율: KBS 20.9·MBC 11.0·SBS 7.6·EBS 1.9·TV조선 7.4·JTBC 6.1·채널A 4.9·MBN 4.8%"
+        + " (전 연령·계열 채널 포함 값. 고령층만의 값은 못 찾음)",
+    ),
+    (
+        "보는 채널 수",
+        "14일 동안 15~20개",
+        "닐슨 2016(미국): 50세 이상은 한 달에 22.4개 채널 시청 (받는 채널 206개). 한국 값은 못 찾음",
+    ),
+    (
+        "틀어 두는 관성 (방송이 끝나도 채널 그대로)",
+        "40~85%, 다음 방송이 안 맞으면 절반",
+        "근거 없음, 가정값 (물려받기 효과는 연구로 확인되나 비율은 못 찾음)",
+    ),
+    ("켜면 마지막 채널 그대로 보기", "30~70%", "근거 없음, 가정값"),
+    ("자동으로 넘어간 방송을 그대로 볼 확률", "관성 + (1 − 관성) × 그 방송 선호 순위⁴", "근거 없음, 가정값"),
+    (
+        "장르 취향 분포·취향 묶음 10부류",
+        "장르 1~3개에 몰림",
+        "근거 없음, 가정값 (고령층 장르별 시청 비중 공개 표 못 찾음)",
+    ),
+    ("약속 시청·그날 기분·물림·우연 시청", "앞 실험과 같음", "근거 없음, 가정값"),
+]
+# 방미통위 2024년도 시청점유율(%)을 대표 채널에 그대로 줌 (KBS 는 1·2 에 반씩, CJ ENM·스카이라이프 계열은 아래처럼 — 나누는 비율은 가정)
+CHANNEL_SHARE = {
+    "KBS1": 10.43, "KBS2": 10.43, "MBC": 10.98, "SBS": 7.55, "EBS1": 1.86,
+    "TV조선": 7.44, "JTBC": 6.15, "채널A": 4.88, "MBN": 4.75,
+    "YTN": 3.46, "연합뉴스TV": 3.29, "tvN": 5.5, "ENA": 3.69,
+}  # fmt: skip
+OTHER_SHARE = 100.0 - sum(CHANNEL_SHARE.values())  # 나머지 채널 전체 몫 (번호가 앞일수록 조금 더)
+MAIN_CHANNELS = ("KBS1", "KBS2", "MBC", "SBS", "EBS1", "TV조선", "JTBC", "채널A", "MBN")
+POP_POWER = 1.15  # 채널 점유율을 따르는 세기 (실제 쏠림이 위 65% 근처가 되게 맞춘 값)
+
+
+def channel_popularity(channels: list[str]) -> np.ndarray:
+    rest = [i for i, c in enumerate(channels) if c not in CHANNEL_SHARE]
+    decay = np.asarray([(1.0 + k / 20.0) ** -1.0 for k in range(len(rest))])
+    pop = np.zeros(len(channels))
+    for i, c in enumerate(channels):
+        pop[i] = CHANNEL_SHARE.get(c, 0.0)
+    if rest:
+        pop[rest] = OTHER_SHARE * decay / decay.sum()
+    if pop.sum() <= 0:
+        pop[:] = 1.0
+    return pop / pop.sum()
+
+
 # ───────── 편성표 ─────────
 
 
@@ -131,7 +189,7 @@ class World:
     day: np.ndarray  # 방송 → 며칠째 (0부터)
     cast_of: list[tuple[int, ...]]
     by_day: list[np.ndarray]  # 며칠째 → 그날 방송 번호들
-    ch_pop: np.ndarray  # 채널 인기 (번호 순서로 만든 숨긴 값)
+    ch_pop: np.ndarray  # 채널 인기 (공개 시청점유율에 맞춘 숨긴 값, 합 1)
     daily: list[tuple[int, int, int]] = field(
         default_factory=list
     )  # 날마다 같은 시각에 하는 (시리즈, 채널, 시)
@@ -224,7 +282,7 @@ def build_world(
         day=dy_a,
         cast_of=cast_of,
         by_day=[np.flatnonzero(dy_a == n) for n in range(days)],
-        ch_pop=(1.0 + np.arange(len(channels)) / 3.0) ** -1.3,
+        ch_pop=channel_popularity(channels),
     )
     # 날마다 같은 시각에 하는 방송 (약속 시청 후보): 같은 (시리즈, 채널, 시)가 열흘 넘게 나옴
     seen: dict[tuple[int, int, int], set[int]] = {}
@@ -259,6 +317,7 @@ class Persona:
     early_exit: float
     off_day: float
     pop_power: float  # 채널 인기를 따르는 정도
+    open_stay: float  # TV 를 켰을 때 마지막에 보던 채널을 그대로 볼 확률 (관성)
     mood_p: float  # 그날 기분이 생길 확률
     events: list[tuple] = field(default_factory=list)  # 아래 simulate 참고
 
@@ -378,12 +437,13 @@ def make_personas(world: World, n: int, seed: int = 0, hidden: bool = True) -> l
             fav_ch=fav_ch,
             routines=routines,
             habit=habit,
-            daily_minutes=float(rng.uniform(150, 420)),
-            stickiness=float(rng.uniform(0.15, 0.8)),
+            daily_minutes=float(rng.triangular(70, 230, 430)),
+            stickiness=float(rng.uniform(0.4, 0.85)) if hidden else float(rng.uniform(0.15, 0.8)),
+            open_stay=float(rng.uniform(0.3, 0.7)) if hidden else 0.0,
             noise=float(rng.uniform(0.03, 0.3)),
             early_exit=float(rng.uniform(0.15, 0.45)),
             off_day=float(rng.uniform(0.0, 0.12)),
-            pop_power=float(rng.uniform(0.6, 1.2)) if hidden else 0.0,
+            pop_power=POP_POWER * float(rng.uniform(0.7, 1.3)) if hidden else 0.0,
             mood_p=0.5 if hidden else 0.0,
         )
         p.events = simulate(world, p, np.random.default_rng([seed, 7, uid, 1 if hidden else 0]), hidden)
@@ -406,6 +466,20 @@ def static_weight(world: World, ps: Persona) -> np.ndarray:
     return w
 
 
+def _taste_weight(world: World, ps: Persona, base: np.ndarray, idx: np.ndarray) -> np.ndarray:
+    """평소 취향으로 본 무게 (시간대·기분·물림은 뺀 값)."""
+    return base[idx] * (0.02 + ps.genre[world.ge[idx]] * len(world.genres)) ** 1.5
+
+
+def keep_prob(world: World, ps: Persona, base: np.ndarray, i: int) -> float:
+    """자동으로 방송 i 로 넘어갔을 때 그대로 볼 확률 (가정값): 관성 + (1 − 관성) × 선호 순위⁴.
+    선호 순위 = 그 시각 방송 중인 것들 가운데 이 방송보다 덜 좋아하는 것의 비율 (0~1)."""
+    cand = world.airing(int(world.day[i]), float(world.start[i]), 0.01)
+    w = _taste_weight(world, ps, base, cand)
+    q = float((w < _taste_weight(world, ps, base, np.asarray([i]))[0]).mean())
+    return ps.stickiness + (1 - ps.stickiness) * q**4
+
+
 def _band(hour: int) -> int:
     return next((i for i, (a, b) in enumerate(BANDS) if a <= hour < b), len(BANDS) - 1)
 
@@ -422,6 +496,7 @@ def simulate(world: World, ps: Persona, rng: np.random.Generator, hidden: bool =
         for i in np.flatnonzero((world.se == s) & (world.ch == c) & (world.start % 1440 // 60 == h)):
             routine_at.setdefault(int(world.day[i]), []).append((int(i), adh))
     events: list[Event] = []
+    channel = -1  # 마지막에 보던 채널 (TV 를 꺼도, 날이 바뀌어도 남음)
     for d in range(len(world.days)):
         if rng.random() < ps.off_day:
             continue
@@ -441,13 +516,14 @@ def simulate(world: World, ps: Persona, rng: np.random.Generator, hidden: bool =
             length = min(left, rng.uniform(40, 180))
             sessions.append((d * 1440 + h * 60 + float(rng.choice([0, 0, 10, 30, 50])), length, -1))
             left -= length
-        busy, channel = 0.0, -1
+        busy = 0.0
         for t0, length, forced in sorted(sessions):
             if forced >= 0 and t0 < busy:
                 continue  # 이미 다른 걸 보는 중이면 약속 방송은 놓침
             t = max(t0, busy)
             end = min(t + length, (d + 1) * 1440.0)
-            how = "chosen"
+            # 관성 ①: 켜면 마지막 채널이 나오고, 그대로 보기도 함
+            how = "continued" if forced < 0 and channel >= 0 and rng.random() < ps.open_stay else "chosen"
             while t < end:
                 cand = world.airing(d, t, 1.0 if how == "continued" else MIN_LEFT_MIN)
                 if len(cand) == 0:
@@ -456,7 +532,16 @@ def simulate(world: World, ps: Persona, rng: np.random.Generator, hidden: bool =
                 same = cand[world.ch[cand] == channel]
                 if forced >= 0:
                     p, forced = forced, -1
-                elif how == "continued" and len(same):
+                elif (
+                    how == "continued"
+                    and len(same)
+                    and not (
+                        hidden  # 관성 ②: 넘어온 방송이 취향 아래쪽 절반이면 둘 중 한 번은 돌림
+                        and _taste_weight(world, ps, base, same[:1])[0]
+                        < np.median(_taste_weight(world, ps, base, cand))
+                        and rng.random() < 0.5
+                    )
+                ):
                     p = int(same[0])
                 else:
                     how = "chosen"

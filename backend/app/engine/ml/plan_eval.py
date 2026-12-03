@@ -19,9 +19,10 @@ from . import features as F
 from .rank import engine_scorer
 from .split import TEST_CUTOFF, TEST_DAYS
 from .split import G as _G
-from .world import picks, watch_logs
+from .world import keep_prob, picks, static_weight, watch_logs
 
 _S: dict = {}
+VARIANTS = ("engine", "channel", "model")  # 지금 엔진 · 엔진 + 자주 보는 채널 · 모델 순서로
 
 
 def _session():
@@ -55,13 +56,17 @@ def _session():
     return _S["session"]
 
 
-def _planned(i, ml_scores: dict[str, float] | None) -> set[str]:
+CHANNEL_WEIGHT = 0.2  # 하루표에 넣어 볼 '자주 보는 채널' 무게 (미리 정한 값, 시험 결과로 고르지 않음)
+
+
+def _planned(i, ml_scores: dict[str, float] | None = None, channel_weight: float = 0.0) -> set[str]:
     i.profile.ml_scores = ml_scores or {}
     config.ML_SCORE_MODE = "rank" if ml_scores else "off"
+    config.CHANNEL_WEIGHT = channel_weight
     try:
         plan = build_plan(i.programs, i.lg_contents, i.senior, i.profile, i.rules, i.day, i.numbered_channels)
     finally:
-        config.ML_SCORE_MODE = "off"
+        config.ML_SCORE_MODE, config.CHANNEL_WEIGHT = "off", 0.0
     return {e.program_id for e in plan.entries if isinstance(e.source, Program) and e.fill_why != "explore"}
 
 
@@ -106,25 +111,32 @@ def _one(uid: int) -> dict:
     )
     s.add_all(watch_logs(world, ps, TEST_CUTOFF))
     s.commit()
-    out = {"actual": 0, "base_hit": 0, "base_n": 0, "ml_hit": 0, "ml_n": 0, "same": 0}
+    base_w = static_weight(world, ps)
+    index = _G["pid"]
+    out = {"actual": 0, "same": 0, **{f"{v}_{k}": 0.0 for v in VARIANTS for k in ("hit", "n", "keep")}}
     for k, d in enumerate(TEST_DAYS):
         actual = {world.programs[e.p].id for e in picks(ps, range(d, d + 1))}
         ml = dict(
             zip([world.programs[i].id for i in world.by_day[d]], _G["ml"][uid][k].tolist(), strict=True)
         )
         i = load_inputs(s, sid, world.days[d])
-        base, new = _planned(i, None), _planned(i, ml)
+        plans = {
+            "engine": _planned(i),
+            "channel": _planned(i, channel_weight=CHANNEL_WEIGHT),
+            "model": _planned(i, ml),
+        }
         out["actual"] += len(actual)
-        out["base_hit"] += len(base & actual)
-        out["base_n"] += len(base)
-        out["ml_hit"] += len(new & actual)
-        out["ml_n"] += len(new)
-        out["same"] += len(base & new)
+        out["same"] += len(plans["engine"] & plans["model"])
+        for v, slots in plans.items():
+            out[f"{v}_hit"] += len(slots & actual)
+            out[f"{v}_n"] += len(slots)
+            out[f"{v}_keep"] += sum(keep_prob(world, ps, base_w, index[pid]) for pid in slots)
     return out
 
 
 def run(world, personas, model, keep, n: int, n_seen: int, log=print) -> dict:
     """n 명 (학습에 쓴 분·처음 보는 분 반반)."""
+    _G["pid"] = {p.id: i for i, p in enumerate(world.programs)}
     half = n // 2
     uids = [*range(half), *range(n_seen, min(len(personas), n_seen + n - half))]
     # 두 번에 나눔: 나눈 프로세스 안에서 LightGBM 을 부르면 멈출 수 있어서(fork 뒤 OpenMP), 점수는 부모가 매긴다
@@ -134,23 +146,16 @@ def run(world, personas, model, keep, n: int, n_seen: int, log=print) -> dict:
     del feats
     with mp.get_context("fork").Pool(4) as pool:
         parts = pool.map(_one, uids, chunksize=2)
-    tot = {k: int(np.sum([p[k] for p in parts])) for k in parts[0]}
+    tot = {k: float(np.sum([p[k] for p in parts])) for k in parts[0]}
     rate = lambda a, b: round(a / b, 4) if b else None
-    res = {
-        "seniors": len(uids),
-        "days": len(TEST_DAYS),
-        "actual_picks": tot["actual"],
-        "engine": {
-            "hit_rate": rate(tot["base_hit"], tot["actual"]),
-            "precision": rate(tot["base_hit"], tot["base_n"]),
-            "slots_per_day": round(tot["base_n"] / len(uids) / len(TEST_DAYS), 1),
-        },
-        "with_model": {
-            "hit_rate": rate(tot["ml_hit"], tot["actual"]),
-            "precision": rate(tot["ml_hit"], tot["ml_n"]),
-            "slots_per_day": round(tot["ml_n"] / len(uids) / len(TEST_DAYS), 1),
-        },
-        "same_slots": rate(tot["same"], tot["base_n"]),
-    }
-    log(f"하루표: 엔진 {res['engine']} / 모델 꽂음 {res['with_model']}")
+    res = {"seniors": len(uids), "days": len(TEST_DAYS), "actual_picks": int(tot["actual"])}
+    for v in VARIANTS:
+        res[v] = {
+            "hit_rate": rate(tot[f"{v}_hit"], tot["actual"]),
+            "precision": rate(tot[f"{v}_hit"], tot[f"{v}_n"]),
+            "keep": rate(tot[f"{v}_keep"], tot[f"{v}_n"]),  # 자동으로 넘어갔을 때 그대로 볼 확률 (평균)
+            "slots_per_day": round(tot[f"{v}_n"] / len(uids) / len(TEST_DAYS), 1),
+        }
+    res["same_slots"] = rate(tot["same"], tot["engine_n"])
+    log(f"하루표: { {v: res[v] for v in VARIANTS} }")
     return res

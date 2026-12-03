@@ -34,6 +34,7 @@ def _score(
     fresh: bool,
     family: bool,
     roles: dict | None = None,
+    channel_id: str | None = None,
 ) -> Scored:
     liked_cast = {
         n: profile.cast.get(n, 0.0) * config.CAST_ROLE_WEIGHT.get((roles or {}).get(n), 1.0) for n in cast
@@ -55,6 +56,10 @@ def _score(
     if not cast:  # 출연자 정보 없음 → 출연자 항목 빼고 나머지로 비율 맞춤
         rescale = 1.0 / (1.0 - w["cast"])
         parts = {k: v * rescale for k, v in parts.items()}
+    cw = config.CHANNEL_WEIGHT
+    if cw > 0 and channel_id is not None:  # 자주 보는 채널 (D96, 기본 끔 → 이 줄을 안 탐)
+        parts = {k: v * (1 - cw) for k, v in parts.items()}
+        parts["channel"] = cw * profile.channel.get(channel_id, 0.0)
     return Scored(
         score=sum(parts.values()),
         parts=parts,
@@ -77,6 +82,7 @@ def score_program(p: Program, profile: Profile, family_picks: list[str]) -> Scor
         cast=p.cast or [],
         genres=genres_of(p),
         when=p.start,
+        channel_id=p.channel_id,
         roles=getattr(p, "cast_roles", None),
         fresh=bool(p.is_new or p.is_live),
         family=p.series_key in (family_picks or []),

@@ -369,6 +369,7 @@ def _basis_holds(b: str, e: Entry, plan: Plan, senior: Senior, profile: Profile,
             q.source.series_key == series and not same_episode(q.source, src) for q in plan.picks()
         ),
         "family": lambda: series in (senior.family_picks or []),
+        "channel": lambda: profile.channel.get(e.channel_id, 0) > 0,
         "pin": lambda: f.is_pinned(series),
         "prefer": lambda: f.prefer_holds(arg, e.start, genres_of(src)),
         "representative": lambda: (
