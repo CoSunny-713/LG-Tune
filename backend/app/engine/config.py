@@ -90,6 +90,10 @@ CHOICE_RIDGE = 3.0  # 출발점으로 당기는 세기. 조정용 90명 예측 �
 CHOICE_NEWTON_STEPS = 12
 CHOICE_JUST_STARTED_MIN = 10  # '방송 시작 직후' 특징: 시작 뒤 이 분 안에 고름
 
+# 학습한 순위 모델 점수 꽂기 (D95, ml/): "off" = 엔진 점수 그대로, "rank" = Profile.ml_scores 순서로 엔진 점수를 다시 나눔
+# 가상 어르신으로만 학습·시험함 → 기본 끔. 실제 시청 기록으로 다시 재서 오를 때만 켬 (ml/rank.py)
+ML_SCORE_MODE = "off"
+
 # 규칙 6. 빈 시간
 SHORT_GAP_MIN = 20  # 이보다 짧은 빈 시간은 앞 채널 그대로(기상 직후엔 비움), 이상이면 LG채널·VOD
 

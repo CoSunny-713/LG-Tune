@@ -89,6 +89,9 @@ class Profile:
     )  # 장르 목록 기준, 시청 시간 중 그 장르가 든 비율
     trial_genres: tuple[str, ...] = ()  # 관심사 맛보기 장르 (D73): 바꾼 뒤 며칠, 새로 추천 칸에 먼저
     choice: "ChoiceModel | None" = None  # 배운 선택 모형 (D78). None = 손 가중치
+    ml_scores: dict[str, float] = field(
+        default_factory=dict
+    )  # 방송 ID → 밖에서 학습한 모델 점수 (D95). 비어 있으면 엔진 점수 그대로
     pick_rate: dict[int, float] = field(
         default_factory=dict
     )  # 시각 → 하루 평균 '직접 고른' 횟수/분 (기대 시청 D78). 비면 모름
