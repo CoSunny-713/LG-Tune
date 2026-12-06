@@ -180,6 +180,10 @@ def build_plan(
     knows_taste = profile.knows_taste
     family = senior.family_picks or []
     scored = [(p, score_program(p, profile, family)) for p in programs]
+    if config.ML_SCORE_MODE != "off" and profile.ml_scores:  # 학습 모델 점수 꽂는 자리 (D95, 기본 끔)
+        from .ml.hook import remap
+
+        scored = remap(scored, profile.ml_scores)
     dropped: dict[str, str] = {}
 
     # 1) 후보 거르기

@@ -48,8 +48,13 @@ def at(hh, mm=0):
     return datetime(2026, 12, 1, hh, mm)
 
 
-def test_s1_accept_at_11_keeps_later_slots(db):
+def test_s1_accept_at_11_keeps_later_slots(db, monkeypatch):
     """보고된 증상 그대로: 11:00 칸 수락 뒤에도 11:40·12:30·13:00 칸이 남아 있음."""
+    from app.engine import config
+
+    monkeypatch.setattr(
+        config, "CHANNEL_WEIGHT", 0.0
+    )  # 보고 당시 하루표(칸 시각)를 그대로 재현하려고 채널 항목(D96)은 끔
     s = session_of(db)
     before = make_schedule(s, "s1", DAY).items
     first = next(i for i in before if i.start == at(11))

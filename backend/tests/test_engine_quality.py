@@ -371,7 +371,17 @@ def test_personas_pass_every_must_rule(name):
 @pytest.mark.parametrize(
     ("name", "interests"), [("뉴스·사극 위주", {"뉴스", "사극"}), ("드라마·교양 위주", {"드라마", "교양"})]
 )
-def test_common_personas_get_plans_that_follow_their_interests(name, interests):
+def test_common_personas_get_plans_that_follow_their_interests(name, interests, monkeypatch):
+    """취향만 볼 때(채널 항목 끔)는 절반 이상이 관심 장르. 채널 항목(D96)을 켜면 관심 장르가 아닌 칸도 생기는데,
+    그 칸은 반드시 '직접 골라 보시던 채널'이어야 한다 (드라마·교양 위주: 낯선 채널 드라마 → 늘 보던 KBS1 사극)."""
+    pp = PERSONAS[name]
+    habit = set(build_profile(pp["logs"], pp["s"], DAY).channel)
+    p, _ = persona_plan(name)
+    taste = [e for e in picks(p) if e.role != "novelty"]
+    assert taste, "하루표가 비면 안 됨"
+    assert all(e.source.genre in interests or e.source.channel_id in habit for e in taste)
+
+    monkeypatch.setattr(config, "CHANNEL_WEIGHT", 0.0)
     p, report = persona_plan(name)
     taste = [e for e in picks(p) if e.role != "novelty"]
     assert taste, "하루표가 비면 안 됨"
