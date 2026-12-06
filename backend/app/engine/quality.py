@@ -487,12 +487,14 @@ def _show_kind(p: Program, plan: Plan, profile: Profile, f: Facts, numbered) -> 
     pinned = f.is_pinned(p.series_key)
     if p.series_key in profile.paused and not pinned:
         return set()
+    if p.channel_id in config.HIDDEN_CHANNELS and p.channel_id not in profile.seen_channels and not pinned:
+        return set()  # 기본으로 숨긴 채널 (D94)
     kinds = set()
     if pinned:
         return {"pin"}
     if f.high(p.start.hour):
         kinds.add("high")
-    choosable = plan.knows_taste or p.is_new or p.is_live
+    choosable = (plan.knows_taste or p.is_new or p.is_live) and _minutes(p) >= config.MIN_SLOT_MIN
     if f.viewing(p.start.hour) and p.series_key not in profile.left_on_series and choosable:
         kinds.add("choose")
     return kinds

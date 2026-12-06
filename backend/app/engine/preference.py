@@ -75,6 +75,9 @@ class Profile:
     continued_share: dict[int, float] = field(
         default_factory=dict
     )  # 시각 → 켜짐 중 '이어 봄' 비율 (틀어 두는 시각, D41)
+    seen_channels: set[str] = field(
+        default_factory=set
+    )  # 직접 골라 본 채널 (숨긴 채널을 다시 보여 줄지, D94)
     left_on_series: set[str] = field(default_factory=set)  # '틀어만 놓기' 기록만 있는 시리즈 → 배경 편성 후보
     timeslot_hour: dict[int, float] = field(default_factory=dict)  # 시각(0~23) → 시간대 습관 0~1
     hour_weight: dict[int, float] = field(
@@ -489,6 +492,14 @@ def build_profile(
         hour_weight=dict(hour_weight),
         paused=paused_series(logs, today, rules),
         usual_channel=usual_channel_by_hour(logs, today),
+        seen_channels={
+            lg.channel_id
+            for lg in logs
+            if lg.how_started == "chosen"
+            and not lg.cancelled
+            and lg.watched_min >= config.MIN_WATCH_MIN
+            and 0 <= (today - lg.started_at.date()).days <= config.MAX_AGE_DAYS
+        },
         continued_share=continued_share_by_hour(logs, today),
         left_on_series=_left_on_only(weighted, seed),
         genre_watch_share=genre_watch_share(logs, today),
