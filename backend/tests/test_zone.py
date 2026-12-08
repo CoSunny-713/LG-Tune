@@ -87,11 +87,13 @@ def watch(session, sid, key, days_ago, minutes=40, how="chosen", genre="교양")
 
 
 def foodie(session, sid="s1"):
-    """요리·여행·추억을 고루 오래 본 분 (백반기행을 가장 많이)."""
+    """요리·여행·추억을 고루 오래 본 분 (백반기행을 가장 많이). 요리만·여행만인 방송도 봄 (조합 재료 조건)."""
     for d in range(1, 7):
         watch(session, sid, "baekban", d, 50)
         watch(session, sid, "bapsang", d, 25)
         watch(session, sid, "jeonwon", d, 40)
+        watch(session, sid, "market", d, 20)
+        watch(session, sid, "worldtheme", d, 20)
     session.commit()
 
 
@@ -112,16 +114,53 @@ def test_theme_tags_by_program_name():
     assert themes.themes_of(P(title="이시각 금융시장", genre="뉴스", genres=["뉴스"])) == []
 
 
-def test_list_has_themes_in_screen_order(client):
+def test_list_has_all_themes(client):
     j = client.get("/api/zones/s1", params={"date": D}).json()
-    assert [z["ref"] for z in j["zones"]] == [
-        "theme:food",
-        "theme:trot",
-        "theme:travel",
+    assert sorted(z["ref"] for z in j["zones"]) == [
         "theme:culture",
+        "theme:food",
         "theme:memory",
+        "theme:travel",
+        "theme:trot",
     ]
     assert all(z["kind"] == "theme" and z["count"] > 0 for z in j["zones"])
+
+
+def test_list_order_follows_recent_taste(client, session):
+    """'나의 ZONE' 은 요즘 많이 본 테마 순. 취향이 바뀌면 며칠 안에 1위가 옮겨 감 (어제가 가장 무거움)."""
+    for d in range(3, 10):
+        watch(session, "s1", "gayo", d, 60)  # 예전엔 가요무대
+    session.commit()
+    first = lambda: client.get("/api/zones/s1", params={"date": D}).json()["zones"][0]["ref"]
+    assert first() == "theme:trot"
+    for d in (1, 2):  # 이틀 전부터 요리 방송
+        watch(session, "s1", "baekban", d, 50)
+        watch(session, "s1", "bapsang", d, 50)
+        watch(session, "s1", "market", d, 50)
+    session.commit()
+    assert first() == "theme:food"
+
+
+def test_liked_program_goes_first_in_zone(session):
+    """ZONE 안에선 즐겨 본 프로그램에 가산 (팀 점수는 즐겨 본 것을 따로 안 높임 — 12/8 시험)."""
+    before = {i.program_id: i for i in zone_schedule(session, "s1", "theme:food", DAY, None).items}
+    for d in (1, 2, 3):
+        watch(session, "s1", "market2", d, 40)
+    session.commit()
+    after = {i.program_id: i for i in zone_schedule(session, "s1", "theme:food", DAY, None).items}
+    assert "z-market2" in after and after["z-market2"].reason == "즐겨 보시는 프로그램이에요"
+    if "z-market2" in before:
+        assert after["z-market2"].score > before["z-market2"].score
+
+
+def test_no_mix_for_one_theme_fan(client, session):
+    """요리·여행에 걸친 방송만 보는 요리 애호가에겐 여행 조합을 권하지 않음 (12/8 시험에서 39% 오제안)."""
+    for d in range(1, 8):
+        watch(session, "s1", "baekban", d, 50)
+        watch(session, "s1", "bapsang", d, 40)
+        watch(session, "s1", "market", d, 30)
+    session.commit()
+    assert client.get("/api/zones/s1", params={"date": D}).json()["mix_suggestion"] is None
 
 
 @pytest.mark.parametrize("ref", ["theme:food", "theme:trot", "theme:travel", "theme:culture", "theme:memory"])

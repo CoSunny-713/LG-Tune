@@ -1,7 +1,7 @@
 """ZONE 편성: 그날 방송 중 테마에 드는 것만 모아 겹치지 않게 한 줄로 잇는다.
 
 - 후보·점수 = 팀 v2 (reader). 테마는 후보를 거르는 역할만 (팀 설계안 §4 와 같음)
-- 순위 가산: 어제 본 것 따라가기(recent) · 고른 세부 주제(signal) · 조합 ZONE 의 다리 방송(bridge)
+- 순위 가산: 즐겨 본 프로그램(liked, taste) · 어제 본 것 따라가기(recent) · 고른 세부 주제(signal) · 조합 ZONE 의 다리 방송(bridge)
 - 고르기: 겹치지 않는 칸 중 (점수 + 1) × 분 합이 가장 큰 조합 (테마 방송국이라 빈 시간을 줄이는 쪽으로).
   같은 시리즈는 하루 한 번
 """
@@ -10,7 +10,7 @@ from bisect import bisect_right
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
-from . import config, recent
+from . import config, recent, taste
 from .reader import Cand, DayView
 from .themes import FACETS, Theme, facets_of, in_theme
 
@@ -49,6 +49,8 @@ def _why(slot: Slot, parts: list[Theme], signals: list[Signal]) -> str:
     picked = next((s for s in signals if s.facet in facets), None)
     if picked is not None and slot.boosts.get("signal"):
         return f"고르신 '{FACETS[picked.facet]['say']}' 방송이에요"
+    if slot.boosts.get("liked", 0) >= config.SERIES_BOOST / 2:
+        return "즐겨 보시는 프로그램이에요"
     if slot.boosts.get("recent"):
         return "요즘 즐겨 보신 방송과 비슷해요"
     if len(parts) > 1 and len(slot.themes) >= 2:
@@ -63,6 +65,7 @@ def rank(
 ) -> list[Slot]:
     """테마 후보 + 가산점 (아직 겹침 정리 전)."""
     shares = {t.key: recent.shares(view.logs, t, view.day) for t in parts}
+    liked = taste.by_series(view.logs, view.day)
     out = []
     for c in view.cands:
         p = c.program
@@ -75,6 +78,8 @@ def rank(
         if not hit and not picked:
             continue
         boosts = {}
+        if hit and liked.get(p.series_key):
+            boosts["liked"] = config.SERIES_BOOST * liked[p.series_key]
         r = max((recent.boost(shares[t.key], p) for t in hit), default=0.0)
         if r:
             boosts["recent"] = r

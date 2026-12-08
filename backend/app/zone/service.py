@@ -6,7 +6,7 @@ from datetime import date, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import config, mix
+from . import config, mix, taste
 from .contracts import (
     ZoneCard,
     ZoneChange,
@@ -172,9 +172,19 @@ def suggestion_out(s: mix.Suggestion) -> ZoneMixSuggestion:
     )
 
 
+def ordered(refs: list[Ref], view: DayView) -> list[Ref]:
+    """조합 ZONE 은 그대로 맨 앞, 테마 ZONE 은 요즘 많이 본 순 (기록 없으면 화면 순서). 12/8 시험에서 고정 순서라
+    '나의 ZONE' 1위가 요리 애호가 말고는 안 맞던 것."""
+    w = taste.by_theme(view.logs, view.day)
+    mixes = [r for r in refs if r.kind == "mix"]
+    themes_ = [r for r in refs if r.kind != "mix"]
+    pos = {r.ref: i for i, r in enumerate(themes_)}
+    return mixes + sorted(themes_, key=lambda r: (-round(w.get(r.parts[0].key, 0.0), 6), pos[r.ref]))
+
+
 def zone_list(session: Session, senior_id: str, day: date, at: datetime | None) -> ZoneListResponse:
     view = read_day(session, senior_id, day)
-    refs = my_refs(session, senior_id)
+    refs = ordered(my_refs(session, senior_id), view)
     cards = []
     for r in refs:
         slots = plan_of(session, view, r, at)
