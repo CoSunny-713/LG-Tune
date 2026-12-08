@@ -42,3 +42,18 @@ def test_same_input_same_result():
     a = Z.make_person("배구 팬", *Z.SCENARIOS[2][1:], 3, schedule)
     b = Z.make_person("배구 팬", *Z.SCENARIOS[2][1:], 3, schedule)
     assert [(w.series_key, w.started_at) for w in a.logs] == [(w.series_key, w.started_at) for w in b.logs]
+
+
+def test_two_tastes_both_show_and_deeper_grows():
+    """두 취향(트로트+여행): 둘 다 자기 ZONE 에서 기대값 이상, 두 ZONE 이 '나의 ZONE' 상위. 갈림길 '더 깊게'는 그 주제를 늘림."""
+    schedule = schedule_for("real")
+    name, taste, pair = next(m for m in Z.MIX_SCENARIOS if m[0] == "트로트+여행")
+    p = Z.make_person(name, taste, None, 0, schedule)
+    session = Z.build([p], schedule, (14,), "real")
+    m = Z.score_mix(session, f"{p.senior.id}@14", name, pair, 14)
+    trot, travel = m.share["트로트"], m.share["여행"]
+    assert trot[0] >= trot[1] + 0.2 and travel[0] >= travel[1] - 0.05
+    assert m.top_hit is True
+    forks = Z.score_fork(session, f"{p.senior.id}@14", name, 14)
+    domestic = next(f for f in forks if f.zone == "travel" and f.tag == "국내여행")
+    assert domestic.after > domestic.before

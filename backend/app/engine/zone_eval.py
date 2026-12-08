@@ -16,7 +16,12 @@
 - 따라가기: 바뀌는 사람은 15일째부터 정답이 새 취향. 18·22·28일째에 ZONE 안 비율이 새 취향 쪽으로 옮겨 가나
 
 편성: 기본은 실제 편성표 스냅샷(U+ 21채널 4일 돌려 씀) — 샘플 편성은 음악이 트로트뿐이라 세부를 못 가름.
-실행: cd backend && uv run python -m app.engine.zone_eval [--n 5] [--seed 0] [--epg real|sample]
+실행: cd backend && uv run python -m app.engine.zone_eval [--n 5] [--seed 0] [--epg real|sample] [--mix]
+
+--mix (12/8 사용자 "취향 합쳐져서 나오는지"): 두 취향을 같이 가진 사람 (같은 ZONE 안 둘: 트로트+클래식,
+다른 ZONE 둘: 트로트+여행 등). 두 세부 장르가 각자 ZONE 편성에서 기대값보다 많이 나오나, 두 ZONE 이 '나의 ZONE'
+상위에 같이 오나. 그리고 갈림길 '더 깊게'(D97)를 누르면 그 세부 주제가 ZONE 편성에서 실제로 늘어나나.
+엔진은 ENGINE_VERSION(v1|v2)을 따른다 (zone_core).
 """
 
 import argparse
@@ -235,12 +240,159 @@ def report(rows: list[DayScore], days: tuple[int, ...] = EVAL_DAYS) -> str:
     return "\n".join(lines)
 
 
+# (이름, 취향, 같이 좋아하는 세부 장르 둘)
+MIX_SCENARIOS: list[tuple[str, dict[str, float], tuple[str, str]]] = [
+    ("트로트+클래식", {"트로트": 0.3, "클래식": 0.3, "뉴스": 0.2, "드라마": 0.2}, ("트로트", "클래식")),
+    ("트로트+여행", {"트로트": 0.35, "여행": 0.35, "뉴스": 0.3}, ("트로트", "여행")),
+    ("요리+여행", {"요리": 0.35, "여행": 0.35, "다큐": 0.3}, ("요리", "여행")),
+    ("배구+트로트", {"배구": 0.35, "트로트": 0.35, "뉴스": 0.3}, ("배구", "트로트")),
+    ("클래식+요리", {"클래식": 0.35, "요리": 0.35, "뉴스": 0.3}, ("클래식", "요리")),
+]
+MIX_DAYS = (8, 14, 28)
+
+
+def zone_of(g: str) -> str | None:
+    return next((key for key, topic in eval_topics() if g in topic.genres), None)
+
+
+@dataclass
+class MixScore:
+    name: str
+    day: int
+    share: dict[str, tuple[float | None, float | None]]  # 세부 장르 → (ZONE 편성 비율, 기대값)
+    top_hit: bool | None  # 두 장르의 ZONE 이 '나의 ZONE' 상위 (ZONE 수만큼) 에 다 듦
+
+
+def score_mix(session: Session, sid: str, name: str, pair: tuple[str, str], n: int) -> MixScore:
+    day = FIRST_DAY + timedelta(days=n - 1)
+    i = zone_core.load(session, sid, day)
+    at = datetime.combine(day, time(6, 0))
+    rank: dict[str, float] = {}
+    share: dict[str, tuple[float | None, float | None]] = {}
+    for key, topic in eval_topics():
+        plan = build_zone_plan(i, topic, at)
+        picked = [e for e in plan.entries if isinstance(e.source, Program)]
+        if picked:
+            rank[key] = _weighted([(e.score, e.minutes) for e in picked]) or 0.0
+        for g in pair:
+            if zone_of(g) != key:
+                continue
+            scored, _, _ = usable_programs(i, [p for p in i.programs if topic.matches(p)], at)
+            pool = [
+                (1.0 if g in _genres(p) else 0.0, (p.end - p.start).total_seconds() / 60)
+                for p, _ in scored.values()
+            ]
+            mine = _weighted([(1.0 if g in _genres(e.source) else 0.0, e.minutes) for e in picked])
+            share[g] = (mine, _weighted(pool))
+    want = {zone_of(g) for g in pair} - {None}
+    top = sorted(rank, key=lambda k: (-rank[k], k))[: len(want)]
+    return MixScore(name, n, share, (set(top) == want) if want and rank else None)
+
+
+@dataclass
+class ForkScore:
+    name: str
+    zone: str
+    tag: str
+    before: float | None  # 그 세부 주제가 ZONE 편성 분에서 차지하는 비율
+    after: float | None  # '더 깊게'를 그날 아침 누른 뒤
+
+
+def score_fork(session: Session, sid: str, name: str, n: int) -> list[ForkScore]:
+    """갈림길 '더 깊게'(D97): 세부 주제마다 눌러 보고, 그 주제 비율이 ZONE 편성에서 느나."""
+    from . import zone_signal, zone_tags
+
+    day = FIRST_DAY + timedelta(days=n - 1)
+    at = datetime.combine(day, time(6, 0))
+    i = zone_core.load(session, sid, day)
+    out = []
+    for c in config.CATEGORY_ZONES:
+        if c["key"] not in ("cooking", "travel", "memory"):
+            continue
+        topic = category_topic(c)
+
+        def tag_share(plan, tag) -> float | None:
+            return _weighted(
+                [(1.0 if tag in zone_tags.tags_of(e.source) else 0.0, e.minutes) for e in plan.entries]
+            )
+
+        i.signals = []
+        base = build_zone_plan(i, topic, at)
+        for tag in c.get("facets", ()):
+            i.signals = [zone_signal.Signal(1, topic.ref, zone_signal.DEEPER, tag, at)]
+            pushed = build_zone_plan(i, topic, at)
+            out.append(ForkScore(name, c["key"], tag, tag_share(base, tag), tag_share(pushed, tag)))
+        i.signals = []
+    return out
+
+
+def run_mix(n: int = 5, seed: int = 0, epg: str = "real") -> tuple[list[MixScore], list[ForkScore]]:
+    schedule = schedule_for(epg)
+    sims = [
+        (name, pair, make_person(name, taste, None, seed + k, schedule))
+        for name, taste, pair in MIX_SCENARIOS
+        for k in range(n)
+    ]
+    session = build([s for _, _, s in sims], schedule, MIX_DAYS, epg)
+    mix = [
+        score_mix(session, f"{sim.senior.id}@{d}", name, pair, d)
+        for name, pair, sim in sims
+        for d in MIX_DAYS
+    ]
+    fork = [f for name, _, sim in sims for f in score_fork(session, f"{sim.senior.id}@14", name, 14)]
+    return mix, fork
+
+
+def report_mix(mix: list[MixScore], fork: list[ForkScore]) -> str:
+    def avg(xs):
+        xs = [x for x in xs if x is not None]
+        return sum(xs) / len(xs) if xs else None
+
+    lines = [
+        "| 두 취향 | " + " | ".join(f"{d}일째" for d in MIX_DAYS) + " |",
+        "|" + " --- |" * (len(MIX_DAYS) + 1),
+    ]
+    for name, _, pair in MIX_SCENARIOS:
+        cells = []
+        for d in MIX_DAYS:
+            rs = [r for r in mix if r.name == name and r.day == d]
+            parts = [
+                f"{g} {pct(avg([r.share.get(g, (None, None))[0] for r in rs]))} ({pct(avg([r.share.get(g, (None, None))[1] for r in rs]))})"
+                for g in pair
+            ]
+            cells.append(" · ".join(parts) + f" · 상위 {pct(avg([r.top_hit for r in rs]))}")
+        lines.append(f"| {name} | " + " | ".join(cells) + " |")
+    lines += [
+        "",
+        "칸: 세부 장르가 자기 ZONE 편성 분에서 차지하는 비율 (취향 안 볼 때 기대값) · 두 장르의 ZONE 이 '나의 ZONE' 상위에 같이 든 비율",
+        "",
+    ]
+    lines += ["| ZONE | 세부 주제 | 누르기 전 | '더 깊게' 뒤 | 는 사람 |", "| --- | --- | --- | --- | --- |"]
+    keys = sorted({(f.zone, f.tag) for f in fork})
+    for z, t in keys:
+        fs = [f for f in fork if f.zone == z and f.tag == t]
+        up = [f for f in fs if f.before is not None and f.after is not None]
+        grew = sum(1 for f in up if f.after > f.before + 1e-9)
+        lines.append(
+            f"| {z} | {t} | {pct(avg([f.before for f in fs]))} | {pct(avg([f.after for f in fs]))} | {grew}/{len(up)} |"
+        )
+    lines.append("")
+    lines.append(
+        "갈림길: 14일째 아침 그 세부 주제로 '더 깊게'를 누른 뒤 ZONE 편성 분 중 그 주제 비율 (시나리오 사람 전원 평균)"
+    )
+    return "\n".join(lines)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=5)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--epg", default="real", choices=["sample", "real"])
+    ap.add_argument("--mix", action="store_true", help="두 취향 섞인 사람 + 갈림길 '더 깊게' 효과")
     a = ap.parse_args()
+    if a.mix:
+        print(report_mix(*run_mix(a.n, a.seed, a.epg)))
+        return
     print(report(run(a.n, a.seed, a.epg)))
 
 
