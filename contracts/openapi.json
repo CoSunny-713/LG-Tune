@@ -64,6 +64,535 @@
         }
       }
     },
+    "/api/zones/{senior_id}": {
+      "get": {
+        "tags": [
+          "zones"
+        ],
+        "summary": "List Zones",
+        "operationId": "list_zones_api_zones__senior_id__get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "At"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zones/{senior_id}/mix": {
+      "post": {
+        "tags": [
+          "zones"
+        ],
+        "summary": "Add Mix",
+        "operationId": "add_mix_api_zones__senior_id__mix_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoneMixRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneCard"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zones/{senior_id}/mix/reject": {
+      "post": {
+        "tags": [
+          "zones"
+        ],
+        "summary": "Reject Mix",
+        "operationId": "reject_mix_api_zones__senior_id__mix_reject_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoneRejectRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zones/{senior_id}/{ref}": {
+      "get": {
+        "tags": [
+          "zones"
+        ],
+        "summary": "Zone Schedule",
+        "operationId": "zone_schedule_api_zones__senior_id___ref__get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ref"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "At"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneScheduleResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "zones"
+        ],
+        "summary": "Remove Zone",
+        "operationId": "remove_zone_api_zones__senior_id___ref__delete",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ref"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zones/{senior_id}/{ref}/taste": {
+      "get": {
+        "tags": [
+          "zones"
+        ],
+        "summary": "Taste Options",
+        "operationId": "taste_options_api_zones__senior_id___ref__taste_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ref"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneTasteResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "zones"
+        ],
+        "summary": "Choose Taste",
+        "operationId": "choose_taste_api_zones__senior_id___ref__taste_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ref"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoneTasteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneScheduleResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zones/{senior_id}/{ref}/taste/undo": {
+      "post": {
+        "tags": [
+          "zones"
+        ],
+        "summary": "Undo Taste",
+        "operationId": "undo_taste_api_zones__senior_id___ref__taste_undo_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ref"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "At"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneScheduleResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/healthz": {
       "get": {
         "summary": "Healthz",
@@ -552,6 +1081,547 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "ZoneCard": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref",
+            "description": "theme:food (기본 테마) | zone:3 (조합 ZONE)"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "sub": {
+            "type": "string",
+            "title": "Sub",
+            "description": "타일 아래 줄"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "theme",
+              "mix"
+            ],
+            "title": "Kind"
+          },
+          "parts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Parts",
+            "description": "테마 키. 기본 테마는 1개, 조합 ZONE 은 2~3개"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "오늘(또는 at 뒤) 편성 칸 수"
+          },
+          "now": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ZoneItem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "at 에 방송 중인 칸"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ZoneItem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "at 뒤 첫 칸"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "name",
+          "sub",
+          "kind",
+          "parts",
+          "count"
+        ],
+        "title": "ZoneCard"
+      },
+      "ZoneChange": {
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "deeper",
+              "wider"
+            ],
+            "title": "Direction"
+          },
+          "facet": {
+            "type": "string",
+            "title": "Facet"
+          },
+          "say": {
+            "type": "string",
+            "title": "Say"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why",
+            "description": "바뀐 이유 한 줄 (08 화면)"
+          },
+          "added": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Added",
+            "description": "새로 들어온 방송 제목"
+          },
+          "removed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Removed",
+            "description": "빠진 방송 제목"
+          }
+        },
+        "type": "object",
+        "required": [
+          "direction",
+          "facet",
+          "say",
+          "why",
+          "added",
+          "removed"
+        ],
+        "title": "ZoneChange"
+      },
+      "ZoneItem": {
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "title": "Program Id"
+          },
+          "channel_id": {
+            "type": "string",
+            "title": "Channel Id",
+            "description": "예: 'KBS1'. LG 콘텐츠면 'LG채널' 또는 'LG VOD'"
+          },
+          "channel_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Number",
+            "description": "리모컨 채널 번호 (LG 콘텐츠는 없음)"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start",
+            "description": "한국 시간, 시간대 표기 없음"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "엔진 점수 (fill 이면 0)"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "화면에 보여 줄 고른 이유"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "pick",
+              "fill",
+              "lg"
+            ],
+            "title": "Kind",
+            "description": "pick = 점수로 고름, fill = 짧은 빈 시간 채널 유지, lg = 긴 빈 시간에 LG채널·VOD"
+          },
+          "themes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Themes",
+            "description": "이 방송이 드는 테마 키 (food·trot·travel·culture·memory)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "program_id",
+          "channel_id",
+          "title",
+          "start",
+          "end",
+          "score",
+          "reason",
+          "kind"
+        ],
+        "title": "ZoneItem"
+      },
+      "ZoneListResponse": {
+        "properties": {
+          "senior_id": {
+            "type": "string",
+            "title": "Senior Id"
+          },
+          "date": {
+            "type": "string",
+            "title": "Date"
+          },
+          "zones": {
+            "items": {
+              "$ref": "#/components/schemas/ZoneCard"
+            },
+            "type": "array",
+            "title": "Zones"
+          },
+          "mix_suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ZoneMixSuggestion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "senior_id",
+          "date",
+          "zones"
+        ],
+        "title": "ZoneListResponse"
+      },
+      "ZoneMixRequest": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "비우면 오늘 제안 이름"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "ZoneMixRequest"
+      },
+      "ZoneMixSuggestion": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "조합 열쇠, 예: food+memory+travel"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "예: 백반여행 ZONE (그분이 본 '이어 주는 방송' 이름에서)"
+          },
+          "parts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Parts"
+          },
+          "part_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Part Names"
+          },
+          "anchor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor",
+            "description": "이름을 따온 방송"
+          },
+          "anchor_from": {
+            "type": "string",
+            "enum": [
+              "watched",
+              "today",
+              "none"
+            ],
+            "title": "Anchor From"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why",
+            "description": "어르신께 보일 한 줄"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "bridge": {
+            "type": "integer",
+            "title": "Bridge",
+            "description": "두 테마 이상에 걸친 방송 수"
+          },
+          "preview": {
+            "items": {
+              "$ref": "#/components/schemas/ZoneItem"
+            },
+            "type": "array",
+            "title": "Preview"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "parts",
+          "part_names",
+          "anchor_from",
+          "why",
+          "count",
+          "bridge",
+          "preview"
+        ],
+        "title": "ZoneMixSuggestion"
+      },
+      "ZoneRejectRequest": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "ZoneRejectRequest"
+      },
+      "ZoneScheduleResponse": {
+        "properties": {
+          "senior_id": {
+            "type": "string",
+            "title": "Senior Id"
+          },
+          "date": {
+            "type": "string",
+            "title": "Date"
+          },
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ZoneItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "empty_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empty Reason",
+            "description": "칸이 없을 때 어르신께 보일 이유"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ZoneChange"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "취향 더하기·넓히기 직후에만"
+          }
+        },
+        "type": "object",
+        "required": [
+          "senior_id",
+          "date",
+          "ref",
+          "name",
+          "items"
+        ],
+        "title": "ZoneScheduleResponse"
+      },
+      "ZoneTasteOption": {
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "deeper",
+              "wider"
+            ],
+            "title": "Direction"
+          },
+          "facet": {
+            "type": "string",
+            "title": "Facet"
+          },
+          "say": {
+            "type": "string",
+            "title": "Say",
+            "description": "예: 우리나라 여행"
+          },
+          "examples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Examples",
+            "description": "오늘 그 주제 방송 제목 몇 개"
+          }
+        },
+        "type": "object",
+        "required": [
+          "direction",
+          "facet",
+          "say",
+          "examples"
+        ],
+        "title": "ZoneTasteOption"
+      },
+      "ZoneTasteRequest": {
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "deeper",
+              "wider",
+              "keep"
+            ],
+            "title": "Direction"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date",
+            "description": "YYYY-MM-DD (없으면 시연일)"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "direction"
+        ],
+        "title": "ZoneTasteRequest"
+      },
+      "ZoneTasteResponse": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/ZoneTasteOption"
+            },
+            "type": "array",
+            "title": "Options",
+            "description": "비면 오늘은 고를 게 없음 (카드 안 띄움)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "options"
+        ],
+        "title": "ZoneTasteResponse"
       }
     }
   }

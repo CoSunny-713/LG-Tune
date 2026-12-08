@@ -1,0 +1,98 @@
+"""ZONE API (/api/zones). 팀 하루표 API(/api/schedules)와 따로 — 팀 파일은 안 고침.
+
+GET    /api/zones/{senior_id}?date=&at=                 나의 ZONE 목록(타일) + 취향 조합 ZONE 제안 (04 홈 · 09)
+GET    /api/zones/{senior_id}/{ref}?date=&at=           ZONE 편성 (06). ref = theme:food | zone:3
+GET    /api/zones/{senior_id}/{ref}/taste?date=         취향 더하기·넓히기 고르기 (07)
+POST   /api/zones/{senior_id}/{ref}/taste               고름 → 바뀐 편성 + 이유 한 줄 (08)
+POST   /api/zones/{senior_id}/{ref}/taste/undo          되돌리기 (08)
+POST   /api/zones/{senior_id}/mix                       조합 ZONE 더하기 (09 '내 ZONE에 추가')
+POST   /api/zones/{senior_id}/mix/reject                조합 ZONE 제안 거절 (09 '나중에')
+DELETE /api/zones/{senior_id}/{ref}?date=               조합 ZONE 지우기 · 기본 테마 숨기기
+"""
+
+from datetime import date, datetime
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from sqlalchemy.orm import Session
+
+from ..api.schedules import DEMO_DATE, get_session  # 팀 하루표 API 의 DB 연결 그대로 (읽기만 가져옴)
+from ..engine.service import SeniorNotFound
+from . import service
+from .contracts import (
+    ZoneCard,
+    ZoneListResponse,
+    ZoneMixRequest,
+    ZoneRejectRequest,
+    ZoneScheduleResponse,
+    ZoneTasteRequest,
+    ZoneTasteResponse,
+)
+
+router = APIRouter(prefix="/api/zones", tags=["zones"])
+DB = Annotated[Session, Depends(get_session)]
+Day = Annotated[date | None, Query(alias="date")]
+
+
+def _day(d: date | str | None) -> date:
+    try:
+        return d if isinstance(d, date) else (date.fromisoformat(d) if d else DEMO_DATE)
+    except ValueError:
+        raise HTTPException(422, f"날짜 모양이 아니에요: {d}") from None
+
+
+def _run(fn, *args):
+    try:
+        return fn(*args)
+    except SeniorNotFound:
+        raise HTTPException(404, "없는 어르신이에요") from None
+    except service.ZoneNotFound as e:
+        raise HTTPException(404, f"없는 ZONE이에요: {e}") from None
+    except service.BadRequest as e:
+        raise HTTPException(422, str(e)) from None
+
+
+@router.get("/{senior_id}", response_model=ZoneListResponse)
+def list_zones(senior_id: str, session: DB, day: Day = None, at: datetime | None = None) -> ZoneListResponse:
+    return _run(service.zone_list, session, senior_id, _day(day), at)
+
+
+@router.post("/{senior_id}/mix", response_model=ZoneCard, status_code=201)
+def add_mix(senior_id: str, req: ZoneMixRequest, session: DB) -> ZoneCard:
+    return _run(service.add_mix, session, senior_id, req.key, req.name, _day(req.date))
+
+
+@router.post("/{senior_id}/mix/reject", status_code=204)
+def reject_mix(senior_id: str, req: ZoneRejectRequest, session: DB) -> Response:
+    _run(service.reject_mix, session, senior_id, req.key, _day(req.date))
+    return Response(status_code=204)
+
+
+@router.get("/{senior_id}/{ref}", response_model=ZoneScheduleResponse)
+def zone_schedule(
+    senior_id: str, ref: str, session: DB, day: Day = None, at: datetime | None = None
+) -> ZoneScheduleResponse:
+    return _run(service.zone_schedule, session, senior_id, ref, _day(day), at)
+
+
+@router.get("/{senior_id}/{ref}/taste", response_model=ZoneTasteResponse)
+def taste_options(senior_id: str, ref: str, session: DB, day: Day = None) -> ZoneTasteResponse:
+    return ZoneTasteResponse(ref=ref, options=_run(service.taste_options, session, senior_id, ref, _day(day)))
+
+
+@router.post("/{senior_id}/{ref}/taste", response_model=ZoneScheduleResponse)
+def choose_taste(senior_id: str, ref: str, req: ZoneTasteRequest, session: DB) -> ZoneScheduleResponse:
+    return _run(service.choose_taste, session, senior_id, ref, req.direction, _day(req.date), req.at)
+
+
+@router.post("/{senior_id}/{ref}/taste/undo", response_model=ZoneScheduleResponse)
+def undo_taste(
+    senior_id: str, ref: str, session: DB, day: Day = None, at: datetime | None = None
+) -> ZoneScheduleResponse:
+    return _run(service.undo_taste, session, senior_id, ref, _day(day), at)
+
+
+@router.delete("/{senior_id}/{ref}", status_code=204)
+def remove_zone(senior_id: str, ref: str, session: DB, day: Day = None) -> Response:
+    _run(service.remove, session, senior_id, ref, _day(day))
+    return Response(status_code=204)

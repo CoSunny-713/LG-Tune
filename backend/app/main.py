@@ -24,9 +24,11 @@ from .contracts.rest import (
 )
 from .contracts.ws import ClientEvent, ClockTick, ClockTickData
 from .settings import settings
+from .zone.api import router as zone_router  # ZONE (팀 엔진은 읽기만, app/zone)
 
 app = FastAPI(title="LG TUNE", version="0.1.0")
 app.include_router(schedules_router)
+app.include_router(zone_router)
 _client_event = TypeAdapter(ClientEvent)
 
 

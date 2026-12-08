@@ -1,0 +1,39 @@
+"""ZONE 숫자 (⚠ 표시는 임시값, 시험으로 맞출 것)."""
+
+MIN_WATCH_MIN = 5  # 이보다 짧게 본 기록은 무시 (팀 엔진과 같은 기준)
+CAP_MIN = 30  # 한 편 무게는 머문 시간, 30분에서 멈춤
+
+# 어제 본 것 따라가기 (jinhyeok D104 → 그대로 옮김, 12/8 사용자 "늦어도 하루 뒤엔")
+RECENT_DAYS = 3
+RECENT_BASE_DAYS = 21  # 평소 비율 = 그 앞 ~ 21일 (새로 보기 시작한 것만 밀려고)
+RECENT_DECAY = 0.6  # 어제 1.0, 그제 0.6, 사흘 전 0.36
+RECENT_FULL_MIN = 90  # ⚠ 최근 기록이 이만큼 돼야 다 반영
+RECENT_MIN_MIN = 30  # ⚠ 이보다 적으면 안 씀 (어쩌다 한 편으로 흔들리지 않게)
+RECENT_BOOST = 0.5  # ⚠ 늘어난 비율 1.0 일 때 가산점 (방송 점수는 0~1 대)
+
+# 취향 더하기·넓히기
+SIGNAL_DAYS = 7  # ⚠ 고른 방향이 ZONE 을 미는 기간 (날마다 약해짐)
+SIGNAL_BOOST = {"deeper": 1.0, "wider": 0.5}  # ⚠
+FORK_MIN_ITEMS = 2  # 고를 세부 주제는 오늘 방송이 이만큼은 있어야
+
+# 취향 조합 ZONE (jinhyeok D106, 12/8 사용자 "장르·자주 본 방송·요청하고 오래 머문 방송을 조합")
+SUGGEST_DAYS = 14  # 최근 며칠 기록으로 보나
+W_CHOSEN = 1.5  # ⚠ 직접 골라 본 방송
+W_LONG = 1.3  # ⚠ 30분 이상 머문 방송
+W_FREQ = 1.3  # ⚠ 같은 프로그램을 FREQ_DAYS 일 이상
+FREQ_DAYS = 3
+MIX_MIN_MINUTES = 120  # ⚠ 조합 재료 ZONE 마다 이만큼 (가중 머문 시간)
+MIX_MIN_DAYS = 3  # ⚠ 그리고 이만큼의 날
+MIX_MIN_ITEMS = 3  # 오늘 조합 편성이 이보다 적으면 제안 안 함 (콘텐츠 부족)
+BRIDGE_BOOST = 0.3  # ⚠ 두 테마 이상에 걸친 방송을 조합 ZONE 에서 먼저
+MIX_NAMES = {  # 이어 주는 방송이 없을 때 이름 (AI 초안)
+    ("food", "travel"): "맛 따라 떠나는 ZONE",
+    ("food", "memory"): "추억의 밥상 ZONE",
+    ("memory", "travel"): "추억 따라 떠나는 ZONE",
+}
+REJECT_DAYS = 14  # 거절한 조합은 이만큼 다시 안 권함
+
+# 하드 제외: 팀 v2 judge 의 빠진 이유 중 ZONE 에서도 빼는 것 (기준점 미만·채움 편성·아는 정보 없음은 ZONE 에선 넣음 —
+# ZONE 은 테마 방송국이라 그날 개인 점수가 낮아도 테마에 맞으면 틀 수 있음)
+HARD_OUT = ("기상 전·취침 후", "규칙으로 제외", "취침을 크게 넘김", "외국 의심 방송")
+HARD_OUT_PREFIX = ("취향 밖",)
