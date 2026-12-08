@@ -52,6 +52,12 @@ class Settings(BaseSettings):
 
     db_path: str = "data/tune.db"  # 대화 기록(보류 기능)
     mymode_db_path: str = "data/mymode.db"  # 편성표·어르신·시청 기록 (SQLAlchemy)
+    # 팀 공용 DB(Supabase PostgreSQL, Session pooler 5432) 주소. app.data.team_sync 만 씀. 비밀번호가 들어 있으니 출력 금지
+    team_db_url: str = ""
+    # 실험 브랜치: 비우면 엔진·API 가 로컬 SQLite(mymode_db_path). "a_dev" 처럼 주면 팀 DB 의 그 스키마 (public 쓰기 거부)
+    engine_db_schema: str = ""
+    # 실험 브랜치: 하루표 엔진 v1(app/engine, 기준판) | v2(app/engine_v2)
+    engine_version: Literal["v1", "v2"] = "v1"
 
 
 settings = Settings()

@@ -13,11 +13,12 @@
 바꾸면 docs/명세.md 도 같이 고치고 3명 모두 확인.
 """
 
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any, ClassVar, Literal
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, create_engine
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, create_engine, event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
@@ -131,7 +132,49 @@ class PlanItem(Base):
     kind: Mapped[str] = mapped_column(String, default="pick")  # pick | fill(채널 유지) | lg(LG 콘텐츠)
 
 
+TEAM_PREFIX = "team:"  # make_engine("team:a_dev") = 팀 DB(settings.team_db_url)의 a_dev 스키마 (실험 브랜치)
+_PUBLIC_WRITE = re.compile(
+    r"^\s*(?:insert\s+into|update|delete\s+from|truncate(?:\s+table)?|drop\s+\w+(?:\s+if\s+exists)?"
+    r"|alter\s+\w+|create\s+(?:unique\s+)?(?:table|index|sequence|schema)(?:\s+if\s+not\s+exists)?)"
+    r"\s+(?:only\s+)?\"?public\"?\s*\.",
+    re.IGNORECASE,
+)
+
+
+def refuse_public_write(statement: str) -> None:
+    """public 스키마에 쓰는 SQL 이면 PermissionError. 읽기(select ... from public.x)는 막지 않는다."""
+    if _PUBLIC_WRITE.match(statement):
+        raise PermissionError(f"public 스키마 쓰기 거부: {statement.split(chr(10))[0][:80]}")
+
+
+def make_team_engine(schema: str) -> Engine:
+    """팀 DB 의 개인 스키마로 엔진을 연다. 접속은 app.data.team_sync.connect 그대로 (주소는 출력 안 함).
+    표 이름은 모두 그 스키마로 바뀌고(schema_translate_map + search_path), public 쓰기는 거부한다."""
+    from app.data.team_sync import check_target, connect
+    from app.settings import settings
+
+    if not re.fullmatch(r"[a-z_][a-z0-9_]*", schema or "") or schema == "public":
+        raise ValueError(f"개인 스키마 이름이어야 함 (public 안 됨): {schema!r}")
+    check_target(settings.team_db_url, settings.profile, settings.mymode_db_path)
+    url = settings.team_db_url
+
+    def creator() -> Any:
+        conn = connect(url, read_only=False)
+        conn.execute(f"SET search_path TO {schema}")
+        conn.commit()
+        return conn
+
+    engine = create_engine("postgresql+psycopg://", creator=creator).execution_options(
+        schema_translate_map={None: schema}
+    )
+    event.listen(engine, "before_cursor_execute", lambda _c, _cur, stmt, *_a: refuse_public_write(stmt))
+    print(f"엔진 DB: 팀 DB 스키마 '{schema}' (public 쓰기 거부)", flush=True)
+    return engine
+
+
 def make_engine(db_path: str | Path) -> Engine:
+    if str(db_path).startswith(TEAM_PREFIX):
+        return make_team_engine(str(db_path)[len(TEAM_PREFIX) :])
     path = Path(db_path)
     if str(path) != ":memory:":
         path.parent.mkdir(parents=True, exist_ok=True)

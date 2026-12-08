@@ -25,7 +25,8 @@ from ..engine.planner import candidate_floor, starts_in_day, wake_and_sleep
 from ..engine.preference import Profile, build_profile
 from ..engine.rules import RuleSet
 from ..engine.scoring import score_program
-from ..engine.service import SeniorNotFound, make_schedule
+from ..engine.service import SeniorNotFound
+from ..engine_v2 import switch
 from ..models.db import (
     Base,
     Program,
@@ -77,7 +78,8 @@ def missing_columns(engine: Engine) -> list[str]:
 
 
 def get_session() -> Iterator[Session]:
-    yield from open_session(settings.mymode_db_path)
+    target = f"team:{settings.engine_db_schema}" if settings.engine_db_schema else settings.mymode_db_path
+    yield from open_session(target)
 
 
 @router.get("/{senior_id}", response_model=ScheduleResponse)
@@ -87,7 +89,7 @@ def get_schedule(
     day: Annotated[date | None, Query(alias="date")] = None,
 ) -> ScheduleResponse:
     try:
-        return make_schedule(session, senior_id, day or DEMO_DATE)
+        return switch.make_schedule(session, senior_id, day or DEMO_DATE)
     except SeniorNotFound:
         raise HTTPException(404, f"없는 어르신이에요: {senior_id}") from None
 
@@ -108,10 +110,15 @@ def view_schedule(
 ) -> HTMLResponse:
     day = day or DEMO_DATE
     try:
-        schedule = make_schedule(session, senior_id, day)
+        schedule = switch.make_schedule(session, senior_id, day)
     except SeniorNotFound:
         raise HTTPException(404, f"없는 어르신이에요: {senior_id}") from None
-    data = build_view_data(session, senior_id, day, schedule, limit)
+    if switch.current() == "v2":
+        from ..engine_v2.view import build_view_data as v2_view_data
+
+        data = v2_view_data(session, senior_id, day, schedule, limit)
+    else:
+        data = build_view_data(session, senior_id, day, schedule, limit)
     # JSON 안의 "<" 를 \u003c 로 바꿔 </script> 가 데이터 중간에서 태그를 닫지 못하게 함
     blob = json.dumps(data, ensure_ascii=False).replace("<", r"\u003c")
     return HTMLResponse(VIEW_HTML.read_text(encoding="utf-8").replace(DATA_SLOT, blob))
