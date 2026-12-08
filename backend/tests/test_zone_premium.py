@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 
 from app.api.schedules import get_session, open_session
 from app.contracts.rest import PremiumRequest
-from app.engine import assistant
+from app.engine import assistant, premium_pass
 from app.engine.agents import registry, zone_premium
 from app.main import app
 from app.models.db import LgContent, Program, Senior, WatchLog
@@ -90,6 +90,9 @@ def client(db):
     for s in open_session(db):
         s.add_all(program(*row) for row in EXTRA)
         s.commit()
+        premium_pass.grant(
+            s, "s1", "subscribe", datetime.fromisoformat(AT), premium_pass.FakeBilling()
+        )  # 이용권 검사는 test_premium_pass
     app.dependency_overrides[get_session] = session_on_tmp_db
     yield TestClient(app)
     app.dependency_overrides.pop(get_session, None)

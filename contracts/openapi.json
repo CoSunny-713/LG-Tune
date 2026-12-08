@@ -2713,6 +2713,124 @@
         }
       }
     },
+    "/api/schedules/{senior_id}/premium/pass": {
+      "get": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "Get Premium Pass",
+        "description": "고급 기능 이용권 상태 + 이용 방식 3개 (화면 12, D102).",
+        "operationId": "get_premium_pass_api_schedules__senior_id__premium_pass_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "가상 시각 (필수)",
+              "title": "At"
+            },
+            "description": "가상 시각 (필수)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremiumPass"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "Post Premium Pass",
+        "description": "이용 방식 고르기 (D102). 광고 = 1장, 구매 = 1장, 구독 = ZONE+ 기간. 결제·광고는 가짜 어댑터라 늘 성공.",
+        "operationId": "post_premium_pass_api_schedules__senior_id__premium_pass_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "가상 시각 (필수)",
+              "title": "At"
+            },
+            "description": "가상 시각 (필수)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremiumPass"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/commands": {
       "post": {
         "tags": [
@@ -4999,6 +5117,73 @@
         "title": "NowNextResponse",
         "description": "지금·다음 방송 (저장된 하루표에서 꺼내기만, 다시 안 짬)."
       },
+      "PassOption": {
+        "properties": {
+          "how": {
+            "type": "string",
+            "enum": [
+              "ad",
+              "buy",
+              "subscribe"
+            ],
+            "title": "How"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "line": {
+            "type": "string",
+            "title": "Line"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "description": "아래 작은 글 (금액·조건은 사업 확정 전이라 '별도 안내')"
+          }
+        },
+        "type": "object",
+        "required": [
+          "how",
+          "title",
+          "line",
+          "note"
+        ],
+        "title": "PassOption",
+        "description": "이용 방식 하나 (화면 12)."
+      },
+      "PassRequest": {
+        "properties": {
+          "how": {
+            "type": "string",
+            "enum": [
+              "ad",
+              "buy",
+              "subscribe"
+            ],
+            "title": "How"
+          },
+          "ad_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ad Id",
+            "description": "본 광고 id (가짜 어댑터는 안 봄)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "how"
+        ],
+        "title": "PassRequest",
+        "description": "이용 방식 고르기. ad = 광고를 끝까지 봄(가짜 어댑터는 늘 성공), buy = 1회 구매, subscribe = ZONE+ 구독."
+      },
       "PlanItem": {
         "properties": {
           "item_id": {
@@ -5207,6 +5392,69 @@
           "shows"
         ],
         "title": "PremiumCollection"
+      },
+      "PremiumPass": {
+        "properties": {
+          "senior_id": {
+            "type": "string",
+            "title": "Senior Id"
+          },
+          "tickets": {
+            "type": "integer",
+            "title": "Tickets",
+            "description": "남은 1회 이용권"
+          },
+          "subscribed": {
+            "type": "boolean",
+            "title": "Subscribed"
+          },
+          "sub_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sub Until"
+          },
+          "can_use": {
+            "type": "boolean",
+            "title": "Can Use",
+            "description": "지금 고급 기능을 쓸 수 있나 (구독 중이거나 이용권 1장 이상)"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/PassOption"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "receipt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt",
+            "description": "방금 고른 것의 영수증 id (가짜는 fake- 로 시작)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "senior_id",
+          "tickets",
+          "subscribed",
+          "can_use",
+          "options"
+        ],
+        "title": "PremiumPass",
+        "description": "고급 기능 이용권 상태 (D102). 결제·광고는 가짜 어댑터 — 진짜 결제가 붙으면 receipt 만 진짜가 됨."
       },
       "PremiumRecipe": {
         "properties": {
@@ -8272,6 +8520,18 @@
                 "type": "null"
               }
             ]
+          },
+          "tickets_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tickets Left",
+            "description": "이번에 쓰고 남은 1회 이용권 (구독 중이면 null, D102)"
           }
         },
         "type": "object",

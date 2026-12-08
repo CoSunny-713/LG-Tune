@@ -415,6 +415,15 @@ TRIP_MAX_DAYS, TRIP_MAX_STOPS, TRIP_MAX_PREPARE, TRIP_MAX_LINE = 2, 4, 5, 60  # 
 PREMIUM_RELATED = 3  # 같이 보여 줄 오늘 방송 수
 PREMIUM_COLLECTION_DAYS = 60  # 최애 모음: 최근 며칠 시청 기록
 PREMIUM_COLLECTION_SHOWS, PREMIUM_COLLECTION_CAST = 5, 3
+# 고급 기능 이용권 (D102, 화면 12). 결제·광고는 가짜 어댑터(premium_pass.FakeBilling) — 금액·광고 편수는 사업 확정 전이라 안 정함
+PASS_OPTIONS = {
+    "ad": ("광고 보고 무료로 이용", "보상형 광고를 본 뒤 1회 무료 이용권 받기", "광고 참여 시"),
+    "buy": ("1회 이용권 구매", "필요할 때 한 번만 고급 기능 이용", "금액 별도 안내"),
+    "subscribe": ("ZONE+ 구독", "여러 고급 기능을 편리하게 반복 이용", "구독 조건 별도 안내"),
+}
+ZONE_PLUS_DAYS = 30  # 구독 한 번 = 며칠 (임시값)
+PASS_LOG_KEEP = 50  # 이용권 기록 몇 줄까지 남김
+
 ZONE_INTEREST_MAX = 3  # 카드의 '관심' 줄 수 (가수·장르·종목·여행지)
 # 제목 속 말 → 종목 (편성표에 종목 칸이 없어 제목·세부 장르로만 앎). 긴 말 먼저 볼 필요 없는 것만
 SPORT_WORDS = {

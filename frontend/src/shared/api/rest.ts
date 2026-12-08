@@ -728,6 +728,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schedules/{senior_id}/premium/pass": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Premium Pass
+         * @description 고급 기능 이용권 상태 + 이용 방식 3개 (화면 12, D102).
+         */
+        get: operations["get_premium_pass_api_schedules__senior_id__premium_pass_get"];
+        put?: never;
+        /**
+         * Post Premium Pass
+         * @description 이용 방식 고르기 (D102). 광고 = 1장, 구매 = 1장, 구독 = ZONE+ 기간. 결제·광고는 가짜 어댑터라 늘 성공.
+         */
+        post: operations["post_premium_pass_api_schedules__senior_id__premium_pass_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/commands": {
         parameters: {
             query?: never;
@@ -1737,6 +1761,42 @@ export interface components {
              */
             state: "airing" | "nothing_now" | "empty" | "info_unavailable";
         };
+        /**
+         * PassOption
+         * @description 이용 방식 하나 (화면 12).
+         */
+        PassOption: {
+            /**
+             * How
+             * @enum {string}
+             */
+            how: "ad" | "buy" | "subscribe";
+            /** Title */
+            title: string;
+            /** Line */
+            line: string;
+            /**
+             * Note
+             * @description 아래 작은 글 (금액·조건은 사업 확정 전이라 '별도 안내')
+             */
+            note: string;
+        };
+        /**
+         * PassRequest
+         * @description 이용 방식 고르기. ad = 광고를 끝까지 봄(가짜 어댑터는 늘 성공), buy = 1회 구매, subscribe = ZONE+ 구독.
+         */
+        PassRequest: {
+            /**
+             * How
+             * @enum {string}
+             */
+            how: "ad" | "buy" | "subscribe";
+            /**
+             * Ad Id
+             * @description 본 광고 id (가짜 어댑터는 안 봄)
+             */
+            ad_id?: string | null;
+        };
         /** PlanItem */
         PlanItem: {
             /** Item Id */
@@ -1838,6 +1898,35 @@ export interface components {
              * @description 이 ZONE 에 찜한 것
              */
             saved?: components["schemas"]["SavedItem"][];
+        };
+        /**
+         * PremiumPass
+         * @description 고급 기능 이용권 상태 (D102). 결제·광고는 가짜 어댑터 — 진짜 결제가 붙으면 receipt 만 진짜가 됨.
+         */
+        PremiumPass: {
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * Tickets
+             * @description 남은 1회 이용권
+             */
+            tickets: number;
+            /** Subscribed */
+            subscribed: boolean;
+            /** Sub Until */
+            sub_until?: string | null;
+            /**
+             * Can Use
+             * @description 지금 고급 기능을 쓸 수 있나 (구독 중이거나 이용권 1장 이상)
+             */
+            can_use: boolean;
+            /** Options */
+            options: components["schemas"]["PassOption"][];
+            /**
+             * Receipt
+             * @description 방금 고른 것의 영수증 id (가짜는 fake- 로 시작)
+             */
+            receipt?: string | null;
         };
         /** PremiumRecipe */
         PremiumRecipe: {
@@ -3363,6 +3452,11 @@ export interface components {
             recipe?: components["schemas"]["PremiumRecipe"] | null;
             trip?: components["schemas"]["PremiumTrip"] | null;
             collection?: components["schemas"]["PremiumCollection"] | null;
+            /**
+             * Tickets Left
+             * @description 이번에 쓰고 남은 1회 이용권 (구독 중이면 null, D102)
+             */
+            tickets_left?: number | null;
         };
         /** ZonePreview */
         ZonePreview: {
@@ -5207,6 +5301,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ZonePremium"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_premium_pass_api_schedules__senior_id__premium_pass_get: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수) */
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PremiumPass"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_premium_pass_api_schedules__senior_id__premium_pass_post: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수) */
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PassRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PremiumPass"];
                 };
             };
             /** @description Validation Error */

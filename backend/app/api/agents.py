@@ -6,7 +6,9 @@
 - GET    /api/schedules/{senior_id}/saved?zone=                       찜 목록 (zone 을 주면 그 ZONE 것만)
 - POST   /api/schedules/{senior_id}/saved                             찜 버튼 {program_id, at, zone?}
 - DELETE /api/schedules/{senior_id}/saved/{saved_id}                  찜 빼기
-- POST   /api/schedules/{senior_id}/zones/my/{ref}/premium?at=         My Point 고급 AI 기능 (D99): 요리 레시피 정리 · 여행 플래너 · 추억 최애 모음
+- POST   /api/schedules/{senior_id}/zones/my/{ref}/premium?at=         My Point 고급 AI 기능 (D99): 요리 레시피 정리 · 여행 플래너 · 추억 최애 모음. 이용권 없으면 402 (D102)
+- GET    /api/schedules/{senior_id}/premium/pass?at=                    고급 기능 이용권 상태 + 이용 방식 3개 (화면 12, D102)
+- POST   /api/schedules/{senior_id}/premium/pass?at=                    이용 방식 고르기 {how: ad|buy|subscribe} — 결제·광고는 가짜 어댑터
 
 ZONE 안에서 하는 말은 POST /api/commands 에 zone 을 실어 보냄 (실행 그래프의 질문·기억 갈래, 필수 규칙 그대로).
 demo=true 는 '다음 ZONE' 을 가상 가구로 계산 — 응답에 virtual=true 로 표시 (실제 고객 결과 아님).
@@ -20,6 +22,9 @@ from sqlalchemy.orm import Session
 
 from ..contracts.rest import (
     AgentOverview,
+    PassOption,
+    PassRequest,
+    PremiumPass,
     PremiumRequest,
     SavedItem,
     SavedListResponse,
@@ -31,7 +36,7 @@ from ..contracts.rest import (
     ZoneMove,
     ZonePremium,
 )
-from ..engine import config, zone_core
+from ..engine import config, premium_pass, zone_core
 from ..engine.agents import main_agent, registry, zone_feature, zone_premium, zone_schedule
 from ..engine.agents import zone_content as Z
 from ..engine.service import plan_day_of
@@ -219,7 +224,58 @@ def post_zone_premium(
         and db.get(LgContent, body.program_id) is None
     ):
         raise HTTPException(404, f"없는 방송이에요: {body.program_id}")
+    if not zone_premium.kind_of(agent):  # 이용권 검사보다 먼저 404
+        raise HTTPException(404, f"{agent.zone_label}에는 고급 기능이 없어요")
     try:
-        return zone_premium.run(db, senior, agent, at, body, _premium_llm(), settings.llm_timeout_s)
+        premium_pass.check(db, senior_id, at)
+    except premium_pass.NoPass:
+        raise HTTPException(402, "이용권이 필요해요. 광고를 보거나 이용권을 고르면 쓸 수 있어요.") from None
+    try:
+        out = zone_premium.run(db, senior, agent, at, body, _premium_llm(), settings.llm_timeout_s)
     except zone_premium.NoPremium:
         raise HTTPException(404, f"{agent.zone_label}에는 고급 기능이 없어요") from None
+    st = premium_pass.use(db, senior_id, at, f"{out.kind}:{agent.ref}")  # 결과를 만든 뒤에만 줄임
+    return out.model_copy(update={"tickets_left": None if st.subscribed(at) else st.tickets})
+
+
+def _pass(
+    senior_id: str, st: premium_pass.PassState, at: datetime, receipt: str | None = None
+) -> PremiumPass:
+    return PremiumPass(
+        senior_id=senior_id,
+        tickets=st.tickets,
+        subscribed=st.subscribed(at),
+        sub_until=st.sub_until,
+        can_use=st.can_use(at),
+        options=[
+            PassOption(how=k, title=t, line=line, note=n) for k, (t, line, n) in config.PASS_OPTIONS.items()
+        ],
+        receipt=receipt,
+    )
+
+
+@router.get("/{senior_id}/premium/pass", response_model=PremiumPass)
+def get_premium_pass(
+    senior_id: str, db: Db, at: Annotated[datetime, Query(description="가상 시각 (필수)")]
+) -> PremiumPass:
+    """고급 기능 이용권 상태 + 이용 방식 3개 (화면 12, D102)."""
+    _senior(db, senior_id)
+    check_at(at)
+    return _pass(senior_id, premium_pass.state(db, senior_id), at)
+
+
+@router.post("/{senior_id}/premium/pass", response_model=PremiumPass)
+def post_premium_pass(
+    senior_id: str,
+    body: PassRequest,
+    db: Db,
+    at: Annotated[datetime, Query(description="가상 시각 (필수)")],
+) -> PremiumPass:
+    """이용 방식 고르기 (D102). 광고 = 1장, 구매 = 1장, 구독 = ZONE+ 기간. 결제·광고는 가짜 어댑터라 늘 성공."""
+    _senior(db, senior_id)
+    check_at(at)
+    try:
+        st, receipt = premium_pass.grant(db, senior_id, body.how, at, premium_pass.make_billing(), body.ad_id)
+    except premium_pass.PaymentFailed as e:
+        raise HTTPException(402, str(e)) from None
+    return _pass(senior_id, st, at, receipt)

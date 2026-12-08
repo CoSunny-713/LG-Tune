@@ -790,6 +790,37 @@ class ZonePremium(BaseModel):
     recipe: PremiumRecipe | None = None
     trip: PremiumTrip | None = None
     collection: PremiumCollection | None = None
+    tickets_left: int | None = Field(
+        default=None, description="이번에 쓰고 남은 1회 이용권 (구독 중이면 null, D102)"
+    )
+
+
+class PassOption(BaseModel):
+    """이용 방식 하나 (화면 12)."""
+
+    how: Literal["ad", "buy", "subscribe"]
+    title: str
+    line: str
+    note: str = Field(description="아래 작은 글 (금액·조건은 사업 확정 전이라 '별도 안내')")
+
+
+class PassRequest(BaseModel):
+    """이용 방식 고르기. ad = 광고를 끝까지 봄(가짜 어댑터는 늘 성공), buy = 1회 구매, subscribe = ZONE+ 구독."""
+
+    how: Literal["ad", "buy", "subscribe"]
+    ad_id: str | None = Field(default=None, max_length=64, description="본 광고 id (가짜 어댑터는 안 봄)")
+
+
+class PremiumPass(BaseModel):
+    """고급 기능 이용권 상태 (D102). 결제·광고는 가짜 어댑터 — 진짜 결제가 붙으면 receipt 만 진짜가 됨."""
+
+    senior_id: str
+    tickets: int = Field(description="남은 1회 이용권")
+    subscribed: bool
+    sub_until: datetime | None = None
+    can_use: bool = Field(description="지금 고급 기능을 쓸 수 있나 (구독 중이거나 이용권 1장 이상)")
+    options: list[PassOption]
+    receipt: str | None = Field(default=None, description="방금 고른 것의 영수증 id (가짜는 fake- 로 시작)")
 
 
 class SaveRequest(BaseModel):
