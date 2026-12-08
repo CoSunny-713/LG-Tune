@@ -1,7 +1,7 @@
 """취향을 조합한 ZONE (jinhyeok D106 을 옮김, 12/8 사용자).
 
 사용자 설명(12/8): "장르, 최근 자주 본 방송, 요청하고 오래 머무르면서 본 방송 — 그런 취향들을 조합해서
-요리+추억+여행 → 백반여행 ZONE 처럼 각자의 취향을 만드는 ZONE". 12/8 밤: 이름은 감성 이름 기준(config.MIX_NAMES).
+요리+추억+여행 → 백반여행 ZONE 처럼 각자의 취향을 만드는 ZONE". 12/8 밤: 이름은 감성 이름 기준(copy.json).
 
 1. 취향 점수 (조합 재료 테마마다, 최근 SUGGEST_DAYS 일, 5분 미만·취소 뺌)
    머문 시간(한 편 30분까지) × 직접 골라 봄 W_CHOSEN × 30분 이상 W_LONG × 같은 프로그램 FREQ_DAYS 일 이상 W_FREQ
@@ -10,14 +10,17 @@
 2. 조합: 3개부터, 그다음 2개. 조합 안 가장 약한 점수가 큰 순
 3. 내놓는 조건 (지어내지 않음): 오늘 조합 편성 MIX_MIN_ITEMS 편 이상, 테마마다 1편 이상,
    3개 조합은 두 테마 이상에 걸친 '다리 방송' 1편 이상
-4. 이름: 감성 이름 config.MIX_NAMES (12/8 밤 사용자 네이밍 기준, 예: 주말에 옛 동네로 떠나는 날).
+4. 이름: 감성 이름 copy.json (12/8 밤 사용자 네이밍 기준, 예: 주말에 옛 동네로 떠나는 날).
    그분이 본 '이어 주는 방송'(두 테마 이상에 걸친 것, 가장 많이 본 것)은 이유 한 줄에 씀 ('백반기행'처럼 …)
 """
 
+import json
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime
+from functools import lru_cache
 from itertools import combinations
+from pathlib import Path
 
 from . import config
 from .planner import Slot, build
@@ -25,6 +28,7 @@ from .reader import DayView, Log
 from .themes import BY_KEY, THEMES, Theme, in_theme, title_of
 
 ORIGIN = "mix:"
+COPY_FILE = Path(__file__).parent / "copy.json"
 MIX_KEYS = tuple(t.key for t in THEMES if t.mixable)
 
 
@@ -43,8 +47,20 @@ def themes(parts: tuple[str, ...]) -> list[Theme]:
     return [BY_KEY[k] for k in parts]
 
 
+@lru_cache(maxsize=1)
+def copy_table() -> dict:
+    """copy.json: 기본 주제 6개 + 2·3개 조합 35가지의 감성 이름·소개 한 줄."""
+    return json.loads(COPY_FILE.read_text(encoding="utf-8"))
+
+
 def default_name(parts: tuple[str, ...]) -> str:
-    return config.MIX_NAMES.get(parts) or "·".join(BY_KEY[k].short for k in parts) + " ZONE"
+    row = copy_table()["mixes"].get(mix_key(parts))
+    return row["name"] if row else "·".join(BY_KEY[k].short for k in parts) + " ZONE"
+
+
+def intro_of(parts: tuple[str, ...]) -> str:
+    row = copy_table()["mixes"].get(mix_key(parts))
+    return row["intro"] if row else "자주 보신 방송을 한데 모았어요."
 
 
 def key_of_origin(origin: str | None) -> str | None:

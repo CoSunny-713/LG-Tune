@@ -166,6 +166,7 @@ def suggestion_out(s: mix.Suggestion) -> ZoneMixSuggestion:
     return ZoneMixSuggestion(
         key=s.key,
         name=s.name,
+        intro=mix.intro_of(s.parts),
         parts=list(s.parts),
         part_names=names,
         anchor=s.anchor,

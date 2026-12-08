@@ -388,3 +388,29 @@ def test_dont_ask_setting(client):
     assert "묻지 않기" in ask(client)["reason"]
     assert client.get("/api/zones/nobody/settings").status_code == 200  # 읽기는 기본값
     assert client.put("/api/zones/nobody/settings", json={"ask_taste": False}).status_code == 404
+
+
+# ── ZONE 이름표 (copy.json) ──
+
+
+def test_copy_table_covers_every_combo_and_matches_themes():
+    from itertools import combinations
+
+    from app.zone import mix
+
+    t = mix.copy_table()
+    keys = list(t["themes"])
+    assert len(keys) == 6
+    combos = {mix.mix_key(c) for n in (2, 3) for c in combinations(keys, n)}
+    assert set(t["mixes"]) == combos  # 35가지 빠짐없이
+    names = [v["name"] for v in t["mixes"].values()]
+    assert len(set(names)) == len(names) and all(v["intro"] for v in t["mixes"].values())
+    for th in themes.THEMES:  # 엔진 주제 이름 = 표 이름
+        assert th.name == t["themes"][th.key]["name"] and th.short == t["themes"][th.key]["short"]
+    assert all(mix.parts_of(k) for k in combos if set(k.split("+")) <= set(mix.MIX_KEYS))
+
+
+def test_suggestion_uses_copy_intro(client, session):
+    foodie(session)
+    s = client.get("/api/zones/s1", params={"date": D}).json()["mix_suggestion"]
+    assert s["intro"] == "그 시절 먹던 음식과 고향 시장을 찾아가는 여행을 모았어요."

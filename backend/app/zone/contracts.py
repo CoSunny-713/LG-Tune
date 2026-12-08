@@ -34,7 +34,8 @@ class ZoneCard(BaseModel):
 
 class ZoneMixSuggestion(BaseModel):
     key: str = Field(description="조합 열쇠, 예: food+memory+travel")
-    name: str = Field(description="감성 이름, 예: 주말에 옛 동네로 떠나는 날")
+    name: str = Field(description="감성 이름, 예: 주말에 옛 동네로 떠나는 날 (copy.json)")
+    intro: str = Field(description="ZONE 만들기 화면 소개 한 줄 (copy.json)")
     parts: list[str]
     part_names: list[str]
     anchor: str | None = Field(default=None, description="이름을 따온 방송")

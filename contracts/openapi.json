@@ -1551,7 +1551,12 @@
           "name": {
             "type": "string",
             "title": "Name",
-            "description": "감성 이름, 예: 주말에 옛 동네로 떠나는 날"
+            "description": "감성 이름, 예: 주말에 옛 동네로 떠나는 날 (copy.json)"
+          },
+          "intro": {
+            "type": "string",
+            "title": "Intro",
+            "description": "ZONE 만들기 화면 소개 한 줄 (copy.json)"
           },
           "parts": {
             "items": {
@@ -1614,6 +1619,7 @@
         "required": [
           "key",
           "name",
+          "intro",
           "parts",
           "part_names",
           "anchor_from",

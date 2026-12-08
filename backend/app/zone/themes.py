@@ -25,7 +25,7 @@ class Theme:
     genres: tuple[str, ...] = ()
     keywords: tuple[str, ...] = ()  # 제목에 이 낱말이 있으면 (띄어쓰기 무시)
     facets: tuple[str, ...] = ()  # 세부 주제 (tags.json · 장르 이름과 같은 글자)
-    mixable: bool = False  # 취향 조합 ZONE 재료 (12/8 사용자: 요리+추억+여행)
+    mixable: bool = False  # 취향 조합 ZONE 재료 (12/8 사용자: 요리+추억+여행, 밤: 배움도 — 이름표 copy.json)
     short: str = ""  # 짧은 말 (조합 ZONE 아래 줄 '요리 + 추억 + 여행', 이유 한 줄)
     extra: dict = field(default_factory=dict)
 
@@ -105,6 +105,7 @@ THEMES: tuple[Theme, ...] = (
             "박물관",
         ),
         facets=("취미", "건강", "클래식", "국악"),
+        mixable=True,
         short="배움",
         extra={"personal": "학습 · 취미 관심사"},
     ),
