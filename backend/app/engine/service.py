@@ -7,6 +7,7 @@
 
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time, timedelta
+from typing import Any
 
 from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.orm import Session
@@ -43,6 +44,9 @@ class DayInputs:
         default_factory=list
     )  # ZONE 에서 정한 종목·팀·가수 (D86, ZONE 편성만)
     signals: list = field(default_factory=list)  # ZONE 에서 고른 방향 (D97 zone_signal.Signal, ZONE 편성만)
+    v2: Any = (
+        None  # 팀원 엔진 v2 를 켰을 때(ENGINE_VERSION=v2) ZONE 이 쓸 v2 입력·점수 (zone_core 만 씀, D103)
+    )
 
 
 def past_programs(session: Session, logs: list[WatchLog], day_start: datetime) -> list[Program]:
