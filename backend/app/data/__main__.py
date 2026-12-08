@@ -14,6 +14,8 @@
 --reparse: 받지 않고, 저장된 원본(raw_responses)으로 그 날짜들 편성을 다시 정리 (정리 규칙을 고친 뒤)
 --tmdb: 그 날짜들에 3편 이상 나온 대상 시리즈를 TMDB 와 짝짓고 출연진을 채운다 (키: backend/.env TMDB_API_KEY)
 --load 는 --fake(또는 test 프로필)와 같이 쓸 수 없다 (가짜 편성이 진열대에 들어가지 않게)
+유료 LLM (견적 → 시험 → 실행 → 기록, 자세히는 enrich/llm_run.py):
+    --estimate / --trial 30 --max-cost 5 / --run --max-cost N / --usage-report  (--task 이름,이름 으로 일부만)
 --interval: 요청 사이 간격(초). 사이트 부담 때문에 1초보다 줄이지 않는다
 """
 
@@ -28,6 +30,7 @@ from app.settings import settings
 from .candidates import mark_candidates
 from .collect_db import init_collect_db, make_collect_engine, make_collect_session_factory
 from .enrich.cast import fill_cast
+from .llm_cli import add_llm_args, main_llm, wants_llm
 from .load import load_shelf
 from .pipeline import reparse, run
 from .series import assign_series
@@ -70,6 +73,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--interval", type=interval_arg, default=MIN_INTERVAL_S, help="요청 사이 간격(초), 1~60"
     )
+    add_llm_args(parser)
     return parser
 
 
@@ -98,6 +102,8 @@ def check_args(args: argparse.Namespace) -> None:
 
 def main() -> None:
     args = build_parser().parse_args()
+    if wants_llm(args):  # 유료 LLM 명령은 수집과 따로 (견적·시험·실행·기록)
+        return main_llm(args)
     check_args(args)
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
 

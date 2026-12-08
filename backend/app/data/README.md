@@ -167,13 +167,27 @@
 - 화면에 TMDB 로고·출처 문구 필요 (명세 7장)
 
 ## LLM 판단 (`enrich/llm.py`, `enrich/judge.py`, `enrich/llm_tasks.py`)
-- **어댑터** (`LLMAdapter`): `ask_json(prompt, schema)` = 검색 없이 JSON 판단, `search(prompt)` = 검색 + 근거 출처. 진짜 `GeminiAdapter`(REST, 새 패키지 없음)와 `FakeLLM`(테스트). 다른 LLM(claude)도 같은 모양으로 추가. `DATA_LLM_PROVIDER`·모델 이름은 `backend/.env`, test 프로필은 늘 가짜
+- **어댑터** (`LLMAdapter`): `ask_json(prompt, schema)` = 검색 없이 JSON 판단, `search(prompt)` = 검색 + 근거 출처. 진짜 `GeminiAdapter`(REST, 새 패키지 없음)와 `FakeLLM`(테스트). `ClaudeAdapter`(공식 `anthropic` 패키지, Messages API)도 같은 모양. `DATA_LLM_PROVIDER`·모델 이름은 `backend/.env`, test 프로필은 늘 가짜
 - **판단기** (`Judge`): 정해진 JSON 형식을 서버가 검사 → 확신 없으면 '모름'. 결과는 `llm_judgments` 에 저장해 다시 안 물음. 검색 판단은 "검색 → JSON 정리" 2단계(Gemini 2.5·3.x 는 검색과 JSON 형식을 같이 못 씀)이고, **근거 문장에 없는 이름은 버림**. 하루 검색 한도(`GEMINI_DAILY_SEARCH_LIMIT`)를 넘으면 `SearchBudgetExceeded` 로 멈추고 다음 날 이어서
 - **작업 (검색 없음)**: ② `tmdb_pick`(TMDB '애매' → 후보 정보로 맞는 작품 고르기, 확신 0.7 미만은 모름), ⑤ `genre_keywords`(장르 검증·키워드 3~5개)·`label_role`(뜻 모를 꼬리표가 프로그램 이름인지)·`korean_name`(로마자 → 한글, 확신 0.8 미만은 모름). ⑤ 는 10개씩 묶어 물음
 - 보내는 건 **공개 편성 정보만** (시청자 정보 없음). Gemini 무료 등급은 입력이 구글 제품 개선에 쓰임 (명세 7장)
 - **시험 (2026-12-02, 30개씩)**: ② `gemini-3.5-flash` 답 23개 중 틀림 0 (확실 16·모름 7, 모름도 맞는 판단), `gemini-3-flash-preview` 답 23개 중 틀림 0 이지만 2025~2026년 작품을 '미래'로 보고 모름이 10개 → 기본 모델 `gemini-3.5-flash`. ⑤ 는 한도로 못 받음
-- **Gemini 무료 등급의 한계**: 모델당 하루 요청 약 20번(그 뒤 429), 구글 검색 도구는 3.x 모두 429, `gemini-2.5-flash` 는 새 사용자에게 막힘(404), `gemini-3.8-flash` 는 503. 그래서 검색(①③④)·대량 작업은 Claude 어댑터로 (다음 PR)
+- **Gemini 무료 등급의 한계**: 모델당 하루 요청 약 20번(그 뒤 429), 구글 검색 도구는 3.x 모두 429, `gemini-2.5-flash` 는 새 사용자에게 막힘(404), `gemini-3.8-flash` 는 503. 그래서 검색(①③④)·대량 작업은 Claude 어댑터로 (아래 '유료 LLM')
 - DB 이식성: 이 코드는 SQLAlchemy 일반 방식만 씀 (PostgreSQL 로 바뀔 수 있음). 기존 SQLite 전용 곳: `collect_db.upsert()`(on_conflict), `Person` 부분 인덱스(`sqlite_where`), `init_collect_db()` 의 `PRAGMA`·`ALTER TABLE`, `testset.export_db()`(SQLite 파일 복사)
+
+## 유료 LLM — Claude (`enrich/llm.py` ClaudeAdapter · `budget.py` · `pricing.py` · `search_tasks.py` · `llm_run.py`)
+**견적 → 시험 → 승인 → 상한 걸고 실행 → 기록.** 모든 명령은 `cd backend` 에서 `uv run python -m app.data ...`
+1. `--estimate` — 견적. 스위치가 꺼져 있어도 됨(무료 토큰 세기만). 작업별 처리할 개수(이미 판단한 건 제외)·호출 수·예상 입력/출력 토큰·검색 수·금액·월 예산(`LLM_MONTHLY_BUDGET`) 대비 %. 검색 작업(①③④)은 미리 셀 수 없어 시험 전엔 `시험 필요`
+2. (사람) `backend/.env` 에서 `ALLOW_PAID_LLM=true`, `DATA_LLM_PROVIDER=claude` 로 바꿈 — **AI 는 이 값을 바꾸지 않음**
+3. `--trial 30 --max-cost 5` — 작업마다 30개(묶음 작업은 묶음 단위) 시험. 합계가 상한을 넘기 전에 멈춤. 끝나면 결과 종류(답함/모름/형식 틀림/근거 없어 버림)·예시·실측 평균으로 갱신한 견적. 맞음/틀림은 사람이 예시와 `llm_judgments` 를 보고 판단(자동으로 아는 건 모름·형식·근거·장르의 규칙 일치 여부뿐)
+4. `--run --max-cost N` — 상한 필수. 견적이 상한보다 크거나 시험 안 한 검색 작업이 있으면 거부(`--task 이름,이름` 으로 나눠 실행). 매 호출의 실제 usage(토큰·`web_search_requests`)로 금액을 쌓고 상한에 닿으면 멈춤 → 같은 명령으로 이어서(이미 판단한 건 건너뜀). 시연일(12/4) 방송을 모든 작업에서 먼저
+5. `--usage-report` — 월·날짜·작업·모델별 호출 수·토큰·검색·금액
+- **작업 이름**: `episode_singers`(④ 트로트 회차별 출연 가수) `check_cast`(① 확인 필요 시리즈의 지금 진행·고정) `find_cast`(③ TMDB 에 없는 시리즈) `tmdb_pick`(②) `genre_keywords`·`label_role`·`korean_name`(⑤). 결과는 `llm_judgments` 에 저장만 하고 진열대 cast 반영은 정확도를 본 뒤 따로
+- **안전장치**: 스위치 꺼짐이면 어떤 유료 요청도 안 나감(`PaidLlmDisabled`). 호출 전에 "지금까지 쓴 금액 + 이 호출 최대치(답변 최대 토큰·검색 횟수 상한·글자 수 기준 입력)" 가 상한을 넘으면 호출하지 않음. gate(문지기) 없이는 호출 불가 → 모든 호출이 `llm_calls` 에 기록(날짜·작업·모델·토큰·검색 수·금액)
+- **호출별 상한**: 답변 최대 `CLAUDE_MAX_TOKENS`(2000), 검색 `CLAUDE_SEARCH_MAX_USES`(3), 묶음 `llm_tasks.BATCH`(10), 서버가 검색을 쉬었다 이어받는 횟수 2번까지
+- **가격표**: `enrich/pricing.py` 한 곳 (공식 요금표 확인일 2026-12-02, 견적 화면에 표시). 모르는 모델이면 금액을 못 구해 거부
+- **#49**: 검색은 됐는데 정리만 실패하면 검색 결과를 `kind:search` 로 먼저 저장해 두어 다음엔 정리만 다시. 묶음 답에서 빠진 항목은 그 항목만 모아 다시 물음(최대 3번). 묶음 구성은 전체 목록 기준이라 이어서 해도 저장된 답을 그대로 찾음
+- 보내는 건 공개 편성 정보뿐. 키는 `settings.anthropic_api_key` 로만 읽고 출력·저장 안 함. Claude 5.5 는 `temperature` 를 못 쓰므로 보내지 않음
 
 ## 테스트 세트 (`testset.py`, 로컬 전용)
 `uv run python -m app.data.testset` — 진열대의 실제 편성으로 시청자 3명·시청 기록·음성 규칙을 만든다 (씨앗 고정)
@@ -202,7 +216,8 @@
 | `genres.py` | 표준 장르 규칙과 U+ 코드 대응표 |
 | `sources/tmdb.py` · `enrich/tmdb_match.py` · `enrich/cast.py` | TMDB 받기(캐시) · 작품 짝짓기 · 출연진 채우기 |
 | `testset.py` | 실제 편성 기반 테스트 세트 (로컬 전용) |
-| `enrich/llm.py` · `judge.py` · `llm_tasks.py` | LLM 어댑터(Gemini·가짜) · 판단기(검사·저장·검색 한도) · 검색 없는 작업 ②⑤ |
+| `enrich/llm.py` · `judge.py` · `llm_tasks.py` | LLM 어댑터(Gemini·Claude·가짜) · 판단기(검사·저장·검색 한도) · 검색 없는 작업 ②⑤ |
+| `enrich/search_tasks.py` · `llm_run.py` · `budget.py` · `pricing.py` · `llm_cli.py` | 검색 작업 ①③④ · 견적·시험·실행·기록 · 상한·스위치·호출 기록 · 가격표 · 명령 입구 |
 | `merge.py` | U+ ↔ 스카이라이프 짝짓기 |
 | `enrich/cast.py` | TMDB 출연진·동명이인 |
 | `enrich/judge.py` | LLM 판단 (형식 검사·`llm_judgments` 저장) |

@@ -14,6 +14,7 @@ from app.data.collect_db import (
 from app.data.enrich import llm_tasks as T
 from app.data.enrich.judge import Judge, SearchBudgetExceeded
 from app.data.enrich.llm import FakeLLM, GeminiAdapter, SearchResult, Source, make_llm
+from app.data.sources import SourceError
 from app.data.sources.http import PoliteClient
 
 KEY = "가짜키-출력되면-안됨"
@@ -223,12 +224,70 @@ def test_wrong_shaped_answers_do_not_crash_and_are_not_saved(collect):
     assert T.validate_genre(json.loads(bad1), ids) is None  # 검사 함수 자체도 숫자 keywords 는 버림
 
 
-def test_search_validate_error_becomes_unknown_not_crash(collect):
+def test_search_validate_error_is_not_saved_but_search_is_kept(collect):
+    # 정리 결과 검사에서 오류가 나도 멈추지 않고, 최종 결과는 저장 안 함(None). 검색 결과는 저장돼 있어 다시 검색하지 않음 (#49)
     llm = fake_search_llm()
     judge = Judge(llm, collect, daily_search_limit=5)
 
     def boom(obj, result):
         raise TypeError("엉뚱한 모양")
 
-    r = judge.search_task("가상검색", {"t": "x"}, "가상 노래자랑 진행자?", lambda res: "정리", {}, boom)
-    assert r["status"] == "모름" and judge.searches_today() == 1  # 검색은 썼으니 저장하고 다시 검색 안 함
+    assert (
+        judge.search_task("가상검색", {"t": "x"}, "가상 노래자랑 진행자?", lambda res: "정리", {}, boom)
+        is None
+    )
+    assert judge.searches_today() == 1
+    again = judge.search_task(
+        "가상검색", {"t": "x"}, "가상 노래자랑 진행자?", lambda res: "정리", {}, search_validate
+    )
+    assert [p["name"] for p in again["people"]] == ["가상사회자"]
+    assert llm.search_calls == 1  # 두 번째는 정리만 다시
+
+
+class FlakyStructure(FakeLLM):
+    """정리(ask_json) 요청이 처음 한 번 실패하는 가짜."""
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self.fail_next = True
+
+    def ask_json(self, prompt, schema=None):
+        if self.fail_next:
+            self.fail_next = False
+            raise SourceError("가상 네트워크 오류")
+        return super().ask_json(prompt, schema)
+
+
+def test_structure_failure_does_not_search_again(collect):
+    base = fake_search_llm()
+    llm = FlakyStructure(answers=base.answers, searches=base.searches)
+    judge = Judge(llm, collect, daily_search_limit=5)
+    args = ("가상검색", {"t": "y"}, "가상 노래자랑 진행자?", lambda res: "정리", {}, search_validate)
+    with pytest.raises(SourceError):
+        judge.search_task(*args)
+    assert collect.scalars(select(LlmJudgment).where(LlmJudgment.kind == "가상검색:search")).one()
+    r = judge.search_task(*args)
+    assert [p["name"] for p in r["people"]] == ["가상사회자"]
+    assert llm.search_calls == 1 and judge.searches_today() == 1
+
+
+class PartialBatch(FakeLLM):
+    """첫 묻기에는 1번만 답하고, 빠진 항목만 다시 물으면 답하는 가짜."""
+
+    def ask_json(self, prompt, schema=None):
+        self.calls += 1
+        if "가상2" in prompt and "가상1" in prompt:
+            return '{"items": [{"id": 1, "kind": "꾸밈"}]}'
+        return '{"items": [{"id": 2, "kind": "프로그램이름"}]}'
+
+
+def test_missing_batch_items_are_asked_again(collect):
+    items = [{"id": i, "꼬리표": f"가상{i}"} for i in (1, 2)]
+    llm = PartialBatch()
+    judge = Judge(llm, collect)
+    assert T.pending_batch_items(judge, "label", items) == items
+    res = T.run_batches(judge, "label", items, T.label_prompt, T.LABEL_SCHEMA, T.validate_label)
+    assert res == {"1": "꾸밈", "2": "프로그램이름"} and llm.calls == 2
+    assert T.pending_batch_items(judge, "label", items) == []
+    T.run_batches(judge, "label", items, T.label_prompt, T.LABEL_SCHEMA, T.validate_label)
+    assert llm.calls == 2  # 다시 실행해도 저장분만 읽음

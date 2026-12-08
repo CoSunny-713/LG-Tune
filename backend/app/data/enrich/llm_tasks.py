@@ -41,7 +41,8 @@ STANDARD_GENRES = [
 ]
 PICK_MIN_CONFIDENCE = 0.7
 NAME_MIN_CONFIDENCE = 0.8
-BATCH = 10
+BATCH = 10  # 묶음 크기 (호출 1번에 묻는 항목 수 상한)
+MISSING_ROUNDS = 3  # 빠진 항목을 다시 묻는 최대 횟수 (처음 묻기 포함)
 _HANGUL_NAME = re.compile(r"^[가-힣]{2,5}$")
 
 
@@ -295,15 +296,30 @@ def validate_name(obj: dict[str, Any], ids: set[int]) -> dict[str, Any] | None:
 def run_batches(
     judge: Judge, kind: str, items: list[dict[str, Any]], prompt_fn, schema, validate_fn
 ) -> dict[str, Any]:
-    """BATCH 개씩 묶어 묻고, id → 결과를 합친다."""
+    """BATCH 개씩 묶어 묻고, id → 결과를 합친다.
+
+    답에서 빠진(또는 모양이 틀린) 항목은 그 항목들만 모아 다시 묻는다 (최대 MISSING_ROUNDS 번, #49).
+    각 묶음 답은 저장되므로 다시 실행해도 같은 순서로 저장분을 읽고, 아직 답 못 받은 묶음부터 이어서 한다.
+    """
     merged: dict[str, Any] = {}
     for i in range(0, len(items), BATCH):
-        batch = items[i : i + BATCH]
-        ids = {b["id"] for b in batch}
-        question = {"items": [{k: v for k, v in b.items()} for b in batch]}
-        res = judge.ask_task(kind, question, prompt_fn(batch), schema, lambda o, ids=ids: validate_fn(o, ids))
-        if res:
-            merged |= res["items"]
+        todo = items[i : i + BATCH]
+        for _ in range(MISSING_ROUNDS):
+            ids = {b["id"] for b in todo}
+            question = {"items": [{k: v for k, v in b.items()} for b in todo]}
+            res = judge.ask_task(
+                kind,
+                question,
+                prompt_fn(todo),
+                schema,
+                lambda o, ids=ids: validate_fn(o, ids),
+                items=len(todo),
+            )
+            if res:
+                merged |= res["items"]
+            todo = [b for b in todo if str(b["id"]) not in merged]
+            if not todo:
+                break
     return merged
 
 
@@ -337,3 +353,20 @@ def romanized_people(collect: Session, limit: int) -> list[dict[str, Any]]:
         if title not in d["출연_프로그램"] and len(d["출연_프로그램"]) < 3:
             d["출연_프로그램"].append(title)
     return sorted(by.values(), key=lambda d: d["id"])[:limit]
+
+
+def pending_batch_items(judge: Judge, kind: str, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """run_batches 와 같은 순서로 저장된 답만 읽어서(LLM 안 부름) 아직 답 못 받은 항목을 돌려준다."""
+    pending: list[dict[str, Any]] = []
+    for i in range(0, len(items), BATCH):
+        todo = items[i : i + BATCH]
+        for _ in range(MISSING_ROUNDS):
+            res = judge.saved_answer(kind, {"items": [dict(b) for b in todo]})
+            if res is None:
+                pending += todo
+                break
+            done = set(res.get("items", {}))
+            todo = [b for b in todo if str(b["id"]) not in done]
+            if not todo:
+                break
+    return pending

@@ -221,6 +221,30 @@ class LlmJudgment(CollectBase):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
 
 
+class LlmCall(CollectBase):
+    """유료 LLM 호출 1번의 기록 (날짜·작업·모델·토큰·검색 수·금액). --usage-report 가 합계를 보여줌."""
+
+    __tablename__ = "llm_calls"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now, index=True)
+    run_mode: Mapped[str] = mapped_column(String, default="adhoc")  # trial | run | adhoc
+    task: Mapped[str] = mapped_column(String, default="")
+    model: Mapped[str] = mapped_column(String, default="")
+    call_kind: Mapped[str] = mapped_column(String, default="")  # judge | search
+    items: Mapped[int] = mapped_column(
+        Integer, default=0
+    )  # 이 호출이 처리한 항목 수 (이어받기·정리 호출은 0)
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cache_read_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cache_write_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    web_searches: Mapped[int] = mapped_column(Integer, default=0)
+    cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    stop_reason: Mapped[str] = mapped_column(String, default="")
+    request_id: Mapped[str] = mapped_column(String, default="")
+
+
 # ── DB 열기 ─────────────────────────────────────────────
 
 

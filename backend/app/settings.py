@@ -40,6 +40,15 @@ class Settings(BaseSettings):
         "gemini-3.5-flash"  # 검색 없는 판단 모델 (시험: 3-flash-preview 보다 모름이 적고 틀림 0)
     )
     gemini_daily_search_limit: int = 500  # 하루 검색 한도. 넘으면 멈추고 다음 날 이어서
+    # 데이터 보강용 Claude (유료). 사람이 backend/.env 에서 직접 켠다 (코드·AI 는 바꾸지 않음)
+    allow_paid_llm: bool = False  # true 일 때만 유료 답변 요청 (견적용 토큰 세기는 무료라 꺼져 있어도 됨)
+    llm_monthly_budget: float = 0.0  # 한 달 예산(달러). 견적 화면의 % 계산용, 0 이면 '미설정'
+    claude_judge_model: str = "claude-haiku-5-5"  # 검색 없는 판단·검색 결과 정리
+    claude_search_model: str = "claude-sonnet-5-5"  # 웹 검색 작업
+    claude_search_tool: str = "web_search_20260209"  # 안 되면 web_search_20250305 (기본형)
+    claude_effort: Literal["low", "medium", "high"] = "low"  # 생각 깊이 (높을수록 출력 토큰·금액 늘어남)
+    claude_max_tokens: int = 2000  # 호출 1번당 답변 최대 토큰
+    claude_search_max_uses: int = 3  # 호출 1번당 웹 검색 최대 횟수 (2~3)
 
     db_path: str = "data/tune.db"  # 대화 기록(보류 기능)
     mymode_db_path: str = "data/mymode.db"  # 편성표·어르신·시청 기록 (SQLAlchemy)
