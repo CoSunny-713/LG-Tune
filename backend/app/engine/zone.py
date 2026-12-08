@@ -110,14 +110,15 @@ def build_zone_plan(i: DayInputs, topic: ZoneTopic, now: datetime) -> Plan:
     """지금(now) ~ 취침의 ZONE 편성표. plan_items 에 저장하지 않는다.
     합친 ZONE(topic.parts, D105)은 한쪽 주제가 편성 분의 MIX_SIDE_MIN 보다 적으면 그쪽을 조금씩 올려 다시 짬 (둘 다 보이게)."""
     plan = _build_zone_plan(i, topic, now)
-    if len(topic.parts) != 2:
+    if len(topic.parts) < 2:
         return plan
+    need = config.MIX_SIDE_MIN * 2 / len(topic.parts)  # 2개 조합 30%, 3개 조합 20%
     weak = side_shares(topic, plan)
-    if weak is None or weak[1] >= config.MIX_SIDE_MIN:
+    if weak is None or weak[1] >= need:
         return plan
     for step in range(1, config.MIX_SIDE_STEPS + 1):
         plan = _build_zone_plan(i, replace(topic, lift=(weak[0], step * config.MIX_SIDE_LIFT)), now)
-        if (side_shares(topic, plan, weak[0]) or (0, 0.0))[1] >= config.MIX_SIDE_MIN:
+        if (side_shares(topic, plan, weak[0]) or (0, 0.0))[1] >= need:
             break
     return plan
 
@@ -159,7 +160,8 @@ def _build_zone_plan(i: DayInputs, topic: ZoneTopic, now: datetime) -> Plan:
             return 0.0
         hits = [t.matches(p) for t in topic.parts]
         up = topic.lift[1] if hits[topic.lift[0]] else 0.0
-        return (config.MIX_BRIDGE_BOOST if all(hits) else 0.0) + up
+        k = sum(hits)  # 걸친 ZONE 수만큼 (2개 조합에서 둘 다 = 다 줌, 3개 조합에서 둘 = 절반)
+        return (config.MIX_BRIDGE_BOOST * (k - 1) / (len(hits) - 1) if k >= 2 else 0.0) + up
 
     def rank(p: Program, s) -> float:
         event = config.ZONE_EVENT_BOOST if zone_fav.big_event(p) else 0.0  # 특별한 대회 생중계만 끼워 넣음

@@ -3286,7 +3286,7 @@ export interface components {
             start: string;
             /**
              * Both
-             * @description 두 주제에 다 드는 방송 (예: 향토음식 기행)
+             * @description 두 ZONE 이상에 걸친 방송 (예: 백반기행 = 요리+여행)
              */
             both: boolean;
         };
@@ -3294,7 +3294,7 @@ export interface components {
         ZoneMixRequest: {
             /**
              * Key
-             * @description 짝 열쇠, 예 'cooking+travel'
+             * @description 조합 열쇠, 예 'cooking+travel' 또는 'cooking+memory+travel'
              */
             key: string;
             /**
@@ -3310,29 +3310,41 @@ export interface components {
         };
         /**
          * ZoneMixSuggestion
-         * @description 두 취향을 합친 ZONE 제안 (D105). 승인 = POST /zones/mix, 거절 = POST /zones/mix/reject.
+         * @description 취향을 조합한 ZONE 제안 (D105·D106). 승인 = POST /zones/mix, 거절 = POST /zones/mix/reject.
          */
         ZoneMixSuggestion: {
             /**
              * Key
-             * @description 짝 열쇠, 예 'cooking+travel'
+             * @description 조합 열쇠, 예 'cooking+memory+travel' (2~3개)
              */
             key: string;
             /**
              * Name
-             * @description 제안 이름 (AI 초안 표, 승인할 때 바꿀 수 있음)
+             * @description 제안 이름. 이어 주는 방송에서 따옴 ('백반여행 ZONE'), 없으면 기본 이름. 승인할 때 바꿀 수 있음
              */
             name: string;
             /**
              * Parts
-             * @description 두 기본 ZONE 키
+             * @description 기본 ZONE 키 2~3개
              */
             parts: string[];
             /**
              * Part Names
-             * @description 두 기본 ZONE 이름 (예: ['요리','여행'])
+             * @description 기본 ZONE 이름 (예: ['요리','추억','여행'])
              */
             part_names: string[];
+            /**
+             * Anchor
+             * @description 이름을 따온 '이어 주는 방송' 제목
+             */
+            anchor?: string | null;
+            /**
+             * Anchor From
+             * @description watched = 그분이 본 방송, today = 오늘 편성의 다리 방송, none = 기본 이름
+             * @default none
+             * @enum {string}
+             */
+            anchor_from: "watched" | "today" | "none";
             /**
              * Why
              * @description 어르신께 보일 한 줄. 예 '요리와 여행 방송을 둘 다 자주 보셔서 하나로 모았어요'
@@ -3345,7 +3357,7 @@ export interface components {
             items: number;
             /**
              * Bridge
-             * @description 그중 두 주제에 다 드는 방송 수
+             * @description 그중 두 ZONE 이상에 걸친 방송 수
              */
             bridge: number;
             /**

@@ -203,16 +203,23 @@ def _mix_suggestion(
         return None
     names = [zone_mix.category(k)["name"] for k in s.parts]
     topic = zone_mix.topic_of(s.key)
+    joined = "·".join(names)
     return ZoneMixSuggestion(
         key=s.key,
         name=s.name,
         parts=list(s.parts),
         part_names=names,
-        why=f"{names[0]}와 {names[1]} 방송을 둘 다 자주 보셔서 하나로 모았어요",
+        why=(
+            f"‘{s.anchor}’처럼 {joined} 방송을 즐겨 보셔서 하나로 모았어요"
+            if s.anchor_from == "watched"
+            else f"{joined} 방송을 다 자주 보셔서 하나로 모았어요"
+        ),
+        anchor=s.anchor,
+        anchor_from=s.anchor_from,
         items=s.items,
         bridge=s.bridge,
         preview=[
-            ZoneMixPreview(title=e.title, start=e.start, both=all(t.matches(e.source) for t in topic.parts))
+            ZoneMixPreview(title=e.title, start=e.start, both=zone_mix.part_hits(topic, e.source) >= 2)
             for e in s.preview
         ],
     )
@@ -314,10 +321,10 @@ def reject_suggestion(
 
 
 def _mix_key(key: str) -> str:
-    pair = zone_mix.pair_of(key)
-    if pair is None:
-        raise HTTPException(404, f"합칠 수 없는 짝이에요: {key}")
-    return zone_mix.pair_key(*pair)
+    parts = zone_mix.parts_of(key)
+    if parts is None:
+        raise HTTPException(404, f"묶을 수 없는 조합이에요: {key}")
+    return zone_mix.mix_key(parts)
 
 
 def _req_day(s: str) -> date:
@@ -334,7 +341,7 @@ def accept_mix(
     """두 취향을 합친 ZONE 제안 승인 → 나의 ZONE 에 생김 (D105). 오늘 제안이 없던 짝이어도 만들 수는 있음 (직접 요청)."""
     _senior(session, senior_id)
     key = _mix_key(req.key)
-    _req_day(req.date)
+    on = _req_day(req.date)
     have = active_zones(session, senior_id)
     if any(zone_mix.key_of_origin(z.origin) == key for z in have):
         raise HTTPException(409, "같은 주제의 ZONE 이 이미 있어요")
@@ -343,9 +350,14 @@ def accept_mix(
             409, f"ZONE 은 {config.ZONE_MAX_CUSTOM}개까지 만들 수 있어요. 안 쓰는 ZONE 을 지워 주세요"
         )
     topic = zone_mix.topic_of(key)
+    if req.name:
+        name = _name(req.name)
+    else:  # 오늘 제안된 조합이면 제안 이름('백반여행 ZONE'), 아니면 기본 이름
+        sug = _mix_suggestion(session, senior_id, on, have, recent_logs(session, senior_id, on))
+        name = sug.name if sug and sug.key == key else topic.name
     z = ZoneRow(
         senior_id=senior_id,
-        name=_name(req.name) if req.name else topic.name,
+        name=name,
         origin=zone_mix.origin_of(key),
         genres=list(topic.genres),
         keywords=list(topic.keywords),

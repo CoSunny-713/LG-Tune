@@ -43,7 +43,9 @@ def test_pairs_and_topic():
     assert t.name == "맛 따라 떠나는 ZONE" and len(t.parts) == 2
     assert set(t.parts[0].genres) | set(t.parts[1].genres) == set(t.genres)
     assert zone_mix.pair_of("memory+music") is None  # 옛가요가 양쪽에 다 들어 안 합침
-    assert zone_mix.pair_of("cooking+sports") is None
+    assert (
+        zone_mix.pair_of("cooking+sports") is None and zone_mix.pair_of("music+travel") is None
+    )  # 음악은 추억 안으로
 
 
 def test_two_tastes_get_mixed_zone_with_both_sides(world):
@@ -136,8 +138,8 @@ def test_api_named_and_bad_pair_and_reject(client):
         ).status_code
         == 404
     )
-    r = client.post("/api/schedules/s1/zones/mix/reject", json={"key": "music+travel", "date": "2026-12-01"})
-    assert r.status_code == 200 and (r.json()["mix_suggestion"] or {}).get("key") != "music+travel"
+    r = client.post("/api/schedules/s1/zones/mix/reject", json={"key": "memory+travel", "date": "2026-12-01"})
+    assert r.status_code == 200 and (r.json()["mix_suggestion"] or {}).get("key") != "memory+travel"
 
 
 # ── 어제 본 것 따라가기 (D104) ──
@@ -185,3 +187,70 @@ def test_zone_follows_new_taste_next_day():
     session = Z.build([p], schedule, (16,), "real")
     s = Z.score_day(session, f"{p.senior.id}@16", p, 16)
     assert s.target == "트로트" and s.zone_share >= 0.4
+
+
+# ── D106: 취향 신호 4개 + 2~3개 조합 + 이어 주는 방송에서 이름 ──
+
+
+def test_name_comes_from_bridge_program():
+    assert zone_mix.name_from("식객 허영만의 백반기행", ("cooking", "memory", "travel")) == "백반여행 ZONE"
+    assert zone_mix.name_from("한국인의 밥상", ("cooking", "travel")) == "밥상 여행 ZONE"
+    assert zone_mix.name_from("가요무대", ("cooking", "memory")) == "가요무대 ZONE"
+    assert zone_mix.name_from(None, ("cooking", "travel")) == "맛 따라 떠나는 ZONE"
+
+
+def test_combo_rules():
+    assert zone_mix.parts_of("travel+memory+cooking") == ("cooking", "memory", "travel")
+    assert zone_mix.parts_of("memory+music+travel") is None  # 옛가요 겹침
+    assert zone_mix.parts_of("cooking+memory+music+travel") is None  # 4개는 안 묶음
+
+
+def _w(day_ago, title, genres, minutes=40, how="chosen"):
+    return WatchLog(
+        senior_id="t",
+        channel_id="c",
+        series_key=f"title:{title}",
+        genre=genres[0],
+        genres=genres,
+        cast=[],
+        started_at=datetime.combine(DAY - timedelta(days=day_ago), time(19)),
+        watched_min=minutes,
+        how_started=how,
+    )
+
+
+def test_four_signals_raise_taste():
+    base = [_w(d, "아무 요리", ["요리"], minutes=20, how="plan") for d in (1, 2)]
+    asked = [_w(d, "아무 요리", ["요리"], minutes=20, how="chosen") for d in (1, 2)]
+    long = [_w(d, "아무 요리", ["요리"], minutes=50, how="plan") for d in (1, 2)]
+    s = lambda logs: zone_mix.taste_of(logs, DAY).score["cooking"]
+    assert s(asked) > s(base) and s(long) > s(base)  # 요청한 방송·오래 머문 방송이 더 큼
+    freq = [_w(d, "아무 요리", ["요리"], minutes=20, how="plan") for d in (1, 2, 3)]
+    once = [_w(d, f"요리 {d}", ["요리"], minutes=20, how="plan") for d in (1, 2, 3)]
+    assert s(freq) > s(once)  # 같은 프로그램을 3일 이상 = 자주 본 방송
+
+
+def test_three_taste_zone_named_after_watched_bridge(world):
+    """요리+추억+여행을 다 즐겨 보는 분 → 세 개 조합, 이름은 그분이 즐겨 본 다리 방송('한국인의 밥상')에서."""
+    session, people = world
+    p = people["요리+여행"]
+    sid = f"{p.senior.id}@14"
+    extra = [_w(d, "한국인의 밥상", ["요리"], minutes=50) for d in (1, 2, 3, 4)]
+    extra += [_w(d, "가요110년사 향수", ["트로트", "가요"], minutes=50) for d in (1, 3, 5, 7)]
+    for lg in extra:
+        lg.senior_id = sid
+    session.add_all(extra)
+    session.flush()
+    try:
+        i, s = _suggest(session, p)
+        assert s is not None and s.key == "cooking+memory+travel", s and s.key
+        assert s.anchor == "한국인의 밥상" and s.anchor_from == "watched" and s.name == "밥상 여행 ZONE"
+        topic = zone_mix.topic_of(s.key)
+        plan = build_zone_plan(i, topic, AT)
+        assert all(
+            t.matches(e.source)
+            for t in topic.parts
+            for e in [next(x for x in plan.entries if t.matches(x.source))]
+        )
+    finally:
+        session.rollback()

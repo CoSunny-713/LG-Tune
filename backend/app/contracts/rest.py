@@ -1163,21 +1163,28 @@ class ZoneExploreResponse(BaseModel):
 class ZoneMixPreview(BaseModel):
     title: str
     start: datetime
-    both: bool = Field(description="두 주제에 다 드는 방송 (예: 향토음식 기행)")
+    both: bool = Field(description="두 ZONE 이상에 걸친 방송 (예: 백반기행 = 요리+여행)")
 
 
 class ZoneMixSuggestion(BaseModel):
-    """두 취향을 합친 ZONE 제안 (D105). 승인 = POST /zones/mix, 거절 = POST /zones/mix/reject."""
+    """취향을 조합한 ZONE 제안 (D105·D106). 승인 = POST /zones/mix, 거절 = POST /zones/mix/reject."""
 
-    key: str = Field(description="짝 열쇠, 예 'cooking+travel'")
-    name: str = Field(description="제안 이름 (AI 초안 표, 승인할 때 바꿀 수 있음)")
-    parts: list[str] = Field(description="두 기본 ZONE 키")
-    part_names: list[str] = Field(description="두 기본 ZONE 이름 (예: ['요리','여행'])")
+    key: str = Field(description="조합 열쇠, 예 'cooking+memory+travel' (2~3개)")
+    name: str = Field(
+        description="제안 이름. 이어 주는 방송에서 따옴 ('백반여행 ZONE'), 없으면 기본 이름. 승인할 때 바꿀 수 있음"
+    )
+    parts: list[str] = Field(description="기본 ZONE 키 2~3개")
+    part_names: list[str] = Field(description="기본 ZONE 이름 (예: ['요리','추억','여행'])")
+    anchor: str | None = Field(default=None, description="이름을 따온 '이어 주는 방송' 제목")
+    anchor_from: Literal["watched", "today", "none"] = Field(
+        default="none",
+        description="watched = 그분이 본 방송, today = 오늘 편성의 다리 방송, none = 기본 이름",
+    )
     why: str = Field(
         description="어르신께 보일 한 줄. 예 '요리와 여행 방송을 둘 다 자주 보셔서 하나로 모았어요'"
     )
     items: int = Field(description="오늘 합친 편성 칸 수")
-    bridge: int = Field(description="그중 두 주제에 다 드는 방송 수")
+    bridge: int = Field(description="그중 두 ZONE 이상에 걸친 방송 수")
     preview: list[ZoneMixPreview] = Field(description="오늘 합친 편성 앞 3칸")
 
 
@@ -1191,7 +1198,7 @@ class ZoneListResponse(BaseModel):
 
 
 class ZoneMixRequest(BaseModel):
-    key: str = Field(description="짝 열쇠, 예 'cooking+travel'")
+    key: str = Field(description="조합 열쇠, 예 'cooking+travel' 또는 'cooking+memory+travel'")
     name: str | None = Field(default=None, min_length=1, max_length=40, description="안 주면 제안 이름")
     date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$", description="승인·거절한 날 (가상 날짜)")
 
