@@ -1,6 +1,6 @@
 # ZONE 사용자 흐름 확인 화면 (중간본 · 계속 바뀜)
 
-> ⚠ 팀원 확인용 중간본. 최종 화면 코드가 아니고 React 화면(`frontend/src/`)과 따로 있다.
+> ⚠ 팀원 확인용 중간본. 폰 리모컨 모양은 12/8 리모컨 디자인(390×844: 눌러서 말하기 · 원형 방향키+확인 · 뒤로/홈 · 음량/채널)을 따름. 최종 화면 코드가 아니고 React 화면(`frontend/src/`)과 따로 있다.
 > 방송 제목·사진은 피그마 예시(실제 API 응답 아님). 화면 아래 회색 줄에 "실제로는 이 API를 부름"을 적어 둠.
 
 - 열기: `index.html` 을 브라우저로 바로 연다 (서버 필요 없음). 1920×1080 TV 화면이 창에 맞게 줄어듦
@@ -15,6 +15,7 @@
 | `TVRemote.press("up" \| "down" \| "left" \| "right" \| "ok" \| "back" \| "home")` | 버튼 하나. 모르는 값이면 `false` |
 | `TVRemote.press("mic")` | 음성 예시 목록 열기/닫기 (시연용) |
 | `TVRemote.press("end")` | 03 재생 화면에서 '방송 끝까지 보기' (다음 편성으로, ZONE 이면 07 취향 고르기) |
+| `TVRemote.press("volUp" \| "volDown" \| "chUp" \| "chDown")` | 음량 +/−, 채널 ▲▼. 확인 화면에선 TV 위 안내 한 줄만 (진짜 소리·채널 전환은 장치 연동 몫) |
 | `TVRemote.say("홈 화면 보여줘")` | 음성 명령. 문장은 `TVRemote.state().voice` 목록과 같아야 함 (없으면 `false`) |
 | `TVRemote.state()` | 지금 상태 (아래 2절) |
 | `TVRemote.subscribe(fn)` | 화면이 바뀔 때마다 `fn(state)`. 폰 화면을 TV 와 맞출 때. 돌려받은 함수를 부르면 해제 |
