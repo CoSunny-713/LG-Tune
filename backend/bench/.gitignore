@@ -1,0 +1,9 @@
+results/current.json
+__pycache__/
+out/
+# 실제 방송 제목이 들어간 결과·시청자 정의는 Git 에 올리지 않는다 (시청자·기준 결과는 팀 DB a_dev 에 있음: python -m bench --upload-bench)
+results/
+report.html
+report_prev.html
+SCENARIO_TABLE.md
+personas*.json

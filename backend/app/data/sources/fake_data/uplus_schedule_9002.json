@@ -1,0 +1,126 @@
+{
+ "brdCntTvSchIDtoList": [
+  {
+   "brdCntTvSchIDtoList": null,
+   "brdGnreDtoList": null,
+   "brdCntrTvChnlIDtoList": null,
+   "urcBrdCntrTvChnlGnreCd": null,
+   "urcBrdCntrTvChnlNo": null,
+   "urcBrdCntrTvChnlNm": null,
+   "urcBrdCntrTvChnlId": null,
+   "brdCntrTvChnlBrdDt": "{DATE}",
+   "epgStrtTme": "05:00:00",
+   "urcBrdCntrTvSchdGnreCd": "12",
+   "brdPgmTitNm": "지역 가상 뉴스",
+   "brdPgmDscr": null,
+   "brdWtchAgeGrdCd": "0",
+   "brdPgmRsolNm": "HD",
+   "subtBrdYn": "N",
+   "explBrdYn": "N",
+   "silaBrdYn": "N",
+   "dataInpsId": null,
+   "dataInptDttm": null,
+   "dataInptPgmId": null,
+   "dataMfpnId": null,
+   "dataUpdDttm": null,
+   "dataUpdPgmId": null
+  },
+  {
+   "brdCntTvSchIDtoList": null,
+   "brdGnreDtoList": null,
+   "brdCntrTvChnlIDtoList": null,
+   "urcBrdCntrTvChnlGnreCd": null,
+   "urcBrdCntrTvChnlNo": null,
+   "urcBrdCntrTvChnlNm": null,
+   "urcBrdCntrTvChnlId": null,
+   "brdCntrTvChnlBrdDt": "{DATE}",
+   "epgStrtTme": "19:00:00",
+   "urcBrdCntrTvSchdGnreCd": "12",
+   "brdPgmTitNm": "가상 장터 이야기 7회<재>",
+   "brdPgmDscr": null,
+   "brdWtchAgeGrdCd": "0",
+   "brdPgmRsolNm": "HD",
+   "subtBrdYn": "N",
+   "explBrdYn": "N",
+   "silaBrdYn": "N",
+   "dataInpsId": null,
+   "dataInptDttm": null,
+   "dataInptPgmId": null,
+   "dataMfpnId": null,
+   "dataUpdDttm": null,
+   "dataUpdPgmId": null
+  }
+ ],
+ "brdGnreDtoList": [
+  {
+   "checkYn": "N",
+   "urcBrdCntrTvChnlGnreCd": "00",
+   "urcBrdCntrTvChnlGnreNm": "지상파/종편"
+  },
+  {
+   "checkYn": "N",
+   "urcBrdCntrTvChnlGnreCd": "04",
+   "urcBrdCntrTvChnlGnreNm": "교양/다큐"
+  },
+  {
+   "checkYn": "N",
+   "urcBrdCntrTvChnlGnreCd": "07",
+   "urcBrdCntrTvChnlGnreNm": "홈쇼핑"
+  },
+  {
+   "checkYn": "Y",
+   "urcBrdCntrTvChnlGnreCd": "",
+   "urcBrdCntrTvChnlGnreNm": "전체채널"
+  }
+ ],
+ "brdCntrTvChnlIDtoList": [
+  {
+   "urcBrdCntrTvChnlId": "9001",
+   "urcBrdCntrTvChnlNo": "5",
+   "urcBrdCntrTvChnlNm": "가상방송[5]",
+   "urcBrdCntrTvChnlGnreCd": "00",
+   "urcBrdCntrTvChnlDscr": "가상방송"
+  },
+  {
+   "urcBrdCntrTvChnlId": "9002",
+   "urcBrdCntrTvChnlNo": "5",
+   "urcBrdCntrTvChnlNm": "지역 가상방송[5]",
+   "urcBrdCntrTvChnlGnreCd": "00",
+   "urcBrdCntrTvChnlDscr": "지역 가상방송"
+  },
+  {
+   "urcBrdCntrTvChnlId": "9003",
+   "urcBrdCntrTvChnlNo": "21",
+   "urcBrdCntrTvChnlNm": "가상다큐[21]",
+   "urcBrdCntrTvChnlGnreCd": "04",
+   "urcBrdCntrTvChnlDscr": "가상다큐"
+  },
+  {
+   "urcBrdCntrTvChnlId": "9004",
+   "urcBrdCntrTvChnlNo": "30",
+   "urcBrdCntrTvChnlNm": "가상쇼핑[30]",
+   "urcBrdCntrTvChnlGnreCd": "07",
+   "urcBrdCntrTvChnlDscr": "가상쇼핑"
+  }
+ ],
+ "urcBrdCntrTvChnlGnreCd": "",
+ "urcBrdCntrTvChnlNo": "5",
+ "urcBrdCntrTvChnlNm": "지역 가상방송",
+ "urcBrdCntrTvChnlId": "9002",
+ "brdCntrTvChnlBrdDt": "{DATE}",
+ "epgStrtTme": null,
+ "urcBrdCntrTvSchdGnreCd": null,
+ "brdPgmTitNm": null,
+ "brdPgmDscr": null,
+ "brdWtchAgeGrdCd": null,
+ "brdPgmRsolNm": null,
+ "subtBrdYn": null,
+ "explBrdYn": null,
+ "silaBrdYn": null,
+ "dataInpsId": null,
+ "dataInptDttm": null,
+ "dataInptPgmId": null,
+ "dataMfpnId": null,
+ "dataUpdDttm": null,
+ "dataUpdPgmId": null
+}

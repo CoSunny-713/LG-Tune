@@ -57,6 +57,7 @@ from ..engine.service import (
     undo_skip,
 )
 from ..engine.zone import ZoneTopic, build_zone_plan
+from ..engine_v2 import switch
 from ..models.db import (
     Base,
     PlanVersion,
@@ -125,6 +126,9 @@ def missing_columns(engine: Engine) -> list[str]:
 
 def get_session() -> Iterator[Session]:
     """개발·시연 DB. 테스트 프로필이 아니면 실제 편성표 스냅샷을 씀 (테스트는 공통 샘플만)."""
+    if settings.engine_db_schema:  # 팀 DB 개인 스키마 (팀원 엔진 v2 실험, d0bc3b6)
+        yield from open_session(f"team:{settings.engine_db_schema}")
+        return
     yield from open_session(settings.mymode_db_path, with_epg=settings.profile != "test")
 
 
@@ -252,6 +256,8 @@ def get_schedule(
             raise HTTPException(422, f"at({at:%Y-%m-%d %H:%M})이 date({day}) 하루표 시각이 아니에요")
         day = plan_day_of(senior, at)
     try:
+        if switch.current() == "v2":  # 팀원 엔진 v2 (ENGINE_VERSION=v2, 기본 꺼짐)
+            return switch.make_schedule(session, senior_id, check_day(day or DEMO_DATE))
         return schedule_for_day(session, senior_id, check_day(day or DEMO_DATE), at)
     except SeniorNotFound:
         raise HTTPException(404, f"없는 어르신이에요: {senior_id}") from None
@@ -460,6 +466,13 @@ def view_schedule(
 ) -> HTMLResponse:
     day = day or DEMO_DATE
     try:
+        if switch.current() == "v2":  # 팀원 엔진 v2 확인 화면
+            from ..engine_v2.view import build_view_data as v2_view_data
+
+            schedule = switch.make_schedule(session, senior_id, day)
+            data = v2_view_data(session, senior_id, day, schedule, limit)
+            blob = json.dumps(data, ensure_ascii=False).replace("<", r"\u003c")
+            return HTMLResponse(VIEW_HTML.read_text(encoding="utf-8").replace(DATA_SLOT, blob))
         inputs = load_inputs(session, senior_id, day)
     except SeniorNotFound:
         raise HTTPException(404, f"없는 어르신이에요: {senior_id}") from None

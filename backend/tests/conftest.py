@@ -10,6 +10,9 @@ PostgreSQL 에서도 똑같이 도는지 볼 때만:
 import hashlib
 import itertools
 import os
+
+os.environ["TEAM_DB_URL"] = ""
+os.environ["ENGINE_DB_SCHEMA"] = ""
 from pathlib import Path
 
 import pytest
@@ -95,3 +98,14 @@ def pytest_collection_modifyitems(config, items):
         for item in items:
             if "sqlite_only" in item.keywords:
                 item.add_marker(skip)
+
+
+# ───────── 팀원 엔진 v2(d0bc3b6)에서 온 것: 테스트가 팀 DB(Supabase)에 절대 붙지 않게 ─────────
+# pytest 는 실제 backend/.env 로 돈다. settings 를 처음 읽기 전에 TEAM_DB_URL·ENGINE_DB_SCHEMA 를 비우고, fixture 가 다시 비운다.
+
+
+@pytest.fixture(autouse=True)
+def _no_team_db(monkeypatch):
+    monkeypatch.setattr(settings, "team_db_url", "")
+    if hasattr(settings, "engine_db_schema"):
+        monkeypatch.setattr(settings, "engine_db_schema", "")

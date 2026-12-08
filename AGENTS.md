@@ -63,7 +63,7 @@
 6. `git push -u origin <브랜치>` 후 **PR을 연다**. 본문에 `Closes #이슈번호`. PR 크기는 하루~이틀치
 7. merge:
    - **자기 폴더만 고친 PR** → CI 초록불이면 **본인이** Squash and merge (Checks 가 0 이면 Update branch 먼저)
-   - **공통 폴더를 고친 PR** → 3명 모두 확인 후 merge. API 모양을 **추가만** 했으면 단톡 알림으로 갈음
+   - **공통 폴더를 고친 PR** → 3명 모두 확인 후 merge. API 모양을 **추가만** 했으면 단톡 알림으로 갈음. PR에서 바꾼 공통 폴더가 `docs/` 뿐이고, 자기 담당 부분만 고치고 다른 사람이 쓰는 모양(공통 표·API)은 안 바꿨으면 단톡 알림으로 갈음
    - AI는 merge 버튼을 직접 누르지 않는다. PR 링크를 주고 위 기준을 안내
 8. 금지: main 에 `git push --force`, 사용자 확인 없는 `git reset --hard`, `ALLOW_MAIN_PUSH=1`, Git 훅 우회(`--no-verify`)
 9. 충돌(conflict)은 임의로 해결하지 말고, 어떤 파일이 왜 충돌했는지 쉽게 설명하고 사용자에게 물어본다

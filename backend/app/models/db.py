@@ -19,6 +19,7 @@
 바꾸면 docs/명세.md 도 같이 고치고 3명 모두 확인.
 """
 
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any, ClassVar, Literal
@@ -304,6 +305,46 @@ class UsageLog(Base):
     status: Mapped[str] = mapped_column(String, default="ok")  # ok | error | timeout
 
 
+TEAM_PREFIX = "team:"  # make_engine("team:a_dev") = 팀 DB(settings.team_db_url)의 a_dev 스키마 (실험 브랜치)
+_PUBLIC_WRITE = re.compile(
+    r"^\s*(?:insert\s+into|update|delete\s+from|truncate(?:\s+table)?|drop\s+\w+(?:\s+if\s+exists)?"
+    r"|alter\s+\w+|create\s+(?:unique\s+)?(?:table|index|sequence|schema)(?:\s+if\s+not\s+exists)?)"
+    r"\s+(?:only\s+)?\"?public\"?\s*\.",
+    re.IGNORECASE,
+)
+
+
+def refuse_public_write(statement: str) -> None:
+    """public 스키마에 쓰는 SQL 이면 PermissionError. 읽기(select ... from public.x)는 막지 않는다."""
+    if _PUBLIC_WRITE.match(statement):
+        raise PermissionError(f"public 스키마 쓰기 거부: {statement.split(chr(10))[0][:80]}")
+
+
+def make_team_engine(schema: str) -> Engine:
+    """팀 DB 의 개인 스키마로 엔진을 연다. 접속은 app.data.team_sync.connect 그대로 (주소는 출력 안 함).
+    표 이름은 모두 그 스키마로 바뀌고(schema_translate_map + search_path), public 쓰기는 거부한다."""
+    from app.data.team_sync import check_target, connect
+    from app.settings import settings
+
+    if not re.fullmatch(r"[a-z_][a-z0-9_]*", schema or "") or schema == "public":
+        raise ValueError(f"개인 스키마 이름이어야 함 (public 안 됨): {schema!r}")
+    check_target(settings.team_db_url, settings.profile, settings.mymode_db_path)
+    url = settings.team_db_url
+
+    def creator() -> Any:
+        conn = connect(url, read_only=False)
+        conn.execute(f"SET search_path TO {schema}")
+        conn.commit()
+        return conn
+
+    engine = create_engine("postgresql+psycopg://", creator=creator).execution_options(
+        schema_translate_map={None: schema}
+    )
+    event.listen(engine, "before_cursor_execute", lambda _c, _cur, stmt, *_a: refuse_public_write(stmt))
+    print(f"엔진 DB: 팀 DB 스키마 '{schema}' (public 쓰기 거부)", flush=True)
+    return engine
+
+
 def is_url(target: str | Path) -> bool:
     """DB 주소인가 (아니면 SQLite 파일 경로)."""
     return "://" in str(target)
@@ -342,6 +383,8 @@ def make_engine(target: str | Path, lock_wait_s: float | None = None) -> Engine:
     lock_wait_s: SQLite 파일이 잠겨 있을 때 기다릴 시간(초). 서버 DB 에는 안 씀."""
     if not str(target).strip():
         raise ValueError("DB 위치가 비었어요. backend/.env 의 MYMODE_DB_PATH 를 지우거나 값을 채워 주세요")
+    if str(target).startswith(TEAM_PREFIX):  # 팀 DB 개인 스키마 (팀원 엔진 v2 실험, d0bc3b6)
+        return make_team_engine(str(target)[len(TEAM_PREFIX) :])
     if not is_url(target):
         return _sqlite_engine(Path(target), lock_wait_s)
     url = _pg_url(str(target))
