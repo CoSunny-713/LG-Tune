@@ -404,7 +404,7 @@ def section_changes(engine) -> str:
     out.append("")
     out.append("### 3-5. 팀이 정할 것\n")
     out.append(
-        "1. **기본 엔진 전환**: 지금 기본은 v1(`ENGINE_VERSION=v1`). v2 를 기본으로 바꿀지, 바꾼다면 언제·어떤 확인 뒤에 할지\n"
+        "1. **기본 엔진 전환**: 기본 엔진은 v2 로 바뀜(이전 엔진은 `ENGINE_VERSION=v1`). 문제가 생기면 v1 로 되돌리는 기준을 정할지\n"
         "2. **RLS(행 단위 접근 제한) 등 DB 접근 규칙**: 개인 스키마(a_dev)와 공용 public 의 권한을 어떻게 나눌지\n"
         "3. **public `programs.is_new`·출연진(`cast`) 채우기**: 지금 public 에는 `is_new` 가 전부 0 이고 출연진이 비어 있어 v1 은 본방 구분·인물 점수를 못 씀. "
         "개인 스키마에서는 보강해 쓰고 있음 (데이터만 채워도 v1 이 좋아짐: bench/V2_CHANGES.md 끝부분)\n"
@@ -427,7 +427,7 @@ def section_frontend() -> str:
     )
     out.append("### 4-2. ENGINE_VERSION 설정\n")
     out.append(
-        "`backend/.env` 에 `ENGINE_VERSION=v2` 를 쓰면 v2, 비우거나 `v1` 이면 v1(기본). 서버를 다시 시작해야 반영됩니다.\n"
+        "`backend/.env` 에 `ENGINE_VERSION=v1` 을 쓰면 이전 엔진, 비우거나 `v2` 이면 v2(기본). 서버를 다시 시작해야 반영됩니다.\n"
     )
     out.append("### 4-3. DB 에 추가된 칸 (개인 스키마 a_dev 에만 있음, public 에는 아직 없음)\n")
     out.append(
