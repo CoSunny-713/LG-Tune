@@ -1,10 +1,73 @@
 # ZONE 사용자 흐름 확인 화면 (중간본 · 계속 바뀜)
 
-> ⚠ 팀원 확인용 중간본이다. 최종 화면 코드가 아니고, React 화면(`frontend/src/`)과 따로 있다.
+> ⚠ 팀원 확인용 중간본. 최종 화면 코드가 아니고 React 화면(`frontend/src/`)과 따로 있다.
+> 방송 제목·사진은 피그마 예시(실제 API 응답 아님). 화면 아래 회색 줄에 "실제로는 이 API를 부름"을 적어 둠.
 
-- 열기: `index.html` 을 브라우저로 바로 연다 (서버 필요 없음). 1920×1080 TV 화면이 창 크기에 맞게 줄어듦
-- 조작: 키보드 방향키 · Enter(확인) · Esc(뒤로) · H(서비스 홈 버튼), 또는 오른쪽 폰 리모컨을 클릭
-- 흐름: 01 장르 고르기 → 01-2 최근 본 프로그램(건너뛰기) → 02 플랫폼 → 03 자동 재생 → 04 홈(12/8 피그마 리뉴얼)
-  → 05 전체 편성표 → 06 ZONE → 07·08 취향 더하기·넓히기 → 09 취향 조합 ZONE → 10~13 My Point·고급 기능·이용권
-- 방송 제목·사진은 피그마 예시와 비슷한 사진이다 (실제 API 응답 아님). 실제 ZONE 데이터는 `GET /api/zones/{senior_id}` (백엔드 `backend/app/zone/`)
-- 사진은 파일 안에 넣어 둠(data URI) → 파일이 큼
+- 열기: `index.html` 을 브라우저로 바로 연다 (서버 필요 없음). 1920×1080 TV 화면이 창에 맞게 줄어듦
+- 사진은 파일 안에 넣어 둠(data URI) → 파일이 큼(1.4MB)
+
+## 1. 리모컨 입력은 한 곳: `window.TVRemote`
+
+키보드·화면 옆 리모컨·폰 리모컨이 모두 같은 함수를 탄다. **폰 리모컨은 이것만 부르면 된다.**
+
+| 부르는 법 | 하는 일 |
+| --- | --- |
+| `TVRemote.press("up" \| "down" \| "left" \| "right" \| "ok" \| "back" \| "home")` | 버튼 하나. 모르는 값이면 `false` |
+| `TVRemote.press("mic")` | 음성 예시 목록 열기/닫기 (시연용) |
+| `TVRemote.press("end")` | 03 재생 화면에서 '방송 끝까지 보기' (다음 편성으로, ZONE 이면 07 취향 고르기) |
+| `TVRemote.say("홈 화면 보여줘")` | 음성 명령. 문장은 `TVRemote.state().voice` 목록과 같아야 함 (없으면 `false`) |
+| `TVRemote.state()` | 지금 상태 (아래 2절) |
+| `TVRemote.subscribe(fn)` | 화면이 바뀔 때마다 `fn(state)`. 폰 화면을 TV 와 맞출 때. 돌려받은 함수를 부르면 해제 |
+
+다른 창·탭에서 보낼 때 (같은 브라우저 시험용):
+```js
+tvWindow.postMessage({ tvRemote: "ok" }, "*");            // 버튼
+tvWindow.postMessage({ tvSay: "홈 화면 보여줘" }, "*");      // 음성
+new BroadcastChannel("tv-remote").postMessage({ tvRemote: "down" });  // 같은 브라우저 다른 탭
+```
+진짜 휴대폰은 다른 기기라서 **폰 → (서버 중계: WebSocket 등) → TV 페이지에서 `TVRemote.press()`** 순서가 필요하다. 중계 서버는 아직 없음(리모컨 담당이 정함).
+
+키보드: 방향키 · Enter(확인) · Esc(뒤로) · H(홈) · M(마이크). webOS 리모컨 '뒤로'(keyCode 461)도 뒤로.
+
+## 2. 상태 읽기: `TVRemote.state()`
+
+| 칸 | 뜻 |
+| --- | --- |
+| `screen` | 지금 화면 id (`s01` … `s13`, 광고 중 `ad`) |
+| `screenName` | 화면 이름 (예: "04 서비스 메인 홈") |
+| `focus` | 노란 테두리가 있는 칸 id (아래 3절 표) |
+| `focusIndex`, `grid` | `grid` = 화면의 포커스 칸 줄 목록 (위→아래 줄, 줄 안 왼→오). `focusIndex` = 그걸 한 줄로 폈을 때 순번 |
+| `program` | 재생 중(마지막으로 튼) 방송 제목 |
+| `fromZone` | ZONE 에서 틀었나 (끝나면 07 로 감) |
+| `infoShown` | 03 재생 화면 정보 띠가 보이나 |
+| `toast` | 화면 오른쪽 위 알림 글 (없으면 null) |
+| `lastApi` | 이 동작이 실제로 부를 API 설명 |
+| `voice` | `say()` 에 쓸 수 있는 문장 목록 |
+
+## 3. 화면별 키
+
+공통: 방향키 = `grid` 안에서 포커스 이동 (줄 끝에서 멈춤, 위·아래 줄로 가면 같은 칸 번호 근처) · 확인 = 포커스 칸 실행 · 홈 = 04 홈 (01~02 설정 중·광고 중엔 안 됨).
+
+| 화면 | 포커스 칸 (`grid`) | 확인 | 뒤로 | 실제 API (이 브랜치) |
+| --- | --- | --- | --- | --- |
+| s01 장르 고르기 (필수) | `g0`~`g7` (4개씩 2줄) · `next` | 장르 켜기/끄기 · 다음(1개 이상) | 없음 | 관심사 저장 API 아직 없음 |
+| s01b 최근 본 프로그램 | `p0`~ (3개씩) · `skip` `next` | 고르기 · 건너뛰기 · 다음 | s01 | 〃 |
+| s02 플랫폼 | `pl0`~`pl4` · `make` | 켜기/끄기 · 만들기 → 03 | s01b | 〃 |
+| s03 자동 재생 | (없음) | 정보 띠 보이기/숨기기 | 정보 띠 숨기기 | `GET /api/schedules/{senior_id}` (팀 하루표) |
+| s04 홈 | `nz` `nt` `nmic` · `watch` `sched` · `all` · ZONE 타일 `z2` `z0` `z1` `z3` (조합 ZONE 더하면 `znew` 맨 앞) · `resume` | ZONE 탐색 · 내 취향 관리 · 지금 시청 · 편성표 · 추천 ZONE · ZONE 열기 · 이어보기 | s03 | `GET /api/zones/{senior_id}?at=` |
+| s05 전체 편성표 | `watch` · `l0`~`l4` | 그 방송 재생 → 03 | s04 | `GET /api/schedules/{senior_id}` |
+| s06 ZONE | `start` `fork` · `c0`~ | ZONE 방송 시작 · 취향 더하기·넓히기 · 그 방송 재생 | s04 | `GET /api/zones/{senior_id}/{ref}?at=` |
+| s07 취향 더하기·넓히기 | `deeper` `wider` · `keep` | 고르기 → 08 · 그대로 | s06 (ZONE 방송 끝에서 왔으면 s03) | `GET`·`POST /api/zones/{senior_id}/{ref}/taste` |
+| s08 바뀐 편성 확인 | `undo` `apply` | 되돌리기 · 편성 확인 → 06 | s07 | `POST …/taste/undo` |
+| s09 추천 ZONE | `add` `later` | 내 ZONE 에 추가 → 06 · 나중에 → 04 | s04 | `POST /api/zones/{senior_id}/mix` · `…/mix/reject` |
+| s10 My Point | `save` `rel` `close` · `adv` | 저장 · 관련 방송 · 닫기 · 고급 기능 → 11 | s03 | 아직 없음 |
+| s11 고급 기능 제안 | `make` `skip` | 만들기 → 12 · 건너뛰기 | s10 | 아직 없음 |
+| s12 이용권 | `o0` `o1` `o2` | 광고 보고 무료 · 1회 구매 · 구독 | s11 | 아직 없음 (가짜 결제) |
+| s13 결과물 | `thinq` · `tv` | ThinQ 저장 · TV 로 보기 | s03 | 아직 없음 |
+
+ZONE `ref`: `theme:food`(요리) · `theme:trot`(트로트) · `theme:travel`(여행) · `theme:culture`(교양) · `theme:memory`(추억) · 조합 ZONE 은 `zone:<번호>`.
+화면 타일 순서 `z2 z0 z1 z3` 는 확인 화면 안 예시 데이터 순서라서 그렇고, 실제 앱은 API 가 준 `zones` 순서대로 그리면 된다.
+
+## 4. 백엔드 API 모양
+
+`contracts/openapi.json` (자동 생성) · `frontend/src/shared/api/rest.ts` 의 `Zone*` 타입. 자세한 설명은 `docs/명세.md` 5절, 코드는 `backend/app/zone/api.py`.
