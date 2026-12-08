@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session
 
 from ..models.db import LgContent, Program
 from ..settings import settings
+from . import zone_recent
 from .scoring import Scored
 from .scoring import score_lg as _score_lg
 from .scoring import score_program as _score_program
@@ -49,6 +50,9 @@ def engine() -> str:
 def load(session: Session, senior_id: str, day: date) -> DayInputs:
     """그날 ZONE 계산에 들어갈 입력 (편성·LG 콘텐츠·취향·규칙·번호 있는 채널). 없는 어르신이면 SeniorNotFound."""
     i = _load_inputs(session, senior_id, day)
+    i.recent_logs = zone_recent.load(
+        session, senior_id, day
+    )  # ZONE 만 쓰는 '어제 본 것' (D104, 엔진 입력 아님)
     if engine() == "v2":
         from ..engine_v2.service import load_inputs as v2_load
 

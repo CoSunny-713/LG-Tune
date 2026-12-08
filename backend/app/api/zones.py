@@ -6,6 +6,8 @@
 - PATCH  /zones/{id}             이름·즐겨찾기 바꾸기
 - DELETE /zones/{id}             지우기 (active=False, 기록 보존) — 그 주제는 14일 동안 다시 제안 안 함
 - POST   /zones/suggestion/reject  제안 거절 → 14일 동안 같은 주제 제안 안 함
+- POST   /zones/mix              두 취향을 합친 ZONE 제안 승인 → 만들기 (D105)
+- POST   /zones/mix/reject       합친 ZONE 제안 거절 → 14일 동안 같은 짝 제안 안 함
 - GET    /zones/{id}/schedule?at=  ZONE 편성표 (그때 계산, 하루표 plan_items 안 바뀜)
 - GET    /zones/categories?at=   카테고리 기본 ZONE 목록 (취향 순, D67)
 - GET    /zones/categories/{key}/schedule?at=  카테고리 ZONE 오늘 편성표
@@ -27,11 +29,15 @@ from ..contracts.rest import (
     ZoneCreate,
     ZoneFill,
     ZoneListResponse,
+    ZoneMixPreview,
+    ZoneMixRequest,
+    ZoneMixSuggestion,
     ZoneRejectRequest,
     ZoneTopicBody,
     ZoneUpdate,
 )
-from ..engine import config, zone_core
+from ..engine import config, zone_core, zone_mix
+from ..engine.planner import wake_and_sleep
 from ..engine.service import SeniorNotFound, plan_day_of, to_items
 from ..engine.zone import ZoneTopic, build_zone_plan, category_topic, suggest_zones
 from ..engine.zone_shelf import Fill, Lookahead, zone_fill
@@ -90,6 +96,9 @@ def _zone(session: Session, senior_id: str, zone_id: int) -> ZoneRow:
 
 
 def _topic(z: ZoneRow) -> ZoneTopic:
+    key = zone_mix.key_of_origin(z.origin)
+    if key and zone_mix.pair_of(key):
+        return zone_mix.topic_of(key, name=z.name, ref=f"zone:{z.id}")
     return ZoneTopic(
         name=z.name,
         genres=tuple(z.genres or []),
@@ -120,7 +129,8 @@ def _out(z: ZoneRow, fill: Fill | None = None) -> Zone:
         series=list(z.series or []),
         cast=list(z.cast or []),
         keywords=list(z.keywords or []),
-        origin=z.origin,
+        origin="mix" if zone_mix.key_of_origin(z.origin) else z.origin,
+        mix=list(zone_mix.pair_of(zone_mix.key_of_origin(z.origin) or "") or []),
         favorite=z.favorite,
     )
 
@@ -170,7 +180,42 @@ def _list(session: Session, senior_id: str, day: date) -> ZoneListResponse:
     suggestion = (
         ZoneTopicBody(name=sug[0].name, genres=list(sug[0].genres), cast=list(sug[0].cast)) if sug else None
     )
-    return ZoneListResponse(senior_id=senior_id, zones=[_out(z) for z in rows], suggestion=suggestion)
+    return ZoneListResponse(
+        senior_id=senior_id,
+        zones=[_out(z) for z in rows],
+        suggestion=suggestion,
+        mix_suggestion=_mix_suggestion(session, senior_id, day, rows, logs),
+    )
+
+
+def _mix_suggestion(
+    session: Session, senior_id: str, day: date, rows: list[ZoneRow], logs
+) -> ZoneMixSuggestion | None:
+    """두 취향을 합친 ZONE 제안 (D105). 콘텐츠는 그날 아침(기상)부터 취침까지로 확인."""
+    if len(rows) >= config.ZONE_MAX_CUSTOM:
+        return None
+    i = zone_core.load(session, senior_id, day)
+    now = wake_and_sleep(i.senior, day)[0]
+    have = {k for z in rows if (k := zone_mix.key_of_origin(z.origin))}
+    rejected = {v: d for (kind, v), d in rejected_on(session, senior_id, day).items() if kind == "mix"}
+    s = zone_mix.suggest(i, logs, have, rejected, now)
+    if s is None:
+        return None
+    names = [zone_mix.category(k)["name"] for k in s.parts]
+    topic = zone_mix.topic_of(s.key)
+    return ZoneMixSuggestion(
+        key=s.key,
+        name=s.name,
+        parts=list(s.parts),
+        part_names=names,
+        why=f"{names[0]}와 {names[1]} 방송을 둘 다 자주 보셔서 하나로 모았어요",
+        items=s.items,
+        bridge=s.bridge,
+        preview=[
+            ZoneMixPreview(title=e.title, start=e.start, both=all(t.matches(e.source) for t in topic.parts))
+            for e in s.preview
+        ],
+    )
 
 
 @router.get("/{senior_id}/zones", response_model=ZoneListResponse)
@@ -241,7 +286,9 @@ def delete_zone(
     z = _zone(session, senior_id, zone_id)
     z.active = False
     on = check_day(day or DEMO_DATE).isoformat()
-    for kind, values in (("genre", z.genres), ("cast", z.cast)):
+    mix_key = zone_mix.key_of_origin(z.origin)
+    pairs = (("mix", [mix_key]),) if mix_key else (("genre", z.genres), ("cast", z.cast))
+    for kind, values in pairs:
         for v in values or []:
             session.add(ZoneRejection(senior_id=senior_id, kind=kind, value=v, date=on))
     for row in session.scalars(
@@ -262,6 +309,59 @@ def reject_suggestion(
     except ValueError:
         raise HTTPException(422, f"없는 날짜예요: {req.date}") from None
     session.add(ZoneRejection(senior_id=senior_id, kind=req.kind, value=req.value, date=on.isoformat()))
+    session.commit()
+    return _list(session, senior_id, on)
+
+
+def _mix_key(key: str) -> str:
+    pair = zone_mix.pair_of(key)
+    if pair is None:
+        raise HTTPException(404, f"합칠 수 없는 짝이에요: {key}")
+    return zone_mix.pair_key(*pair)
+
+
+def _req_day(s: str) -> date:
+    try:
+        return check_day(date.fromisoformat(s))
+    except ValueError:
+        raise HTTPException(422, f"없는 날짜예요: {s}") from None
+
+
+@router.post("/{senior_id}/zones/mix", response_model=Zone, status_code=201)
+def accept_mix(
+    senior_id: str, req: ZoneMixRequest, session: Annotated[Session, Depends(get_session)]
+) -> Zone:
+    """두 취향을 합친 ZONE 제안 승인 → 나의 ZONE 에 생김 (D105). 오늘 제안이 없던 짝이어도 만들 수는 있음 (직접 요청)."""
+    _senior(session, senior_id)
+    key = _mix_key(req.key)
+    _req_day(req.date)
+    have = active_zones(session, senior_id)
+    if any(zone_mix.key_of_origin(z.origin) == key for z in have):
+        raise HTTPException(409, "같은 주제의 ZONE 이 이미 있어요")
+    if len(have) >= config.ZONE_MAX_CUSTOM:
+        raise HTTPException(
+            409, f"ZONE 은 {config.ZONE_MAX_CUSTOM}개까지 만들 수 있어요. 안 쓰는 ZONE 을 지워 주세요"
+        )
+    topic = zone_mix.topic_of(key)
+    z = ZoneRow(
+        senior_id=senior_id,
+        name=_name(req.name) if req.name else topic.name,
+        origin=zone_mix.origin_of(key),
+        genres=list(topic.genres),
+        keywords=list(topic.keywords),
+    )
+    session.add(z)
+    session.commit()
+    return _out(z)
+
+
+@router.post("/{senior_id}/zones/mix/reject", response_model=ZoneListResponse)
+def reject_mix(
+    senior_id: str, req: ZoneMixRequest, session: Annotated[Session, Depends(get_session)]
+) -> ZoneListResponse:
+    _senior(session, senior_id)
+    key, on = _mix_key(req.key), _req_day(req.date)
+    session.add(ZoneRejection(senior_id=senior_id, kind="mix", value=key, date=on.isoformat()))
     session.commit()
     return _list(session, senior_id, on)
 

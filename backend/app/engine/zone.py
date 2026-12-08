@@ -13,11 +13,11 @@
 | 빈 시간 | SHORT_GAP_MIN 이상이면 주제 맞는 LG/VOD 점수 순 (같은 콘텐츠 1번), 더 짧으면 비움 |
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 
 from ..models.db import LgContent, Program, WatchLog
-from . import config, zone_core, zone_fav, zone_signal, zone_tags
+from . import config, zone_core, zone_fav, zone_recent, zone_signal, zone_tags
 from .breaks import after_breaks, in_break, parse_breaks
 from .gaps import can_join
 from .genres import episode_key, genres_of
@@ -44,6 +44,10 @@ class ZoneTopic:
     tags: tuple[
         str, ...
     ] = ()  # 세부 주제 (D97, zone_tags 가 방송마다 붙임). 편성표 장르에 없는 '추억' 같은 주제용
+    # 두 취향을 합친 ZONE 이면 그 두 주제 (D105 zone_mix). 둘 다 맞는 방송을 먼저
+    parts: tuple["ZoneTopic", ...] = ()
+    # 합친 ZONE 에서 (parts 몇 번째, 가산점) — 한쪽이 너무 적을 때 build_zone_plan 이 씀
+    lift: tuple[int, float] = (0, 0.0)
     ref: str = ""  # cat:travel | zone:3 — 이 ZONE 에서 고른 방향(zone_signal)을 찾는 열쇠. 미리 보기처럼 저장 안 된 주제는 ""
 
     def matches(self, item: Program | LgContent) -> bool:
@@ -103,11 +107,38 @@ def usable_lg(i: DayInputs, lgs: list[LgContent]) -> list[LgContent]:
 
 
 def build_zone_plan(i: DayInputs, topic: ZoneTopic, now: datetime) -> Plan:
-    """지금(now) ~ 취침의 ZONE 편성표. plan_items 에 저장하지 않는다."""
+    """지금(now) ~ 취침의 ZONE 편성표. plan_items 에 저장하지 않는다.
+    합친 ZONE(topic.parts, D105)은 한쪽 주제가 편성 분의 MIX_SIDE_MIN 보다 적으면 그쪽을 조금씩 올려 다시 짬 (둘 다 보이게)."""
+    plan = _build_zone_plan(i, topic, now)
+    if len(topic.parts) != 2:
+        return plan
+    weak = side_shares(topic, plan)
+    if weak is None or weak[1] >= config.MIX_SIDE_MIN:
+        return plan
+    for step in range(1, config.MIX_SIDE_STEPS + 1):
+        plan = _build_zone_plan(i, replace(topic, lift=(weak[0], step * config.MIX_SIDE_LIFT)), now)
+        if (side_shares(topic, plan, weak[0]) or (0, 0.0))[1] >= config.MIX_SIDE_MIN:
+            break
+    return plan
+
+
+def side_shares(topic: ZoneTopic, plan: Plan, side: int | None = None) -> tuple[int, float] | None:
+    """합친 ZONE 편성에서 (덜 나온 쪽 또는 side, 그쪽 주제가 차지하는 편성 분 비율). 편성이 비면 None."""
+    total = sum(e.minutes for e in plan.entries)
+    if not total:
+        return None
+    shares = [sum(e.minutes for e in plan.entries if t.matches(e.source)) / total for t in topic.parts]
+    k = side if side is not None else min(range(len(shares)), key=lambda n: (shares[n], n))
+    return k, shares[k]
+
+
+def _build_zone_plan(i: DayInputs, topic: ZoneTopic, now: datetime) -> Plan:
     _, sleep = wake_and_sleep(i.senior, i.day)
     breaks = parse_breaks(i.senior)
     # 이 ZONE 에서 고른 방향 (D97): 그 세부 주제 방송을 먼저 넣고, '새롭게'로 고른 이웃 주제는 ZONE 밖 방송이어도 들인다
     push = zone_signal.weights(i.signals, topic.ref, i.day)
+
+    recent = zone_recent.shares(i.recent_logs, topic, i.day)  # 어제 그 ZONE 안에서 본 것 (D104)
 
     def pushed(x) -> float:
         return max((push.get(t, 0.0) for t in zone_tags.tags_of(x)), default=0.0) if push else 0.0
@@ -123,10 +154,17 @@ def build_zone_plan(i: DayInputs, topic: ZoneTopic, now: datetime) -> Plan:
     # 좋아한다고 정한 종목·팀·가수가 나오는 방송은 이 ZONE 편성에서 먼저 (D86). 종합 하루표 점수는 그대로
     liked = {p.id: zone_fav.hits(p, i.favorites) for p, _ in scored.values()} if i.favorites else {}
 
+    def bridge(p: Program) -> float:  # 합친 ZONE: 두 주제에 다 드는 방송 먼저 + 덜 나온 쪽 올림 (D105)
+        if not topic.parts:
+            return 0.0
+        hits = [t.matches(p) for t in topic.parts]
+        up = topic.lift[1] if hits[topic.lift[0]] else 0.0
+        return (config.MIX_BRIDGE_BOOST if all(hits) else 0.0) + up
+
     def rank(p: Program, s) -> float:
         event = config.ZONE_EVENT_BOOST if zone_fav.big_event(p) else 0.0  # 특별한 대회 생중계만 끼워 넣음
         fav = config.ZONE_FAVORITE_BOOST if liked.get(p.id) else 0.0
-        return s.score + event + fav + pushed(p)
+        return s.score + event + fav + pushed(p) + zone_recent.boost(recent, p) + bridge(p)
 
     # 같은 회차는 점수 높은 것 하나만 (같으면 이른 시작 → ID)
     best_of: dict[str, tuple] = {}

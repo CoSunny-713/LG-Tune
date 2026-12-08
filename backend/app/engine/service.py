@@ -44,9 +44,9 @@ class DayInputs:
         default_factory=list
     )  # ZONE 에서 정한 종목·팀·가수 (D86, ZONE 편성만)
     signals: list = field(default_factory=list)  # ZONE 에서 고른 방향 (D97 zone_signal.Signal, ZONE 편성만)
-    v2: Any = (
-        None  # 팀원 엔진 v2 를 켰을 때(ENGINE_VERSION=v2) ZONE 이 쓸 v2 입력·점수 (zone_core 만 씀, D103)
-    )
+    recent_logs: list = field(default_factory=list)  # 최근 며칠 기록 (D104 zone_recent, ZONE 편성만)
+    # 팀원 엔진 v2 를 켰을 때(ENGINE_VERSION=v2) ZONE 이 쓸 v2 입력·점수 (zone_core 만 씀, D103)
+    v2: Any = None
 
 
 def past_programs(session: Session, logs: list[WatchLog], day_start: datetime) -> list[Program]:

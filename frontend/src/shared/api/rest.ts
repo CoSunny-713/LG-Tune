@@ -189,6 +189,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schedules/{senior_id}/zones/mix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Mix
+         * @description 두 취향을 합친 ZONE 제안 승인 → 나의 ZONE 에 생김 (D105). 오늘 제안이 없던 짝이어도 만들 수는 있음 (직접 요청).
+         */
+        post: operations["accept_mix_api_schedules__senior_id__zones_mix_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/zones/mix/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Mix */
+        post: operations["reject_mix_api_schedules__senior_id__zones_mix_reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/schedules/{senior_id}/zones/{zone_id}/schedule": {
         parameters: {
             query?: never;
@@ -2664,9 +2701,15 @@ export interface components {
             id: number;
             /**
              * Origin
+             * @description mix = 두 취향을 합친 ZONE 제안을 승인해 만듦 (D105)
              * @enum {string}
              */
-            origin: "user" | "suggested";
+            origin: "user" | "suggested" | "mix";
+            /**
+             * Mix
+             * @description 합친 ZONE 이면 두 기본 ZONE 키 (예: ['cooking','travel'])
+             */
+            mix?: string[];
             /** Favorite */
             favorite: boolean;
             /** @description 만들 때 at 을 주면 채워짐 정보, 아니면 null */
@@ -3229,6 +3272,87 @@ export interface components {
             zones: components["schemas"]["Zone"][];
             /** @description 오늘의 ZONE 제안 (하루 1개, 없으면 null) */
             suggestion: components["schemas"]["ZoneTopicBody"] | null;
+            /** @description 두 취향을 합친 ZONE 제안 (하루 1개, 없으면 null, D105) */
+            mix_suggestion?: components["schemas"]["ZoneMixSuggestion"] | null;
+        };
+        /** ZoneMixPreview */
+        ZoneMixPreview: {
+            /** Title */
+            title: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * Both
+             * @description 두 주제에 다 드는 방송 (예: 향토음식 기행)
+             */
+            both: boolean;
+        };
+        /** ZoneMixRequest */
+        ZoneMixRequest: {
+            /**
+             * Key
+             * @description 짝 열쇠, 예 'cooking+travel'
+             */
+            key: string;
+            /**
+             * Name
+             * @description 안 주면 제안 이름
+             */
+            name?: string | null;
+            /**
+             * Date
+             * @description 승인·거절한 날 (가상 날짜)
+             */
+            date: string;
+        };
+        /**
+         * ZoneMixSuggestion
+         * @description 두 취향을 합친 ZONE 제안 (D105). 승인 = POST /zones/mix, 거절 = POST /zones/mix/reject.
+         */
+        ZoneMixSuggestion: {
+            /**
+             * Key
+             * @description 짝 열쇠, 예 'cooking+travel'
+             */
+            key: string;
+            /**
+             * Name
+             * @description 제안 이름 (AI 초안 표, 승인할 때 바꿀 수 있음)
+             */
+            name: string;
+            /**
+             * Parts
+             * @description 두 기본 ZONE 키
+             */
+            parts: string[];
+            /**
+             * Part Names
+             * @description 두 기본 ZONE 이름 (예: ['요리','여행'])
+             */
+            part_names: string[];
+            /**
+             * Why
+             * @description 어르신께 보일 한 줄. 예 '요리와 여행 방송을 둘 다 자주 보셔서 하나로 모았어요'
+             */
+            why: string;
+            /**
+             * Items
+             * @description 오늘 합친 편성 칸 수
+             */
+            items: number;
+            /**
+             * Bridge
+             * @description 그중 두 주제에 다 드는 방송 수
+             */
+            bridge: number;
+            /**
+             * Preview
+             * @description 오늘 합친 편성 앞 3칸
+             */
+            preview: components["schemas"]["ZoneMixPreview"][];
         };
         /**
          * ZoneMove
@@ -4146,6 +4270,76 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ZoneRejectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_mix_api_schedules__senior_id__zones_mix_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZoneMixRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Zone"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_mix_api_schedules__senior_id__zones_mix_reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZoneMixRequest"];
             };
         };
         responses: {

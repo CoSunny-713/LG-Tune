@@ -49,7 +49,7 @@ from .sim import (
 )
 from .zone import ZoneTopic, build_zone_plan, category_topic, usable_programs
 
-EVAL_DAYS = (8, 14, 15, 18, 22, 28)  # 몇째 날 아침에 재나 (그 전날까지 기록)
+EVAL_DAYS = (8, 14, 15, 16, 17, 18, 22, 28)  # 몇째 날 아침에 재나 (그 전날까지 기록)
 
 # (이름, 처음 취향, 15일째부터 취향 또는 None). 장르 이름은 편성표 장르 그대로 (트로트·클래식·배구 …)
 SCENARIOS: list[tuple[str, dict[str, float], dict[str, float] | None]] = [

@@ -753,6 +753,111 @@
         }
       }
     },
+    "/api/schedules/{senior_id}/zones/mix": {
+      "post": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "Accept Mix",
+        "description": "두 취향을 합친 ZONE 제안 승인 → 나의 ZONE 에 생김 (D105). 오늘 제안이 없던 짝이어도 만들 수는 있음 (직접 요청).",
+        "operationId": "accept_mix_api_schedules__senior_id__zones_mix_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoneMixRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Zone"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{senior_id}/zones/mix/reject": {
+      "post": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "Reject Mix",
+        "operationId": "reject_mix_api_schedules__senior_id__zones_mix_reject_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoneMixRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/schedules/{senior_id}/zones/{zone_id}/schedule": {
       "get": {
         "tags": [
@@ -6957,9 +7062,19 @@
             "type": "string",
             "enum": [
               "user",
-              "suggested"
+              "suggested",
+              "mix"
             ],
-            "title": "Origin"
+            "title": "Origin",
+            "description": "mix = 두 취향을 합친 ZONE 제안을 승인해 만듦 (D105)"
+          },
+          "mix": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Mix",
+            "description": "합친 ZONE 이면 두 기본 ZONE 키 (예: ['cooking','travel'])"
           },
           "favorite": {
             "type": "boolean",
@@ -8100,6 +8215,17 @@
               }
             ],
             "description": "오늘의 ZONE 제안 (하루 1개, 없으면 null)"
+          },
+          "mix_suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ZoneMixSuggestion"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "두 취향을 합친 ZONE 제안 (하루 1개, 없으면 null, D105)"
           }
         },
         "type": "object",
@@ -8109,6 +8235,132 @@
           "suggestion"
         ],
         "title": "ZoneListResponse"
+      },
+      "ZoneMixPreview": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "both": {
+            "type": "boolean",
+            "title": "Both",
+            "description": "두 주제에 다 드는 방송 (예: 향토음식 기행)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "start",
+          "both"
+        ],
+        "title": "ZoneMixPreview"
+      },
+      "ZoneMixRequest": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "짝 열쇠, 예 'cooking+travel'"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "안 주면 제안 이름"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Date",
+            "description": "승인·거절한 날 (가상 날짜)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "date"
+        ],
+        "title": "ZoneMixRequest"
+      },
+      "ZoneMixSuggestion": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "짝 열쇠, 예 'cooking+travel'"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "제안 이름 (AI 초안 표, 승인할 때 바꿀 수 있음)"
+          },
+          "parts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Parts",
+            "description": "두 기본 ZONE 키"
+          },
+          "part_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Part Names",
+            "description": "두 기본 ZONE 이름 (예: ['요리','여행'])"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why",
+            "description": "어르신께 보일 한 줄. 예 '요리와 여행 방송을 둘 다 자주 보셔서 하나로 모았어요'"
+          },
+          "items": {
+            "type": "integer",
+            "title": "Items",
+            "description": "오늘 합친 편성 칸 수"
+          },
+          "bridge": {
+            "type": "integer",
+            "title": "Bridge",
+            "description": "그중 두 주제에 다 드는 방송 수"
+          },
+          "preview": {
+            "items": {
+              "$ref": "#/components/schemas/ZoneMixPreview"
+            },
+            "type": "array",
+            "title": "Preview",
+            "description": "오늘 합친 편성 앞 3칸"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "parts",
+          "part_names",
+          "why",
+          "items",
+          "bridge",
+          "preview"
+        ],
+        "title": "ZoneMixSuggestion",
+        "description": "두 취향을 합친 ZONE 제안 (D105). 승인 = POST /zones/mix, 거절 = POST /zones/mix/reject."
       },
       "ZoneMove": {
         "properties": {

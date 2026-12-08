@@ -995,7 +995,12 @@ class ZoneFill(BaseModel):
 
 class Zone(ZoneTopicBody):
     id: int
-    origin: Literal["user", "suggested"]
+    origin: Literal["user", "suggested", "mix"] = Field(
+        description="mix = 두 취향을 합친 ZONE 제안을 승인해 만듦 (D105)"
+    )
+    mix: list[str] = Field(
+        default_factory=list, description="합친 ZONE 이면 두 기본 ZONE 키 (예: ['cooking','travel'])"
+    )
     favorite: bool
     fill: ZoneFill | None = Field(default=None, description="만들 때 at 을 주면 채워짐 정보, 아니면 null")
 
@@ -1155,10 +1160,40 @@ class ZoneExploreResponse(BaseModel):
     candidates: list[ZoneCandidate] = Field(description="오늘 채워지는 것만")
 
 
+class ZoneMixPreview(BaseModel):
+    title: str
+    start: datetime
+    both: bool = Field(description="두 주제에 다 드는 방송 (예: 향토음식 기행)")
+
+
+class ZoneMixSuggestion(BaseModel):
+    """두 취향을 합친 ZONE 제안 (D105). 승인 = POST /zones/mix, 거절 = POST /zones/mix/reject."""
+
+    key: str = Field(description="짝 열쇠, 예 'cooking+travel'")
+    name: str = Field(description="제안 이름 (AI 초안 표, 승인할 때 바꿀 수 있음)")
+    parts: list[str] = Field(description="두 기본 ZONE 키")
+    part_names: list[str] = Field(description="두 기본 ZONE 이름 (예: ['요리','여행'])")
+    why: str = Field(
+        description="어르신께 보일 한 줄. 예 '요리와 여행 방송을 둘 다 자주 보셔서 하나로 모았어요'"
+    )
+    items: int = Field(description="오늘 합친 편성 칸 수")
+    bridge: int = Field(description="그중 두 주제에 다 드는 방송 수")
+    preview: list[ZoneMixPreview] = Field(description="오늘 합친 편성 앞 3칸")
+
+
 class ZoneListResponse(BaseModel):
     senior_id: str
     zones: list[Zone] = Field(description="즐겨찾기 먼저, 그다음 만든 순")
     suggestion: ZoneTopicBody | None = Field(description="오늘의 ZONE 제안 (하루 1개, 없으면 null)")
+    mix_suggestion: ZoneMixSuggestion | None = Field(
+        default=None, description="두 취향을 합친 ZONE 제안 (하루 1개, 없으면 null, D105)"
+    )
+
+
+class ZoneMixRequest(BaseModel):
+    key: str = Field(description="짝 열쇠, 예 'cooking+travel'")
+    name: str | None = Field(default=None, min_length=1, max_length=40, description="안 주면 제안 이름")
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$", description="승인·거절한 날 (가상 날짜)")
 
 
 class ZoneRejectRequest(BaseModel):
