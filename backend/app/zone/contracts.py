@@ -13,7 +13,11 @@ from ..contracts.rest import ScheduleItem
 
 class ZoneItem(ScheduleItem):
     themes: list[str] = Field(
-        default_factory=list, description="이 방송이 드는 테마 키 (food·trot·travel·culture·memory)"
+        default_factory=list, description="이 방송이 드는 테마 키 (food·travel·memory·culture)"
+    )
+    changed: bool = Field(
+        default=False,
+        description="오늘 취향 더하기·넓히기로 새로 들어온 칸 (오프닝 편성표에서 색 + '바뀜' 글자로 구분)",
     )
 
 
@@ -30,7 +34,7 @@ class ZoneCard(BaseModel):
 
 class ZoneMixSuggestion(BaseModel):
     key: str = Field(description="조합 열쇠, 예: food+memory+travel")
-    name: str = Field(description="예: 백반여행 ZONE (그분이 본 '이어 주는 방송' 이름에서)")
+    name: str = Field(description="감성 이름, 예: 주말에 옛 동네로 떠나는 날")
     parts: list[str]
     part_names: list[str]
     anchor: str | None = Field(default=None, description="이름을 따온 방송")
@@ -79,8 +83,21 @@ class ZoneTasteResponse(BaseModel):
     options: list[ZoneTasteOption] = Field(description="비면 오늘은 고를 게 없음 (카드 안 띄움)")
 
 
+class ZoneTasteAsk(BaseModel):
+    ask: bool = Field(description="true 면 지금 취향 더하기·넓히기 카드를 띄움")
+    reason: str = Field(description="띄우거나 안 띄우는 이유 (관리자 확인용, 어르신 화면엔 안 띄움)")
+    options: list[ZoneTasteOption] = Field(default_factory=list, description="ask=true 일 때 고를 것")
+    countdown_sec: int = Field(description="건너뛰기 버튼이 차오르는 시간. 다 차면 direction=skip 으로 보냄")
+
+
+class ZoneSettings(BaseModel):
+    ask_taste: bool = Field(default=True, description="false = 설정의 '묻지 않기' (카드가 저절로 안 뜸)")
+
+
 class ZoneTasteRequest(BaseModel):
-    direction: Literal["deeper", "wider", "keep"]
+    direction: Literal["deeper", "wider", "keep", "skip"] = Field(
+        description="keep = '그대로 보기', skip = 무응답·건너뛰기 (편성은 그대로, 그날 묻기 횟수에만 셈)"
+    )
     date: str | None = Field(default=None, description="YYYY-MM-DD (없으면 시연일)")
     at: datetime | None = None
 

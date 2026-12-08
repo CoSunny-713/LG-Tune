@@ -1,11 +1,13 @@
 """ZONE 흐름 (API 가 부름). 팀 엔진은 reader 로 읽기만, 쓰는 건 ZONE 표뿐."""
 
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..engine.service import SeniorNotFound
+from ..models.db import Program, Senior
 from . import config, mix, taste
 from .contracts import (
     ZoneCard,
@@ -14,12 +16,14 @@ from .contracts import (
     ZoneListResponse,
     ZoneMixSuggestion,
     ZoneScheduleResponse,
+    ZoneSettings,
+    ZoneTasteAsk,
     ZoneTasteOption,
 )
 from .models import Zone, ZoneRejection, ZoneSetting, ZoneSignal
 from .planner import Signal, Slot, build
 from .reader import DayView, read_day
-from .themes import BY_KEY, FACETS, THEMES, Theme, facets_of
+from .themes import BY_KEY, FACETS, THEMES, Theme, facets_of, in_theme
 
 
 class ZoneNotFound(LookupError):
@@ -55,7 +59,7 @@ def resolve(session: Session, senior_id: str, ref: str) -> Ref:
             return Ref(
                 ref,
                 z.name,
-                " + ".join(BY_KEY[k].name.removesuffix(" ZONE") for k in parts),
+                " + ".join(BY_KEY[k].short for k in parts),
                 "mix",
                 mix.themes(parts),
                 z,
@@ -94,7 +98,7 @@ def signals(session: Session, senior_id: str, ref: str, day: date) -> list[Signa
     out = []
     for r in rows:
         d = date.fromisoformat(r.date)
-        if 0 <= (day - d).days < config.SIGNAL_DAYS:
+        if r.direction in config.SIGNAL_BOOST and 0 <= (day - d).days < config.SIGNAL_DAYS:
             out.append(Signal(r.facet, r.direction, d))
     return out
 
@@ -102,7 +106,7 @@ def signals(session: Session, senior_id: str, ref: str, day: date) -> list[Signa
 # ── 모양 바꾸기 ──
 
 
-def item(s: Slot) -> ZoneItem:
+def item(s: Slot, changed: bool = False) -> ZoneItem:
     p = s.program
     return ZoneItem(
         program_id=p.id,
@@ -115,6 +119,7 @@ def item(s: Slot) -> ZoneItem:
         reason=s.why,
         kind="pick",
         themes=s.themes,
+        changed=changed,
     )
 
 
@@ -152,7 +157,7 @@ def suggestion(
 
 
 def suggestion_out(s: mix.Suggestion) -> ZoneMixSuggestion:
-    names = [BY_KEY[k].name.removesuffix(" ZONE") for k in s.parts]
+    names = [BY_KEY[k].short for k in s.parts]
     why = (
         f"즐겨 보신 '{s.anchor}'처럼 {'·'.join(names)}이(가) 이어지는 방송을 모았어요."
         if s.anchor_from == "watched"
@@ -217,6 +222,7 @@ def schedule_out(
     slots: list[Slot],
     at: datetime | None,
     change: ZoneChange | None = None,
+    changed: set[str] = frozenset(),
 ) -> ZoneScheduleResponse:
     empty = None
     if not slots:
@@ -228,7 +234,7 @@ def schedule_out(
         date=day.isoformat(),
         ref=r.ref,
         name=r.name,
-        items=[item(s) for s in slots],
+        items=[item(s, s.program.id in changed) for s in slots],
         empty_reason=empty,
         change=change,
     )
@@ -239,7 +245,47 @@ def zone_schedule(
 ) -> ZoneScheduleResponse:
     view = read_day(session, senior_id, day)
     r = resolve(session, senior_id, ref)
-    return schedule_out(senior_id, day, r, plan_of(session, view, r, at), at)
+    return with_today_change(session, view, r, at)
+
+
+def _today_choice(session: Session, senior_id: str, ref: str, day: date) -> ZoneSignal | None:
+    return session.scalars(
+        select(ZoneSignal)
+        .where(
+            ZoneSignal.senior_id == senior_id,
+            ZoneSignal.ref == ref,
+            ZoneSignal.active,
+            ZoneSignal.date == day.isoformat(),
+            ZoneSignal.direction.in_(tuple(config.SIGNAL_BOOST)),
+        )
+        .order_by(ZoneSignal.id.desc())
+    ).first()
+
+
+def with_today_change(session: Session, view: DayView, r: Ref, at: datetime | None) -> ZoneScheduleResponse:
+    """오늘 고른 게 있으면 고르기 전 편성과 비교해 바뀐 칸 표시 + 이유 한 줄 (오프닝 편성표 · 08). 되돌리면 사라짐."""
+    after = plan_of(session, view, r, at)
+    sig = _today_choice(session, view.senior.id, r.ref, view.day)
+    if sig is None:
+        return schedule_out(view.senior.id, view.day, r, after, at)
+    keep = [x for x in signals(session, view.senior.id, r.ref, view.day) if x.day != view.day]
+    before = build(view, r.parts, keep, at)
+    old, new = {x.program.id for x in before}, {x.program.id for x in after}
+    say = FACETS[sig.facet]["say"]
+    why = (
+        f"'{say}'을(를) 좋아하셔서 비슷한 방송을 더 넣었어요."
+        if sig.direction == "deeper"
+        else f"'{say}'도 함께 보실 수 있게 넓혔어요."
+    )
+    change = ZoneChange(
+        direction=sig.direction,
+        facet=sig.facet,
+        say=say,
+        why=why,
+        added=[x.program.title for x in after if x.program.id not in old],
+        removed=[x.program.title for x in before if x.program.id not in new],
+    )
+    return schedule_out(view.senior.id, view.day, r, after, at, change, new - old)
 
 
 # ── 취향 더하기(더 깊게) · 넓히기(새롭게) ──
@@ -290,9 +336,12 @@ def choose_taste(
 ) -> ZoneScheduleResponse:
     view = read_day(session, senior_id, day)
     r = resolve(session, senior_id, ref)
-    before = plan_of(session, view, r, at)
-    if direction == "keep":
-        return schedule_out(senior_id, day, r, before, at)
+    if direction in ("keep", "skip"):  # 편성은 그대로, 그날 묻기 규칙에만 셈
+        session.add(
+            ZoneSignal(senior_id=senior_id, ref=ref, direction=direction, facet="", date=day.isoformat())
+        )
+        session.commit()
+        return with_today_change(session, view, r, at)
     opt = next((o for o in taste_options(session, senior_id, ref, day) if o.direction == direction), None)
     if opt is None:
         raise BadRequest("오늘은 고를 수 있는 방송이 없어요")
@@ -300,22 +349,90 @@ def choose_taste(
         ZoneSignal(senior_id=senior_id, ref=ref, direction=direction, facet=opt.facet, date=day.isoformat())
     )
     session.commit()
-    after = plan_of(session, view, r, at)
-    old, new = {s.program.id for s in before}, {s.program.id for s in after}
-    why = (
-        f"'{opt.say}'을(를) 좋아하셔서 비슷한 방송을 더 넣었어요."
-        if direction == "deeper"
-        else f"'{opt.say}'도 함께 보실 수 있게 넓혔어요."
+    return with_today_change(session, view, r, at)
+
+
+# ── 카드가 저절로 뜨는 때 (12/8 밤 사용자 기준) ──
+
+
+def settings_of(session: Session, senior_id: str) -> ZoneSettings:
+    row = session.scalars(
+        select(ZoneSetting).where(ZoneSetting.senior_id == senior_id, ZoneSetting.ref == config.SETTING_ASK)
+    ).first()
+    return ZoneSettings(ask_taste=not (row and row.hidden))
+
+
+def save_settings(session: Session, senior_id: str, s: ZoneSettings) -> ZoneSettings:
+    if session.get(Senior, senior_id) is None:
+        raise SeniorNotFound(senior_id)
+    row = session.scalars(
+        select(ZoneSetting).where(ZoneSetting.senior_id == senior_id, ZoneSetting.ref == config.SETTING_ASK)
+    ).first()
+    if row is None:
+        session.add(ZoneSetting(senior_id=senior_id, ref=config.SETTING_ASK, hidden=not s.ask_taste))
+    else:
+        row.hidden = not s.ask_taste
+    session.commit()
+    return settings_of(session, senior_id)
+
+
+def _no(reason: str) -> ZoneTasteAsk:
+    return ZoneTasteAsk(ask=False, reason=reason, countdown_sec=config.ASK_COUNTDOWN_SEC)
+
+
+def should_ask(
+    session: Session, senior_id: str, ref: str, program_id: str, watched_min: float, day: date
+) -> ZoneTasteAsk:
+    """ZONE 방송 하나가 끝났을 때 카드를 띄울지. 화면은 방송이 끝날 때 한 번 부름.
+
+    뜸: ZONE 안 1시간 이상 방송을 끝까지 봄 (고르기는 하루 한 번)
+    안 뜸: 설정 '묻지 않기' / 오늘 이미 고름(더 깊게·새롭게 → 유지) / 오늘 '그대로 보기' / 무응답 2번 /
+          10분 미만 / 1시간 미만 방송 / 끝까지 안 봄 / 같은 프로그램 다음 편으로 이어짐 / 고를 방송 없음
+    """
+    view = read_day(session, senior_id, day)
+    r = resolve(session, senior_id, ref)
+    if not settings_of(session, senior_id).ask_taste:
+        return _no("설정에서 '묻지 않기'를 켜셨어요")
+    today = session.scalars(
+        select(ZoneSignal)
+        .where(ZoneSignal.senior_id == senior_id, ZoneSignal.date == day.isoformat())
+        .order_by(ZoneSignal.id)
+    ).all()
+    if any(x.direction in config.SIGNAL_BOOST for x in today):
+        return _no("오늘 이미 고르셨어요 (그 선택을 그대로 둠)")
+    if any(x.direction == "keep" for x in today):
+        return _no("오늘은 '그대로 보기'를 고르셨어요")
+    if sum(x.direction == "skip" for x in today) >= config.ASK_MAX_SKIPS:
+        return _no("두 번 연속 답이 없으셨어요")
+    p = session.get(Program, program_id)
+    if p is None:
+        raise BadRequest(f"없는 방송이에요: {program_id}")
+    if not any(in_theme(t, p) for t in r.parts):
+        return _no("이 ZONE 방송이 아니에요")
+    minutes = (p.end - p.start).total_seconds() / 60
+    if watched_min < config.ASK_SHORT_MIN:
+        return _no("짧게 보셨어요")
+    if minutes < config.ASK_PROGRAM_MIN:
+        return _no("1시간이 안 되는 방송이에요")
+    if watched_min < config.ASK_FINISH_SHARE * minutes:
+        return _no("끝까지 보지 않으셨어요")
+    # 1편 → 2편 연속 방송 (같은 프로그램이 끝나자마자 이어서 시작) 은 이미 이어지는 흐름이라 안 끊음
+    if any(
+        c.program.series_key == p.series_key
+        and c.program.id != p.id
+        and timedelta(0) <= c.program.start - p.end <= timedelta(minutes=config.ASK_NEXT_GAP_MIN)
+        for c in view.cands
+    ):
+        return _no("같은 프로그램 다음 편으로 이어져요")
+    opts = taste_options(session, senior_id, ref, day)
+    if not opts:
+        return _no("오늘은 고를 만한 방송이 없어요")
+    return ZoneTasteAsk(
+        ask=True,
+        reason="1시간 넘는 ZONE 방송을 끝까지 보셨어요",
+        options=opts,
+        countdown_sec=config.ASK_COUNTDOWN_SEC,
     )
-    change = ZoneChange(
-        direction=direction,
-        facet=opt.facet,
-        say=opt.say,
-        why=why,
-        added=[s.program.title for s in after if s.program.id not in old],
-        removed=[s.program.title for s in before if s.program.id not in new],
-    )
-    return schedule_out(senior_id, day, r, after, at, change)
 
 
 def undo_taste(
@@ -324,7 +441,12 @@ def undo_taste(
     resolve(session, senior_id, ref)
     last = session.scalars(
         select(ZoneSignal)
-        .where(ZoneSignal.senior_id == senior_id, ZoneSignal.ref == ref, ZoneSignal.active)
+        .where(
+            ZoneSignal.senior_id == senior_id,
+            ZoneSignal.ref == ref,
+            ZoneSignal.active,
+            ZoneSignal.direction.in_(tuple(config.SIGNAL_BOOST)),
+        )
         .order_by(ZoneSignal.id.desc())
     ).first()
     if last is None:

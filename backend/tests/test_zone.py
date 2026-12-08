@@ -121,7 +121,6 @@ def test_list_has_all_themes(client):
         "theme:food",
         "theme:memory",
         "theme:travel",
-        "theme:trot",
     ]
     assert all(z["kind"] == "theme" and z["count"] > 0 for z in j["zones"])
 
@@ -132,7 +131,7 @@ def test_list_order_follows_recent_taste(client, session):
         watch(session, "s1", "gayo", d, 60)  # 예전엔 가요무대
     session.commit()
     first = lambda: client.get("/api/zones/s1", params={"date": D}).json()["zones"][0]["ref"]
-    assert first() == "theme:trot"
+    assert first() == "theme:memory"  # 트로트는 '그 시절 우리가 사랑한 방송' 에 듦
     for d in (1, 2):  # 이틀 전부터 요리 방송
         watch(session, "s1", "baekban", d, 50)
         watch(session, "s1", "bapsang", d, 50)
@@ -160,10 +159,11 @@ def test_no_mix_for_one_theme_fan(client, session):
         watch(session, "s1", "bapsang", d, 40)
         watch(session, "s1", "market", d, 30)
     session.commit()
-    assert client.get("/api/zones/s1", params={"date": D}).json()["mix_suggestion"] is None
+    s = client.get("/api/zones/s1", params={"date": D}).json()["mix_suggestion"]
+    assert s is None or "travel" not in s["parts"]  # s1 은 샘플 기록에 트로트(추억)가 많아 요리+추억은 맞음
 
 
-@pytest.mark.parametrize("ref", ["theme:food", "theme:trot", "theme:travel", "theme:culture", "theme:memory"])
+@pytest.mark.parametrize("ref", ["theme:food", "theme:travel", "theme:culture", "theme:memory"])
 def test_zone_schedule_is_in_theme_no_overlap_one_per_series(client, session, ref):
     items = client.get(f"/api/zones/s1/{ref}", params={"date": D}).json()["items"]
     assert items and no_overlap(items)
@@ -228,7 +228,7 @@ def test_mix_suggestion_named_from_bridge_program(client, session):
     foodie(session)
     s = client.get("/api/zones/s1", params={"date": D}).json()["mix_suggestion"]
     assert s is not None
-    assert s["key"] == "food+memory+travel" and s["name"] == "백반여행 ZONE"
+    assert s["key"] == "food+memory+travel" and s["name"] == "추억의 맛 찾아 떠나는 날"  # 감성 이름
     assert s["anchor"] == "식객 허영만의 백반기행" and s["anchor_from"] == "watched"
     assert s["bridge"] >= 1 and s["count"] >= 3
 
@@ -242,7 +242,7 @@ def test_accept_mix_then_list_schedule_delete(client, session):
     r = client.post("/api/zones/s1/mix", json={"key": "food+memory+travel", "date": D})
     assert r.status_code == 201
     card = r.json()
-    assert card["name"] == "백반여행 ZONE" and card["kind"] == "mix"
+    assert card["name"] == "추억의 맛 찾아 떠나는 날" and card["kind"] == "mix"
     j = client.get("/api/zones/s1", params={"date": D}).json()
     assert j["zones"][0]["ref"] == card["ref"] and j["mix_suggestion"] is None
     items = client.get(f"/api/zones/s1/{card['ref']}", params={"date": D}).json()["items"]
@@ -296,3 +296,95 @@ def test_read_day_has_titles_on_logs(session):
     foodie(session)
     logs = read_day(session, "s1", DAY).logs
     assert any(lg.title == "식객 허영만의 백반기행" for lg in logs)
+
+
+# ── 취향 더하기·넓히기 카드가 뜨는 때 (12/8 밤 사용자 기준) ──
+
+
+def ask(client, pid="z-baekban", watched=58, ref="theme:food"):
+    r = client.get(
+        f"/api/zones/s1/{ref}/taste/ask", params={"program_id": pid, "watched_min": watched, "date": D}
+    )
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def choose(client, direction, ref="theme:food"):
+    r = client.post(f"/api/zones/s1/{ref}/taste", json={"direction": direction, "date": D})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_ask_after_finishing_hour_long_zone_program(client):
+    j = ask(client)
+    assert j["ask"] is True and j["options"] and j["countdown_sec"] == 30
+
+
+@pytest.mark.parametrize(
+    ("pid", "watched", "why"),
+    [
+        ("z-baekban", 5, "짧게"),
+        ("z-baekban", 30, "끝까지"),
+        ("z-market", 50, "1시간"),  # 50분짜리
+        ("z-jeonwon", 60, "ZONE 방송이 아니"),  # 요리 ZONE 이 아님
+    ],
+)
+def test_ask_not_when(client, pid, watched, why):
+    j = ask(client, pid, watched)
+    assert j["ask"] is False and why in j["reason"]
+
+
+def test_ask_not_when_next_episode_follows(client, session):
+    p = session.get(Program, "z-baekban")
+    session.add(
+        Program(
+            id="z-baekban-2",
+            channel_id=p.channel_id,
+            title=p.title,
+            series_key=p.series_key,
+            genre=p.genre,
+            genres=p.genres,
+            start=p.end,
+            end=p.end + timedelta(minutes=60),
+            cast=[],
+            is_new=True,
+        )
+    )
+    session.commit()
+    assert "다음 편" in ask(client)["reason"]
+
+
+def test_ask_once_a_day_after_choice_and_shows_changed_slots(client):
+    j = choose(client, "deeper")
+    assert j["change"] and any(i["changed"] for i in j["items"]) == bool(j["change"]["added"])
+    again = client.get("/api/zones/s1/theme:food", params={"date": D}).json()  # 오프닝 편성표도 같은 표시
+    assert again["change"] == j["change"] and [i["changed"] for i in again["items"]] == [
+        i["changed"] for i in j["items"]
+    ]
+    assert "이미 고르" in ask(client)["reason"]
+    assert "이미 고르" in ask(client, "z-world", 50, "theme:travel")["reason"]  # 다른 ZONE 도 하루 한 번
+    undone = client.post("/api/zones/s1/theme:food/taste/undo", json={"date": D}).json()
+    assert undone["change"] is None and not any(i["changed"] for i in undone["items"])
+    assert "이미 고르" in ask(client)["reason"]  # 되돌려도 그날은 다시 안 물음
+
+
+def test_keep_or_two_skips_stop_asking_for_the_day(client):
+    before = client.get("/api/zones/s1/theme:food", params={"date": D}).json()["items"]
+    assert choose(client, "skip")["items"] == before  # 무응답은 편성을 안 바꿈
+    assert ask(client)["ask"] is True  # 한 번 무응답이면 다음에 또 물을 수 있음
+    choose(client, "skip")
+    assert "두 번" in ask(client)["reason"]
+
+
+def test_keep_stops_asking(client):
+    choose(client, "keep")
+    assert "그대로" in ask(client)["reason"]
+
+
+def test_dont_ask_setting(client):
+    assert client.get("/api/zones/s1/settings").json() == {"ask_taste": True}
+    r = client.put("/api/zones/s1/settings", json={"ask_taste": False})
+    assert r.status_code == 200 and r.json() == {"ask_taste": False}
+    assert "묻지 않기" in ask(client)["reason"]
+    assert client.get("/api/zones/nobody/settings").status_code == 200  # 읽기는 기본값
+    assert client.put("/api/zones/nobody/settings", json={"ask_taste": False}).status_code == 404

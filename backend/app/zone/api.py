@@ -3,7 +3,9 @@
 GET    /api/zones/{senior_id}?date=&at=                 나의 ZONE 목록(타일) + 취향 조합 ZONE 제안 (04 홈 · 09)
 GET    /api/zones/{senior_id}/{ref}?date=&at=           ZONE 편성 (06). ref = theme:food | zone:3
 GET    /api/zones/{senior_id}/{ref}/taste?date=         취향 더하기·넓히기 고르기 (07)
-POST   /api/zones/{senior_id}/{ref}/taste               고름 → 바뀐 편성 + 이유 한 줄 (08)
+GET    /api/zones/{senior_id}/{ref}/taste/ask?program_id=&watched_min=&date=   방송이 끝날 때: 카드를 띄울지 (07)
+POST   /api/zones/{senior_id}/{ref}/taste               고름(deeper·wider·keep) 또는 무응답(skip) → 편성 + 바뀐 칸 표시
+GET·PUT /api/zones/{senior_id}/settings                 '묻지 않기' 설정
 POST   /api/zones/{senior_id}/{ref}/taste/undo          되돌리기 (08)
 POST   /api/zones/{senior_id}/mix                       조합 ZONE 더하기 (09 '내 ZONE에 추가')
 POST   /api/zones/{senior_id}/mix/reject                조합 ZONE 제안 거절 (09 '나중에')
@@ -25,6 +27,8 @@ from .contracts import (
     ZoneMixRequest,
     ZoneRejectRequest,
     ZoneScheduleResponse,
+    ZoneSettings,
+    ZoneTasteAsk,
     ZoneTasteRequest,
     ZoneTasteResponse,
 )
@@ -66,6 +70,28 @@ def add_mix(senior_id: str, req: ZoneMixRequest, session: DB) -> ZoneCard:
 def reject_mix(senior_id: str, req: ZoneRejectRequest, session: DB) -> Response:
     _run(service.reject_mix, session, senior_id, req.key, _day(req.date))
     return Response(status_code=204)
+
+
+@router.get("/{senior_id}/settings", response_model=ZoneSettings)
+def get_settings(senior_id: str, session: DB) -> ZoneSettings:
+    return _run(service.settings_of, session, senior_id)
+
+
+@router.put("/{senior_id}/settings", response_model=ZoneSettings)
+def put_settings(senior_id: str, req: ZoneSettings, session: DB) -> ZoneSettings:
+    return _run(service.save_settings, session, senior_id, req)
+
+
+@router.get("/{senior_id}/{ref}/taste/ask", response_model=ZoneTasteAsk)
+def should_ask(
+    senior_id: str,
+    ref: str,
+    session: DB,
+    program_id: str,
+    watched_min: Annotated[float, Query(ge=0)],
+    day: Day = None,
+) -> ZoneTasteAsk:
+    return _run(service.should_ask, session, senior_id, ref, program_id, watched_min, _day(day))
 
 
 @router.get("/{senior_id}/{ref}", response_model=ZoneScheduleResponse)

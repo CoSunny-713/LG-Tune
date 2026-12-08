@@ -22,6 +22,15 @@ SIGNAL_DAYS = 7  # ⚠ 고른 방향이 ZONE 을 미는 기간 (날마다 약해
 SIGNAL_BOOST = {"deeper": 1.0, "wider": 0.5}  # ⚠
 FORK_MIN_ITEMS = 2  # 고를 세부 주제는 오늘 방송이 이만큼은 있어야
 
+# 취향 더하기·넓히기 카드가 저절로 뜨는 때 (12/8 밤 사용자 기준). 하루 한 번 = 고르기(더 깊게·새롭게·그대로)는 하루 한 번
+ASK_PROGRAM_MIN = 60  # ZONE 안 1시간 이상 방송을
+ASK_FINISH_SHARE = 0.9  # ⚠ 끝까지 봤을 때 (이만큼 이상 머묾)
+ASK_SHORT_MIN = 10  # 이보다 짧게 봤으면 안 뜸
+ASK_NEXT_GAP_MIN = 5  # 같은 프로그램 다음 편이 이만큼 안에 이어지면 안 뜸 (1편 → 2편)
+ASK_MAX_SKIPS = 2  # 무응답(건너뛰기 포함)이 이만큼 이어지면 그날은 안 뜸
+ASK_COUNTDOWN_SEC = 30  # 건너뛰기 버튼이 차오르는 시간 (다 차면 무응답으로 넘어감)
+SETTING_ASK = "setting:ask_taste"  # zone_settings.ref, hidden=True = '묻지 않기'
+
 # 취향 조합 ZONE (jinhyeok D106, 12/8 사용자 "장르·자주 본 방송·요청하고 오래 머문 방송을 조합")
 SUGGEST_DAYS = 14  # 최근 며칠 기록으로 보나
 W_CHOSEN = 1.5  # ⚠ 직접 골라 본 방송
@@ -36,10 +45,11 @@ MIX_OWN_SHARE = (
 # 백반기행 같은 요리·여행 방송만 보고도 여행 조합을 권받던 것 — 한 테마 애호가 39% 가 조합 제안을 받음)
 MIX_MIN_ITEMS = 3  # 오늘 조합 편성이 이보다 적으면 제안 안 함 (콘텐츠 부족)
 BRIDGE_BOOST = 0.3  # ⚠ 두 테마 이상에 걸친 방송을 조합 ZONE 에서 먼저
-MIX_NAMES = {  # 이어 주는 방송이 없을 때 이름 (AI 초안)
-    ("food", "travel"): "맛 따라 떠나는 ZONE",
-    ("food", "memory"): "추억의 밥상 ZONE",
-    ("memory", "travel"): "추억 따라 떠나는 ZONE",
+MIX_NAMES = {  # 조합 ZONE 이름 = 감성 이름 (12/8 밤 사용자 네이밍 기준. AI 초안, 'memory+travel' 은 ZONE 만들기 시안 그대로)
+    ("food", "travel"): "맛 따라 훌쩍 떠나는 날",
+    ("food", "memory"): "그 시절 밥상이 그리운 날",
+    ("memory", "travel"): "주말에 옛 동네로 떠나는 날",
+    ("food", "memory", "travel"): "추억의 맛 찾아 떠나는 날",
 }
 REJECT_DAYS = 14  # 거절한 조합은 이만큼 다시 안 권함
 

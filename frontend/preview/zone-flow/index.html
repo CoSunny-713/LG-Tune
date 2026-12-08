@@ -30,6 +30,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,"Ap
 .chk{position:absolute;width:52px;height:52px;border-radius:50%;background:#f4f5f7;color:#111;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center}
 .toast{position:absolute;right:72px;top:130px;max-width:760px;white-space:normal;background:#f4f5f7;color:#111;border-radius:16px;padding:20px 28px;font-size:28px;font-weight:600}
 .shade{position:absolute;inset:0}
+#tv .t:not([data-id]),#tv .pill,#tv .shade{pointer-events:none}  /* 글자가 칸 클릭을 가로막지 않게 */
 .side{display:flex;flex-direction:column;gap:16px}
 .pbox{position:relative}
 /* 폰 리모컨 = 12/8 리모컨 디자인(390×844) 그대로 */
@@ -94,12 +95,12 @@ button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
       <div class="sheet" id="sheet"><b>이렇게 말해 보세요 (누르면 말한 셈)</b></div>
     </div></div>
     <div class="extra">
-      <button id="end">방송 끝까지 보기</button><button id="reset">처음으로</button>
+      <button id="end">방송 끝까지 보기</button><button id="askoff">설정 ‘묻지 않기’: 꺼짐</button><button id="reset">처음으로</button>
     </div>
     <div class="log">키보드: 방향키 · Enter(확인) · Esc(뒤로) · H(서비스 홈) · M(마이크). 화면 속 칸을 눌러도 돼.</div>
   </div>
   <div class="note">
-    <p>기준: 팀 피그마 '핵심화면_Screen' 14장(글자·위치·크기 그대로)과 최종 사용자 흐름 문서의 화면 이동표. 피그마와 다르게 바꾼 곳: 06의 '취향 더하기 · 넓히기'를 오른쪽 작은 글자에서 'ZONE 방송 시작' 옆 버튼으로 옮김(찾기 쉽게). 피그마에 없는 이동은 흐름 문서대로 붙였어: 04의 '추천 ZONE' 버튼(04→09), 10의 'AI 여행 플래너 만들기' 줄(10→11), '방송 끝까지 보기'(ZONE 방송이 끝나면 07).</p>
+    <p>기준: 팀 피그마 '핵심화면_Screen' 14장(글자·위치·크기 그대로)과 최종 사용자 흐름 문서의 화면 이동표. 피그마와 다르게 바꾼 곳: 06의 '취향 더하기 · 넓히기'를 오른쪽 작은 글자에서 'ZONE 방송 시작' 옆 버튼으로 옮김(찾기 쉽게). 12/8 밤 사용자 기준 반영: ZONE 감성 이름 4개(트로트는 '그 시절…'에 합침), 07 은 ZONE 안 1시간 이상 방송을 끝까지 봤을 때만 저절로 뜨고(하루 한 번 고르기, 무응답 2번·'그대로 보기'·'묻지 않기'면 안 뜸) 건너뛰기 버튼이 30초 동안 차오름, 고른 뒤엔 오프닝 편성 띠에 바뀐 칸을 '바뀜'으로 표시하고 되돌리기 버튼을 둠(되돌리기 자리는 추천안, 사용자 확정 전), 08 화면은 흐름에서 빠짐, 10 장소 답변에 저장하기·카카오톡으로 보내기. 피그마에 없는 이동은 흐름 문서대로 붙였어: 04의 '추천 ZONE' 버튼(04→09), 10의 'AI 여행 플래너 만들기' 줄(10→11), '방송 끝까지 보기'(ZONE 방송이 끝나면 07).</p>
     <p>사진은 팀 와이어프레임에 있던 사진을 잘라 썼고, 무대·거실 그림은 직접 그린 그림이야. 방송 제목·시간은 피그마 예시 그대로라 실제 엔진 응답이 아니야.</p>
   </div>
 </div>
@@ -125,11 +126,13 @@ const PG = {
   "옛 서울 이야기": {sub: "시대문화 · LG Channels", img: "village"}, "그때 그 거리": {sub: "시대문화 · LG Channels", img: "village"},
   "추억의 음악 여행": {sub: "음악 · LG Channels", img: "singing"},
   "요리 대결 서바이벌": {sub: "요리 · IPTV", img: "homehero"}, "백반기행": {sub: "요리 · 여행 · IPTV", img: "stew"},
-  "역사저널 그날": {sub: "교양 · IPTV", img: "village"}, "동물의 왕국": {sub: "자연 · LG Channels", img: "seaside"},
+  "역사저널 그날": {sub: "역사 · IPTV", img: "village"}, "동물의 왕국": {sub: "자연 · LG Channels", img: "seaside"},
+  "주말 텃밭 교실": {sub: "원예 · LG Channels", img: "village"}, "클래식 산책": {sub: "문화예술 · IPTV", img: "show"},
+  "손으로 만드는 하루": {sub: "취미 · LG Channels", img: "folk"},
 };
-// 04 홈 타일 (PDF 1쪽): 색 · 아이콘. ZONES 와 같은 순서가 아니라 디자인 순서 (요리·트로트·여행·교양)
+// 04 홈 타일 (PDF 1쪽): 색 · 아이콘. 12/8 밤 사용자 기준 표 순서 (요리·여행·추억·배움)
 const TILE = {0: ["#7b3fc6", "#3b136f", "note"], 1: ["#1f7f93", "#0b3c55", "plane"], 2: ["#4f86e8", "#1c3f92", "pot"], 3: ["#f07b3d", "#c2400f", "book"], new: ["#d23c7a", "#7a1446", "spark"]};
-const HOME_ORDER = () => st.added ? ["new", 2, 0, 1] : [2, 0, 1, 3];
+const HOME_ORDER = () => st.added ? ["new", 2, 1, 0] : [2, 1, 0, 3];
 const ICON = {
   pot: '<path d="M14 30h44v10a16 16 0 0 1-16 16H30a16 16 0 0 1-16-16z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M8 30h56M27 18v6M36 15v9M45 18v6" stroke="#fff" stroke-width="5" stroke-linecap="round"/>',
   note: '<path d="M28 50V18l30-6v32" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><circle cx="21" cy="50" r="8" fill="none" stroke="#fff" stroke-width="5"/><circle cx="51" cy="44" r="8" fill="none" stroke="#fff" stroke-width="5"/><path d="M28 26l30-6" stroke="#fff" stroke-width="5"/>',
@@ -137,19 +140,25 @@ const ICON = {
   book: '<path d="M36 20c-6-5-16-6-24-5v36c8-1 18 0 24 5 6-5 16-6 24-5V15c-8-1-18 0-24 5zM36 20v36" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>',
   spark: '<path d="M36 10l6 18 18 6-18 6-6 18-6-18-18-6 18-6z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>',
 };
+// 12/8 밤 사용자 기준: 감성 ZONE 이름 + 추천 4개 (콘텐츠 범위 · 주요 개인화 데이터). 트로트는 '그 시절…' 안으로
 const ZONES = [
-  {name: "트로트 ZONE", sub: "공연 · 인기 가수", img: "singing", hero: "vinyl", theme: "트로트 · 공연 · 추억의 노래",
-   line: "좋아하는 가수의 무대에서 추억의 노래까지 이어집니다.", items: [["불후의 명곡", "지금 방송 · 10:00"], ["추억의 콘서트", "다음 방송 · 11:00"], ["미스터트롯3", "이어서 · 12:00"]]},
-  {name: "여행 ZONE", sub: "세계 여행 · 음식 탐방", img: "mountain", hero: "coast", theme: "세계 여행 · 음식 탐방 · 지역문화",
-   line: "가 보고 싶은 곳의 풍경과 사람 이야기를 모았어요.", items: [["걸어서 세계속으로", "지금 방송 · 10:00"], ["동네 한 바퀴", "다음 방송 · 13:00"]], sample: 1},
-  {name: "요리 ZONE", sub: "요리 대결 · 레시피", img: "stew", hero: "homehero", theme: "요리 대결 · 레시피 · 지역 맛집",
-   line: "오늘 상에 올릴 음식이 고민될 때 볼 방송이에요.", items: [["요리 대결 서바이벌", "지금 방송 · 10:00"], ["한국인의 밥상", "다음 방송 · 11:00"]], sample: 1},
-  {name: "교양 ZONE", sub: "역사 · 자연 · 다큐", img: "village", hero: "mountain", theme: "역사 · 자연 · 다큐",
-   line: "궁금했던 역사와 자연 이야기를 차분하게 모았어요.", items: [["역사저널 그날", "다음 방송 · 11:00"], ["동물의 왕국", "이어서 · 12:00"]], sample: 1},
+  {name: "그 시절 우리가 사랑한 방송 ZONE", tile: "음악 · 드라마 · 예능", img: "singing", hero: "vinyl", theme: "추억의 음악 · 드라마 · 예능 · 시대문화",
+   personal: "선호 시대 · 가수 · 배우 · 프로그램", key: "memory",
+   line: "좋아하던 가수의 무대에서 그 시절 드라마까지 이어집니다.", items: [["불후의 명곡", "지금 방송 · 10:00"], ["추억의 콘서트", "다음 방송 · 11:00"], ["미스터트롯3", "이어서 · 12:00"]]},
+  {name: "훌쩍 떠나고 싶은 오후 ZONE", tile: "여행 · 자연 · 역사", img: "mountain", hero: "coast", theme: "여행 · 자연 · 지역문화 · 역사",
+   personal: "선호 지역 · 여행 방식 · 관심 주제", key: "travel",
+   line: "가 보고 싶은 곳의 풍경과 사람 이야기를 모았어요.", items: [["걸어서 세계속으로", "지금 방송 · 10:00"], ["역사저널 그날", "다음 방송 · 11:00"], ["동네 한 바퀴", "이어서 · 13:00"]], sample: 1},
+  {name: "오늘 뭐 먹지? ZONE", tile: "요리 · 맛집 · 식문화", img: "stew", hero: "homehero", theme: "요리 · 맛집 · 식문화 · 음식 여행",
+   personal: "선호 음식 · 요리 방식 · 지역 · 출연자", key: "food",
+   line: "오늘 상에 올릴 음식이 고민될 때 볼 방송이에요.", items: [["요리 대결 서바이벌", "지금 방송 · 10:00"], ["한국인의 밥상", "다음 방송 · 11:00"], ["백반기행", "이어서 · 12:00"]], sample: 1},
+  {name: "주말에 뭐 배워볼까? ZONE", tile: "원예 · 취미 · 문화예술", img: "village", hero: "mountain", theme: "생활 교양 · 원예 · 취미 · 문화예술",
+   personal: "학습 · 취미 관심사", key: "culture",
+   line: "새로 배워 보고 싶은 것을 천천히 따라 할 수 있어요.", items: [["주말 텃밭 교실", "다음 방송 · 11:00"], ["클래식 산책", "이어서 · 12:00"], ["손으로 만드는 하루", "이어서 · 13:00"]], sample: 1},
 ];
-// 09 추천 ZONE = 엔진 취향 조합 ZONE (D106): 자주 본 요리·추억·여행 방송을 묶고, 직접 본 '이어 주는 방송'에서 이름을 땀
-const NEWZONE = {name: "밥상 여행 ZONE", sub: "요리 + 추억 + 여행", img: "stew", hero: "food2", theme: "요리 · 추억 · 여행",
-  line: "즐겨 보신 백반기행처럼 맛과 추억, 여행이 한 번에 이어지는 방송을 모았어요.", items: [["백반기행", "다음 방송 · 11:00"], ["한국인의 밥상", "이어서 · 12:00"], ["동네 한 바퀴", "이어서 · 13:00"]], sample: 1};
+// 09 ZONE 만들기 = 엔진 취향 조합 ZONE. 이름은 감성 이름 (사용자 시안 그대로: 추억 + 여행)
+const NEWZONE = {name: "주말에 옛 동네로 떠나는 날", tile: "추억 + 여행", img: "village", hero: "village", theme: "추억의 음악 · 지역문화 · 여행",
+  personal: "자주 보고 오래 머무신 추억·여행 방송", key: "memory+travel",
+  line: "추억의 노래와 오래된 골목 이야기, 지역 전통시장 방송을 모았어요.", items: [["추억의 음악 여행", "다음 방송 · 11:00"], ["그때 그 거리", "이어서 · 12:00"], ["동네 한 바퀴", "이어서 · 13:00"]], sample: 1};
 const CHANGE = {
   wider: {label: "취향 넓히기", why: "추억의 음악을 좋아하셔서 그 시절 거리와 문화를 다룬 방송을 더했어요.",
     items: [["불후의 명곡", "그대로 유지"], ["그때 그 거리", "새롭게 추가"], ["추억의 음악 여행", "새롭게 추가"]]},
@@ -184,7 +193,8 @@ const NAMES = {s01: "01 좋아하는 장르 선택 (필수)", s01b: "01-2 최근
   s11: "11 고급 AI 기능 제안", s12: "12 이용방식(이용권) 선택", s13: "13 AI 결과물·ThinQ 저장", ad: "12 → 광고 보는 중"};
 
 const fresh = () => ({s: "s01", f: 0, picked: [], genres: [], plat: PLAT.map(p => p[1]), prog: "걸어서 세계속으로", zone: null, fromZone: false,
-  info: true, zi: 0, change: null, applied: {}, added: false, saved: false, ad: 0, toast: "", hist: []});
+  info: true, zi: 0, change: null, applied: {}, added: false, saved: false, ad: 0, toast: "", hist: [],
+  auto: false, cd: 0, skips: 0, askDone: null, askOff: false, kakao: false});
 let st = fresh();
 const tv = document.getElementById("tv"), $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
@@ -211,25 +221,53 @@ function GRID() {
       for (let r = 0; r * 3 < n; r++) rows.push([0, 1, 2].map(c => r * 3 + c).filter(i => i < n).map(i => "p" + i));
       return [...rows, ["skip", "next"]]; }
     case "s02": return [PLAT.map((_, i) => "pl" + i), ["make"]];
-    case "s03": return [["noop"]];
+    case "s03": return st.info && CHANGED() ? [["undo3"]] : [["noop"]];
     case "s04": return [["nz", "nt", "nmic"], ["watch", "sched"], ["all"], HOME_ORDER().map(k => "z" + k), ["resume"]];
     case "s05": return [["watch"], LIST.map((_, i) => "l" + i)];
     case "s06": return [["start", "fork"], zoneOf().items.map((_, i) => "c" + i)];
-    case "s07": return [["deeper", "wider"], ["keep"]];
+    case "s07": return [["deeper", "wider"], st.auto ? ["keep", "skip7"] : ["keep"]];
     case "s08": return [["undo", "apply"]];
     case "s09": return [["add", "later"]];
-    case "s10": return [["save", "rel", "close"], ["adv"]];
+    case "s10": return [["save", "kakao", "close"], ["adv"]];
     case "s11": return [["make", "skip"]];
     case "s12": return [["o0", "o1", "o2"]];
     case "s13": return [["thinq"], ["tv"]];
     default: return [["noop"]];
   }
 }
+// 오늘 취향 더하기·넓히기를 반영한 ZONE 을 보고 있으면 (오프닝 편성표에 바뀐 칸 + 되돌리기)
+const CHANGED = () => st.fromZone && st.zone !== "new" && st.applied[st.zi];
 const zoneOf = () => {
   const z = st.zone === "new" ? NEWZONE : ZONES[st.zi];
   const ch = st.zone !== "new" && st.applied[st.zi];
-  return ch ? {...z, items: CHANGE[ch].items.map(([t], i) => [t, ["지금 방송 · 10:00", "다음 방송 · 11:00", "이어서 · 12:00"][i]])} : z;
+  return ch ? {...z, items: CHANGE[ch].items.map(([t, tag], i) => [t, ["지금 방송 · 10:00", "다음 방송 · 11:00", "이어서 · 12:00"][i], tag === "새롭게 추가"])} : z;
 };
+
+// 오프닝(03) 아래 편성 띠: 하루표, ZONE 방송 중이면 그 ZONE 편성. 바뀐 칸 = 다른 색 + '바뀜' 글자 (색만으로 안 알림)
+function strip() {
+  if (!st.fromZone) return T(106, 856, 28, "나의 오늘 편성", "m") +
+    DAY.map(([t, n], i) => T(381 + i * 360, 866, 24, t, "d") + T(381 + i * 360, 898, 24, n, n === st.prog ? "b" : "")).join("");
+  const z = zoneOf(), ch = CHANGED();
+  let h = T(106, 846, 26, "나의 ZONE 편성", "m") + `<div class="el t d" style="left:106px;top:884px;width:250px;font-size:22px;line-height:1.25;white-space:normal">${esc(z.name)}</div>`;
+  z.items.forEach(([n, when, changed], i) => { const x = 381 + i * 400;
+    if (changed) h += `<div class="panel" style="left:${x - 16}px;top:846px;width:376px;height:98px;background:#1f4f8f;box-shadow:inset 0 0 0 2px #8fb8ff"></div>` +
+      `<div class="pill" style="left:${x + 268}px;top:856px;width:76px;height:34px;font-size:20px;background:#f4f5f7;color:#1f4f8f">바뀜</div>`;
+    h += T(x, 860, 22, when.split(" · ")[1] || when, "d") + T(x, 894, 24, n, n === st.prog ? "b" : ""); });
+  if (ch) h += B("undo3", 1606, 858, 214, 72, "↺ 되돌리기");
+  return h;
+}
+const skipBtn = () => { FOC.push("skip7"); const p = Math.round((30 - st.cd) / 30 * 100);
+  return `<div class="btn f${foc() === "skip7" ? " on" : ""}" data-id="skip7" style="left:980px;top:920px;width:340px;height:76px;cursor:pointer;background:linear-gradient(90deg,#8a909c ${p}%,#33373f ${p}%)">건너뛰기 · ${st.cd}초</div>`; };
+const tileName = (x, z) => `<div class="el t b" style="left:${x + 40}px;top:${z.name.length > 14 ? 706 : 738}px;width:350px;font-size:30px;line-height:1.2;white-space:normal">${esc(z.name)}</div>`;
+// 07 이 저절로 뜰 때: 건너뛰기 버튼이 30초 동안 차오르고, 다 차면 무응답으로 넘어감 (넷플릭스 '다음 화'처럼)
+let cdTimer = null;
+function startAsk() {
+  st.hist = []; go("s07"); st.auto = true; st.cd = 30; st.f = 0; clearInterval(cdTimer);
+  cdTimer = setInterval(() => { if (st.s !== "s07" || !st.auto) { clearInterval(cdTimer); return; }
+    st.cd--; if (st.cd <= 0) { clearInterval(cdTimer); act("skip7"); } else render(); }, 1000);
+}
+function nextInZone(msg) { const z = zoneOf(), i = z.items.findIndex(x => x[0] === st.prog);
+  play(z.items[Math.min(i + 1, z.items.length - 1)][0], true); if (msg) say(msg); }
 
 // ── 화면 ──
 function render() {
@@ -265,16 +303,15 @@ function render() {
       if (st.info) h += `<div class="shade" style="background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 45%,rgba(0,0,0,.88))"></div>` +
         T(73, 60, 34, "LG 텔레비:ZONE", "b") + `<div class="pill" style="left:88px;top:584px;width:104px;height:38px">${st.fromZone ? "ZONE 방송" : "지금 방송"}</div>` +
         T(74, 636, 56, st.prog, "b") + T(76, 714, 30, pg.sub, "d") +
-        `<div class="panel" style="left:72px;top:830px;width:1776px;height:130px;background:rgba(20,22,27,.78)"></div>` + T(106, 856, 28, "나의 오늘 편성", "m") +
-        DAY.map(([t, n], i) => T(381 + i * 360, 866, 24, t, "d") + T(381 + i * 360, 898, 24, n, n === st.prog ? "b" : "")).join("") +
-        foot("서비스 홈을 열면 전체 편성표와 나의 ZONE을 볼 수 있어요.", 1010);
+        `<div class="panel" style="left:72px;top:830px;width:1776px;height:130px;background:rgba(20,22,27,.78)"></div>` + strip() +
+        foot(CHANGED() ? "‘바뀜’ 표시가 오늘 고르신 취향으로 새로 들어온 방송이에요. 마음에 안 들면 되돌릴 수 있어요." : "서비스 홈을 열면 전체 편성표와 나의 ZONE을 볼 수 있어요.", 1010);
     } else {
       h += `<div class="shade" style="background:linear-gradient(90deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.6))"></div>` + T(72, 60, 34, "LG 텔레비:ZONE", "b") +
         `<div class="panel" style="left:1010px;top:160px;width:840px;height:760px;background:rgba(20,22,27,.94)"></div>` +
         T(1050, 196, 40, "My Point", "b") + T(1050, 266, 23, "리모컨 마이크로 질문했어요", "d") +
         `<div class="panel" style="left:1050px;top:340px;width:520px;height:80px;background:#33373f"></div>` + `<div class="el" style="left:1086px;top:362px"><svg width="26" height="30" viewBox="0 0 26 30" style="vertical-align:-4px"><rect x="8" y="1" width="10" height="18" rx="5" fill="#f4f5f7"/><path d="M3 14a10 10 0 0 0 20 0" stroke="#f4f5f7" stroke-width="2.5" fill="none"/><line x1="13" y1="24" x2="13" y2="29" stroke="#f4f5f7" stroke-width="2.5"/></svg></div>` + T(1136, 360, 29, "저 마을은 어디예요?", "m") +
         T(1050, 462, 31, "이탈리아 남부 아말피 해안의", "b") + T(1050, 508, 31, "포지타노로 알려진 마을입니다.", "b") + T(1050, 566, 24, "언덕길과 지중해 전망으로 유명해요.", "d") +
-        B("save", 1050, 740, 300, 76, st.saved ? "저장했어요" : "정보 저장하기") + B("rel", 1380, 740, 250, 76, "관련 방송") + B("close", 1650, 740, 130, 76, "닫기") +
+        B("save", 1050, 740, 230, 76, st.saved ? "저장했어요" : "저장하기") + B("kakao", 1300, 740, 340, 76, st.kakao ? "보냈어요" : "카카오톡으로 보내기") + B("close", 1660, 740, 150, 76, "닫기") +
         `<div class="el t d f${foc() === "adv" ? " on" : ""}" data-id="adv" style="left:1050px;top:850px;font-size:24px;padding:4px 10px;border-radius:10px;cursor:pointer">AI 여행 플래너 만들기 ›</div>` +
         T(72, 990, 24, "기본 정보 질문과 간단한 저장은 무료로 이용합니다.", "d");
       FOC.push("adv");
@@ -304,10 +341,9 @@ function render() {
       const z = k === "new" ? NEWZONE : ZONES[k], [c1, c2, ic] = TILE[k], x = 80 + i * 446, id = "z" + k;
       FOC.push(id);
       h += `<div class="el f${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:623px;width:422px;height:220px;border-radius:24px;background:linear-gradient(120deg,${c1},${c2});overflow:hidden;cursor:pointer">` +
-        `<div style="position:absolute;left:232px;top:28px;width:164px;height:164px;border-radius:50%;background:rgba(255,255,255,.1)"></div>` +
-        `<div style="position:absolute;left:256px;top:52px;width:116px;height:116px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center"><svg width="60" height="60" viewBox="0 0 72 72">${ICON[ic]}</svg></div></div>` +
+        `<div style="position:absolute;left:330px;top:16px;width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center"><svg width="40" height="40" viewBox="0 0 72 72">${ICON[ic]}</svg></div></div>` +
         (i === 0 ? `<div class="pill" style="left:${x + 40}px;top:657px;width:${k === "new" ? 110 : 140}px;height:40px;font-size:21px;background:rgba(255,255,255,.88);color:#1c3f92">${k === "new" ? "새 ZONE" : "AI 맞춤 편성"}</div>` : "") +
-        T(x + 40, 712, 32, z.name, "b") + T(x + 40, 764, 25, z.sub);
+        tileName(x, z) + T(x + 40, 790, 24, z.tile);
     });
     // 나만의 편성표 · 이어보기
     h += T(80, 872, 32, "나만의 편성표", "b") + `<div class="el" style="left:304px;top:884px;width:2px;height:22px;background:#4a4f5a"></div>` + T(324, 874, 28, "취향에 딱 맞는 프로그램으로 편성표를 구성해 드릴게요.", "d") +
@@ -328,7 +364,8 @@ function render() {
   } else if (s === "s06") {
     const z = zoneOf(), ch = st.zone !== "new" && st.applied[st.zi];
     h = head("나의 ZONE") + I(570, 144, 1278, 471, z.hero, false, ";-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%);mask-image:linear-gradient(90deg,transparent,#000 25%)") +
-      T(109, 182, 50, z.name, "b") + T(110, 250, 27, z.theme, "d") + T(110, 302, 24, z.line, "d") +
+      T(109, 182, z.name.length > 14 ? 44 : 50, z.name, "b") + T(110, 250, 27, z.theme, "d") + T(110, 302, 24, z.line, "d") +
+      T(110, 344, 22, `맞춤 기준: ${z.personal}`, "d") +
       B("start", 108, 400, 300, 80, "▶ ZONE 방송 시작", true) + B("fork", 430, 400, 380, 80, "✦ 취향 더하기 · 넓히기") +
       T(75, 655, 37, "이 ZONE의 편성", "b") +
       (ch ? `<div class="el t" style="left:420px;top:664px;font-size:24px">✦ ${esc(CHANGE[ch].label)}를 반영했어요</div>` : "") +
@@ -339,7 +376,8 @@ function render() {
       `<div class="panel" style="left:72px;top:310px;width:870px;height:520px"></div><div class="panel" style="left:980px;top:310px;width:866px;height:520px"></div>` +
       I(90, 327, 834, 276, "vinylcard") + T(113, 632, 46, "취향 더하기", "b") + T(113, 712, 26, "좋아하던 음악·인물과 비슷한 방송을", "d") + T(113, 748, 26, "더 찾아서 편성해 드려요.", "d") + F("deeper", 72, 310, 870, 520) +
       I(998, 327, 830, 276, "village") + T(1017, 632, 46, "취향 넓히기", "b") + T(1017, 712, 26, "익숙한 방송에서 다른 분야로 연결되는", "d") + T(1017, 748, 26, "새로운 프로그램을 추천해 드려요.", "d") + F("wider", 980, 310, 866, 520) +
-      B("keep", 800, 920, 320, 76, "지금 편성 그대로 보기") + foot("선택하지 않으면 기존 편성은 그대로 유지합니다.");
+      (st.auto ? B("keep", 600, 920, 340, 76, "지금 편성 그대로 보기") + skipBtn() : B("keep", 800, 920, 320, 76, "지금 편성 그대로 보기")) +
+      foot(st.auto ? "1시간 넘게 보신 방송이 끝나서 여쭤봐요. 고르지 않으면 지금 편성 그대로 이어져요. 설정에서 ‘묻지 않기’를 켤 수 있어요." : "선택하지 않으면 기존 편성은 그대로 유지합니다.");
   } else if (s === "s08") {
     const c = CHANGE[st.change];
     h = head("내 ZONE · 편성 변경") + H1("다음 방송을 이렇게 바꿨어요.", `선택하신 ‘${c.label}’를 반영한 추천입니다.`) +
@@ -350,9 +388,9 @@ function render() {
       foot("원하지 않는 변경은 즉시 되돌릴 수 있어요. 반영 시 전체 편성표도 갱신됩니다.");
     FOC = FOC.filter(x => x[0] !== "i");
   } else if (s === "s09") {
-    h = head("추천 ZONE") + H1("이런 ZONE도 만들어볼까요?", "자주 보고 오래 머무신 요리·추억·여행 방송을 묶어 새 방송국을 제안했어요.") +
-      I(72, 301, 815, 556, NEWZONE.img) + T(962, 344, 45, NEWZONE.name, "b") + T(964, 428, 28, "즐겨 보신 ‘백반기행’처럼 맛과 추억,", "d") + T(964, 470, 28, "여행이 한 번에 이어지는 방송을 모았어요.", "d") +
-      T(964, 590, 25, "방송 6편 · 요리 + 추억 + 여행", "m") + B("add", 962, 718, 360, 80, "내 ZONE에 추가", true) + B("later", 1350, 718, 340, 80, "나중에") +
+    h = head("추천 ZONE") + H1("이런 ZONE도 만들어볼까요?", "최근 시청한 방송을 바탕으로 취향이 이어지는 방송국을 제안해요.") +
+      I(72, 301, 815, 556, NEWZONE.img) + T(962, 344, 45, NEWZONE.name, "b") + T(964, 428, 28, "추억의 노래와 오래된 골목 이야기,", "d") + T(964, 470, 28, "지역 전통시장 방송을 모았어요.", "d") +
+      T(964, 590, 25, "방송 6편 · 음악 + 지역문화 + 여행", "m") + B("add", 962, 718, 360, 80, "내 ZONE에 추가", true) + B("later", 1350, 718, 340, 80, "나중에") +
       foot("AI가 추천해도 사용자가 승인하기 전에는 새로운 ZONE을 만들지 않아요.");
   } else if (s === "s11") {
     h = head("My Point") + I(980, 155, 868, 776, "coast") +
@@ -399,15 +437,17 @@ function act(id) {
   } else if (s === "s02") {
     if (id === "make") { st.hist = []; play("걸어서 세계속으로"); api(`POST /api/schedules/{id}/interests  {genres:[${st.genres.map(i => GEN[i][0]).join(", ")}], series:[${st.picked.length ? st.picked.join(", ") : "건너뜀"}]} → GET /api/schedules/{id}`); }
     else { const i = +id.slice(2); if (st.plat[i] === "base") say("LG Channels는 기본으로 들어가요."); else st.plat[i] = st.plat[i] ? 0 : 1; }
-  } else if (s === "s03") st.info = !st.info;
-  else if (s === "s04") {
+  } else if (s === "s03") {
+    if (id === "undo3") { st.applied[st.zi] = null; st.f = 0; say("바꾸기 전 편성으로 되돌렸어요."); api("POST /api/zones/{senior_id}/{ref}/taste/undo → 바뀜 표시 사라짐"); }
+    else st.info = !st.info;
+  } else if (s === "s04") {
     if (id === "watch") { play("요리 대결 서바이벌"); api("하루표 지금 칸(취향 1순위 요리)을 바로 재생 → GET /api/schedules/{id}/now?at=…"); }
     else if (id === "sched") go("s05");
     else if (id === "resume") play(st.prog);
     else if (id === "nz") { st.zone = null; st.zi = 2; go("s06"); }
     else if (id === "nt") { st.zone = null; st.zi = 2; st.fromZone = false; go("s07"); }
-    else if (id === "nmic") say("리모컨의 마이크 버튼을 누르고 말씀하세요. 예: “여행 ZONE 틀어줘”");
-    else if (id === "all") { if (!st.added) { go("s09"); api("GET /api/zones/{senior_id} → mix_suggestion (취향 조합 ZONE)"); } else say("나의 ZONE: 밥상 여행 · 요리 · 트로트 · 여행 · 교양"); }
+    else if (id === "nmic") say("리모컨의 마이크 버튼을 누르고 말씀하세요. 예: “요리 ZONE 열어줘”");
+    else if (id === "all") { if (!st.added) { go("s09"); api("GET /api/zones/{senior_id} → mix_suggestion (취향 조합 ZONE)"); } else say("나의 ZONE: 주말에 옛 동네로 떠나는 날 · 오늘 뭐 먹지? · 훌쩍 떠나고 싶은 오후 · 그 시절 우리가 사랑한 방송 · 주말에 뭐 배워볼까?"); }
     else { const k = id.slice(1); if (k === "new") st.zone = "new"; else { st.zone = null; st.zi = +k; } go("s06"); api("GET /api/zones/{senior_id}/{ref}?at=… → ZONE 편성"); }
   } else if (s === "s05") { if (id === "watch") play(LIST[0][1]); else play(LIST[+id.slice(1)][1]); }
   else if (s === "s06") {
@@ -416,17 +456,23 @@ function act(id) {
     else if (id === "fork") { go("s07"); api("GET /api/zones/{senior_id}/{ref}/taste → 고를 수 있는 세부 주제"); }
     else play(z.items[+id.slice(1)][0], true);
   } else if (s === "s07") {
-    if (id === "keep") { st.s = st.hist.pop() || "s03"; st.f = 0; say("지금 편성 그대로 볼게요."); }
-    else { st.change = id; go("s08", 1); api(`POST /api/zones/{senior_id}/{ref}/taste  {direction: "${id}"} → 바뀐 편성 + change.why`); }
+    const was = st.auto; st.auto = false; clearInterval(cdTimer);
+    if (id === "skip7") { st.skips++; nextInZone(st.skips >= 2 ? "두 번 넘기셔서 오늘은 더 묻지 않을게요." : "지금 편성 그대로 이어서 볼게요.");
+      api(`POST /api/zones/{senior_id}/{ref}/taste  {direction: "skip"} (무응답 ${st.skips}번)`); }
+    else if (id === "keep") { st.askDone = "keep"; if (was) nextInZone("지금 편성 그대로 볼게요. 오늘은 더 묻지 않아요."); else { st.s = st.hist.pop() || "s03"; st.f = 0; say("지금 편성 그대로 볼게요."); }
+      api(`POST /api/zones/{senior_id}/{ref}/taste  {direction: "keep"}`); }
+    else { st.askDone = id; st.change = id; if (st.zone === "new") st.zone = null;
+      st.applied[st.zi] = id; nextInZone(`‘${CHANGE[id].label}’를 반영했어요. 바뀐 방송에 ‘바뀜’ 표시를 했어요.`); st.info = true;
+      api(`POST /api/zones/{senior_id}/{ref}/taste  {direction: "${id}"} → 편성 + items[].changed + change.why`); }
   } else if (s === "s08") {
     if (id === "undo") { st.s = "s06"; st.f = 0; say("되돌렸어요. 원래 편성이에요."); api("POST /api/zones/{senior_id}/{ref}/taste/undo"); }
     else { if (st.zone !== "new") st.applied[st.zi] = st.change; st.s = "s06"; st.f = 0; say("편성을 바꿨어요. 전체 편성표에도 반영돼요."); }
   } else if (s === "s09") {
-    if (id === "add") { st.added = true; st.zone = "new"; go("s06"); say("‘밥상 여행 ZONE’을 나의 ZONE에 추가했어요."); api("POST /api/zones/{senior_id}/mix  {key: food+memory+travel} → 201 ZoneCard"); }
+    if (id === "add") { st.added = true; st.zone = "new"; go("s06"); say("‘주말에 옛 동네로 떠나는 날’을 나의 ZONE에 추가했어요."); api("POST /api/zones/{senior_id}/mix  {key: memory+travel} → 201 ZoneCard"); }
     else { HOME_F(); say("알겠어요. 다음에 다시 알려 드릴게요."); }
   } else if (s === "s10") {
-    if (id === "save") { st.saved = true; say("무료 저장함에 저장했어요."); }
-    else if (id === "rel") go("s05");
+    if (id === "save") { st.saved = true; say("무료 저장함에 저장했어요."); api("장소 저장 — 백엔드 아직 없음 (My Point)"); }
+    else if (id === "kakao") { st.kakao = true; say("가족 카카오톡으로 장소를 보냈어요. (시연)"); api("카카오톡 공유 — 백엔드·카카오 연동 아직 없음 (My Point)"); }
     else if (id === "close") { st.s = "s03"; st.f = 0; }
     else go("s11");
   } else if (s === "s11") { if (id === "make") { go("s12"); api("GET /api/schedules/{id}/premium/pass?at=…  → 이용권 0장이면 이 화면"); } else { st.s = "s10"; st.f = 3; } }
@@ -446,7 +492,7 @@ function back() {
   else if (s === "s10") { st.s = "s03"; }
   else if (s === "s04") st.s = "s03";
   else if (s === "s06" || s === "s05" || s === "s09") st.s = "s04";
-  else if (s === "s07") st.s = st.fromZone ? "s03" : "s06";
+  else if (s === "s07") { if (st.auto) { act("skip7"); return; } st.s = st.fromZone ? "s03" : "s06"; }
   else if (s === "s08") st.s = "s07";
   else if (s === "s11") { st.s = "s10"; }
   else if (s === "s12") st.s = "s11";
@@ -470,7 +516,7 @@ function move(k) {
 function key(k) {
   if (k === "Escape") return back();
   if (k === "Home") return home();
-  if (k === "Enter") { if (st.s === "s03") { st.info = !st.info; render(); return; } return act(foc()); }
+  if (k === "Enter") { if (st.s === "s03" && !(st.info && foc() === "undo3")) { st.info = !st.info; render(); return; } return act(foc()); }
   if (st.s === "s03") { if (!st.info) { st.info = true; render(); } return; }
   move(k);
 }
@@ -479,9 +525,9 @@ function api(t) { $("api").textContent = t; }
 const VOICE = [
   ["홈 화면 보여줘", () => home()],
   ["전체 편성표 보여줘", () => { if (!SETUP()) { go("s05"); render(); } }],
-  ["트로트 ZONE 틀어줘", () => { if (!SETUP()) { st.zone = null; st.zi = 0; play(zoneOf().items[0][0], true); render(); } }],
+  ["요리 ZONE 열어줘", () => { if (!SETUP()) { st.zone = null; st.zi = 2; go("s06"); render(); } }],
   ["다음 방송 틀어줘", () => { if (SETUP()) return; const i = DAY.findIndex(d => d[1] === st.prog); play(DAY[(i + 1) % DAY.length][1], st.fromZone); render(); }],
-  ["다른 분위기 추천해줘", () => { if (SETUP()) return; st.change = "wider"; go("s08", 1); render(); }],
+  ["다른 분위기 추천해줘", () => { if (SETUP()) return; st.zone = null; st.zi = 0; st.fromZone = true; st.askDone = "wider"; st.applied[0] = "wider"; nextInZone("‘취향 넓히기’를 반영했어요."); st.info = true; render(); }],
   ["이 방송 빼줘", () => { if (SETUP()) return; say(`‘${st.prog}’을 오늘 편성에서 뺐어요.`); render(); }],
   ["저 장소 어디야?", () => { if (SETUP()) return; st.prog = "걸어서 세계속으로"; st.fromZone = false; go("s10"); render(); api("POST /api/commands {text:'저 장소 어디야?', program_id}"); }],
   ["여행 일정 만들어줘", () => { if (SETUP()) return; go("s11"); render(); api("POST /api/schedules/{id}/zones/my/{ref}/premium"); }],
@@ -494,8 +540,12 @@ document.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", (
 const RC_SIDE = {volUp: "소리를 키웠어요.", volDown: "소리를 줄였어요.", chUp: "채널을 올렸어요. (진짜 채널 전환은 셋톱 연동 몫)", chDown: "채널을 내렸어요. (진짜 채널 전환은 셋톱 연동 몫)"};
 const side = b => { say(RC_SIDE[b]); render(); };
 document.querySelectorAll("[data-rc]").forEach(b => b.addEventListener("click", () => side(b.dataset.rc)));
-$("end").onclick = () => { if (st.s !== "s03") return; if (st.fromZone) { go("s07"); render(); } else { const i = DAY.findIndex(d => d[1] === st.prog); play(DAY[(i + 1) % DAY.length][1]); render(); say("다음 편성 방송으로 이어서 볼게요."); render(); } };
-$("reset").onclick = () => { st = fresh(); render(); api(""); };
+$("end").onclick = () => { if (st.s !== "s03") return; if (st.fromZone) {
+    api("GET /api/zones/{senior_id}/{ref}/taste/ask?program_id=…&watched_min=60 → ask");
+    const no = st.askOff ? "‘묻지 않기’를 켜 두셔서 묻지 않아요." : st.askDone ? "오늘은 이미 고르셔서 그대로 이어 볼게요." : st.skips >= 2 ? "오늘은 두 번 넘기셔서 더 묻지 않아요." : "";
+    if (no) nextInZone(no); else startAsk(); render(); } else { const i = DAY.findIndex(d => d[1] === st.prog); play(DAY[(i + 1) % DAY.length][1]); render(); say("다음 편성 방송으로 이어서 볼게요."); render(); } };
+$("askoff").onclick = () => { st.askOff = !st.askOff; $("askoff").textContent = `설정 ‘묻지 않기’: ${st.askOff ? "켜짐" : "꺼짐"}`; api(`PUT /api/zones/{senior_id}/settings {ask_taste: ${!st.askOff}}`); };
+$("reset").onclick = () => { clearInterval(cdTimer); $("askoff").textContent = "설정 ‘묻지 않기’: 꺼짐"; st = fresh(); render(); api(""); };
 addEventListener("keydown", e => {
   if (e.keyCode === 461) { e.preventDefault(); key("Escape"); return; }  // webOS 리모컨 '뒤로'
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape"].includes(e.key)) { e.preventDefault(); key(e.key); }
