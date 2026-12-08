@@ -72,3 +72,45 @@ ZONE `ref`: `theme:food`(요리) · `theme:trot`(트로트) · `theme:travel`(�
 ## 4. 백엔드 API 모양
 
 `contracts/openapi.json` (자동 생성) · `frontend/src/shared/api/rest.ts` 의 `Zone*` 타입. 자세한 설명은 `docs/명세.md` 5절, 코드는 `backend/app/zone/api.py`.
+
+## 5. 음성 (눌러서 말하기) 연결
+
+말은 **뜻 파악 API** 가 알아듣고, TV 화면은 버튼을 눌렀을 때와 같은 길로 움직인다. 코드는 `backend/app/zone/voice*.py`·`stt.py`.
+
+```
+폰 리모컨 (누른 채로 녹음) ──▶ POST /api/zones/{senior_id}/voice/audio   본문 = 녹음 파일 그대로
+                                                   │  (리모컨 백엔드가 받아서 넘겨도 되고, 폰이 바로 불러도 됨)
+                                                   ▼
+        { heard, status, actions[], say, match } ──▶ TV 화면: status 가 do 면 실행, say 는 화면 글자·TTS 로
+```
+
+| 보낼 것 | 설명 |
+| --- | --- |
+| 본문 | 녹음 파일 바이트 (webm·mp4·m4a·wav·mp3·ogg, 2MB 까지). `Content-Type: audio/webm` 처럼 형식을 적음. 브라우저 `MediaRecorder` 결과를 그대로 보내면 됨 |
+| `?screen=s03` | 지금 화면 id. "이거 어떻게 하는 거야?" 에 그 화면 쓰는 법으로 답함 |
+| `?zone_ref=theme:food` | 지금 보는 ZONE (있으면). "이런 방송 더 보여줘" 가 그 ZONE 에 걸림 |
+| `?program=한국인의 밥상` | 지금 방송 제목. "이 방송 빼줘" 답에 넣음 |
+| `?candidates=문장` (여러 번) | `TVRemote.state().voice` 목록. 같은 뜻인 문장을 `match` 로 돌려줌 → `TVRemote.say(match)` |
+
+글자로 보낼 땐 `POST /api/zones/{senior_id}/voice` 에 JSON `{text, screen, zone_ref, program, candidates, pending}`.
+
+| 받는 것 | 뜻 |
+| --- | --- |
+| `status: "do"` | 바로 실행. `actions` (두 명령이면 2개, 말한 순서) |
+| `status: "confirm"` | 되물음. `say`("자막을 켜 드릴까요?")를 들려주고, 다음 말을 보낼 때 `pending` 에 `actions[0]` 을 그대로 넣음 → "응" 이면 `do`, "아니" 면 `cancel` |
+| `status: "guide"` | 9개 밖의 말·욕설. `say` 에 안내와 예시 |
+| `status: "retry"` | 못 들음·잡음. "한 번 더 말씀해 주세요" |
+| `actions[].intent` | `zone_on`(+`zone_ref`) · `more_like` · `other_mood` · `exclude` · `go_back` · `help` · `caption`(+`value` on/off) · `where` · `recipe` |
+| `actions[].screen` · `api` | 확인 화면에서 갈 화면 id, 이어서 부를 우리 API (없으면 화면 안에서 처리) |
+| `say` | 어르신께 보여 주고 읽어 줄 한 줄 (TTS 에 그대로 넣으면 됨) |
+
+지킬 것
+- **휴대폰 마이크는 https 나 localhost 에서만 켜진다.** 폰에서 `http://192.168.…` 로 열면 녹음이 안 됨 → 시연 땐 https 주소(터널 등)가 필요
+- 진짜 받아쓰기는 `backend/.env` 에 `STT_PROVIDER=whisper`, `OPENAI_API_KEY=…` (없으면 가짜: 본문 글자를 그대로 들은 말로 봄)
+- 규칙이 모르는 말을 LLM 에게 묻게 하려면 `.env` 의 `LLM_PROVIDER` 를 `claude` 나 `openai` 로 (끄면 규칙만)
+
+혼자 시험: 서버를 켜고(`pnpm dev:be`) 같은 브라우저에서 두 탭을 연다.
+- `http://localhost:8000/api/zones/demo1/voice/tv` : 이 확인 화면
+- `http://localhost:8000/api/zones/demo1/voice/test` : 눌러서 말하기 (글자로도 시험 가능). 알아들은 말이 TV 탭으로 넘어감
+
+정확도 다시 재기: `cd backend && uv run python -m app.zone.voice_eval --fails` (LLM 까지 보려면 `--llm`).

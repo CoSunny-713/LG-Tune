@@ -593,6 +593,180 @@
         }
       }
     },
+    "/api/zones/{senior_id}/voice": {
+      "post": {
+        "tags": [
+          "zones",
+          "zones"
+        ],
+        "summary": "Voice Text",
+        "operationId": "voice_text_api_zones__senior_id__voice_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zones/{senior_id}/voice/audio": {
+      "post": {
+        "tags": [
+          "zones",
+          "zones"
+        ],
+        "summary": "Voice Audio",
+        "operationId": "voice_audio_api_zones__senior_id__voice_audio_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "screen",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Screen"
+            }
+          },
+          {
+            "name": "zone_ref",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Zone Ref"
+            }
+          },
+          {
+            "name": "program",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Program"
+            }
+          },
+          {
+            "name": "candidates",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": [],
+              "title": "Candidates"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/healthz": {
       "get": {
         "summary": "Healthz",
@@ -1081,6 +1255,260 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VoiceAction": {
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "zone_on",
+              "more_like",
+              "other_mood",
+              "exclude",
+              "go_back",
+              "help",
+              "caption",
+              "where",
+              "recipe"
+            ],
+            "title": "Intent"
+          },
+          "zone_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Ref",
+            "description": "zone_on 일 때 틀 ZONE (theme:trot | zone:3)"
+          },
+          "zone_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Name"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "on",
+                  "off"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "caption 일 때 켜기·끄기"
+          },
+          "screen": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Screen",
+            "description": "확인 화면에서 갈 화면 id (없으면 그대로)"
+          },
+          "api": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api",
+            "description": "화면이 이어서 부를 우리 API (없으면 화면 안에서 처리)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "intent"
+        ],
+        "title": "VoiceAction"
+      },
+      "VoiceRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "들은 말 (STT 결과)"
+          },
+          "screen": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Screen",
+            "description": "지금 화면 id (s03 등). '어떻게 하는 거야' 답에 씀"
+          },
+          "zone_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Ref",
+            "description": "지금 보고 있는 ZONE (있으면 '더 보여줘'가 그 ZONE 에 걸림)"
+          },
+          "program": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program",
+            "description": "지금 방송 제목 ('이 방송 빼줘' 답에 넣음)"
+          },
+          "pending": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VoiceAction"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "바로 앞 응답이 confirm 이었으면 그 actions[0] 을 그대로"
+          },
+          "candidates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Candidates",
+            "description": "화면이 아는 음성 문장 목록 (TVRemote.state().voice)"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "VoiceRequest"
+      },
+      "VoiceResponse": {
+        "properties": {
+          "heard": {
+            "type": "string",
+            "title": "Heard",
+            "description": "들은 말"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "do",
+              "confirm",
+              "guide",
+              "retry",
+              "cancel"
+            ],
+            "title": "Status",
+            "description": "do 바로 실행 · confirm 되물음(say 를 들려주고 답을 pending 과 함께 다시 보냄) · guide 할 수 없는 말(예시 안내) · retry 못 들음 · cancel 되물음에 '아니'"
+          },
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/VoiceAction"
+            },
+            "type": "array",
+            "title": "Actions",
+            "description": "할 일 (두 명령이면 2개, 말한 순서)"
+          },
+          "say": {
+            "type": "string",
+            "title": "Say",
+            "description": "어르신께 보여 주고 읽어 줄 한 줄 (TTS 에 그대로)"
+          },
+          "via": {
+            "type": "string",
+            "enum": [
+              "rule",
+              "repair",
+              "fuzzy",
+              "llm",
+              "answer",
+              "none"
+            ],
+            "title": "Via",
+            "description": "어떻게 알았나 (점검용)"
+          },
+          "match": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match",
+            "description": "candidates 중 같은 뜻인 문장 → TVRemote.say(match)"
+          },
+          "examples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Examples",
+            "description": "guide·retry 일 때 보여 줄 예시"
+          },
+          "stt_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stt Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "heard",
+          "status",
+          "actions",
+          "say",
+          "via"
+        ],
+        "title": "VoiceResponse"
       },
       "ZoneCard": {
         "properties": {
