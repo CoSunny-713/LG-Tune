@@ -721,9 +721,14 @@ export interface components {
             key: string;
             /**
              * Name
-             * @description 감성 이름, 예: 주말에 옛 동네로 떠나는 날
+             * @description 감성 이름, 예: 주말에 옛 동네로 떠나는 날 (copy.json)
              */
             name: string;
+            /**
+             * Intro
+             * @description ZONE 만들기 화면 소개 한 줄 (copy.json)
+             */
+            intro: string;
             /** Parts */
             parts: string[];
             /** Part Names */
