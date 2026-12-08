@@ -213,7 +213,11 @@ def post_zone_premium(
     """My Point 고급 AI 기능 (D99, 화면 09). 데이터 부분(편성표·찜·시청 기록)은 늘, LLM 일반 정보는 켜져 있고 성공할 때만."""
     senior, agent = _senior(db, senior_id), _agent(db, senior_id, ref)
     check_at(at)
-    if body.program_id and db.get(Program, body.program_id) is None:
+    if (
+        body.program_id
+        and db.get(Program, body.program_id) is None
+        and db.get(LgContent, body.program_id) is None
+    ):
         raise HTTPException(404, f"없는 방송이에요: {body.program_id}")
     try:
         return zone_premium.run(db, senior, agent, at, body, _premium_llm(), settings.llm_timeout_s)

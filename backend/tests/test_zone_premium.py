@@ -17,7 +17,7 @@ from app.contracts.rest import PremiumRequest
 from app.engine import assistant
 from app.engine.agents import registry, zone_premium
 from app.main import app
-from app.models.db import Program, Senior, WatchLog
+from app.models.db import LgContent, Program, Senior, WatchLog
 
 DAY = "2026-12-01"
 AT = f"{DAY}T09:00:00"
@@ -244,6 +244,13 @@ def test_collection_from_watch_history(db, client):
 
 def test_zone_without_premium_is_404(client):
     assert post(client, "cat:music").status_code == 404
+
+
+def test_lg_content_is_accepted(client, db):
+    for s in open_session(db):
+        lg = s.query(LgContent).first()
+    assert lg is not None
+    assert post(client, "cat:travel", program_id=lg.id).status_code == 200
 
 
 def test_unknown_program_is_404(client):

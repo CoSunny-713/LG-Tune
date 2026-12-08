@@ -31,7 +31,7 @@ from ...contracts.rest import (
     ZonePick,
     ZonePremium,
 )
-from ...models.db import Channel, Program, Senior, WatchLog
+from ...models.db import Channel, LgContent, Program, Senior, WatchLog
 from .. import assistant, config
 from ..service import DayInputs, load_inputs, plan_day_of, saved_items_response
 from . import zone_content, zone_feature, zone_special
@@ -61,7 +61,12 @@ def run(
         raise NoPremium(agent.ref)
     kind, title = found
     i = load_inputs(session, senior.id, plan_day_of(senior, at))
-    watching = session.get(Program, req.program_id) if req.program_id else None
+    # ZONE 칸에는 LG 콘텐츠도 섞임 → 둘 다 받음 (제목·장르로만 읽음)
+    watching = (
+        (session.get(Program, req.program_id) or session.get(LgContent, req.program_id))
+        if req.program_id
+        else None
+    )
     on = assistant.settings_of(session, senior.id).enabled
     use = llm if on else None
     base = {"senior_id": senior.id, "ref": agent.ref, "kind": kind, "title": title}
