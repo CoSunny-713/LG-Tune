@@ -36,13 +36,13 @@ DAYS = (8, 14, 15, 16, 17, 18, 22)
 # (이름, 처음 취향, 바뀐 취향). 테마 키 = themes.THEMES, "etc" = 테마 밖 방송
 PEOPLE: list[tuple[str, dict[str, float], dict[str, float] | None]] = [
     ("요리 애호", {"food": 0.7, "etc": 0.3}, None),
-    ("트로트 애호", {"trot": 0.7, "etc": 0.3}, None),
+    ("추억·트로트 애호", {"memory": 0.7, "etc": 0.3}, None),
     ("여행 애호", {"travel": 0.7, "etc": 0.3}, None),
-    ("교양 애호", {"culture": 0.7, "etc": 0.3}, None),
+    ("배움 애호", {"culture": 0.7, "etc": 0.3}, None),
     ("요리+여행", {"food": 0.4, "travel": 0.4, "etc": 0.2}, None),
     ("요리+여행+추억", {"food": 0.3, "travel": 0.3, "memory": 0.25, "etc": 0.15}, None),
-    ("트로트→요리", {"trot": 0.7, "etc": 0.3}, {"food": 0.7, "etc": 0.3}),
-    ("여행→교양", {"travel": 0.7, "etc": 0.3}, {"culture": 0.7, "etc": 0.3}),
+    ("추억→요리", {"memory": 0.7, "etc": 0.3}, {"food": 0.7, "etc": 0.3}),
+    ("여행→배움", {"travel": 0.7, "etc": 0.3}, {"culture": 0.7, "etc": 0.3}),
 ]
 MIXERS = {"요리+여행", "요리+여행+추억"}
 

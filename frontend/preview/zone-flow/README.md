@@ -14,7 +14,7 @@
 | --- | --- |
 | `TVRemote.press("up" \| "down" \| "left" \| "right" \| "ok" \| "back" \| "home")` | 버튼 하나. 모르는 값이면 `false` |
 | `TVRemote.press("mic")` | 음성 예시 목록 열기/닫기 (시연용) |
-| `TVRemote.press("end")` | 03 재생 화면에서 '방송 끝까지 보기' (다음 편성으로, ZONE 이면 07 취향 고르기) |
+| `TVRemote.press("end")` | 03 재생 화면에서 '방송 끝까지 보기'. ZONE 방송이면 1시간 넘는 방송을 끝까지 본 셈 → 07 이 저절로 뜸 (그날 이미 고름·'그대로 보기'·무응답 2번·'묻지 않기'면 안 뜨고 다음 ZONE 방송) |
 | `TVRemote.press("volUp" \| "volDown" \| "chUp" \| "chDown")` | 음량 +/−, 채널 ▲▼. 확인 화면에선 TV 위 안내 한 줄만 (진짜 소리·채널 전환은 장치 연동 몫) |
 | `TVRemote.say("홈 화면 보여줘")` | 음성 명령. 문장은 `TVRemote.state().voice` 목록과 같아야 함 (없으면 `false`) |
 | `TVRemote.state()` | 지금 상태 (아래 2절) |
@@ -54,19 +54,19 @@ new BroadcastChannel("tv-remote").postMessage({ tvRemote: "down" });  // 같은 
 | s01 장르 고르기 (필수) | `g0`~`g7` (4개씩 2줄) · `next` | 장르 켜기/끄기 · 다음(1개 이상) | 없음 | 관심사 저장 API 아직 없음 |
 | s01b 최근 본 프로그램 | `p0`~ (3개씩) · `skip` `next` | 고르기 · 건너뛰기 · 다음 | s01 | 〃 |
 | s02 플랫폼 | `pl0`~`pl4` · `make` | 켜기/끄기 · 만들기 → 03 | s01b | 〃 |
-| s03 자동 재생 | (없음) | 정보 띠 보이기/숨기기 | 정보 띠 숨기기 | `GET /api/schedules/{senior_id}` (팀 하루표) |
-| s04 홈 | `nz` `nt` `nmic` · `watch` `sched` · `all` · ZONE 타일 `z2` `z0` `z1` `z3` (조합 ZONE 더하면 `znew` 맨 앞) · `resume` | ZONE 탐색 · 내 취향 관리 · 지금 시청 · 편성표 · 추천 ZONE · ZONE 열기 · 이어보기 | s03 | `GET /api/zones/{senior_id}?at=` |
+| s03 자동 재생 | (없음) · 오늘 취향을 고른 ZONE 방송 중이면 `undo3` | 정보 띠 보이기/숨기기 · `undo3` 에선 되돌리기 | 정보 띠 숨기기 | 평소 `GET /api/schedules/{senior_id}` (팀 하루표). ZONE 방송 중이면 띠에 그 ZONE 편성 `GET /api/zones/{senior_id}/{ref}` — `items[].changed` 칸은 색 + '바뀜' 글자, 되돌리기 `POST …/taste/undo` (되돌리기 자리는 추천안, 확정 전) |
+| s04 홈 | `nz` `nt` `nmic` · `watch` `sched` · `all` · ZONE 타일 `z2`(오늘 뭐 먹지?) `z1`(훌쩍 떠나고 싶은 오후) `z0`(그 시절 우리가 사랑한 방송) `z3`(주말에 뭐 배워볼까?) (조합 ZONE 더하면 `znew` 맨 앞) · `resume` | ZONE 탐색 · 내 취향 관리 · 지금 시청 · 편성표 · 추천 ZONE · ZONE 열기 · 이어보기 | s03 | `GET /api/zones/{senior_id}?at=` |
 | s05 전체 편성표 | `watch` · `l0`~`l4` | 그 방송 재생 → 03 | s04 | `GET /api/schedules/{senior_id}` |
 | s06 ZONE | `start` `fork` · `c0`~ | ZONE 방송 시작 · 취향 더하기·넓히기 · 그 방송 재생 | s04 | `GET /api/zones/{senior_id}/{ref}?at=` |
-| s07 취향 더하기·넓히기 | `deeper` `wider` · `keep` | 고르기 → 08 · 그대로 | s06 (ZONE 방송 끝에서 왔으면 s03) | `GET`·`POST /api/zones/{senior_id}/{ref}/taste` |
-| s08 바뀐 편성 확인 | `undo` `apply` | 되돌리기 · 편성 확인 → 06 | s07 | `POST …/taste/undo` |
+| s07 취향 더하기·넓히기 | `deeper` `wider` · `keep` (저절로 떴을 땐 + `skip7`) | 고르기 → 03 (다음 ZONE 방송, 띠에 바뀐 칸) · 그대로 · 건너뛰기 | 저절로 떴으면 건너뛰기와 같음, 아니면 s06 | 띄울지 `GET …/{ref}/taste/ask?program_id=&watched_min=` → `countdown_sec`(30) 동안 건너뛰기 버튼이 차오르고 다 차면 `POST …/taste {direction:"skip"}`. 고르기 `POST …/taste {direction}` |
+| s08 바뀐 편성 확인 | (흐름에서 빠짐, 12/8 밤) | 바뀐 칸은 03 띠에서 보여 줌 | | |
 | s09 추천 ZONE | `add` `later` | 내 ZONE 에 추가 → 06 · 나중에 → 04 | s04 | `POST /api/zones/{senior_id}/mix` · `…/mix/reject` |
-| s10 My Point | `save` `rel` `close` · `adv` | 저장 · 관련 방송 · 닫기 · 고급 기능 → 11 | s03 | 아직 없음 |
+| s10 My Point | `save` `kakao` `close` · `adv` | 저장하기 · 카카오톡으로 보내기 · 닫기 · 고급 기능 → 11 | s03 | 아직 없음 (저장·카카오톡 공유 백엔드 없음) |
 | s11 고급 기능 제안 | `make` `skip` | 만들기 → 12 · 건너뛰기 | s10 | 아직 없음 |
 | s12 이용권 | `o0` `o1` `o2` | 광고 보고 무료 · 1회 구매 · 구독 | s11 | 아직 없음 (가짜 결제) |
 | s13 결과물 | `thinq` · `tv` | ThinQ 저장 · TV 로 보기 | s03 | 아직 없음 |
 
-ZONE `ref`: `theme:food`(요리) · `theme:trot`(트로트) · `theme:travel`(여행) · `theme:culture`(교양) · `theme:memory`(추억) · 조합 ZONE 은 `zone:<번호>`.
+ZONE `ref`: `theme:food`(오늘 뭐 먹지?) · `theme:travel`(훌쩍 떠나고 싶은 오후) · `theme:memory`(그 시절 우리가 사랑한 방송, 트로트 포함) · `theme:culture`(주말에 뭐 배워볼까?) · 조합 ZONE 은 `zone:<번호>` (이름 예: 주말에 옛 동네로 떠나는 날). '묻지 않기' 설정은 `GET·PUT /api/zones/{senior_id}/settings`.
 화면 타일 순서 `z2 z0 z1 z3` 는 확인 화면 안 예시 데이터 순서라서 그렇고, 실제 앱은 API 가 준 `zones` 순서대로 그리면 된다.
 
 ## 4. 백엔드 API 모양

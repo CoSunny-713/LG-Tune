@@ -1,7 +1,7 @@
 """취향을 조합한 ZONE (jinhyeok D106 을 옮김, 12/8 사용자).
 
 사용자 설명(12/8): "장르, 최근 자주 본 방송, 요청하고 오래 머무르면서 본 방송 — 그런 취향들을 조합해서
-요리+추억+여행 → 백반여행 ZONE 처럼 각자의 취향을 만드는 ZONE".
+요리+추억+여행 → 백반여행 ZONE 처럼 각자의 취향을 만드는 ZONE". 12/8 밤: 이름은 감성 이름 기준(config.MIX_NAMES).
 
 1. 취향 점수 (조합 재료 테마마다, 최근 SUGGEST_DAYS 일, 5분 미만·취소 뺌)
    머문 시간(한 편 30분까지) × 직접 골라 봄 W_CHOSEN × 30분 이상 W_LONG × 같은 프로그램 FREQ_DAYS 일 이상 W_FREQ
@@ -10,11 +10,10 @@
 2. 조합: 3개부터, 그다음 2개. 조합 안 가장 약한 점수가 큰 순
 3. 내놓는 조건 (지어내지 않음): 오늘 조합 편성 MIX_MIN_ITEMS 편 이상, 테마마다 1편 이상,
    3개 조합은 두 테마 이상에 걸친 '다리 방송' 1편 이상
-4. 이름: 그분이 본 방송 중 조합의 두 테마 이상에 걸친 것(가장 많이 본 것)에서 ('식객 허영만의 백반기행' → '백반여행 ZONE').
-   없으면 오늘 다리 방송, 그것도 없으면 config.MIX_NAMES · 기본 이름
+4. 이름: 감성 이름 config.MIX_NAMES (12/8 밤 사용자 네이밍 기준, 예: 주말에 옛 동네로 떠나는 날).
+   그분이 본 '이어 주는 방송'(두 테마 이상에 걸친 것, 가장 많이 본 것)은 이유 한 줄에 씀 ('백반기행'처럼 …)
 """
 
-import re
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -45,9 +44,7 @@ def themes(parts: tuple[str, ...]) -> list[Theme]:
 
 
 def default_name(parts: tuple[str, ...]) -> str:
-    return (
-        config.MIX_NAMES.get(parts) or "·".join(BY_KEY[k].name.removesuffix(" ZONE") for k in parts) + " ZONE"
-    )
+    return config.MIX_NAMES.get(parts) or "·".join(BY_KEY[k].short for k in parts) + " ZONE"
 
 
 def key_of_origin(origin: str | None) -> str | None:
@@ -116,21 +113,6 @@ def liked_combos(t: Taste) -> list[str]:
     return out
 
 
-def _core(title: str) -> str:
-    word = re.sub(r"[\[\]()<>「」『』'\"!?·,.]", " ", title).split()
-    core = word[-1] if word else title
-    return core[: -len("기행")] + "여행" if core.endswith("기행") else core
-
-
-def name_from(anchor: str | None, parts: tuple[str, ...]) -> str:
-    if not anchor:
-        return default_name(parts)
-    core = _core(anchor)
-    if "travel" in parts and not core.endswith("여행"):
-        core += " 여행"
-    return f"{core} ZONE"
-
-
 @dataclass
 class Suggestion:
     key: str
@@ -166,7 +148,7 @@ def suggest(
             anchor, how = (today[0].program.title, "today") if today else (None, "none")
         return Suggestion(
             key,
-            name_from(anchor, parts),
+            default_name(parts),
             parts,
             slots,
             bridge,

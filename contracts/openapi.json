@@ -237,6 +237,185 @@
         }
       }
     },
+    "/api/zones/{senior_id}/settings": {
+      "get": {
+        "tags": [
+          "zones"
+        ],
+        "summary": "Get Settings",
+        "operationId": "get_settings_api_zones__senior_id__settings_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "zones"
+        ],
+        "summary": "Put Settings",
+        "operationId": "put_settings_api_zones__senior_id__settings_put",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoneSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zones/{senior_id}/{ref}/taste/ask": {
+      "get": {
+        "tags": [
+          "zones"
+        ],
+        "summary": "Should Ask",
+        "operationId": "should_ask_api_zones__senior_id___ref__taste_ask_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ref"
+            }
+          },
+          {
+            "name": "program_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Program Id"
+            }
+          },
+          {
+            "name": "watched_min",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "title": "Watched Min"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneTasteAsk"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/zones/{senior_id}/{ref}": {
       "get": {
         "tags": [
@@ -1696,7 +1875,13 @@
             },
             "type": "array",
             "title": "Themes",
-            "description": "이 방송이 드는 테마 키 (food·trot·travel·culture·memory)"
+            "description": "이 방송이 드는 테마 키 (food·travel·memory·culture)"
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed",
+            "description": "오늘 취향 더하기·넓히기로 새로 들어온 칸 (오프닝 편성표에서 색 + '바뀜' 글자로 구분)",
+            "default": false
           }
         },
         "type": "object",
@@ -1794,7 +1979,7 @@
           "name": {
             "type": "string",
             "title": "Name",
-            "description": "예: 백반여행 ZONE (그분이 본 '이어 주는 방송' 이름에서)"
+            "description": "감성 이름, 예: 주말에 옛 동네로 떠나는 날"
           },
           "parts": {
             "items": {
@@ -1950,6 +2135,52 @@
         ],
         "title": "ZoneScheduleResponse"
       },
+      "ZoneSettings": {
+        "properties": {
+          "ask_taste": {
+            "type": "boolean",
+            "title": "Ask Taste",
+            "description": "false = 설정의 '묻지 않기' (카드가 저절로 안 뜸)",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "ZoneSettings"
+      },
+      "ZoneTasteAsk": {
+        "properties": {
+          "ask": {
+            "type": "boolean",
+            "title": "Ask",
+            "description": "true 면 지금 취향 더하기·넓히기 카드를 띄움"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "띄우거나 안 띄우는 이유 (관리자 확인용, 어르신 화면엔 안 띄움)"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/ZoneTasteOption"
+            },
+            "type": "array",
+            "title": "Options",
+            "description": "ask=true 일 때 고를 것"
+          },
+          "countdown_sec": {
+            "type": "integer",
+            "title": "Countdown Sec",
+            "description": "건너뛰기 버튼이 차오르는 시간. 다 차면 direction=skip 으로 보냄"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ask",
+          "reason",
+          "countdown_sec"
+        ],
+        "title": "ZoneTasteAsk"
+      },
       "ZoneTasteOption": {
         "properties": {
           "direction": {
@@ -1994,9 +2225,11 @@
             "enum": [
               "deeper",
               "wider",
-              "keep"
+              "keep",
+              "skip"
             ],
-            "title": "Direction"
+            "title": "Direction",
+            "description": "keep = '그대로 보기', skip = 무응답·건너뛰기 (편성은 그대로, 그날 묻기 횟수에만 셈)"
           },
           "date": {
             "anyOf": [

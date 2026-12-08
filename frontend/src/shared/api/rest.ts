@@ -72,6 +72,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/zones/{senior_id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings_api_zones__senior_id__settings_get"];
+        /** Put Settings */
+        put: operations["put_settings_api_zones__senior_id__settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zones/{senior_id}/{ref}/taste/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Should Ask */
+        get: operations["should_ask_api_zones__senior_id___ref__taste_ask_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/zones/{senior_id}/{ref}": {
         parameters: {
             query?: never;
@@ -645,9 +680,15 @@ export interface components {
             kind: "pick" | "fill" | "lg";
             /**
              * Themes
-             * @description 이 방송이 드는 테마 키 (food·trot·travel·culture·memory)
+             * @description 이 방송이 드는 테마 키 (food·travel·memory·culture)
              */
             themes?: string[];
+            /**
+             * Changed
+             * @description 오늘 취향 더하기·넓히기로 새로 들어온 칸 (오프닝 편성표에서 색 + '바뀜' 글자로 구분)
+             * @default false
+             */
+            changed: boolean;
         };
         /** ZoneListResponse */
         ZoneListResponse: {
@@ -680,7 +721,7 @@ export interface components {
             key: string;
             /**
              * Name
-             * @description 예: 백반여행 ZONE (그분이 본 '이어 주는 방송' 이름에서)
+             * @description 감성 이름, 예: 주말에 옛 동네로 떠나는 날
              */
             name: string;
             /** Parts */
@@ -739,6 +780,38 @@ export interface components {
             /** @description 취향 더하기·넓히기 직후에만 */
             change?: components["schemas"]["ZoneChange"] | null;
         };
+        /** ZoneSettings */
+        ZoneSettings: {
+            /**
+             * Ask Taste
+             * @description false = 설정의 '묻지 않기' (카드가 저절로 안 뜸)
+             * @default true
+             */
+            ask_taste: boolean;
+        };
+        /** ZoneTasteAsk */
+        ZoneTasteAsk: {
+            /**
+             * Ask
+             * @description true 면 지금 취향 더하기·넓히기 카드를 띄움
+             */
+            ask: boolean;
+            /**
+             * Reason
+             * @description 띄우거나 안 띄우는 이유 (관리자 확인용, 어르신 화면엔 안 띄움)
+             */
+            reason: string;
+            /**
+             * Options
+             * @description ask=true 일 때 고를 것
+             */
+            options?: components["schemas"]["ZoneTasteOption"][];
+            /**
+             * Countdown Sec
+             * @description 건너뛰기 버튼이 차오르는 시간. 다 차면 direction=skip 으로 보냄
+             */
+            countdown_sec: number;
+        };
         /** ZoneTasteOption */
         ZoneTasteOption: {
             /**
@@ -763,9 +836,10 @@ export interface components {
         ZoneTasteRequest: {
             /**
              * Direction
+             * @description keep = '그대로 보기', skip = 무응답·건너뛰기 (편성은 그대로, 그날 묻기 횟수에만 셈)
              * @enum {string}
              */
-            direction: "deeper" | "wider" | "keep";
+            direction: "deeper" | "wider" | "keep" | "skip";
             /**
              * Date
              * @description YYYY-MM-DD (없으면 시연일)
@@ -916,6 +990,108 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_api_zones__senior_id__settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_api_zones__senior_id__settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZoneSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    should_ask_api_zones__senior_id___ref__taste_ask_get: {
+        parameters: {
+            query: {
+                program_id: string;
+                watched_min: number;
+                date?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneTasteAsk"];
+                };
             };
             /** @description Validation Error */
             422: {
