@@ -33,10 +33,10 @@ from ...contracts.rest import (
     ZonePick,
 )
 from ...models.db import Channel, ConversationTurn, LgContent, Program, Senior, SeniorMemo, WatchLog
-from .. import assistant, config
+from .. import assistant, config, zone_core
 from ..memo import eul, eun, i_ga
 from ..reason import ieyo
-from ..service import DayInputs, load_inputs, plan_day_of, saved_items_response
+from ..service import DayInputs, plan_day_of, saved_items_response
 from ..zone import usable_programs
 from . import zone_feature, zone_schedule, zone_special
 from .registry import Agent, category_agents, resolve, zone_of
@@ -333,7 +333,7 @@ def answer(
 ) -> assistant.Found | None:
     """ZONE 편성표·찜으로 답할 수 있으면 답. 아니면 None → 도우미(D82)의 순서(지금 방송 → 기억 → LLM)로 넘어감."""
     t = " ".join(text.lower().split())
-    i = load_inputs(session, senior.id, plan_day_of(senior, at))
+    i = zone_core.load(session, senior.id, plan_day_of(senior, at))
 
     def found(
         reply: str, known: bool, source: str, rel: list[ZonePick] | None = None, sample: bool = False
@@ -552,7 +552,7 @@ def block(
     session: Session, senior: Senior, agent: Agent, at: datetime, demo: bool = False
 ) -> ZoneContentAgent:
     day = plan_day_of(senior, at)
-    i = load_inputs(session, senior.id, day)
+    i = zone_core.load(session, senior.id, day)
     top = picks(session, i, agent, at, config.ZONE_AGENT_PICKS)
     seen = interests(session, senior.id, agent, day)
     saved = [saved_out(m) for m in saved_rows(session, senior.id)]

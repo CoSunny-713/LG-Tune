@@ -31,10 +31,10 @@ from ..contracts.rest import (
     ZoneMove,
     ZonePremium,
 )
-from ..engine import config
+from ..engine import config, zone_core
 from ..engine.agents import main_agent, registry, zone_feature, zone_premium, zone_schedule
 from ..engine.agents import zone_content as Z
-from ..engine.service import load_inputs, plan_day_of
+from ..engine.service import plan_day_of
 from ..engine.zone_shelf import Lookahead
 from ..models.db import LgContent, Program, Senior
 from ..settings import settings
@@ -76,7 +76,7 @@ def get_zone_nav(
     senior = _senior(db, senior_id)
     if from_ not in (None, main_agent.RECOMMEND):
         _agent(db, senior_id, from_)
-    i = load_inputs(db, senior_id, plan_day_of(senior, check_at(at)))
+    i = zone_core.load(db, senior_id, plan_day_of(senior, check_at(at)))
     move = main_agent.move(db, i, at, from_, dir, current_channel=current_channel)
     if move is None:
         raise HTTPException(404, "보이는 ZONE 이 없어요")
@@ -94,7 +94,7 @@ def get_zone_agent(
     ] = False,
 ) -> ZoneAgentCard:
     senior, agent = _senior(db, senior_id), _agent(db, senior_id, ref)
-    i = load_inputs(db, senior_id, plan_day_of(senior, check_at(at)))
+    i = zone_core.load(db, senior_id, plan_day_of(senior, check_at(at)))
     return ZoneAgentCard(
         senior_id=senior_id,
         at=at,
@@ -134,7 +134,7 @@ def get_saved_places(senior_id: str, db: Db) -> SavedPlacesResponse:
 def _favorites(db: Session, senior: Senior, agent: registry.Agent, at: datetime) -> ZoneFavorites:
     if not agent.favorite:
         raise HTTPException(404, f"{agent.zone_label}에는 정할 수 있는 것이 없어요")
-    i = load_inputs(db, senior.id, plan_day_of(senior, at))
+    i = zone_core.load(db, senior.id, plan_day_of(senior, at))
     seen = Z.interests(db, senior.id, agent, i.day)
     return zone_feature.favorites(db, i, agent, at, seen, with_options=True)
 
@@ -164,7 +164,7 @@ def put_zone_favorites(
         raise HTTPException(422, f"{agent.zone_label}에서 정할 수 있는 건 {'·'.join(agent.favorite)} 예요")
     if len(body.items) > config.ZONE_FAVORITE_MAX:
         raise HTTPException(422, f"{config.ZONE_FAVORITE_MAX}개까지 정할 수 있어요")
-    i = load_inputs(db, senior_id, plan_day_of(senior, at))
+    i = zone_core.load(db, senior_id, plan_day_of(senior, at))
     zone_feature.set_favorites(db, i, agent, body.items)
     db.commit()
     return _favorites(db, senior, agent, at)

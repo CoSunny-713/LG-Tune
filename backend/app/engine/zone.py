@@ -17,14 +17,13 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
 from ..models.db import LgContent, Program, WatchLog
-from . import config, zone_fav, zone_signal, zone_tags
+from . import config, zone_core, zone_fav, zone_signal, zone_tags
 from .breaks import after_breaks, in_break, parse_breaks
 from .gaps import can_join
 from .genres import episode_key, genres_of
 from .plan import Entry, Plan
 from .planner import wake_and_sleep
 from .reason import explain
-from .scoring import score_lg, score_program
 from .selection import Candidate, select_best
 from .service import DayInputs
 
@@ -75,7 +74,6 @@ def usable_programs(
     → ({방송 id: (방송, 점수)}, {빠진 방송 id: 이유}, 규칙·번호를 통과한 방송이 하나라도 있었나)"""
     _, sleep = wake_and_sleep(i.senior, i.day)
     breaks = parse_breaks(i.senior)
-    family = i.senior.family_picks or []
     numbered = i.numbered_channels
     dropped: dict[str, str] = {}
     allowed_any = False
@@ -95,8 +93,9 @@ def usable_programs(
         elif in_break(begin, breaks):
             dropped[p.id] = "고정 비움 시간"
         else:
-            scored[p.id] = (p, score_program(p, i.profile, family))
-    return scored, dropped, allowed_any
+            scored[p.id] = p
+    scores = zone_core.score_programs(i, scored.values())
+    return {k: (p, scores[k]) for k, p in scored.items()}, dropped, allowed_any
 
 
 def usable_lg(i: DayInputs, lgs: list[LgContent]) -> list[LgContent]:
@@ -209,7 +208,7 @@ def _fill_with_lg(
             if room < config.SHORT_GAP_MIN:
                 break
             fits = [
-                (c, score_lg(c, i.profile, t))
+                (c, zone_core.score_lg(i, c, t))
                 for c in lgs
                 if c.id not in used and (c.duration_min <= room + 1e-9 or c.source == "LG채널")
             ]

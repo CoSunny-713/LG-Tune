@@ -28,9 +28,8 @@ from datetime import datetime, time, timedelta
 from sqlalchemy.orm import Session
 
 from ..models.db import Program, Senior
-from . import config
+from . import config, zone_core
 from .offline_eval import _copy_log, _copy_senior, _engine, pct
-from .service import load_inputs
 from .sim import (
     FIRST_DAY,
     HABITS,
@@ -129,7 +128,7 @@ def _weighted(items: list[tuple[float, float]]) -> float | None:
 
 def score_day(session: Session, sid: str, sim: SimSenior, n: int) -> DayScore:
     day = FIRST_DAY + timedelta(days=n - 1)
-    i = load_inputs(session, sid, day)
+    i = zone_core.load(session, sid, day)
     at = datetime.combine(day, time(6, 0))
     truth = sim.taste.genres_on(n)
     target = target_of(truth)

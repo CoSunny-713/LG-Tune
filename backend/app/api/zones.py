@@ -31,8 +31,8 @@ from ..contracts.rest import (
     ZoneTopicBody,
     ZoneUpdate,
 )
-from ..engine import config
-from ..engine.service import SeniorNotFound, load_inputs, plan_day_of, to_items
+from ..engine import config, zone_core
+from ..engine.service import SeniorNotFound, plan_day_of, to_items
 from ..engine.zone import ZoneTopic, build_zone_plan, category_topic, suggest_zones
 from ..engine.zone_shelf import Fill, Lookahead, zone_fill
 from ..models.db import Senior, WatchLog, ZoneRejection, ZoneSetting
@@ -301,7 +301,7 @@ def _inputs_at(session: Session, senior_id: str, at: datetime):
     check_at(at)
     day = plan_day_of(_senior(session, senior_id), at)
     try:
-        return load_inputs(session, senior_id, day)
+        return zone_core.load(session, senior_id, day)
     except SeniorNotFound:
         raise HTTPException(404, f"없는 어르신이에요: {senior_id}") from None
 

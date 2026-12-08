@@ -15,8 +15,8 @@ from sqlalchemy.orm import Session
 
 from ...contracts.rest import AgentOverview, MainAgent, Playing, ZoneContentBrief, ZoneMove, ZoneUnit
 from ...models.db import Senior
-from .. import config, switch_state
-from ..service import DayInputs, lineup_state, load_inputs, plan_day_of, saved_items_response
+from .. import config, switch_state, zone_core
+from ..service import DayInputs, lineup_state, plan_day_of, saved_items_response
 from ..voice_parse import Intent
 from ..voice_switch import tune_item
 from ..zone_shelf import Lookahead
@@ -140,7 +140,7 @@ def move(
 
 
 def overview(session: Session, senior: Senior, at: datetime) -> AgentOverview:
-    i = load_inputs(session, senior.id, plan_day_of(senior, at))
+    i = zone_core.load(session, senior.id, plan_day_of(senior, at))
     ahead = Lookahead(session, i)
     return AgentOverview(
         senior_id=senior.id,
