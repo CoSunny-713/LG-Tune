@@ -357,6 +357,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schedules/{senior_id}/zones/my/{ref}/fork": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Zone Fork Cards
+         * @description 취향 갈림길 (D97). 매 방송 끝마다 띄우지 말 것 — offer 가 true 일 때나 어르신이 직접 부를 때만.
+         */
+        get: operations["zone_fork_cards_api_schedules__senior_id__zones_my__ref__fork_get"];
+        put?: never;
+        /**
+         * Choose Fork
+         * @description 고르기. 그 ZONE 편성만 바뀐다 (종합 하루표·plan_items 는 그대로). keep 은 편성을 안 바꾸고 답만 기록.
+         */
+        post: operations["choose_fork_api_schedules__senior_id__zones_my__ref__fork_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/zones/my/{ref}/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Zone Change */
+        get: operations["zone_change_api_schedules__senior_id__zones_my__ref__change_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/{senior_id}/zones/my/{ref}/fork/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo Fork */
+        post: operations["undo_fork_api_schedules__senior_id__zones_my__ref__fork_undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/schedules/{senior_id}/voices": {
         parameters: {
             query?: never;
@@ -1545,6 +1603,16 @@ export interface components {
              */
             favorite: boolean;
             fill: components["schemas"]["ZoneFill"];
+            /**
+             * Theme Name
+             * @description 화면에 보일 감성 이름 (예: '오늘 뭐 먹지?'). 없으면 name 을 씀 (D97)
+             */
+            theme_name?: string | null;
+            /**
+             * Facets
+             * @description 이 ZONE 을 이루는 세부 주제 (D97)
+             */
+            facets?: string[];
         };
         /** MyZoneListResponse */
         MyZoneListResponse: {
@@ -2446,6 +2514,75 @@ export interface components {
              */
             uses_llm: boolean;
         };
+        /**
+         * ZoneChange
+         * @description ZONE 편성이 고른 방향 때문에 달라진 것 (D97). 따로 화면을 만들지 않고 ZONE 편성표 위에 한 줄로 보여 주는 용도.
+         */
+        ZoneChange: {
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Zone Ref */
+            zone_ref: string;
+            /**
+             * Direction
+             * @description 지금 편성을 밀고 있는 방향. 없으면 null
+             */
+            direction: ("deeper" | "wider") | null;
+            /** Tag */
+            tag?: string | null;
+            /** Label */
+            label?: string | null;
+            /**
+             * Summary
+             * @description 화면에 보일 한 줄 (예: '시장 이야기 방송을 추가했어요.'). 없으면 null
+             */
+            summary: string | null;
+            /**
+             * Changed
+             * @description 칸이 실제로 달라졌나 (added·removed 가 있나)
+             */
+            changed: boolean;
+            /**
+             * Can Undo
+             * @description 되돌리기 버튼을 보여 줘도 되나
+             */
+            can_undo: boolean;
+            /**
+             * Added
+             * @description '추가됨' 표시를 붙일 칸
+             */
+            added: components["schemas"]["ZoneChangedItem"][];
+            /**
+             * Removed
+             * @description 그 때문에 빠진 칸
+             */
+            removed: components["schemas"]["ZoneChangedItem"][];
+            schedule: components["schemas"]["ScheduleResponse"];
+        };
+        /** ZoneChangedItem */
+        ZoneChangedItem: {
+            /** Program Id */
+            program_id: string;
+            /** Channel Id */
+            channel_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+        };
         /** ZoneChip */
         ZoneChip: {
             /** Value */
@@ -2713,6 +2850,93 @@ export interface components {
             minutes: number;
             /** Text */
             text: string;
+        };
+        /**
+         * ZoneFork
+         * @description ZONE 의 취향 갈림길 (D97). 카드가 둘 다 없으면 화면에 띄우지 않는다.
+         */
+        ZoneFork: {
+            /** Senior Id */
+            senior_id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Zone Ref */
+            zone_ref: string;
+            /** Zone Name */
+            zone_name: string;
+            /** Theme Name */
+            theme_name?: string | null;
+            /** Question */
+            question: string;
+            /**
+             * Offer
+             * @description 화면이 먼저 띄워도 되나: 카드가 있고 최근에 답한 적이 없음. 어르신이 직접 부르면 false 여도 보여 줌
+             */
+            offer: boolean;
+            deeper?: components["schemas"]["ZoneForkCard"] | null;
+            wider?: components["schemas"]["ZoneForkCard"] | null;
+            /**
+             * Keep Label
+             * @description '그대로 볼래요' (항상 있음. 고르면 편성 안 바뀜)
+             */
+            keep_label: string;
+        };
+        /**
+         * ZoneForkCard
+         * @description 취향 갈림길 카드 한 장 (D97). examples 는 오늘 편성표에 실제로 있는 방송 제목.
+         */
+        ZoneForkCard: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "deeper" | "wider";
+            /**
+             * Title
+             * @description '더 깊게' | '새롭게'
+             */
+            title: string;
+            /**
+             * Tag
+             * @description 세부 주제. 고를 때 그대로 돌려보냄
+             */
+            tag: string;
+            /**
+             * Label
+             * @description 어르신께 보일 말 (예: '우리나라 여행')
+             */
+            label: string;
+            /**
+             * Count
+             * @description 지금부터 취침까지 틀 수 있는 그 주제 방송 수
+             */
+            count: number;
+            /**
+             * Examples
+             * @description 방송 제목 (최대 3)
+             */
+            examples: string[];
+        };
+        /** ZoneForkChoice */
+        ZoneForkChoice: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "deeper" | "wider" | "keep";
+            /**
+             * Tag
+             * @description 보여 준 카드의 tag (비우면 지금 다시 정함)
+             */
+            tag?: string | null;
+            /**
+             * Program Id
+             * @description 방금 본 방송 (비워도 됨)
+             */
+            program_id?: string | null;
         };
         /**
          * ZoneInterest
@@ -3938,6 +4162,151 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ZoneExploreResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zone_fork_cards_api_schedules__senior_id__zones_my__ref__fork_get: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수). 이때부터 취침까지로 셈 */
+                at: string;
+                program_id?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneFork"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    choose_fork_api_schedules__senior_id__zones_my__ref__fork_post: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수). 이때부터 취침까지로 셈 */
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZoneForkChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneChange"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zone_change_api_schedules__senior_id__zones_my__ref__change_get: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수). 이때부터 취침까지로 셈 */
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneChange"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_fork_api_schedules__senior_id__zones_my__ref__fork_undo_post: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수). 이때부터 취침까지로 셈 */
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneChange"];
                 };
             };
             /** @description Validation Error */

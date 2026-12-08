@@ -69,8 +69,22 @@ def test_exercise_and_sports_zones_split():
 
 def test_every_category_zone_has_real_programs(data):
     for c in config.CATEGORY_ZONES:
+        if not c["genres"]:
+            continue  # 장르가 없는 ZONE(추억)은 프로그램 이름 표시로만 채움 → 아래 테스트
         hits = [p for p in data["programs"] if set(p["genres"]) & set(c["genres"])]
         assert len(hits) >= 20, f"{c['key']} 실제 방송이 너무 적음 ({len(hits)})"
+
+
+def test_theme_zone_tags_hit_real_programs(data):
+    """감성 ZONE 세부 주제(D97)가 실제 편성표 제목에 걸리는지. 추억은 이 21채널 스냅샷에선 얇다 (가요110년사·가요무대뿐)."""
+    from app.engine import zone_tags
+
+    seen = {t for p in data["programs"] for t in zone_tags.by_title(p["title"])}
+    assert {"국내여행", "해외여행", "집밥", "향토음식", "옛가요"} <= seen
+    for c in config.CATEGORY_ZONES:
+        if c.get("facets") and not c["genres"]:
+            hits = [p for p in data["programs"] if set(zone_tags.by_title(p["title"])) & set(c["facets"])]
+            assert hits, f"{c['key']} 표시가 붙은 실제 방송이 하나도 없음"
 
 
 @pytest.mark.parametrize(

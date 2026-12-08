@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
 from ..models.db import LgContent, Program, WatchLog
-from . import config, zone_fav
+from . import config, zone_fav, zone_signal, zone_tags
 from .breaks import after_breaks, in_break, parse_breaks
 from .gaps import can_join
 from .genres import episode_key, genres_of
@@ -42,14 +42,30 @@ class ZoneTopic:
     series: tuple[str, ...] = ()
     cast: tuple[str, ...] = ()
     keywords: tuple[str, ...] = ()
+    tags: tuple[
+        str, ...
+    ] = ()  # 세부 주제 (D97, zone_tags 가 방송마다 붙임). 편성표 장르에 없는 '추억' 같은 주제용
+    ref: str = ""  # cat:travel | zone:3 — 이 ZONE 에서 고른 방향(zone_signal)을 찾는 열쇠. 미리 보기처럼 저장 안 된 주제는 ""
 
     def matches(self, item: Program | LgContent) -> bool:
         return (
             any(g in self.genres for g in genres_of(item))
+            or (bool(self.tags) and any(t in self.tags for t in zone_tags.tags_of(item)))
             or getattr(item, "series_key", None) in self.series
             or any(c in self.cast for c in item.cast or [])
             or any(k and k in item.title for k in self.keywords)
         )
+
+
+def category_topic(c: dict) -> ZoneTopic:
+    """config.CATEGORY_ZONES 한 줄 → 주제. facets(세부 주제)가 있으면 그 표시가 붙은 방송도 이 ZONE 에 든다."""
+    return ZoneTopic(
+        name=c["name"],
+        genres=tuple(c["genres"]),
+        keywords=tuple(c["keywords"]),
+        tags=tuple(c.get("facets", ())),
+        ref=f"cat:{c['key']}",
+    )
 
 
 def usable_programs(
@@ -91,10 +107,16 @@ def build_zone_plan(i: DayInputs, topic: ZoneTopic, now: datetime) -> Plan:
     """지금(now) ~ 취침의 ZONE 편성표. plan_items 에 저장하지 않는다."""
     _, sleep = wake_and_sleep(i.senior, i.day)
     breaks = parse_breaks(i.senior)
+    # 이 ZONE 에서 고른 방향 (D97): 그 세부 주제 방송을 먼저 넣고, '새롭게'로 고른 이웃 주제는 ZONE 밖 방송이어도 들인다
+    push = zone_signal.weights(i.signals, topic.ref, i.day)
+
+    def pushed(x) -> float:
+        return max((push.get(t, 0.0) for t in zone_tags.tags_of(x)), default=0.0) if push else 0.0
+
     on_topic = sorted(
-        (p for p in i.programs if topic.matches(p)), key=lambda p: (p.start, p.channel_id, p.id)
+        (p for p in i.programs if topic.matches(p) or pushed(p)), key=lambda p: (p.start, p.channel_id, p.id)
     )
-    lgs = sorted((c for c in i.lg_contents if topic.matches(c)), key=lambda c: c.id)
+    lgs = sorted((c for c in i.lg_contents if topic.matches(c) or pushed(c)), key=lambda c: c.id)
     scored, dropped, allowed_any = usable_programs(i, on_topic, now)
     usable_lgs = usable_lg(i, lgs)
     allowed_any = allowed_any or bool(usable_lgs)
@@ -104,7 +126,8 @@ def build_zone_plan(i: DayInputs, topic: ZoneTopic, now: datetime) -> Plan:
 
     def rank(p: Program, s) -> float:
         event = config.ZONE_EVENT_BOOST if zone_fav.big_event(p) else 0.0  # 특별한 대회 생중계만 끼워 넣음
-        return s.score + event + (config.ZONE_FAVORITE_BOOST if liked.get(p.id) else 0.0)
+        fav = config.ZONE_FAVORITE_BOOST if liked.get(p.id) else 0.0
+        return s.score + event + fav + pushed(p)
 
     # 같은 회차는 점수 높은 것 하나만 (같으면 이른 시작 → ID)
     best_of: dict[str, tuple] = {}
@@ -149,6 +172,9 @@ def build_zone_plan(i: DayInputs, topic: ZoneTopic, now: datetime) -> Plan:
             e.reason = f"좋아한다고 정하신 {liked[e.program_id][0][1]} 방송이에요"
         elif e.source is not None and zone_fav.big_event(e.source):
             e.reason = "큰 대회 생중계라 넣었어요"
+        elif e.source is not None and pushed(e.source):
+            tag = next(t for t in zone_tags.tags_of(e.source) if t in push)
+            e.reason = f"더 보고 싶다고 하신 {config.ZONE_FACETS[tag]['say']} 방송이에요"
     notes = {}
     if not entries:
         notes["ZONE"] = NO_TOPIC if not (on_topic or lgs) else (NO_TIME if allowed_any else ALL_BLOCKED)

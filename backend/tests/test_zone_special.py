@@ -21,8 +21,15 @@ DAY = "2026-12-01"
 BASE = "/api/schedules/s1"
 HOME = "KBS1-20261201-1030"  # 고향 한 바퀴
 FOOD = "MBC-20261201-1000"  # 시골 밥상 (재)
-NAV = ["recommend", "cat:cooking", "cat:travel", "cat:music", "cat:sports"]  # config.ZONE_NAV_ORDER
-DEMO4 = {"cat:travel", "cat:cooking", "cat:music", "cat:sports"}
+NAV = [
+    "recommend",
+    "cat:cooking",
+    "cat:travel",
+    "cat:memory",
+    "cat:music",
+    "cat:sports",
+]  # config.ZONE_NAV_ORDER
+DEMO4 = {"cat:travel", "cat:cooking", "cat:memory", "cat:music", "cat:sports"}  # 4개 + 추억 (D97)
 
 
 @pytest.fixture
@@ -225,7 +232,7 @@ def test_parse_zone_move(text, kind):
 
 
 def test_zone_next_prev_fixed_order_with_recommend(client):
-    """채널 ▲▼처럼 순서가 매번 같음 (D86): 추천 → 요리 → 여행 → 음악 → 스포츠 → 추천. 취향 순(zones/my)과 무관."""
+    """채널 ▲▼처럼 순서가 매번 같음 (D86·D97): 추천 → 요리 → 여행 → 추억 → 음악 → 스포츠 → 추천. 취향 순(zones/my)과 무관."""
     here, seen = None, []
     for _ in NAV:
         r = say(client, "다음 존", **({"zone": here} if here else {}))
@@ -236,7 +243,7 @@ def test_zone_next_prev_fixed_order_with_recommend(client):
     assert seen == NAV[1:] + ["recommend"]
     m = r["zone_move"]
     assert m["kind"] == "recommend" and m["zone_name"] == "추천" and m["card_path"] is None
-    assert (m["position"], m["total"]) == (1, 5) and r["reply"].startswith("추천 편성표예요.")
+    assert (m["position"], m["total"]) == (1, 6) and r["reply"].startswith("추천 편성표예요.")
     assert m["schedule"] == client.get(BASE, params={"date": DAY}).json()  # 종합 하루표 그대로
     assert r["agent_layers"] == ["main", "recommend"] and r["schedule"] is None
     r = say(client, "이전 존")  # ZONE 밖 = 추천에 있는 것 → 이전은 맨 끝
@@ -248,7 +255,7 @@ def test_zone_nav_order_is_config(client, monkeypatch):
     monkeypatch.setattr(config, "ZONE_NAV_ORDER", ("music", "recommend", "sports"))
     at = {"at": f"{DAY}T10:40:00"}
     order, here = [], "cat:music"
-    for _ in range(5):
+    for _ in range(6):
         here = client.get(f"{BASE}/zones/nav", params={**at, "from": here}).json()["ref"]
         order.append(here)
     assert order == [
@@ -256,6 +263,7 @@ def test_zone_nav_order_is_config(client, monkeypatch):
         "cat:sports",
         "cat:travel",
         "cat:cooking",
+        "cat:memory",
         "cat:music",
     ]  # 설정에 없는 ZONE 은 뒤에
 

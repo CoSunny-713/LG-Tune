@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from ...models.db import LgContent, Program, ZoneSetting
 from ...models.db import Zone as ZoneRow
 from .. import config
-from ..zone import ZoneTopic
+from ..zone import ZoneTopic, category_topic
 
 
 @dataclass(frozen=True)
@@ -48,7 +48,7 @@ class Agent:
 
 def _category(c: dict) -> Agent:
     d = config.ZONE_AGENT_DEFAULT  # deep 을 안 적은 ZONE 은 기본 말로
-    topic = ZoneTopic(name=c["name"], genres=tuple(c["genres"]), keywords=tuple(c["keywords"]))
+    topic = category_topic(c)
     return Agent(
         f"cat:{c['key']}",
         c["name"],
@@ -82,7 +82,7 @@ def resolve(session: Session, senior_id: str, ref: str) -> Agent | None:
         z = session.get(ZoneRow, int(value))
         if z is None or z.senior_id != senior_id or not z.active:
             return None
-        topic = ZoneTopic(z.name, tuple(z.genres), tuple(z.series), tuple(z.cast), tuple(z.keywords))
+        topic = ZoneTopic(z.name, tuple(z.genres), tuple(z.series), tuple(z.cast), tuple(z.keywords), ref=ref)
         d = config.ZONE_AGENT_DEFAULT
         return Agent(ref, z.name, topic, tuple(d["deep"]), d["deep_name"])
     return None

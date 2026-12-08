@@ -33,7 +33,7 @@ from ..contracts.rest import (
 )
 from ..engine import config
 from ..engine.service import SeniorNotFound, load_inputs, plan_day_of, to_items
-from ..engine.zone import ZoneTopic, build_zone_plan, suggest_zones
+from ..engine.zone import ZoneTopic, build_zone_plan, category_topic, suggest_zones
 from ..engine.zone_shelf import Fill, Lookahead, zone_fill
 from ..models.db import Senior, WatchLog, ZoneRejection, ZoneSetting
 from ..models.db import Zone as ZoneRow
@@ -96,6 +96,7 @@ def _topic(z: ZoneRow) -> ZoneTopic:
         series=tuple(z.series or []),
         cast=tuple(z.cast or []),
         keywords=tuple(z.keywords or []),
+        ref=f"zone:{z.id}",
     )
 
 
@@ -293,7 +294,7 @@ def _category_topic(key: str) -> ZoneTopic:
     c = next((c for c in config.CATEGORY_ZONES if c["key"] == key), None)
     if c is None:
         raise HTTPException(404, f"없는 카테고리예요: {key}")
-    return ZoneTopic(name=c["name"], genres=tuple(c["genres"]), keywords=tuple(c["keywords"]))
+    return category_topic(c)
 
 
 def _inputs_at(session: Session, senior_id: str, at: datetime):

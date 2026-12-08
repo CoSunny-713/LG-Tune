@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from ..contracts.rest import FeedbackRequest, NowNextResponse, ScheduleItem, ScheduleResponse
 from ..models.db import Channel, LgContent, PlanItem, PlanVersion, Program, Senior, UserRule, WatchLog
-from . import config, zone_fav
+from . import config, zone_fav, zone_signal
 from .genres import genres_of
 from .plan import Entry, Plan
 from .planner import BUDGET, build_plan, wake_and_sleep
@@ -42,6 +42,7 @@ class DayInputs:
     favorites: list[tuple[str, str]] = field(
         default_factory=list
     )  # ZONE 에서 정한 종목·팀·가수 (D86, ZONE 편성만)
+    signals: list = field(default_factory=list)  # ZONE 에서 고른 방향 (D97 zone_signal.Signal, ZONE 편성만)
 
 
 def past_programs(session: Session, logs: list[WatchLog], day_start: datetime) -> list[Program]:
@@ -98,6 +99,7 @@ def load_inputs(session: Session, senior_id: str, day: date) -> DayInputs:
         day,
         numbered,
         zone_fav.load(session, senior_id),
+        zone_signal.load(session, senior_id),
     )
 
 

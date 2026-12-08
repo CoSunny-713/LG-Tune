@@ -257,7 +257,7 @@ def nav(client, frm, at="15:00", **params):
 
 
 def test_zone_with_program_now_gives_target_and_actual_separately(client):
-    m = nav(client, "cat:travel", current_channel="KBS1")  # → 음악
+    m = nav(client, "cat:memory", current_channel="KBS1")  # → 음악
     assert m["ref"] == "cat:music" and m["state"] == "airing"
     assert m["switch"]["channel_id"] == m["now"]["channel_id"] == "MBC"
     assert m["switch"]["switch_id"].startswith("cat:music|")
@@ -273,11 +273,11 @@ def test_empty_zone_keeps_channel_and_does_not_rename_it(client):
 
 
 def test_zone_move_does_not_guess_actual_channel(client):
-    assert nav(client, "cat:travel")["playing"] is None
+    assert nav(client, "cat:memory")["playing"] is None
 
 
 def test_zone_move_to_same_channel_does_not_switch(client):
-    m = nav(client, "cat:travel", current_channel="MBC")
+    m = nav(client, "cat:memory", current_channel="MBC")  # → 음악
     assert m["now"]["channel_id"] == "MBC" and m["switch"] is None
 
 

@@ -9,6 +9,10 @@
 - GET   /zones/options?at=              만들기 화면 칩 (오늘 틀 수 있는 장르·출연자, 취향 순)
 - POST  /zones/preview?at=              저장 전에 채워지는지 미리 보기 (저장 안 함)
 - GET   /zones/explore?at=              추가할 만한 ZONE (숨긴 것 + 반복 시청·취향에서 나온 것)
+- GET   /zones/my/{ref}/fork?at=        취향 갈림길: 더 깊게 / 새롭게 카드 (D97)
+- POST  /zones/my/{ref}/fork?at=        고르기 (deeper | wider | keep) → 바뀐 편성 + 한 줄
+- GET   /zones/my/{ref}/change?at=      지금 편성이 고른 방향 때문에 달라진 것 (한 줄·추가됨·되돌리기 여부)
+- POST  /zones/my/{ref}/fork/undo?at=   되돌리기 → 원래 편성
 만들기·이름/주제 고치기·지우기는 zones.py (POST·PATCH·DELETE /zones…).
 """
 
@@ -24,8 +28,13 @@ from ..contracts.rest import (
     MyZoneListResponse,
     ScheduleResponse,
     ZoneCandidate,
+    ZoneChange,
+    ZoneChangedItem,
     ZoneChip,
     ZoneExploreResponse,
+    ZoneFork,
+    ZoneForkCard,
+    ZoneForkChoice,
     ZoneOptionsResponse,
     ZoneOrder,
     ZonePreview,
@@ -33,11 +42,11 @@ from ..contracts.rest import (
     ZoneSettingUpdate,
     ZoneTopicIn,
 )
-from ..engine import config
+from ..engine import config, zone_fork
 from ..engine.agents.registry import shown_categories
 from ..engine.service import DayInputs, to_items
 from ..engine.zone import ZoneTopic, suggest_zones
-from ..engine.zone_shelf import Lookahead, candidates, chips, zone_fill
+from ..engine.zone_shelf import Lookahead, candidates, chips, fill_of, zone_fill
 from ..models.db import ZoneSetting
 from .schedules import get_session
 from .zones import (
@@ -100,12 +109,19 @@ def _my_zones(
             hidden=is_hidden(ref),
             favorite=favorite,
             fill=fill_out(fill),
+            theme_name=_theme(ref),
+            facets=list(topic.tags),
         )
         rows.append(((position is None, position or 0, *auto), zone))
     rows.sort(key=lambda r: r[0])
     known = {ref for ref, *_ in shelf}
     ordered = any(s.position is not None for ref, s in settings.items() if ref in known)
     return [z for _, z in rows], ordered, sum(1 for ref in known if is_hidden(ref))
+
+
+def _theme(ref: str) -> str | None:
+    kind, _, key = ref.partition(":")
+    return next((c.get("theme") for c in config.CATEGORY_ZONES if kind == "cat" and c["key"] == key), None)
 
 
 def _known(session: Session, senior_id: str, ref: str) -> tuple[str, ZoneTopic]:
@@ -199,3 +215,97 @@ def explore_zones(senior_id: str, session: Db, at: At) -> ZoneExploreResponse:
             for c in found
         ],
     )
+
+
+def _card(c: zone_fork.Card | None) -> ZoneForkCard | None:
+    if c is None:
+        return None
+    return ZoneForkCard(
+        direction=c.direction,
+        title=zone_fork.TITLES[c.direction],
+        tag=c.tag,
+        label=c.say,
+        count=c.count,
+        examples=list(c.examples),
+    )
+
+
+def _change(
+    session: Session, inputs: DayInputs, ref: str, topic: ZoneTopic, at: datetime, c: zone_fork.Change
+) -> ZoneChange:
+    item = lambda e: ZoneChangedItem(
+        program_id=e.program_id, channel_id=e.channel_id, title=e.title, start=e.start, end=e.end
+    )
+    sig = c.signal
+    return ZoneChange(
+        senior_id=inputs.senior.id,
+        at=at,
+        zone_ref=ref,
+        direction=sig.direction if sig else None,
+        tag=sig.tag if sig else None,
+        label=config.ZONE_FACETS[sig.tag]["say"] if sig else None,
+        summary=c.summary,
+        changed=c.changed,
+        can_undo=sig is not None,
+        added=[item(e) for e in c.added],
+        removed=[item(e) for e in c.removed],
+        schedule=ScheduleResponse(
+            senior_id=inputs.senior.id,
+            date=inputs.day.isoformat(),
+            items=to_items(session, c.plan),
+            # 칸이 없을 때만 이유 (ZONE 편성표 경로와 같은 문장)
+            empty_reason=fill_of(c.plan, topic, Lookahead(session, inputs)).reason,
+        ),
+    )
+
+
+@router.get("/{senior_id}/zones/my/{ref}/fork", response_model=ZoneFork)
+def zone_fork_cards(senior_id: str, ref: str, session: Db, at: At, program_id: str | None = None) -> ZoneFork:
+    """취향 갈림길 (D97). 매 방송 끝마다 띄우지 말 것 — offer 가 true 일 때나 어르신이 직접 부를 때만."""
+    inputs = _inputs_at(session, senior_id, at)
+    ref, topic = _known(session, senior_id, ref)
+    f = zone_fork.fork(inputs, topic, at, program_id)
+    return ZoneFork(
+        senior_id=senior_id,
+        at=at,
+        zone_ref=ref,
+        zone_name=topic.name,
+        theme_name=_theme(ref),
+        question=zone_fork.QUESTION,
+        offer=f.offer,
+        deeper=_card(f.deeper),
+        wider=_card(f.wider),
+        keep_label=zone_fork.KEEP_LABEL,
+    )
+
+
+@router.post("/{senior_id}/zones/my/{ref}/fork", response_model=ZoneChange)
+def choose_fork(senior_id: str, ref: str, req: ZoneForkChoice, session: Db, at: At) -> ZoneChange:
+    """고르기. 그 ZONE 편성만 바뀐다 (종합 하루표·plan_items 는 그대로). keep 은 편성을 안 바꾸고 답만 기록."""
+    inputs = _inputs_at(session, senior_id, at)
+    ref, topic = _known(session, senior_id, ref)
+    try:
+        c = zone_fork.choose(session, inputs, topic, at, req.direction, req.tag, req.program_id)
+    except zone_fork.NoCard:
+        raise HTTPException(409, "지금은 그쪽으로 틀 수 있는 방송이 없어요") from None
+    session.commit()
+    return _change(session, inputs, ref, topic, at, c)
+
+
+@router.get("/{senior_id}/zones/my/{ref}/change", response_model=ZoneChange)
+def zone_change(senior_id: str, ref: str, session: Db, at: At) -> ZoneChange:
+    inputs = _inputs_at(session, senior_id, at)
+    ref, topic = _known(session, senior_id, ref)
+    return _change(session, inputs, ref, topic, at, zone_fork.change_of(inputs, topic, at))
+
+
+@router.post("/{senior_id}/zones/my/{ref}/fork/undo", response_model=ZoneChange)
+def undo_fork(senior_id: str, ref: str, session: Db, at: At) -> ZoneChange:
+    inputs = _inputs_at(session, senior_id, at)
+    ref, topic = _known(session, senior_id, ref)
+    try:
+        c = zone_fork.undo(session, inputs, topic, at)
+    except zone_fork.NothingToUndo:
+        raise HTTPException(409, "되돌릴 게 없어요") from None
+    session.commit()
+    return _change(session, inputs, ref, topic, at, c)

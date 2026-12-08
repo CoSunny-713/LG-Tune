@@ -921,6 +921,75 @@ class MyZone(BaseModel):
     hidden: bool
     favorite: bool = Field(description="만든 ZONE 만 (기본 ZONE 은 항상 false)")
     fill: ZoneFill
+    theme_name: str | None = Field(
+        default=None, description="화면에 보일 감성 이름 (예: '오늘 뭐 먹지?'). 없으면 name 을 씀 (D97)"
+    )
+    facets: list[str] = Field(default_factory=list, description="이 ZONE 을 이루는 세부 주제 (D97)")
+
+
+class ZoneForkCard(BaseModel):
+    """취향 갈림길 카드 한 장 (D97). examples 는 오늘 편성표에 실제로 있는 방송 제목."""
+
+    direction: Literal["deeper", "wider"]
+    title: str = Field(description="'더 깊게' | '새롭게'")
+    tag: str = Field(description="세부 주제. 고를 때 그대로 돌려보냄")
+    label: str = Field(description="어르신께 보일 말 (예: '우리나라 여행')")
+    count: int = Field(description="지금부터 취침까지 틀 수 있는 그 주제 방송 수")
+    examples: list[str] = Field(description="방송 제목 (최대 3)")
+
+
+class ZoneFork(BaseModel):
+    """ZONE 의 취향 갈림길 (D97). 카드가 둘 다 없으면 화면에 띄우지 않는다."""
+
+    senior_id: str
+    at: datetime
+    zone_ref: str
+    zone_name: str
+    theme_name: str | None = None
+    question: str
+    offer: bool = Field(
+        description="화면이 먼저 띄워도 되나: 카드가 있고 최근에 답한 적이 없음. 어르신이 직접 부르면 false 여도 보여 줌"
+    )
+    deeper: ZoneForkCard | None = None
+    wider: ZoneForkCard | None = None
+    keep_label: str = Field(description="'그대로 볼래요' (항상 있음. 고르면 편성 안 바뀜)")
+
+
+class ZoneForkChoice(BaseModel):
+    direction: Literal["deeper", "wider", "keep"]
+    tag: str | None = Field(
+        default=None, max_length=40, description="보여 준 카드의 tag (비우면 지금 다시 정함)"
+    )
+    program_id: str | None = Field(default=None, max_length=200, description="방금 본 방송 (비워도 됨)")
+
+
+class ZoneChangedItem(BaseModel):
+    program_id: str
+    channel_id: str
+    title: str
+    start: datetime
+    end: datetime
+
+
+class ZoneChange(BaseModel):
+    """ZONE 편성이 고른 방향 때문에 달라진 것 (D97). 따로 화면을 만들지 않고 ZONE 편성표 위에 한 줄로 보여 주는 용도."""
+
+    senior_id: str
+    at: datetime
+    zone_ref: str
+    direction: Literal["deeper", "wider"] | None = Field(
+        description="지금 편성을 밀고 있는 방향. 없으면 null"
+    )
+    tag: str | None = None
+    label: str | None = None
+    summary: str | None = Field(
+        description="화면에 보일 한 줄 (예: '시장 이야기 방송을 추가했어요.'). 없으면 null"
+    )
+    changed: bool = Field(description="칸이 실제로 달라졌나 (added·removed 가 있나)")
+    can_undo: bool = Field(description="되돌리기 버튼을 보여 줘도 되나")
+    added: list[ZoneChangedItem] = Field(description="'추가됨' 표시를 붙일 칸")
+    removed: list[ZoneChangedItem] = Field(description="그 때문에 빠진 칸")
+    schedule: ScheduleResponse
 
 
 class MyZoneListResponse(BaseModel):

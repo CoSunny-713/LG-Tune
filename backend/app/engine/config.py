@@ -244,6 +244,9 @@ CATEGORY_ZONES = (
     {
         "key": "travel",
         "name": "여행",
+        "theme": "훌쩍 떠나고 싶은 오후",
+        # 자연·동물은 뺌: 실제 편성표에선 대부분 외국어 자연 채널이라 여행 ZONE 이 그걸로 덮임 (12/8 실측). '새롭게' 이웃으로만 둠
+        "facets": ("국내여행", "해외여행", "문화유산"),
         "genres": ("여행",),
         "keywords": ("기행", "한 바퀴"),
         "deep": ("가는 길", "가는 법", "맛집", "숙소", "얼마나 걸"),
@@ -276,6 +279,8 @@ CATEGORY_ZONES = (
     {
         "key": "cooking",
         "name": "요리",
+        "theme": "오늘 뭐 먹지?",
+        "facets": ("집밥", "맛집", "향토음식"),
         "genres": ("요리",),
         "keywords": ("밥상", "집밥"),
         "deep": ("레시피", "재료", "만드는 법", "어떻게 만들", "양념", "조리"),
@@ -286,7 +291,45 @@ CATEGORY_ZONES = (
         "ask": ("무슨 요리", "어떤 요리", "뭐 만들", "뭘 만들", "요리 이름", "메뉴"),
     },
     {"key": "nature", "name": "자연·동물", "genres": ("자연·동물",), "keywords": ("자연", "동물 ")},
+    # 추억 = 편성표에 표시가 없는 주제. 장르·제목 낱말로는 못 가려서 프로그램 이름 목록(zone_tags.json)으로만 채움 (D97)
+    {
+        "key": "memory",
+        "name": "추억",
+        "theme": "그 시절 우리가 사랑한 방송",
+        "facets": ("옛드라마", "옛가요", "옛이야기"),
+        "genres": (),
+        "keywords": (),
+    },
 )
+
+# ── 감성 ZONE · 취향 갈림길 (D97, 12/7 팀 수정 기획안 · 12/8 사용자) ──
+# CATEGORY_ZONES 한 줄의 theme = 화면에 보일 감성 이름 (name 은 그대로 둠: 음성 이동·기존 화면이 씀),
+# facets = 그 ZONE 을 이루는 세부 주제. 세부 주제는 방송마다 engine/zone_tags.py 가 붙임.
+# 세부 주제 한 줄: say = 어르신께 보일 말, wider = '새롭게'로 권할 이웃 주제 (앞에서부터, 오늘 방송이 있는 첫 번째).
+# 이웃은 다른 ZONE 의 주제여도 됨 (여행 → 시장·고장의 맛). 지어내지 않음: 오늘 틀 수 있는 방송이 없으면 그 카드는 안 냄.
+ZONE_FACETS: dict[str, dict] = {
+    "집밥": {"say": "집밥 요리법", "wider": ("맛집", "향토음식")},
+    "맛집": {"say": "맛집 나들이", "wider": ("향토음식", "시장", "국내여행")},
+    "향토음식": {"say": "고장의 맛", "wider": ("시장", "국내여행", "맛집")},
+    "시장": {"say": "시장 이야기", "wider": ("향토음식", "국내여행")},
+    "국내여행": {"say": "우리나라 여행", "wider": ("시장", "향토음식", "문화유산")},
+    "해외여행": {"say": "세계 여행", "wider": ("국내여행", "향토음식", "자연·동물")},
+    "자연·동물": {"say": "자연과 동물", "wider": ("국내여행", "해외여행")},
+    "문화유산": {"say": "문화유산 이야기", "wider": ("국내여행", "옛이야기")},
+    "옛드라마": {"say": "그 시절 드라마", "wider": ("옛가요", "옛이야기")},
+    "옛가요": {"say": "그 시절 노래", "wider": ("옛드라마", "옛이야기")},
+    "옛이야기": {"say": "그 시절 이야기", "wider": ("옛가요", "옛드라마", "문화유산")},
+}
+ZONE_FORK_MIN_ITEMS = (
+    2  # 갈림길 카드는 오늘 틀 수 있는 방송이 이만큼은 있어야 냄 (1편짜리로 '더 깊게'라 하기 어려움)
+)
+ZONE_FORK_EXAMPLES = 3  # 카드에 보여 줄 방송 제목 수
+ZONE_FORK_REST_DAYS = 1  # 한 번 답하면(그대로 보기 포함) 이 날 수 동안은 먼저 띄우지 말라고 알림 (⚠ 임시값)
+ZONE_SIGNAL_DAYS = 7  # 고른 방향이 ZONE 편성을 미는 기간. 날마다 약해져서 이 날 수가 지나면 사라짐 (⚠ 임시값)
+# 고른 날의 가산점 (취향 점수는 0~1 대). 좋아하는 팀·가수(10)보다는 약함.
+# 더 깊게 = 겹치면 고른 주제가 이김 / 새롭게 = 빈 시간에 들어가고, 겹칠 땐 취향 점수가 비슷할 때만 이김 (원래 ZONE 방송을 덜 밀어냄)
+ZONE_SIGNAL_BOOST = {"deeper": 1.0, "wider": 0.5}  # ⚠ 임시값
+ZONE_SIGNAL_KEEP = 20  # 어르신 한 분의 선택 기록을 몇 개까지 남길지
 
 # ZONE 만들기·관리 (D82, 사용자 11/30) — ⚠ 숫자는 임시값
 ZONE_MAX_CUSTOM = 12  # 어르신 한 분이 만들 수 있는 ZONE 수 (목록을 열 때마다 ZONE 마다 편성을 짜서 상한을 둠)
@@ -344,12 +387,12 @@ ZONE_NEIGHBOR_MAX = 2
 ZONE_NEIGHBOR_DEMO_N = 120  # demo=true 가상 가구 수 (sim.make_population, 항상 같은 사람들)
 
 # ── ZONE 특화 기능 (D85, 11/30 회의) ──
-# 시연에 보일 기본 ZONE (회의 결정: 여행·요리·음악·스포츠). None 이면 전부. 숨긴 ZONE 은 지운 게 아니라 목록·이동에서만 빠짐.
-ZONE_DEMO_ONLY: tuple[str, ...] | None = ("travel", "cooking", "music", "sports")
+# 시연에 보일 기본 ZONE (회의 결정: 여행·요리·음악·스포츠 + 12/7 수정안의 추억). None 이면 전부. 숨긴 ZONE 은 지운 게 아니라 목록·이동에서만 빠짐.
+ZONE_DEMO_ONLY: tuple[str, ...] | None = ("travel", "cooking", "memory", "music", "sports")
 # 샘플 DB 에 시연용 방송(팀 경기 중계·가수별 방송)을 덧붙임. 실제 편성표 스냅샷을 쓸 때는 안 넣음
 ZONE_DEMO_EXTRAS = True
 # ZONE 이동 순서 (채널 ▲▼처럼 매번 같게). recommend = 추천(종합 하루표). 여기 없는 ZONE 은 뒤에 붙음
-ZONE_NAV_ORDER = ("recommend", "cooking", "travel", "music", "sports")
+ZONE_NAV_ORDER = ("recommend", "cooking", "travel", "memory", "music", "sports")
 ZONE_FAVORITE_BOOST = 10.0  # 좋아하는 종목·팀·가수 방송이 그 ZONE 편성에서 겹치면 이기게 (점수는 0~1 대)
 ZONE_FAVORITE_MAX = 5  # 정할 수 있는 수
 ZONE_FAVORITE_UPCOMING = 5  # 다음 경기·방송 줄 수
