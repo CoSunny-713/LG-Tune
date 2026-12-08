@@ -51,6 +51,7 @@ from ..engine.service import (
     now_next,
     plan_day_of,
     record_feedback,
+    saved_items_response,
     schedule_for_day,
     set_prefer,
     to_items,
@@ -256,8 +257,7 @@ def get_schedule(
             raise HTTPException(422, f"at({at:%Y-%m-%d %H:%M})이 date({day}) 하루표 시각이 아니에요")
         day = plan_day_of(senior, at)
     try:
-        if switch.current() == "v2":  # 팀원 엔진 v2 (ENGINE_VERSION=v2, 기본 꺼짐)
-            return switch.make_schedule(session, senior_id, check_day(day or DEMO_DATE))
+        # ENGINE_VERSION=v2 여도 같은 길: service 가 안에서 v2 로 짜고 지금 칸 고정·저장은 그대로 (D107)
         return schedule_for_day(session, senior_id, check_day(day or DEMO_DATE), at)
     except SeniorNotFound:
         raise HTTPException(404, f"없는 어르신이에요: {senior_id}") from None
@@ -469,7 +469,7 @@ def view_schedule(
         if switch.current() == "v2":  # 팀원 엔진 v2 확인 화면
             from ..engine_v2.view import build_view_data as v2_view_data
 
-            schedule = switch.make_schedule(session, senior_id, day)
+            schedule = saved_items_response(session, senior_id, day)  # 저장본 그대로 (D107)
             data = v2_view_data(session, senior_id, day, schedule, limit)
             blob = json.dumps(data, ensure_ascii=False).replace("<", r"\u003c")
             return HTMLResponse(VIEW_HTML.read_text(encoding="utf-8").replace(DATA_SLOT, blob))

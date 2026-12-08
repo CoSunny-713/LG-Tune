@@ -28,6 +28,8 @@ PG_URL = os.environ.get("TUNE_TEST_DATABASE_URL", "")
 # 테스트가 팀 공용 DB 를 건드리는 일이 없게: backend/.env 에 PostgreSQL 주소가 있어도 테스트는 임시 SQLite 파일을 쓴다
 if db.is_url(settings.mymode_db_path):
     settings.mymode_db_path = ".pytest_tmp/mymode_test.db"
+# 기존 테스트는 v1 규칙을 잰다 (모듈 단위 fixture 도 v1 로 돌게 여기서 먼저). v2 는 켜는 테스트만 (D107)
+settings.engine_version = "v1"
 
 
 @pytest.fixture(autouse=True)
@@ -35,6 +37,13 @@ def _no_usage_log(monkeypatch):
     """AI 호출 기록(usage_log)은 테스트에서 기본으로 끈다 — 개발 DB 파일에 테스트 기록이 섞이지 않게.
     기록을 보는 테스트(test_usage.py)만 임시 DB 로 다시 켠다."""
     monkeypatch.setattr(usage.cfg, "enabled", False)
+
+
+@pytest.fixture(autouse=True)
+def _engine_v1_unless_asked(monkeypatch):
+    """기본 엔진은 v2(D107)지만, 기존 테스트 대부분은 v1 규칙(시청 상한·칸 시각)을 잰다 → 여기선 v1 로 돌린다.
+    v2 경로는 v2 를 켜는 테스트(test_engine_v2_route.py 등, monkeypatch 로 다시 켬)가 잰다."""
+    monkeypatch.setattr(settings, "engine_version", "v1")
 
 
 # ───────── PostgreSQL 로 돌려 보기 (TUNE_TEST_DATABASE_URL 을 줬을 때만) ─────────

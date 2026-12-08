@@ -53,11 +53,7 @@ def load(session: Session, senior_id: str, day: date) -> DayInputs:
     i.recent_logs = zone_recent.load(
         session, senior_id, day
     )  # ZONE 만 쓰는 '어제 본 것' (D104, 엔진 입력 아님)
-    if engine() == "v2":
-        from ..engine_v2.service import load_inputs as v2_load
-
-        i.v2 = _V2(v2_load(session, senior_id, day))
-    return i
+    return i  # v2 입력(i.v2)은 service.load_inputs 가 같이 실음 (D107)
 
 
 def score_programs(i: DayInputs, programs: Iterable[Program]) -> dict[str, Scored]:

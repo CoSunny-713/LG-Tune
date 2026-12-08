@@ -812,10 +812,10 @@ def test_final_switch_defaults():
     assert state["FILLER_MODE"] is None and state["SEED_ALPHA_MIN"] == 0.0 and state["DISCOVERY_SLOTS"] == 1
 
 
-def test_engine_version_default_is_v1():
+def test_engine_version_default_is_v2():
     from app.settings import Settings
 
-    assert Settings(_env_file=None).engine_version == "v1"
+    assert Settings(_env_file=None).engine_version == "v2"  # 팀 기본 엔진 (D107)
 
 
 def test_filter_unfit_switch(monkeypatch):

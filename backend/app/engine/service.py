@@ -15,8 +15,9 @@ from sqlalchemy.orm import Session
 from ..contracts.rest import FeedbackRequest, NowNextResponse, ScheduleItem, ScheduleResponse
 from ..models.db import Channel, LgContent, PlanItem, PlanVersion, Program, Senior, UserRule, WatchLog
 from . import config, zone_fav, zone_signal
+from .breaks import in_break, parse_breaks
 from .genres import genres_of
-from .plan import Entry, Plan
+from .plan import NORMAL, Entry, Plan
 from .planner import BUDGET, build_plan, wake_and_sleep
 from .preference import Profile, build_profile
 from .quality import Report, check_plan
@@ -104,6 +105,56 @@ def load_inputs(session: Session, senior_id: str, day: date) -> DayInputs:
         numbered,
         zone_fav.load(session, senior_id),
         zone_signal.load(session, senior_id),
+        v2=_v2_inputs(session, senior_id, day),
+    )
+
+
+def _v2_inputs(session: Session, senior_id: str, day: date) -> Any:
+    """ENGINE_VERSION=v2 면 팀원 v2 입력(점수 캐시 포함)을 같이 싣는다 (D107). v1 이면 None."""
+    from . import zone_core  # zone_core 가 이 파일을 읽으므로 여기서
+
+    if zone_core.engine() != "v2":
+        return None
+    from ..engine_v2.service import load_inputs as v2_load
+
+    return zone_core._V2(v2_load(session, senior_id, day))
+
+
+def whole_plan(i: DayInputs) -> Plan:
+    """그날 하루 전체를 지금 엔진으로 짠다 (D107). 처음 짜기·다시 짜기 모두 여기를 거쳐 한 엔진만 쓴다.
+    v2 면 팀원 v2 build_plan 결과를 우리 Plan 모양으로 옮긴다 (저장·변경 기록·지금 칸 고정은 그대로 v1 것)."""
+    if i.v2 is None:
+        return build_plan(i.programs, i.lg_contents, i.senior, i.profile, i.rules, i.day, i.numbered_channels)
+    from ..engine_v2.planner import build_plan as v2_build
+    from ..engine_v2.reason import make_reason as v2_reason
+    from .plan import PIN
+
+    x = i.v2.x
+    raw = v2_build(x.programs, x.lg, x.senior, x.profile, x.rules, i.day, x.extra)
+    entries = [
+        Entry(
+            e.program_id,
+            e.channel_id,
+            e.title,
+            e.start,
+            e.end,
+            e.score,
+            e.kind,
+            source=e.source,
+            role=PIN if e.pinned else NORMAL,
+            reason=v2_reason(e, x.profile),
+        )
+        for e in raw
+        if _v1_rules_allow(i, e)
+    ]
+    return Plan(
+        entries,
+        floor=0.0,
+        budget_min=i.profile.daily_budget_min,
+        hours=set(),
+        knows_taste=True,
+        day=i.day,
+        scores={e.program_id: e.score for e in raw},
     )
 
 
@@ -125,7 +176,7 @@ def make_schedule(
     now(가상 시각)를 주면 그 전에 시작한 칸은 그대로 두고 뒤만 다시 짬 (D60). 없으면 하루 전체를 새로 짬."""
     i = load_inputs(session, senior_id, day)
     if now is None:
-        plan = build_plan(i.programs, i.lg_contents, i.senior, i.profile, i.rules, i.day, i.numbered_channels)
+        plan = whole_plan(i)
     else:
         plan = replan_after(session, i, now, freed)
     return save_and_respond(session, senior_id, day, plan, reason)
@@ -145,7 +196,7 @@ def replan_after(
         )
     )
     if not saved:
-        return build_plan(i.programs, i.lg_contents, i.senior, i.profile, i.rules, i.day, i.numbered_channels)
+        return whole_plan(i)
     locked = [x for x in saved if x.start is not None and x.end is not None and x.start <= now]
     entries = [e for e in (_locked_entry(session, x) for x in locked) if e is not None]
     return replan_locked(i, entries, max([now, *(x.end for x in locked)]), freed)
@@ -155,7 +206,7 @@ def replan_locked(
     i: DayInputs, entries: list[Entry], lock_end: datetime, freed: tuple[datetime, datetime] | None = None
 ) -> Plan:
     """replan_after 의 계산 부분 (DB 없이): 고정 칸 entries 는 그대로, lock_end 이후 시작하는 칸만 다시 짠다."""
-    series = {e.source.series_key if isinstance(e.source, Program) else e.program_id for e in entries}
+    series = {_series_of(e) for e in entries}
     # 고정 칸 시리즈·LG 콘텐츠는 다시 안 넣음 (M4 · 같은 LG 1번)
     minutes = lambda kinds: sum(e.minutes for e in entries if e.kind in kinds)
     prof = i.profile
@@ -168,9 +219,14 @@ def replan_locked(
     )
     # 먼저 하루 전체를 지금 입력으로 짜 본다: 고정 시각 전 칸이 고정 칸과 똑같으면 그 하루표의 뒤를 그대로 씀.
     # 수락·좋아요처럼 그날 입력이 안 바뀌는 반응이면 뒤 칸이 흔들리지 않는다 (D80). 다르면 고정 뒤만 다시 짬
-    whole = build_plan(i.programs, i.lg_contents, i.senior, i.profile, i.rules, i.day, i.numbered_channels)
+    whole = whole_plan(i)
     if _same_slots([e for e in whole.entries if e.start < lock_end], entries):
         rest = whole
+    elif (
+        i.v2 is not None
+    ):  # v2 는 규칙에 '이 시각 뒤만'이 없어 하루 전체에서 뒤 칸만 꺼냄 (고정 칸 시리즈 빼고)
+        rest = whole
+        rest.entries = [e for e in whole.entries if _series_of(e) not in series]
     else:
         rules = RuleSet(i.rules.rows, i.day, i.senior.wake_time, not_before=lock_end, locked_series=series)
         rules.drop_prefers_met(
@@ -183,6 +239,28 @@ def replan_locked(
     if freed is not None:
         _replace_freed(rest, i, profile, lock_end, freed)
     return rest
+
+
+def _v1_rules_allow(i: DayInputs, e) -> bool:
+    """v2 가 아직 안 지키는 어르신 규칙을 우리가 한 번 더 거름 (D107): 식사·약 같은 고정 비움 시간, 'LG 이거 빼 줘',
+    '그만 볼래' 뒤, 쉬어가기(반복 거절), 리모컨 번호 없는 채널. 빠진 자리는 비워 둠 (v2 가 다시 채우지 않음)."""
+    p = e.source
+    key = p.series_key if isinstance(p, Program) else e.program_id
+    pinned = i.rules.is_pinned(key)
+    if not i.rules.allows_start(e.start) or i.rules.blocks(key, genres_of(p) if p is not None else []):
+        return False
+    if in_break(e.start, parse_breaks(i.senior)):
+        return False
+    if isinstance(p, Program):
+        if p.channel_id not in i.numbered_channels:
+            return False
+        if key in i.profile.paused and not pinned:
+            return False
+    return True
+
+
+def _series_of(e: Entry) -> str:
+    return e.source.series_key if isinstance(e.source, Program) else e.program_id
 
 
 def _same_slots(a: list[Entry], b: list[Entry]) -> bool:
