@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from ..contracts.rest import (
     FeedbackRequest,
+    FeedbackUndoRequest,
     InterestsBody,
     InterestsResponse,
     NowNextResponse,
@@ -41,6 +42,7 @@ from ..engine.rules import RuleSet
 from ..engine.service import (
     DayInputs,
     FeedbackRejected,
+    NothingToUndo,
     ProgramNotFound,
     RuleNotFound,
     SeniorNotFound,
@@ -52,6 +54,7 @@ from ..engine.service import (
     schedule_for_day,
     set_prefer,
     to_items,
+    undo_skip,
 )
 from ..engine.zone import ZoneTopic, build_zone_plan
 from ..models.db import (
@@ -283,6 +286,24 @@ def post_feedback(
         raise HTTPException(422, str(e)) from None
     except ProgramNotFound:
         raise HTTPException(404, f"없는 방송이에요: {req.program_id}") from None
+
+
+@router.post("/{senior_id}/feedback/undo", response_model=ScheduleResponse)
+def post_feedback_undo(
+    senior_id: str,
+    req: FeedbackUndoRequest,
+    session: Annotated[Session, Depends(get_session)],
+) -> ScheduleResponse:
+    """'다음에'(오늘만 빼기) 되돌리기 → 빼기 전 하루표. 되돌릴 게 없으면 409."""
+    check_at(req.at)
+    try:
+        return undo_skip(session, senior_id, req.program_id, req.at)
+    except SeniorNotFound:
+        raise HTTPException(404, f"없는 어르신이에요: {senior_id}") from None
+    except ProgramNotFound:
+        raise HTTPException(404, f"없는 방송이에요: {req.program_id}") from None
+    except NothingToUndo as e:
+        raise HTTPException(409, str(e)) from None
 
 
 # ── 관심사 (자녀 폰 → 엔진 첫 취향 seed_prefs) ──

@@ -582,6 +582,55 @@ def record_feedback(session: Session, senior_id: str, req: FeedbackRequest) -> S
     return make_schedule(session, senior_id, day, reason=f"평가: {req.action}", now=req.at, freed=freed)
 
 
+class NothingToUndo(ValueError):
+    """되돌릴 '오늘만 빼기'가 없음 → API 409."""
+
+
+def undo_skip(session: Session, senior_id: str, program_id: str, at: datetime) -> ScheduleResponse:
+    """'다음에'(오늘만 빼기) 되돌리기 (화면 03): 그날 그 시리즈의 skip_today 규칙을 끄고, 그 반응 기록(next·skipped)을
+    지운 뒤 같은 at 으로 뒤만 다시 짠다. 입력이 빼기 전과 같아져 빼기 전 하루표로 돌아온다 (D80 같은 입력 = 같은 결과).
+    at 전에 이미 시작한 칸은 고정이라, 뺀 방송 시각이 지났으면 그 칸은 안 돌아온다."""
+    senior = session.get(Senior, senior_id)
+    if senior is None:
+        raise SeniorNotFound(senior_id)
+    src = session.get(Program, program_id) or session.get(LgContent, program_id)
+    if src is None:
+        raise ProgramNotFound(program_id)
+    series = src.series_key if isinstance(src, Program) else src.id
+    day = plan_day_of(senior, at)
+    rules = list(
+        session.scalars(
+            select(UserRule).where(
+                UserRule.senior_id == senior_id,
+                UserRule.kind == "skip_today",
+                UserRule.target == series,
+                UserRule.date == day.isoformat(),
+                UserRule.active.is_(True),
+            )
+        )
+    )
+    if not rules:
+        raise NothingToUndo(f"오늘 뺀 방송이 아니에요: {program_id}")
+    for r in rules:
+        r.active = False
+    wake, sleep = wake_and_sleep(senior, day)
+    feedback, end_reason = FEEDBACK_LOG["later"]
+    for log in session.scalars(
+        select(WatchLog).where(
+            WatchLog.senior_id == senior_id,
+            WatchLog.series_key == series,
+            WatchLog.feedback == feedback,
+            WatchLog.end_reason == end_reason,
+            WatchLog.how_started == "plan",
+            WatchLog.started_at >= wake,
+            WatchLog.started_at < sleep,
+        )
+    ):
+        session.delete(log)
+    session.commit()
+    return make_schedule(session, senior_id, day, reason="되돌리기: later", now=at)
+
+
 def schedule_for_day(
     session: Session, senior_id: str, day: date, at: datetime | None = None
 ) -> ScheduleResponse:

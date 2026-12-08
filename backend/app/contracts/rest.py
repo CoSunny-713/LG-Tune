@@ -75,6 +75,13 @@ class ScheduleItem(BaseModel):
     )
 
 
+class FeedbackUndoRequest(BaseModel):
+    """'다음에'(오늘만 빼기) 되돌리기 (화면 03 편성표의 되돌리기)."""
+
+    program_id: str = Field(description="뺀 칸의 program_id")
+    at: datetime = Field(description="가상 시각. 이 시각 전에 시작한 칸은 그대로")
+
+
 class ScheduleResponse(BaseModel):
     senior_id: str
     date: str = Field(description="YYYY-MM-DD")

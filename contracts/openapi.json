@@ -191,6 +191,59 @@
         }
       }
     },
+    "/api/schedules/{senior_id}/feedback/undo": {
+      "post": {
+        "tags": [
+          "schedules"
+        ],
+        "summary": "Post Feedback Undo",
+        "description": "'다음에'(오늘만 빼기) 되돌리기 → 빼기 전 하루표. 되돌릴 게 없으면 409.",
+        "operationId": "post_feedback_undo_api_schedules__senior_id__feedback_undo_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackUndoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/schedules/{senior_id}/interests": {
       "get": {
         "tags": [
@@ -4247,6 +4300,28 @@
         ],
         "title": "FeedbackRequest",
         "description": "하루표 칸에 대한 반응 (TV 화면에서 보냄)."
+      },
+      "FeedbackUndoRequest": {
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "title": "Program Id",
+            "description": "뺀 칸의 program_id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At",
+            "description": "가상 시각. 이 시각 전에 시작한 칸은 그대로"
+          }
+        },
+        "type": "object",
+        "required": [
+          "program_id",
+          "at"
+        ],
+        "title": "FeedbackUndoRequest",
+        "description": "'다음에'(오늘만 빼기) 되돌리기 (화면 03 편성표의 되돌리기)."
       },
       "HTTPValidationError": {
         "properties": {

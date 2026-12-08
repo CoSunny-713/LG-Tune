@@ -61,6 +61,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schedules/{senior_id}/feedback/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Feedback Undo
+         * @description '다음에'(오늘만 빼기) 되돌리기 → 빼기 전 하루표. 되돌릴 게 없으면 409.
+         */
+        post: operations["post_feedback_undo_api_schedules__senior_id__feedback_undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/schedules/{senior_id}/interests": {
         parameters: {
             query?: never;
@@ -1387,6 +1407,23 @@ export interface components {
              * @description 본 시간(분). 모르면 비움
              */
             watched_min?: number | null;
+        };
+        /**
+         * FeedbackUndoRequest
+         * @description '다음에'(오늘만 빼기) 되돌리기 (화면 03 편성표의 되돌리기).
+         */
+        FeedbackUndoRequest: {
+            /**
+             * Program Id
+             * @description 뺀 칸의 program_id
+             */
+            program_id: string;
+            /**
+             * At
+             * Format: date-time
+             * @description 가상 시각. 이 시각 전에 시작한 칸은 그대로
+             */
+            at: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -3492,6 +3529,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["FeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_feedback_undo_api_schedules__senior_id__feedback_undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackUndoRequest"];
             };
         };
         responses: {
