@@ -29,6 +29,9 @@ def judge(text: str, want: str, llm=None) -> tuple[str, str]:
     """(판정, 엔진 답). 판정 = ok 맞게 실행 · ask_ok 맞게 되물음 · ask_wrong 틀리게 되물음 · miss 못 알아들음 · bad 틀리게 실행"""
     p = asyncio.run(voice.understand(text, ZONES, llm=llm))
     got = "+".join(label(a) for a in p.actions) or "none"
+    for old, new in voice.FALLBACK.items():  # 트로트 ZONE 이 따로 없으면 합쳐진 ZONE 이 정답
+        if not any(z.parts == (old,) for z in ZONES):
+            want = want.replace(f"zone_on:{old}", f"zone_on:{new}")
     if p.status in ("guide", "retry"):
         return ("ok" if want == "none" else "miss"), f"{p.status}"
     if p.status == "confirm":  # 기대값 끝의 ? = 되묻는 게 정답 (돌려 말한 것)

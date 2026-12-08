@@ -28,12 +28,24 @@ RUDE = f"불편하셨다면 죄송해요. “{EXAMPLES[0]}”처럼 말씀해 �
 
 # 테마 ZONE 을 부르는 말 (정규식, 긴 것부터 맞춤). "추억여행" 은 추억 ZONE 의 감성 이름
 ALIASES: dict[str, tuple[str, ...]] = {
-    "memory": ("추억여행", "그때그시절", "옛날생각", "그시절", "추억", "옛날", "복고", "7080"),
+    "memory": (
+        "추억여행",
+        "그때그시절",
+        "우리가사랑한",
+        "옛날생각",
+        "그시절",
+        "추억",
+        "옛날",
+        "복고",
+        "7080",
+    ),
     "trot": ("트로트", "트롯", "뽕짝", "가요(?=무대|존|방송|프로|좀|틀)", "노래"),
-    "travel": ("여행", "관광", "유람", "나들이", "놀러가는"),
-    "food": ("요리", "음식", "먹방", "먹는방송", "밥상", "집밥"),
-    "culture": ("교양", "다큐멘터리", "다큐", "역사"),
+    "travel": ("훌쩍떠나", "떠나고싶은", "여행", "관광", "유람", "나들이", "놀러가는"),
+    "food": ("뭐먹지", "요리", "음식", "먹방", "먹는방송", "밥상", "집밥"),
+    "culture": ("배워볼까", "뭐배워", "교양", "다큐멘터리", "다큐", "역사", "취미", "원예"),
 }
+# 그 테마 ZONE 이 따로 없을 때 대신 갈 곳 (12/8 밤: 트로트 ZONE 은 '그 시절 우리가 사랑한 방송 ZONE' 에 합쳐짐)
+FALLBACK = {"trot": "memory"}
 
 # 자주 나는 인식 오류 → 바른 말 (띄어쓰기 없앤 글자에 적용)
 REPAIRS: tuple[tuple[str, str], ...] = (
@@ -203,12 +215,16 @@ def _has(pat: str, c: str) -> bool:
     return re.search(pat, c) is not None
 
 
+def _by_theme(zones: list[ZoneName]) -> dict[str, ZoneName]:
+    return {z.parts[0]: z for z in zones if len(z.parts) == 1}
+
+
 def find_zone(c: str, zones: list[ZoneName]) -> ZoneName | None:
     """말 속 ZONE. ① 그분 ZONE 이름 그대로 ② 테마를 부르는 말 (두 테마면 그 조합 ZONE, 없으면 먼저 말한 쪽)."""
     named = []
     for z in zones:
         n = compact(z.name).removesuffix("zone").removesuffix("존")
-        if n and n in c:
+        if len(n) >= 2 and n in c:
             named.append((c.find(n), -len(n), z))
     if named:  # 먼저 말한 이름, 같은 자리면 긴 이름 ("추억여행" → 추억 ZONE, "밥상 여행" → 밥상 여행 ZONE)
         return min(named, key=lambda x: x[:2])[2]
@@ -224,7 +240,8 @@ def find_zone(c: str, zones: list[ZoneName]) -> ZoneName | None:
     if not hits:
         return None
     keys = [k for _, k in sorted(hits)]
-    by_theme = {z.parts[0]: z for z in zones if len(z.parts) == 1}
+    by_theme = _by_theme(zones)
+    keys = list(dict.fromkeys(k if k in by_theme else FALLBACK.get(k, k) for k in keys))
     if len(keys) > 1:
         for z in zones:
             if len(z.parts) > 1 and set(z.parts) == set(keys):
@@ -315,7 +332,10 @@ def _fuzzy(c: str, zones: list[ZoneName]) -> Action | None:
         return Action("caption", value="off" if _has(R_CAPTION_OFF, c) else "on", sure=False)
     if near("레시피"):
         return Action("recipe", sure=False)
-    by_theme = {z.parts[0]: z for z in zones if len(z.parts) == 1}
+    by_theme = _by_theme(zones)
+    for old, new in FALLBACK.items():
+        by_theme.setdefault(old, by_theme.get(new))
+    by_theme = {k: z for k, z in by_theme.items() if z}
     words = {
         "추억여행": "memory",
         "추억": "memory",

@@ -51,6 +51,15 @@ def test_nine_commands():
         p = run(text)
         assert (p.status, p.actions[0].intent, p.via) == ("do", intent, "rule"), text
     assert run("추억여행 ZONE 틀어줘").actions[0].zone.ref == "theme:memory"
+    for said, ref in {
+        "오늘 뭐 먹지 존 틀어줘": "theme:food",
+        "훌쩍 떠나고 싶은 오후 존 틀어줘": "theme:travel",
+        "그 시절 우리가 사랑한 방송 존 틀어줘": "theme:memory",
+        "주말에 뭐 배워볼까 존 틀어줘": "theme:culture",
+        "뭐 먹지 존 켜줘": "theme:food",
+    }.items():
+        p = run(said)
+        assert (p.status, p.actions[0].zone.ref) == ("do", ref), said
 
 
 def test_confirm_then_yes_no():
@@ -102,8 +111,11 @@ def test_api_text_and_audio(client):
         "/api/zones/demo1/voice",
         json={"text": "트로트 존 좀 틀어보이소", "candidates": ["홈 화면 보여줘", "트로트 ZONE 틀어줘"]},
     ).json()
-    assert r["status"] == "do" and r["actions"][0]["zone_ref"] == "theme:trot"
-    assert r["match"] == "트로트 ZONE 틀어줘" and r["actions"][0]["api"] == "GET /api/zones/demo1/theme:trot"
+    # 트로트 ZONE 은 '그 시절 우리가 사랑한 방송 ZONE'(theme:memory)에 합쳐져 있음
+    assert r["status"] == "do" and r["actions"][0]["zone_ref"] == "theme:memory"
+    assert (
+        r["match"] == "트로트 ZONE 틀어줘" and r["actions"][0]["api"] == "GET /api/zones/demo1/theme:memory"
+    )
     r = client.post(
         "/api/zones/demo1/voice", json={"text": "이런 거 더 보여줘", "zone_ref": "theme:food"}
     ).json()
