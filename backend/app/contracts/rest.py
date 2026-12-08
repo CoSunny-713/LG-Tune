@@ -724,6 +724,74 @@ class SavedListResponse(BaseModel):
     items: list[SavedItem]
 
 
+class PremiumRequest(BaseModel):
+    """My Point 의 고급 AI 기능 버튼 (12/8 사용자, 화면 09). 지금 보는 방송에서 여행지·요리 이름을 읽음."""
+
+    program_id: str | None = Field(default=None, description="지금 보는 방송. 비우면 찜·시청 기록만으로")
+    dish: str | None = Field(
+        default=None, max_length=20, description="레시피 정리: 요리 이름을 직접 말했을 때"
+    )
+
+
+class TripDay(BaseModel):
+    title: str = Field(description="예: '1일차 · 제주 동쪽'")
+    stops: list[str] = Field(description="들를 곳·할 일 한 줄씩 (일반 안내, 방송 내용 아님)")
+
+
+class TripPlan(BaseModel):
+    """AI 가 쓴 일반 여행 안내. **방송에 나온 일정이 아님**. 요금·운영 시간·예약은 담지 않음 (바뀌는 정보라)."""
+
+    place: str
+    days: list[TripDay]
+    prepare: list[str] = Field(description="챙길 것")
+    notice: str = Field(description="화면에 그대로: '방송 내용이 아니라 AI 가 쓴 일반 안내예요 …'")
+
+
+class PremiumTrip(BaseModel):
+    places: list[SavedPlace] = Field(description="지금 보는 방송의 여행지(있으면 맨 앞) + 찜한 여행지")
+    related: list[ZonePick] = Field(description="그 여행지가 나오는 오늘 남은 방송 (편성표 제목 기준)")
+    plan: TripPlan | None = Field(default=None, description="일반 일정 안내. LLM 이 없거나 실패하면 null")
+
+
+class PremiumRecipe(BaseModel):
+    dish: str | None = Field(description="요리 이름 (말한 것 → 지금 방송). 모르면 null")
+    recipe: Recipe | None = Field(default=None, description="일반 요리법. LLM 이 없거나 실패하면 null")
+    related: list[ZonePick] = Field(description="그 요리가 나오는 오늘 남은 방송")
+
+
+class FavoriteShow(BaseModel):
+    title: str
+    series_key: str
+    minutes: int = Field(description="최근에 본 시간(분). basis=zone 이면 0")
+    next: ZonePick | None = Field(default=None, description="오늘 남은 다음 방송. 없으면 null")
+
+
+class PremiumCollection(BaseModel):
+    basis: Literal["watch", "zone", "none"] = Field(
+        description="watch = 이 ZONE 에서 오래 본 방송 / zone = 기록이 없어 오늘 이 ZONE 방송 / none = 둘 다 없음"
+    )
+    shows: list[FavoriteShow]
+    cast: list[ZoneInterest] = Field(default_factory=list, description="그 방송들에서 오래 본 출연자")
+    saved: list[SavedItem] = Field(default_factory=list, description="이 ZONE 에 찜한 것")
+
+
+class ZonePremium(BaseModel):
+    """My Point 고급 AI 기능 결과 (D99). 요리 = 레시피 정리, 여행 = 여행 플래너, 추억 = 최애 모음.
+    데이터 부분(편성표·찜·시청 기록)은 늘 있고, LLM 일반 정보 부분은 켜져 있고 성공했을 때만 들어감."""
+
+    senior_id: str
+    ref: str
+    kind: Literal["recipe", "trip", "collection"]
+    title: str = Field(description="버튼 이름 (예: 'AI 여행 플래너')")
+    text: str = Field(description="어르신께 보일 한 줄")
+    uses_llm: bool = Field(description="이 기능이 LLM 을 쓸 수 있나 (최애 모음은 false)")
+    general: bool = Field(description="이번 결과에 LLM 일반 정보가 실제로 들어갔나")
+    sample: bool = Field(default=False, description="시연용 예시 정보에 기댐 → 화면 밖에 안내")
+    recipe: PremiumRecipe | None = None
+    trip: PremiumTrip | None = None
+    collection: PremiumCollection | None = None
+
+
 class SaveRequest(BaseModel):
     """찜 버튼 (말 없이)."""
 

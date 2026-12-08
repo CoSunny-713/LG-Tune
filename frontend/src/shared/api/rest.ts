@@ -708,6 +708,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schedules/{senior_id}/zones/my/{ref}/premium": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Zone Premium
+         * @description My Point 고급 AI 기능 (D99, 화면 09). 데이터 부분(편성표·찜·시청 기록)은 늘, LLM 일반 정보는 켜져 있고 성공할 때만.
+         */
+        post: operations["post_zone_premium_api_schedules__senior_id__zones_my__ref__premium_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/commands": {
         parameters: {
             query?: never;
@@ -1380,6 +1400,20 @@ export interface components {
             /** Paths */
             paths?: string[];
         };
+        /** FavoriteShow */
+        FavoriteShow: {
+            /** Title */
+            title: string;
+            /** Series Key */
+            series_key: string;
+            /**
+             * Minutes
+             * @description 최근에 본 시간(분). basis=zone 이면 0
+             */
+            minutes: number;
+            /** @description 오늘 남은 다음 방송. 없으면 null */
+            next?: components["schemas"]["ZonePick"] | null;
+        };
         /**
          * FeedbackRequest
          * @description 하루표 칸에 대한 반응 (TV 화면에서 보냄).
@@ -1783,6 +1817,73 @@ export interface components {
              * @description 가상 시각. 이 시각 전에 시작한 칸은 다시 짜도 안 바뀜
              */
             at: string;
+        };
+        /** PremiumCollection */
+        PremiumCollection: {
+            /**
+             * Basis
+             * @description watch = 이 ZONE 에서 오래 본 방송 / zone = 기록이 없어 오늘 이 ZONE 방송 / none = 둘 다 없음
+             * @enum {string}
+             */
+            basis: "watch" | "zone" | "none";
+            /** Shows */
+            shows: components["schemas"]["FavoriteShow"][];
+            /**
+             * Cast
+             * @description 그 방송들에서 오래 본 출연자
+             */
+            cast?: components["schemas"]["ZoneInterest"][];
+            /**
+             * Saved
+             * @description 이 ZONE 에 찜한 것
+             */
+            saved?: components["schemas"]["SavedItem"][];
+        };
+        /** PremiumRecipe */
+        PremiumRecipe: {
+            /**
+             * Dish
+             * @description 요리 이름 (말한 것 → 지금 방송). 모르면 null
+             */
+            dish: string | null;
+            /** @description 일반 요리법. LLM 이 없거나 실패하면 null */
+            recipe?: components["schemas"]["Recipe"] | null;
+            /**
+             * Related
+             * @description 그 요리가 나오는 오늘 남은 방송
+             */
+            related: components["schemas"]["ZonePick"][];
+        };
+        /**
+         * PremiumRequest
+         * @description My Point 의 고급 AI 기능 버튼 (12/8 사용자, 화면 09). 지금 보는 방송에서 여행지·요리 이름을 읽음.
+         */
+        PremiumRequest: {
+            /**
+             * Program Id
+             * @description 지금 보는 방송. 비우면 찜·시청 기록만으로
+             */
+            program_id?: string | null;
+            /**
+             * Dish
+             * @description 레시피 정리: 요리 이름을 직접 말했을 때
+             */
+            dish?: string | null;
+        };
+        /** PremiumTrip */
+        PremiumTrip: {
+            /**
+             * Places
+             * @description 지금 보는 방송의 여행지(있으면 맨 앞) + 찜한 여행지
+             */
+            places: components["schemas"]["SavedPlace"][];
+            /**
+             * Related
+             * @description 그 여행지가 나오는 오늘 남은 방송 (편성표 제목 기준)
+             */
+            related: components["schemas"]["ZonePick"][];
+            /** @description 일반 일정 안내. LLM 이 없거나 실패하면 null */
+            plan?: components["schemas"]["TripPlan"] | null;
         };
         /**
          * Recipe
@@ -2324,6 +2425,39 @@ export interface components {
              * @default
              */
             text: string;
+        };
+        /** TripDay */
+        TripDay: {
+            /**
+             * Title
+             * @description 예: '1일차 · 제주 동쪽'
+             */
+            title: string;
+            /**
+             * Stops
+             * @description 들를 곳·할 일 한 줄씩 (일반 안내, 방송 내용 아님)
+             */
+            stops: string[];
+        };
+        /**
+         * TripPlan
+         * @description AI 가 쓴 일반 여행 안내. **방송에 나온 일정이 아님**. 요금·운영 시간·예약은 담지 않음 (바뀌는 정보라).
+         */
+        TripPlan: {
+            /** Place */
+            place: string;
+            /** Days */
+            days: components["schemas"]["TripDay"][];
+            /**
+             * Prepare
+             * @description 챙길 것
+             */
+            prepare: string[];
+            /**
+             * Notice
+             * @description 화면에 그대로: '방송 내용이 아니라 AI 가 쓴 일반 안내예요 …'
+             */
+            notice: string;
         };
         /** TtsRequest */
         TtsRequest: {
@@ -3184,6 +3318,51 @@ export interface components {
              * @description 이 방송의 관심 정보 (여행지·요리·가수·종목, D85)
              */
             tags?: components["schemas"]["ZoneTag"][];
+        };
+        /**
+         * ZonePremium
+         * @description My Point 고급 AI 기능 결과 (D99). 요리 = 레시피 정리, 여행 = 여행 플래너, 추억 = 최애 모음.
+         *     데이터 부분(편성표·찜·시청 기록)은 늘 있고, LLM 일반 정보 부분은 켜져 있고 성공했을 때만 들어감.
+         */
+        ZonePremium: {
+            /** Senior Id */
+            senior_id: string;
+            /** Ref */
+            ref: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "recipe" | "trip" | "collection";
+            /**
+             * Title
+             * @description 버튼 이름 (예: 'AI 여행 플래너')
+             */
+            title: string;
+            /**
+             * Text
+             * @description 어르신께 보일 한 줄
+             */
+            text: string;
+            /**
+             * Uses Llm
+             * @description 이 기능이 LLM 을 쓸 수 있나 (최애 모음은 false)
+             */
+            uses_llm: boolean;
+            /**
+             * General
+             * @description 이번 결과에 LLM 일반 정보가 실제로 들어갔나
+             */
+            general: boolean;
+            /**
+             * Sample
+             * @description 시연용 예시 정보에 기댐 → 화면 밖에 안내
+             * @default false
+             */
+            sample: boolean;
+            recipe?: components["schemas"]["PremiumRecipe"] | null;
+            trip?: components["schemas"]["PremiumTrip"] | null;
+            collection?: components["schemas"]["PremiumCollection"] | null;
         };
         /** ZonePreview */
         ZonePreview: {
@@ -4990,6 +5169,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_zone_premium_api_schedules__senior_id__zones_my__ref__premium_post: {
+        parameters: {
+            query: {
+                /** @description 가상 시각 (필수) */
+                at: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PremiumRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZonePremium"];
+                };
             };
             /** @description Validation Error */
             422: {

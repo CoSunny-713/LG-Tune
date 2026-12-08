@@ -6,6 +6,7 @@
 - GET    /api/schedules/{senior_id}/saved?zone=                       찜 목록 (zone 을 주면 그 ZONE 것만)
 - POST   /api/schedules/{senior_id}/saved                             찜 버튼 {program_id, at, zone?}
 - DELETE /api/schedules/{senior_id}/saved/{saved_id}                  찜 빼기
+- POST   /api/schedules/{senior_id}/zones/my/{ref}/premium?at=         My Point 고급 AI 기능 (D99): 요리 레시피 정리 · 여행 플래너 · 추억 최애 모음
 
 ZONE 안에서 하는 말은 POST /api/commands 에 zone 을 실어 보냄 (실행 그래프의 질문·기억 갈래, 필수 규칙 그대로).
 demo=true 는 '다음 ZONE' 을 가상 가구로 계산 — 응답에 virtual=true 로 표시 (실제 고객 결과 아님).
@@ -19,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from ..contracts.rest import (
     AgentOverview,
+    PremiumRequest,
     SavedItem,
     SavedListResponse,
     SavedPlacesResponse,
@@ -27,13 +29,15 @@ from ..contracts.rest import (
     ZoneFavorites,
     ZoneFavoritesRequest,
     ZoneMove,
+    ZonePremium,
 )
 from ..engine import config
-from ..engine.agents import main_agent, registry, zone_feature, zone_schedule
+from ..engine.agents import main_agent, registry, zone_feature, zone_premium, zone_schedule
 from ..engine.agents import zone_content as Z
 from ..engine.service import load_inputs, plan_day_of
 from ..engine.zone_shelf import Lookahead
 from ..models.db import LgContent, Program, Senior
+from ..settings import settings
 from .schedules import check_at, get_session
 
 router = APIRouter()
@@ -186,3 +190,32 @@ def delete_saved(senior_id: str, saved_id: int, db: Db) -> Response:
     if not Z.unsave(db, senior_id, saved_id):
         raise HTTPException(404, f"없는 찜이에요: {saved_id}")
     return Response(status_code=204)
+
+
+def _premium_llm():
+    """일반 정보(요리법·여행 안내)용 LLM. fake·test 프로필이면 안 씀 (네트워크 금지) → 데이터 부분만 나감."""
+    if settings.profile == "test" or settings.llm_provider == "fake":
+        return None
+    from ..engine.usage import metered
+    from ..llm import make_llm
+
+    return metered(make_llm(settings), "zone.premium_llm", provider=settings.llm_provider)
+
+
+@router.post("/{senior_id}/zones/my/{ref}/premium", response_model=ZonePremium)
+def post_zone_premium(
+    senior_id: str,
+    ref: str,
+    body: PremiumRequest,
+    db: Db,
+    at: Annotated[datetime, Query(description="가상 시각 (필수)")],
+) -> ZonePremium:
+    """My Point 고급 AI 기능 (D99, 화면 09). 데이터 부분(편성표·찜·시청 기록)은 늘, LLM 일반 정보는 켜져 있고 성공할 때만."""
+    senior, agent = _senior(db, senior_id), _agent(db, senior_id, ref)
+    check_at(at)
+    if body.program_id and db.get(Program, body.program_id) is None:
+        raise HTTPException(404, f"없는 방송이에요: {body.program_id}")
+    try:
+        return zone_premium.run(db, senior, agent, at, body, _premium_llm(), settings.llm_timeout_s)
+    except zone_premium.NoPremium:
+        raise HTTPException(404, f"{agent.zone_label}에는 고급 기능이 없어요") from None

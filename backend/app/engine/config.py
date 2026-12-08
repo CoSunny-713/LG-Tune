@@ -405,6 +405,16 @@ BIG_EVENT_WORDS = ("월드컵", "올림픽", "아시안게임", "WBC", "국가�
 ZONE_EVENT_BOOST = 0.5
 ZONE_FAVORITE_OPTIONS = 30  # 고를 수 있는 보기 수
 RECIPE_MAX_ITEMS, RECIPE_MAX_LINE = 8, 80  # 일반 요리법: 재료·순서 줄 수와 한 줄 길이 상한
+# My Point 고급 AI 기능 (D99, 12/8 사용자): CATEGORY_ZONES key → (종류, 버튼 이름). 없는 ZONE 은 404
+ZONE_PREMIUM = {
+    "cooking": ("recipe", "AI 레시피 정리"),
+    "travel": ("trip", "AI 여행 플래너"),
+    "memory": ("collection", "AI 최애 모음"),
+}
+TRIP_MAX_DAYS, TRIP_MAX_STOPS, TRIP_MAX_PREPARE, TRIP_MAX_LINE = 2, 4, 5, 60  # 일반 여행 안내 상한
+PREMIUM_RELATED = 3  # 같이 보여 줄 오늘 방송 수
+PREMIUM_COLLECTION_DAYS = 60  # 최애 모음: 최근 며칠 시청 기록
+PREMIUM_COLLECTION_SHOWS, PREMIUM_COLLECTION_CAST = 5, 3
 ZONE_INTEREST_MAX = 3  # 카드의 '관심' 줄 수 (가수·장르·종목·여행지)
 # 제목 속 말 → 종목 (편성표에 종목 칸이 없어 제목·세부 장르로만 앎). 긴 말 먼저 볼 필요 없는 것만
 SPORT_WORDS = {
