@@ -119,6 +119,28 @@ def v2_client(tmp_path, monkeypatch):
     app.dependency_overrides.pop(get_session, None)
 
 
+@pytest.fixture
+def v1_client(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "engine_version", "v1")
+
+    def session_on_tmp_db():
+        yield from open_session(tmp_path / "t.db")
+
+    app.dependency_overrides[get_session] = session_on_tmp_db
+    yield TestClient(app)
+    app.dependency_overrides.pop(get_session, None)
+
+
+def test_engine_version_v1_still_works(v1_client):
+    """ENGINE_VERSION=v1 이면 기본이 v2 여도 이전 엔진이 같은 모양으로 답한다."""
+    r = v1_client.get("/api/schedules/s1", params={"date": "2026-12-01"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["senior_id"] == "s1" and body["items"]
+    keys = {"program_id", "channel_id", "channel_number", "title", "start", "end", "score", "reason", "kind"}
+    assert keys <= set(body["items"][0])
+
+
 @pytest.mark.parametrize("senior_id", ["s1", "s2", "s3"])
 def test_api_shape_same_with_v2(v2_client, senior_id):
     r = v2_client.get(f"/api/schedules/{senior_id}", params={"date": "2026-12-01"})
@@ -812,10 +834,11 @@ def test_final_switch_defaults():
     assert state["FILLER_MODE"] is None and state["SEED_ALPHA_MIN"] == 0.0 and state["DISCOVERY_SLOTS"] == 1
 
 
-def test_engine_version_default_is_v1():
+def test_engine_version_default_is_v2(monkeypatch):
     from app.settings import Settings
 
-    assert Settings(_env_file=None).engine_version == "v1"
+    monkeypatch.delenv("ENGINE_VERSION", raising=False)
+    assert Settings(_env_file=None).engine_version == "v2"
 
 
 def test_filter_unfit_switch(monkeypatch):

@@ -102,9 +102,17 @@ def test_view_missed_top5_are_not_in_plan_and_have_reason(client):
     missed = data["missed"]
     assert 0 < len(missed) <= 5
     assert all(m["program_id"] not in planned for m in missed)
-    assert all(m["why"] in MISSED_REASONS for m in missed)
+    assert all(m["why"] for m in missed)  # 기본 엔진(v2)은 v1 보다 이유 종류가 많다
     scores = [m["score"] for m in missed]
     assert scores == sorted(scores, reverse=True)
+
+
+def test_view_missed_reasons_with_v1_engine(client, monkeypatch):
+    from app.settings import settings
+
+    monkeypatch.setattr(settings, "engine_version", "v1")
+    data = _view_data(client.get("/api/schedules/s1/view").text)
+    assert data["missed"] and all(m["why"] in MISSED_REASONS for m in data["missed"])
 
 
 def test_view_marks_excluded_series_as_rule(client):
