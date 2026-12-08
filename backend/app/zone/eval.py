@@ -1,0 +1,334 @@
+"""ZONE 이 사람마다·취향 따라 바뀌나 (가상 어르신 시험, 12/8). 팀 엔진은 읽기만 — 화면 API 와 같은 함수를 부른다.
+
+임시 DB(팀 샘플) 위에 편성표 며칠치를 깔고, 숨긴 '진짜 취향'으로 시청 기록을 만든 뒤
+n일째 아침에 service.zone_list / zone_schedule 을 부른다. 엔진·ZONE 은 진짜 취향을 모르고 기록만 본다.
+
+재는 것
+- 1위 적중: '나의 ZONE' 맨 앞 테마 ZONE 이 그분이 제일 좋아하는 테마인가
+- ZONE 안 맞춤: 좋아하는 테마 ZONE 편성 중 그분이 즐겨 본 프로그램 비율 vs 다른 사람(같은 테마 아님) 기준값
+- 따라가기: 15일째부터 취향이 바뀌는 사람은 15·16·17·18·22일째 1위가 새 취향으로 옮겨 가나
+- 조합 ZONE: 두세 테마를 섞어 보는 사람에게만 조합 제안이 뜨나 (한 테마 애호가에겐 안 떠야)
+
+편성: --epg 로 U+ 스냅샷 JSON(channels·programs, 4일)을 주면 그걸 날마다 돌려 씀. 없으면 팀 샘플 하루를 날마다 복사.
+실행: cd backend && uv run python -m app.zone.eval --epg <스냅샷.json> [--n 3] [--seed 0]
+"""
+
+import argparse
+import json
+import random
+import tempfile
+from collections import defaultdict
+from dataclasses import dataclass, field
+from datetime import date, datetime, time, timedelta
+from pathlib import Path
+
+from sqlalchemy import select
+
+from ..api.schedules import open_session
+from ..models.db import Channel, Program, Senior, WatchLog
+from . import service
+from .themes import BY_KEY, themes_of
+
+DAY1 = date(2026, 11, 10)  # 1일째 (시연일 12/1 과 안 겹치게)
+SHIFT = 15  # 이날부터 바뀐 취향으로 봄
+DAYS = (8, 14, 15, 16, 17, 18, 22)
+
+# (이름, 처음 취향, 바뀐 취향). 테마 키 = themes.THEMES, "etc" = 테마 밖 방송
+PEOPLE: list[tuple[str, dict[str, float], dict[str, float] | None]] = [
+    ("요리 애호", {"food": 0.7, "etc": 0.3}, None),
+    ("트로트 애호", {"trot": 0.7, "etc": 0.3}, None),
+    ("여행 애호", {"travel": 0.7, "etc": 0.3}, None),
+    ("교양 애호", {"culture": 0.7, "etc": 0.3}, None),
+    ("요리+여행", {"food": 0.4, "travel": 0.4, "etc": 0.2}, None),
+    ("요리+여행+추억", {"food": 0.3, "travel": 0.3, "memory": 0.25, "etc": 0.15}, None),
+    ("트로트→요리", {"trot": 0.7, "etc": 0.3}, {"food": 0.7, "etc": 0.3}),
+    ("여행→교양", {"travel": 0.7, "etc": 0.3}, {"culture": 0.7, "etc": 0.3}),
+]
+MIXERS = {"요리+여행", "요리+여행+추억"}
+
+
+@dataclass
+class Person:
+    sid: str
+    label: str
+    first: dict[str, float]
+    after: dict[str, float] | None
+    rng: random.Random
+    daily_min: int
+    fav: dict[str, set[str]] = field(default_factory=dict)  # 테마 → 즐겨 보는 프로그램 (그 테마 안 절반)
+
+    def taste(self, n: int) -> dict[str, float]:
+        return self.after if self.after and n >= SHIFT else self.first
+
+    def top(self, n: int) -> str:
+        t = self.taste(n)
+        return max((k for k in t if k != "etc"), key=lambda k: t[k])
+
+    def tops(self, n: int) -> set[str]:
+        """똑같이 좋아하는 테마가 둘이면 둘 다 정답 (요리+여행)."""
+        t = self.taste(n)
+        best = max(v for k, v in t.items() if k != "etc")
+        return {k for k, v in t.items() if k != "etc" and v == best}
+
+
+def _load_epg(path: str | None, session) -> list[list[dict]]:
+    """날짜별 방송 줄 (스냅샷이면 4일, 아니면 팀 샘플 하루)."""
+    if not path:
+        rows = [
+            {
+                "channel_id": p.channel_id,
+                "title": p.title,
+                "series_key": p.series_key,
+                "genre": p.genre,
+                "genres": list(p.genres or []),
+                "start": p.start,
+                "end": p.end,
+                "is_new": p.is_new,
+                "is_live": p.is_live,
+            }
+            for p in session.scalars(select(Program))
+        ]
+        return [rows]
+    snap = json.loads(Path(path).read_text(encoding="utf-8"))
+    have = {c.id for c in session.scalars(select(Channel))}
+    for c in snap["channels"]:
+        if c["id"] not in have:
+            session.add(Channel(id=c["id"], number=c["number"], name=c["name"]))
+    by_day: dict[date, list[dict]] = defaultdict(list)
+    for p in snap["programs"]:
+        s, e = datetime.fromisoformat(p["start"]), datetime.fromisoformat(p["end"])
+        by_day[s.date()].append({**p, "start": s, "end": e})
+    return [by_day[d] for d in sorted(by_day)]
+
+
+def build_db(epg: str | None, n_days: int):
+    path = Path(tempfile.mkdtemp()) / "zone_eval.db"
+    s = next(open_session(path))
+    days = _load_epg(epg, s)
+    for n in range(1, n_days + 1):
+        src = days[(n - 1) % len(days)]
+        d = DAY1 + timedelta(days=n - 1)
+        for i, p in enumerate(src):
+            shift = datetime.combine(d, time()) - datetime.combine(p["start"].date(), time())
+            s.add(
+                Program(
+                    id=f"e{n}-{i}",
+                    channel_id=p["channel_id"],
+                    title=p["title"],
+                    series_key=p["series_key"],
+                    genre=p["genre"],
+                    genres=list(p.get("genres") or []),
+                    start=p["start"] + shift,
+                    end=p["end"] + shift,
+                    cast=[],
+                    is_new=bool(p.get("is_new")),
+                    is_live=bool(p.get("is_live")),
+                )
+            )
+    s.commit()
+    return s
+
+
+def _theme(p: Program) -> list[str]:
+    return themes_of(p) or ["etc"]
+
+
+def make_people(s, n: int, seed: int) -> list[Person]:
+    base = s.get(Senior, "s1")
+    rng = random.Random(seed)
+    series_by_theme: dict[str, set[str]] = defaultdict(set)
+    for p in s.scalars(select(Program)):
+        for k in _theme(p):
+            series_by_theme[k].add(p.series_key)
+    out = []
+    for label, first, after in PEOPLE:
+        for j in range(n):
+            sid = f"ev-{len(out)}"
+            s.add(
+                Senior(
+                    id=sid,
+                    name=f"{label} {j + 1}",
+                    age=base.age,
+                    wake_time="06:30",
+                    sleep_time="22:30",
+                    pref_source=base.pref_source,
+                    seed_prefs={},
+                    family_picks=[],
+                )
+            )
+            r = random.Random(rng.random())
+            fav = {k: set(r.sample(sorted(v), max(1, len(v) // 2))) for k, v in series_by_theme.items()}
+            out.append(Person(sid, label, first, after, r, r.choice((180, 240, 300)), fav))
+    s.commit()
+    return out
+
+
+def simulate_day(s, person: Person, n: int) -> None:
+    """n일째 시청: 시간 순으로 훑으며 좋아하는 테마·즐겨 보는 프로그램일수록 골라 봄 (하루 시청량까지)."""
+    d = DAY1 + timedelta(days=n - 1)
+    lo, hi = datetime.combine(d, time(7)), datetime.combine(d, time(22))
+    progs = s.scalars(
+        select(Program).where(Program.start >= lo, Program.start < hi).order_by(Program.start, Program.id)
+    ).all()
+    taste, r = person.taste(n), person.rng
+    free, used = lo, 0.0
+    for p in progs:
+        if p.start < free or used >= person.daily_min:
+            continue
+        ks = _theme(p)
+        w = max(taste.get(k, 0.0) for k in ks)
+        if w == 0:
+            continue
+        liked = any(p.series_key in person.fav.get(k, ()) for k in ks)
+        if r.random() > w * (0.5 if liked else 0.12):
+            continue
+        dur = (p.end - p.start).total_seconds() / 60
+        m = round(dur * r.uniform(0.6, 1.0) if liked else dur * r.uniform(0.15, 0.6), 1)
+        s.add(
+            WatchLog(
+                senior_id=person.sid,
+                channel_id=p.channel_id,
+                series_key=p.series_key,
+                genre=p.genre,
+                genres=list(p.genres or []),
+                cast=[],
+                started_at=p.start,
+                watched_min=m,
+                how_started="chosen" if r.random() < 0.7 else "auto",
+            )
+        )
+        free, used = p.start + timedelta(minutes=m), used + m
+
+
+@dataclass
+class Row:
+    label: str
+    n: int
+    top_true: str
+    top_zone: str | None
+    ok: bool
+    fav_share: float | None  # 좋아하는 테마 ZONE 편성 중 즐겨 보는 프로그램 분 비율
+    base_share: float | None  # 같은 ZONE 을 그 테마 애호가가 아닌 사람이 받았을 때 비율 (기대값)
+    mix: str | None
+    zone_items: frozenset[str]
+
+
+def _share(items, fav: set[str], keys: dict[str, str]) -> float | None:
+    tot = sum((i.end - i.start).total_seconds() for i in items)
+    if not tot:
+        return None
+    hit = sum((i.end - i.start).total_seconds() for i in items if keys[i.program_id] in fav)
+    return hit / tot
+
+
+def measure(s, people: list[Person], n: int) -> list[Row]:
+    d = DAY1 + timedelta(days=n - 1)
+    keys = dict(s.execute(select(Program.id, Program.series_key)).all())
+    plans: dict[tuple[str, str], list] = {}
+    rows = []
+    for p in people:
+        lst = service.zone_list(s, p.sid, d, None)
+        themes = [z for z in lst.zones if z.kind == "theme"]
+        top = p.top(n)
+        items = service.zone_schedule(s, p.sid, f"theme:{top}", d, None).items
+        plans[(p.sid, top)] = items
+        rows.append(
+            Row(
+                p.label,
+                n,
+                top,
+                themes[0].ref[6:] if themes else None,
+                bool(themes) and themes[0].ref[6:] in p.tops(n),
+                _share(items, p.fav.get(top, set()), keys),
+                None,
+                lst.mix_suggestion.name if lst.mix_suggestion else None,
+                frozenset(i.program_id for i in items),
+            )
+        )
+    # 기준값: 같은 테마 ZONE 을 '그 테마가 1위가 아닌' 사람들 편성으로 쟀을 때 이 사람의 즐겨 보는 프로그램 비율
+    for p, row in zip(people, rows, strict=True):
+        others = [q for q in people if q.top(n) != row.top_true]
+        vals = []
+        for q in others[:6]:
+            k = (q.sid, row.top_true)
+            if k not in plans:
+                plans[k] = service.zone_schedule(s, q.sid, f"theme:{row.top_true}", d, None).items
+            v = _share(plans[k], p.fav.get(row.top_true, set()), keys)
+            if v is not None:
+                vals.append(v)
+        row.base_share = sum(vals) / len(vals) if vals else None
+    return rows
+
+
+def run(epg: str | None, n: int = 3, seed: int = 0, days: tuple[int, ...] = DAYS) -> list[Row]:
+    s = build_db(epg, max(days))
+    people = make_people(s, n, seed)
+    out: list[Row] = []
+    done = 0
+    for day in sorted(days):
+        for k in range(done + 1, day):
+            for p in people:
+                simulate_day(s, p, k)
+        s.commit()
+        done = day - 1
+        out += measure(s, people, day)
+    s.close()
+    return out
+
+
+def pct(x: float | None) -> str:
+    return "-" if x is None else f"{x * 100:.0f}%"
+
+
+def report(rows: list[Row]) -> str:
+    name = {k: v.name for k, v in BY_KEY.items()}
+    lines = ["사람 | 날 | 진짜 1위 | 나의 ZONE 1위 | 즐겨 보는 프로그램 비율 (기준) | 조합 제안"]
+    by: dict[tuple[str, int], list[Row]] = defaultdict(list)
+    for r in rows:
+        by[(r.label, r.n)].append(r)
+    for (label, n), rs in sorted(by.items(), key=lambda x: ([p[0] for p in PEOPLE].index(x[0][0]), x[0][1])):
+        hit = sum(r.ok for r in rs)
+        fs = [r.fav_share for r in rs if r.fav_share is not None]
+        bs = [r.base_share for r in rs if r.base_share is not None]
+        mixes = sorted({r.mix for r in rs if r.mix})
+        lines.append(
+            f"{label} | {n} | {name[rs[0].top_true]} | {hit}/{len(rs)} | "
+            f"{pct(sum(fs) / len(fs) if fs else None)} ({pct(sum(bs) / len(bs) if bs else None)}) | "
+            f"{sum(r.mix is not None for r in rs)}/{len(rs)} {', '.join(mixes)}"
+        )
+    # 사람마다 다른가: 같은 테마 ZONE 을 받은 두 사람 편성이 얼마나 겹치나 (마지막 날)
+    last = max(r.n for r in rows)
+    same = defaultdict(list)
+    for r in rows:
+        if r.n == last:
+            same[r.top_true].append(r.zone_items)
+    ov = []
+    for sets in same.values():
+        for i in range(len(sets)):
+            for j in range(i + 1, len(sets)):
+                u = sets[i] | sets[j]
+                if u:
+                    ov.append(len(sets[i] & sets[j]) / len(u))
+    lines.append(
+        f"같은 테마 ZONE 두 사람 편성 겹침 ({last}일째, 평균): {pct(sum(ov) / len(ov) if ov else None)}"
+    )
+    single = [r for r in rows if r.label not in MIXERS and r.n >= 8]
+    mixers = [r for r in rows if r.label in MIXERS and r.n >= 8]
+    lines.append(
+        f"조합 제안: 섞어 보는 사람 {sum(r.mix is not None for r in mixers)}/{len(mixers)}, "
+        f"한 테마 애호·바뀌는 사람 {sum(r.mix is not None for r in single)}/{len(single)}"
+    )
+    return "\n".join(lines)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--epg", default=None)
+    ap.add_argument("--n", type=int, default=3)
+    ap.add_argument("--seed", type=int, default=0)
+    a = ap.parse_args()
+    print(report(run(a.epg, a.n, a.seed)))
+
+
+if __name__ == "__main__":
+    main()

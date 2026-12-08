@@ -5,7 +5,8 @@
 
 1. 취향 점수 (조합 재료 테마마다, 최근 SUGGEST_DAYS 일, 5분 미만·취소 뺌)
    머문 시간(한 편 30분까지) × 직접 골라 봄 W_CHOSEN × 30분 이상 W_LONG × 같은 프로그램 FREQ_DAYS 일 이상 W_FREQ
-   좋아하는 테마 = 점수 ≥ MIX_MIN_MINUTES 이고 본 날 ≥ MIX_MIN_DAYS
+   좋아하는 테마 = 점수 ≥ MIX_MIN_MINUTES 이고 본 날 ≥ MIX_MIN_DAYS 이고, 그 테마만인 방송으로 본 무게가 MIX_OWN_SHARE 이상
+   (요리·여행에 걸친 방송만 보는 요리 애호가에게 여행 조합을 권하지 않게)
 2. 조합: 3개부터, 그다음 2개. 조합 안 가장 약한 점수가 큰 순
 3. 내놓는 조건 (지어내지 않음): 오늘 조합 편성 MIX_MIN_ITEMS 편 이상, 테마마다 1편 이상,
    3개 조합은 두 테마 이상에 걸친 '다리 방송' 1편 이상
@@ -59,6 +60,7 @@ class Taste:
     days: dict[str, int]
     anchors: dict[str, float]  # 두 테마 이상에 걸친 프로그램 이름 → 가중 머문 시간
     anchor_hits: dict[str, set[str]]
+    own: dict[str, float]  # 그 테마'만'인 방송(다른 조합 재료 테마 아님)으로 본 무게
 
 
 def taste_of(logs: list[Log], today: date) -> Taste:
@@ -76,6 +78,7 @@ def taste_of(logs: list[Log], today: date) -> Taste:
     days: dict[str, set] = defaultdict(set)
     anchors: dict[str, float] = defaultdict(float)
     anchor_hits: dict[str, set[str]] = {}
+    own: dict[str, float] = defaultdict(float)
     for lg in ok:
         hit = {k for k in MIX_KEYS if in_theme(BY_KEY[k], lg)}
         if not hit:
@@ -90,15 +93,21 @@ def taste_of(logs: list[Log], today: date) -> Taste:
         for k in hit:
             score[k] += w
             days[k].add(lg.started_at.date())
+        if len(hit) == 1:
+            own[next(iter(hit))] += w
         if len(hit) >= 2:
             anchors[title_of(lg)] += w
             anchor_hits[title_of(lg)] = hit
-    return Taste(dict(score), {k: len(v) for k, v in days.items()}, dict(anchors), anchor_hits)
+    return Taste(dict(score), {k: len(v) for k, v in days.items()}, dict(anchors), anchor_hits, dict(own))
 
 
 def liked_combos(t: Taste) -> list[str]:
     liked = sorted(
-        k for k in t.score if t.score[k] >= config.MIX_MIN_MINUTES and t.days.get(k, 0) >= config.MIX_MIN_DAYS
+        k
+        for k in t.score
+        if t.score[k] >= config.MIX_MIN_MINUTES
+        and t.days.get(k, 0) >= config.MIX_MIN_DAYS
+        and t.own.get(k, 0.0) >= config.MIX_OWN_SHARE * t.score[k]
     )
     out = []
     for n in (3, 2):
