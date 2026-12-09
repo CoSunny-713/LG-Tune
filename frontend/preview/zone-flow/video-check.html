@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시연용 대체 영상 점검</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;padding:20px;background:#0b0c0f;color:#f4f5f7;font:15px/1.5 Pretendard,"Noto Sans KR",system-ui,sans-serif}
+h1{font-size:22px;margin:0 0 6px}p{margin:4px 0;color:#9aa0aa}
+button{border:1px solid #2e323a;background:#191b20;color:#f4f5f7;border-radius:10px;padding:9px 14px;font:600 14px inherit;cursor:pointer;margin:8px 8px 8px 0}
+#sum{font-size:18px;font-weight:700;margin:10px 0}
+table{width:100%;border-collapse:collapse;margin-top:10px}td,th{border-bottom:1px solid #2e323a;padding:6px 8px;text-align:left;vertical-align:top}
+th{color:#9aa0aa;font-weight:600}.ok{color:#7fd19a}.bad{color:#ff8d8d}.wait{color:#9aa0aa}
+#players{display:flex;gap:8px;margin:10px 0}#players>div{width:240px;height:135px;background:#000}
+textarea{width:100%;height:120px;background:#14161b;color:#f4f5f7;border:1px solid #2e323a;border-radius:10px;padding:10px;font:13px ui-monospace,monospace}
+</style>
+</head>
+<body>
+<h1>시연용 대체 영상 점검 (유튜브에서 진짜로 틀어 봄)</h1>
+<p>목록(demo-videos.js)의 영상을 하나씩 소리 없이 틀어 보고, 퍼가기가 막혔거나 없어진 영상을 찾아요. 3개씩 동시에, 전부 2~3분.</p>
+<p>이 파일을 더블클릭으로 열면 유튜브가 막아요(오류 153). README 6절처럼 <b>http://localhost:5500/video-check.html</b> 로 열어 주세요.</p>
+<button id="go">점검 시작</button><button id="copy">결과 복사</button>
+<div id="sum"></div>
+<div id="players"><div id="p0"></div><div id="p1"></div><div id="p2"></div></div>
+<textarea id="out" readonly placeholder="점검이 끝나면 여기에 결과가 나와요. '결과 복사'를 눌러 Claude 에게 붙여 주면 목록에 반영해요."></textarea>
+<table><thead><tr><th>ZONE</th><th>영상</th><th>채널</th><th>사전 확인</th><th>재생 결과</th><th>길이</th></tr></thead><tbody id="rows"></tbody></table>
+<script src="demo-videos.js"></script>
+<script>
+const ZN = {food: "요리", travel: "여행", memory: "추억", culture: "배움", news: "뉴스", drama: "드라마", variety: "예능", sports: "응원", exercise: "운동"};
+const WHY = {2: "주소 오류", 5: "재생기 오류", 100: "없어졌거나 비공개", 101: "퍼가기 막힘", 150: "퍼가기 막힘", 153: "주소(Referer) 문제 — localhost 로 열어야 함"};
+const V = (window.DEMO_VIDEOS || {videos: []}).videos, $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
+$("rows").innerHTML = V.map((v, i) => `<tr><td>${ZN[v.zone] || v.zone}</td><td><a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" style="color:#8fb8ff">${esc(v.title)}</a></td><td>${esc(v.channel)}</td>` +
+  `<td>${v.checked ? "oEmbed " + v.checked : "아직"}</td><td id="r${i}" class="wait">대기</td><td id="d${i}"></td></tr>`).join("");
+const res = {}; let next = 0, done = 0;
+function sum() {
+  const ok = Object.values(res).filter(r => r.ok).length, bad = done - ok;
+  $("sum").textContent = `${done}/${V.length} 점검 · 재생됨 ${ok} · 안 됨 ${bad}`;
+  if (done === V.length) $("out").value = JSON.stringify({checked_at: new Date().toISOString().slice(0, 10), origin: location.origin,
+    ok: V.filter(v => res[v.id].ok).map(v => ({id: v.id, duration_sec: res[v.id].dur})), bad: V.filter(v => !res[v.id].ok).map(v => ({id: v.id, zone: v.zone, why: res[v.id].why}))});
+}
+function set(i, ok, why, dur) {
+  if (res[V[i].id]) return false; res[V[i].id] = {ok, why, dur}; done++;
+  $("r" + i).className = ok ? "ok" : "bad"; $("r" + i).textContent = ok ? "재생됨" : "안 됨: " + why; if (dur) $("d" + i).textContent = Math.round(dur / 60) + "분";
+  sum(); return true;
+}
+function worker(slot) {
+  let cur = -1, timer = null;
+  const step = () => { clearTimeout(timer); if (next >= V.length) { try { p.stopVideo(); } catch {} return; }
+    cur = next++; $("r" + cur).textContent = "트는 중…"; p.loadVideoById({videoId: V[cur].id, startSeconds: V[cur].start || 0});
+    const mine = cur; timer = setTimeout(() => { if (set(mine, false, "15초 안에 안 틀어짐")) step(); }, 15000); };
+  const p = new YT.Player("p" + slot, {width: 240, height: 135, playerVars: {autoplay: 1, mute: 1, controls: 0, playsinline: 1},
+    events: {onReady: () => { p.mute(); step(); },
+      onStateChange: e => { if (e.data === 1 && cur >= 0 && set(cur, true, "", p.getDuration())) step(); },
+      onError: e => { if (cur >= 0 && set(cur, false, (WHY[e.data] || "오류") + ` (${e.data})`)) step(); }}});
+}
+$("go").onclick = () => { $("go").disabled = true; const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api";
+  s.onerror = () => { $("sum").textContent = "유튜브에 연결하지 못했어요 (인터넷 확인)."; }; document.head.appendChild(s); };
+window.onYouTubeIframeAPIReady = () => [0, 1, 2].forEach(worker);
+$("copy").onclick = () => { $("out").select(); navigator.clipboard?.writeText($("out").value); };
+sum();
+</script>
+</body>
+</html>

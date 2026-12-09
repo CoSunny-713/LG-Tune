@@ -9,8 +9,14 @@ GET·PUT /api/zones/{senior_id}/settings                 '묻지 않기' 설정
 POST   /api/zones/{senior_id}/{ref}/taste/undo          되돌리기 (08)
 POST   /api/zones/{senior_id}/mix                       조합 ZONE 더하기 (09 '내 ZONE에 추가')
 POST   /api/zones/{senior_id}/mix/reject                조합 ZONE 제안 거절 (09 '나중에')
-DELETE /api/zones/{senior_id}/{ref}?date=               조합 ZONE 지우기 · 기본 테마 숨기기
+POST   /api/zones/{senior_id}/{ref}/show?date=          숨긴 ZONE 을 앞에 두기 ('ZONE 더 보기'에서 고름 · 처음 설정 장르)
+DELETE /api/zones/{senior_id}/{ref}?date=               조합 ZONE 지우기 · 테마 숨기기
 POST   /api/zones/{senior_id}/voice · /voice/audio      음성 명령 뜻 파악 (voice_api.py)
+GET    /api/zones/{senior_id}/{ref}/other?at=&program_id=&exclude=   이거 말고 딴 거: 같은 시각 그 ZONE 의 다음 후보 (저장·학습 없음)
+GET    /api/zones/demo-videos?zone=                     시연용 대체 영상 목록 (유튜브 공식 채널, 실제 방송 아님 — demo_video.py)
+GET    /api/zones/demo-videos/match?title=&genre=&date=&seq=&exclude=   칸 하나(하루표)에 틀 대체 영상 (exclude = 이거 말고 딴 거)
+GET    /api/zones/{senior_id}/{ref}/videos?date=&at=    ZONE 편성 칸마다 틀 대체 영상
+…      /api/zones/{senior_id}/features/…               ZONE 기능 (features_api.py: 지도·레시피·최애·공연·팬 캘린더·운동)
 """
 
 from datetime import date, datetime
@@ -21,11 +27,12 @@ from sqlalchemy.orm import Session
 
 from ..api.schedules import DEMO_DATE, get_session  # 팀 하루표 API 의 DB 연결 그대로 (읽기만 가져옴)
 from ..engine.service import SeniorNotFound
-from . import service
+from . import demo_video, service
 from .contracts import (
     ZoneCard,
     ZoneListResponse,
     ZoneMixRequest,
+    ZoneOtherResponse,
     ZoneRejectRequest,
     ZoneScheduleResponse,
     ZoneSettings,
@@ -55,6 +62,23 @@ def _run(fn, *args):
         raise HTTPException(404, f"없는 ZONE이에요: {e}") from None
     except service.BadRequest as e:
         raise HTTPException(422, str(e)) from None
+
+
+# ── 시연용 대체 영상 (고정 경로라 /{senior_id} 보다 먼저 둔다) ──
+@router.get("/demo-videos", response_model=demo_video.DemoVideoList)
+def demo_videos(zone: str | None = None) -> demo_video.DemoVideoList:
+    return demo_video.listing(zone)
+
+
+@router.get("/demo-videos/match", response_model=demo_video.DemoVideo | None)
+def demo_video_match(
+    title: str,
+    genre: Annotated[list[str] | None, Query()] = None,
+    day: Day = None,
+    seq: Annotated[int, Query(ge=0)] = 0,
+    exclude: Annotated[list[str] | None, Query(description="빼고 고를 영상 ID (이거 말고 딴 거)")] = None,
+) -> demo_video.DemoVideo | None:
+    return demo_video.match(title, genre, _day(day), seq, exclude)
 
 
 @router.get("/{senior_id}", response_model=ZoneListResponse)
@@ -102,6 +126,29 @@ def zone_schedule(
     return _run(service.zone_schedule, session, senior_id, ref, _day(day), at)
 
 
+@router.get("/{senior_id}/{ref}/other", response_model=ZoneOtherResponse)
+def zone_other(
+    senior_id: str,
+    ref: str,
+    session: DB,
+    at: datetime,
+    day: Day = None,
+    program_id: Annotated[str | None, Query(description="지금 보던 방송 (없으면 그 시각 ZONE 칸)")] = None,
+    exclude: Annotated[list[str] | None, Query(description="이미 '딴 거'로 넘긴 방송 id")] = None,
+    exclude_video: Annotated[list[str] | None, Query(description="이미 튼 대체 영상 ID")] = None,
+) -> ZoneOtherResponse:
+    return _run(
+        service.other, session, senior_id, ref, _day(day), at, program_id, exclude or [], exclude_video
+    )
+
+
+@router.get("/{senior_id}/{ref}/videos", response_model=demo_video.DemoSlotsResponse)
+def zone_videos(
+    senior_id: str, ref: str, session: DB, day: Day = None, at: datetime | None = None
+) -> demo_video.DemoSlotsResponse:
+    return _run(service.zone_videos, session, senior_id, ref, _day(day), at)
+
+
 @router.get("/{senior_id}/{ref}/taste", response_model=ZoneTasteResponse)
 def taste_options(senior_id: str, ref: str, session: DB, day: Day = None) -> ZoneTasteResponse:
     return ZoneTasteResponse(ref=ref, options=_run(service.taste_options, session, senior_id, ref, _day(day)))
@@ -119,12 +166,19 @@ def undo_taste(
     return _run(service.undo_taste, session, senior_id, ref, _day(day), at)
 
 
+@router.post("/{senior_id}/{ref}/show", response_model=ZoneCard)
+def show_zone(senior_id: str, ref: str, session: DB, day: Day = None) -> ZoneCard:
+    return _run(service.show, session, senior_id, ref, _day(day))
+
+
 @router.delete("/{senior_id}/{ref}", status_code=204)
 def remove_zone(senior_id: str, ref: str, session: DB, day: Day = None) -> Response:
     _run(service.remove, session, senior_id, ref, _day(day))
     return Response(status_code=204)
 
 
+from .features_api import router as _features_router
 from .voice_api import router as _voice_router
 
 router.include_router(_voice_router)
+router.include_router(_features_router)

@@ -21,6 +21,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/zones/demo-videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Demo Videos */
+        get: operations["demo_videos_api_zones_demo_videos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zones/demo-videos/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Demo Video Match */
+        get: operations["demo_video_match_api_zones_demo_videos_match_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/zones/{senior_id}": {
         parameters: {
             query?: never;
@@ -125,6 +159,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/zones/{senior_id}/{ref}/other": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Zone Other */
+        get: operations["zone_other_api_zones__senior_id___ref__other_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zones/{senior_id}/{ref}/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Zone Videos */
+        get: operations["zone_videos_api_zones__senior_id___ref__videos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/zones/{senior_id}/{ref}/taste": {
         parameters: {
             query?: never;
@@ -160,6 +228,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/zones/{senior_id}/{ref}/show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Show Zone */
+        post: operations["show_zone_api_zones__senior_id___ref__show_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/zones/{senior_id}/voice": {
         parameters: {
             query?: never;
@@ -188,6 +273,195 @@ export interface paths {
         put?: never;
         /** Voice Audio */
         post: operations["voice_audio_api_zones__senior_id__voice_audio_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zones/{senior_id}/features/prefs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Prefs */
+        get: operations["get_prefs_api_zones__senior_id__features_prefs_get"];
+        /** Put Prefs */
+        put: operations["put_prefs_api_zones__senior_id__features_prefs_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zones/{senior_id}/features/where": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where */
+        get: operations["where_api_zones__senior_id__features_where_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zones/{senior_id}/features/culture-note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Culture Note */
+        get: operations["culture_note_api_zones__senior_id__features_culture_note_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zones/{senior_id}/features/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Places */
+        get: operations["places_api_zones__senior_id__features_places_get"];
+        put?: never;
+        /** Save Place */
+        post: operations["save_place_api_zones__senior_id__features_places_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zones/{senior_id}/features/places/{place_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Place */
+        delete: operations["delete_place_api_zones__senior_id__features_places__place_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zones/{senior_id}/features/recipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recipe */
+        post: operations["recipe_api_zones__senior_id__features_recipe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zones/{senior_id}/features/hobby": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hobby */
+        post: operations["hobby_api_zones__senior_id__features_hobby_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zones/{senior_id}/features/favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Favorites */
+        get: operations["favorites_api_zones__senior_id__features_favorites_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zones/{senior_id}/features/concerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Concerts */
+        get: operations["concerts_api_zones__senior_id__features_concerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zones/{senior_id}/features/fan-calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fan Calendar */
+        get: operations["fan_calendar_api_zones__senior_id__features_fan_calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zones/{senior_id}/features/exercise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exercise */
+        get: operations["exercise_api_zones__senior_id__features_exercise_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -290,6 +564,399 @@ export interface components {
              */
             fallback: boolean;
         };
+        /** ConcertItem */
+        ConcertItem: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Venue */
+            venue: string;
+            /** Area */
+            area: string;
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+            /**
+             * Cast
+             * @default
+             */
+            cast: string;
+            /**
+             * Times
+             * @default
+             */
+            times: string;
+            /**
+             * Price
+             * @default
+             */
+            price: string;
+            /**
+             * Sellers
+             * @description 예매처 (KOPIS 상세 relates)
+             */
+            sellers?: components["schemas"]["ConcertSeller"][];
+        };
+        /** ConcertSeller */
+        ConcertSeller: {
+            /** Name */
+            name: string;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+        };
+        /** ConcertsResponse */
+        ConcertsResponse: {
+            /** Artists */
+            artists: string[];
+            /** Concerts */
+            concerts: components["schemas"]["ConcertItem"][];
+            /**
+             * Sample
+             * @default false
+             */
+            sample: boolean;
+            /**
+             * Share Text
+             * @description 공연 일정·예매처 카카오톡으로 보내기 본문
+             */
+            share_text: string;
+            /** Say */
+            say: string;
+            /**
+             * Credit
+             * @description 자료 출처 표시 (KOPIS)
+             * @default
+             */
+            credit: string;
+        };
+        /** DemoSlot */
+        DemoSlot: {
+            /** Program Id */
+            program_id: string;
+            /** Title */
+            title: string;
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+            /** @description 이 칸에서 틀 대체 영상 (없으면 그림 그대로) */
+            video?: components["schemas"]["DemoVideo"] | null;
+        };
+        /** DemoSlotsResponse */
+        DemoSlotsResponse: {
+            /**
+             * Notice
+             * @default 시연용 대체 영상 · 실제 방송 아님
+             */
+            notice: string;
+            /** Ref */
+            ref: string;
+            /** Name */
+            name: string;
+            /** Date */
+            date: string;
+            /** Items */
+            items: components["schemas"]["DemoSlot"][];
+        };
+        /** DemoVideo */
+        DemoVideo: {
+            /**
+             * Zone
+             * @description 테마 키 (food·travel·memory·culture·news·drama·variety·sports·exercise)
+             */
+            zone: string;
+            /**
+             * Id
+             * @description 유튜브 영상 ID (11글자)
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Channel
+             * @description 올린 채널 (유튜브 oEmbed author_name)
+             */
+            channel: string;
+            /**
+             * Program
+             * @description 프로그램 이름·종목. 칸 제목에 이 말이 있으면 이 영상을 먼저 씀
+             * @default
+             */
+            program: string;
+            /**
+             * Start
+             * @description 시작 초 (딥링크)
+             * @default 0
+             */
+            start: number;
+            /**
+             * Duration Sec
+             * @description 길이(초). 모르면 null — 화면이 재생기에서 읽음
+             */
+            duration_sec?: number | null;
+            /**
+             * Checked
+             * @description 있음·퍼가기 허용을 확인한 날 (유튜브 oEmbed)
+             */
+            checked: string;
+            /**
+             * Embed Url
+             * @description 퍼가기 주소
+             * @default
+             */
+            embed_url: string;
+            /**
+             * Watch Url
+             * @description 유튜브에서 보기 주소 (출처)
+             * @default
+             */
+            watch_url: string;
+        };
+        /** DemoVideoList */
+        DemoVideoList: {
+            /**
+             * Notice
+             * @default 시연용 대체 영상 · 실제 방송 아님
+             */
+            notice: string;
+            /** Count */
+            count: number;
+            /**
+             * Zones
+             * @description 테마마다 영상 수
+             */
+            zones: {
+                [key: string]: number;
+            };
+            /** Videos */
+            videos: components["schemas"]["DemoVideo"][];
+        };
+        /** ExerciseRecord */
+        ExerciseRecord: {
+            /**
+             * Days
+             * @description 최근 7일 중 운동 방송을 따라 본 날
+             */
+            days: number;
+            /** Minutes */
+            minutes: number;
+            /** Titles */
+            titles: string[];
+        };
+        /** ExerciseResponse */
+        ExerciseResponse: {
+            /** Slots */
+            slots: components["schemas"]["ExerciseSlot"][];
+            record: components["schemas"]["ExerciseRecord"];
+            /** Say */
+            say: string;
+        };
+        /** ExerciseSlot */
+        ExerciseSlot: {
+            /** Program Id */
+            program_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Channel Id */
+            channel_id: string;
+            /**
+             * When
+             * @enum {string}
+             */
+            when: "morning" | "evening" | "other";
+        };
+        /** FanCalendarResponse */
+        FanCalendarResponse: {
+            /** Teams */
+            teams: string[];
+            /** Games */
+            games: components["schemas"]["GameItem"][];
+            /** Say */
+            say: string;
+        };
+        /** FavoriteAiring */
+        FavoriteAiring: {
+            /** Program Id */
+            program_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Channel Id */
+            channel_id: string;
+        };
+        /** FavoriteItem */
+        FavoriteItem: {
+            /** Title */
+            title: string;
+            /** Series Key */
+            series_key: string;
+            /**
+             * Reason
+             * @description '요즘 자주 보신 방송' · '좋아하는 ○○ 나옴'
+             */
+            reason: string;
+            /**
+             * Airings
+             * @description 앞으로 7일 방송
+             */
+            airings?: components["schemas"]["FavoriteAiring"][];
+        };
+        /** FavoritesResponse */
+        FavoritesResponse: {
+            /** Items */
+            items: components["schemas"]["FavoriteItem"][];
+            /** Say */
+            say: string;
+        };
+        /** FeatureDish */
+        FeatureDish: {
+            /** Name */
+            name: string;
+            /**
+             * Recipe Url
+             * @description 방송사가 공개한 레시피 주소 (출처에 있을 때만)
+             * @default
+             */
+            recipe_url: string;
+            /** Sources */
+            sources?: components["schemas"]["FeatureSource"][];
+        };
+        /** FeatureEpisode */
+        FeatureEpisode: {
+            /** Program Id */
+            program_id: string;
+            /** Title */
+            title: string;
+            /** Air Date */
+            air_date: string;
+            /**
+             * Status
+             * @description found 찾음 · none 방송 정보에 없음 · error 찾다 실패 · not_topic 요리·여행·배움 방송 아님
+             * @enum {string}
+             */
+            status: "found" | "none" | "error" | "not_topic";
+            /** Places */
+            places?: components["schemas"]["FeaturePlace"][];
+            /** Dishes */
+            dishes?: components["schemas"]["FeatureDish"][];
+            /**
+             * Sample
+             * @description 시연 샘플 (방송 내용 아님) — 화면 밖에 '샘플' 표시
+             * @default false
+             */
+            sample: boolean;
+            /**
+             * Say
+             * @description TV 가 읽어 줄 한 줄
+             */
+            say: string;
+        };
+        /** FeaturePlace */
+        FeaturePlace: {
+            /** Name */
+            name: string;
+            /**
+             * Region
+             * @default
+             */
+            region: string;
+            /**
+             * Kind
+             * @description 마을·시장·식당·명소·유적·전시
+             * @default
+             */
+            kind: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Lat */
+            lat?: number | null;
+            /** Lng */
+            lng?: number | null;
+            /**
+             * Sources
+             * @description 이 이름이 나온 출처 (없으면 저장 안 함)
+             */
+            sources?: components["schemas"]["FeatureSource"][];
+        };
+        /** FeaturePrefs */
+        FeaturePrefs: {
+            /**
+             * Teams
+             * @description 응원 팀 (팬 캘린더)
+             */
+            teams?: string[];
+            /**
+             * Artists
+             * @description 좋아하는 가수·배우 (최애 모음·공연 일정)
+             */
+            artists?: string[];
+            /**
+             * Servings
+             * @description 식구 수 (레시피 인원수 기본값)
+             * @default 2
+             */
+            servings: number;
+        };
+        /** FeatureSource */
+        FeatureSource: {
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
+        /** GameItem */
+        GameItem: {
+            /** Program Id */
+            program_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Channel Id */
+            channel_id: string;
+            /**
+             * Team
+             * @description 맞은 응원 팀 (없으면 빈 글자)
+             * @default
+             */
+            team: string;
+            /**
+             * Alert
+             * @description 시작 알림 문구
+             */
+            alert: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -310,6 +977,71 @@ export interface components {
             stt: string;
             /** Tts */
             tts: string;
+        };
+        /** HobbyGuide */
+        HobbyGuide: {
+            /** Topic */
+            topic: string;
+            /** Steps */
+            steps: string[];
+            /** Prep */
+            prep: string[];
+            /** Record Tip */
+            record_tip: string;
+            /**
+             * Label
+             * @description 화면 표시용
+             * @default AI 정리
+             */
+            label: string;
+        };
+        /** HobbyRequest */
+        HobbyRequest: {
+            /** Topic */
+            topic: string;
+        };
+        /** Ingredient */
+        Ingredient: {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+        };
+        /** PlaceSaveRequest */
+        PlaceSaveRequest: {
+            /** Name */
+            name: string;
+            /**
+             * Program Id
+             * @description 그 방송에서 찾은 장소면 넣음 (좌표·출처를 그대로 씀)
+             */
+            program_id?: string | null;
+            /**
+             * Region
+             * @default
+             */
+            region: string;
+            /**
+             * Kind
+             * @default
+             */
+            kind: string;
+        };
+        /** PlacesResponse */
+        PlacesResponse: {
+            /** Places */
+            places: components["schemas"]["SavedPlace"][];
+            /**
+             * Share Text
+             * @description 카카오톡으로 보내기 본문
+             */
+            share_text: string;
+            /**
+             * Map Credit
+             * @description 지도 자료 출처 표시 (OpenStreetMap 이면 필수)
+             * @default
+             */
+            map_credit: string;
         };
         /** PlanItem */
         PlanItem: {
@@ -349,6 +1081,94 @@ export interface components {
             date: string;
             /** Items */
             items: components["schemas"]["PlanItem"][];
+        };
+        /** RecipeRequest */
+        RecipeRequest: {
+            /** Dish */
+            dish: string;
+            /**
+             * Servings
+             * @description 없으면 식구 수 설정
+             */
+            servings?: number | null;
+            /** Program Id */
+            program_id?: string | null;
+        };
+        /** RecipeResponse */
+        RecipeResponse: {
+            /** Dish */
+            dish: string;
+            /** Servings */
+            servings: number;
+            /** Ingredients */
+            ingredients: components["schemas"]["Ingredient"][];
+            /** Steps */
+            steps: string[];
+            /** Shopping */
+            shopping: string[];
+            /**
+             * Label
+             * @description '일반 요리법' — 방송 레시피 그대로가 아님을 화면에 표시
+             */
+            label: string;
+            /**
+             * Recipe Url
+             * @description 방송사 공개 레시피가 있으면 그 주소
+             * @default
+             */
+            recipe_url: string;
+            /**
+             * Share Text
+             * @description 장보기 목록 카카오톡으로 보내기 본문
+             */
+            share_text: string;
+        };
+        /** SavedPlace */
+        SavedPlace: {
+            /** Name */
+            name: string;
+            /**
+             * Region
+             * @default
+             */
+            region: string;
+            /**
+             * Kind
+             * @description 마을·시장·식당·명소·유적·전시
+             * @default
+             */
+            kind: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Lat */
+            lat?: number | null;
+            /** Lng */
+            lng?: number | null;
+            /**
+             * Sources
+             * @description 이 이름이 나온 출처 (없으면 저장 안 함)
+             */
+            sources?: components["schemas"]["FeatureSource"][];
+            /** Id */
+            id: number;
+            /**
+             * Program Title
+             * @default
+             */
+            program_title: string;
+            /**
+             * Air Date
+             * @default
+             */
+            air_date: string;
+            /**
+             * Sample
+             * @default false
+             */
+            sample: boolean;
         };
         /**
          * ScheduleItem
@@ -476,7 +1296,7 @@ export interface components {
              * Intent
              * @enum {string}
              */
-            intent: "zone_on" | "more_like" | "other_mood" | "exclude" | "go_back" | "help" | "caption" | "where" | "recipe";
+            intent: "zone_on" | "more_like" | "other_mood" | "exclude" | "go_back" | "help" | "caption" | "where" | "recipe" | "volume" | "channel" | "home" | "screen_back";
             /**
              * Zone Ref
              * @description zone_on 일 때 틀 ZONE (theme:trot | zone:3)
@@ -486,9 +1306,20 @@ export interface components {
             zone_name?: string | null;
             /**
              * Value
-             * @description caption 일 때 켜기·끄기
+             * @description caption 켜기·끄기(on|off), volume·channel 올리기·내리기(up|down)
              */
-            value?: ("on" | "off") | null;
+            value?: ("on" | "off" | "up" | "down") | null;
+            /**
+             * Press
+             * @description 리모컨 버튼으로 되는 일이면 TVRemote.press 에 넣을 값 (volUp·volDown·chUp·chDown·home·back)
+             */
+            press?: string | null;
+            /**
+             * Count
+             * @description press 를 몇 번 누를지 (소리: 기본 2칸, 조금 1, 많이 5, 말한 숫자 최대 10)
+             * @default 1
+             */
+            count: number;
             /**
              * Screen
              * @description 확인 화면에서 갈 화면 id (없으면 그대로)
@@ -607,6 +1438,30 @@ export interface components {
             now?: components["schemas"]["ZoneItem"] | null;
             /** @description at 뒤 첫 칸 */
             next?: components["schemas"]["ZoneItem"] | null;
+            /**
+             * Intro
+             * @description 소개 한 줄 (copy.json)
+             * @default
+             */
+            intro: string;
+            /**
+             * Shown
+             * @description 앞에 나온 까닭: featured 기본 4개 · liked 요즘 즐겨 봄 · pinned 직접 고름(또는 조합 ZONE) · hidden 숨김(더 보기 목록)
+             * @default featured
+             * @enum {string}
+             */
+            shown: "featured" | "liked" | "pinned" | "hidden";
+            /**
+             * Main
+             * @description 주 주제 (테마 ZONE 은 그 테마, 조합 ZONE 은 비중 1위)
+             * @default
+             */
+            main: string;
+            /**
+             * Features
+             * @description 이 ZONE 기능 (copy.json features)
+             */
+            features?: string[];
         };
         /** ZoneChange */
         ZoneChange: {
@@ -680,7 +1535,7 @@ export interface components {
             kind: "pick" | "fill" | "lg";
             /**
              * Themes
-             * @description 이 방송이 드는 테마 키 (food·travel·memory·culture)
+             * @description 이 방송이 드는 테마 키 (food·travel·memory·culture·news·drama·variety·sports·exercise)
              */
             themes?: string[];
             /**
@@ -696,13 +1551,24 @@ export interface components {
             senior_id: string;
             /** Date */
             date: string;
-            /** Zones */
+            /**
+             * Zones
+             * @description 앞에 띄울 ZONE (조합 ZONE → 요즘 많이 본 순)
+             */
             zones: components["schemas"]["ZoneCard"][];
+            /**
+             * More
+             * @description 숨겨 둔 ZONE ('ZONE 더 보기' 메뉴). 말로 부르거나 POST …/{ref}/show 로 앞에 꺼냄
+             */
+            more?: components["schemas"]["ZoneCard"][];
             mix_suggestion?: components["schemas"]["ZoneMixSuggestion"] | null;
         };
         /** ZoneMixRequest */
         ZoneMixRequest: {
-            /** Key */
+            /**
+             * Key
+             * @description food+memory+travel 또는 주 주제를 붙인 travel>food+memory
+             */
             key: string;
             /**
              * Name
@@ -729,6 +1595,30 @@ export interface components {
              * @description ZONE 만들기 화면 소개 한 줄 (copy.json)
              */
             intro: string;
+            /**
+             * Main
+             * @description 주 주제 = 조합 안 최근 14일 무게 1위 (12/9 비중 규칙)
+             * @default
+             */
+            main: string;
+            /**
+             * Copy Key
+             * @description 이름표 열쇠 '주>부+부', 예: travel>food+memory (copy.json ordered)
+             * @default
+             */
+            copy_key: string;
+            /**
+             * Shares
+             * @description 재료마다 비중 % (합 100)
+             */
+            shares?: {
+                [key: string]: number;
+            };
+            /**
+             * Features
+             * @description 이 ZONE 에서 쓸 기능 (주 주제 2개 + 부 주제마다 1개, copy.json features)
+             */
+            features?: string[];
             /** Parts */
             parts: string[];
             /** Part Names */
@@ -757,6 +1647,32 @@ export interface components {
             bridge: number;
             /** Preview */
             preview: components["schemas"]["ZoneItem"][];
+        };
+        /**
+         * ZoneOtherResponse
+         * @description '이거 말고 딴 거': 편성은 그대로 두고 지금 칸만 바꿀 방송. 아무것도 저장하지 않음 (싫어함으로 배우지 않음).
+         */
+        ZoneOtherResponse: {
+            /**
+             * Status
+             * @description switch 같은 시각 그 ZONE 의 다른 실시간 방송 · lg 실시간 후보가 없어 LG채널·VOD · next 보던 방송이 곧 끝나 다음 ZONE 칸을 기다림 · none 바꿀 방송 없음(보던 방송 유지)
+             * @enum {string}
+             */
+            status: "switch" | "lg" | "next" | "none";
+            /** @description 바꿀 방송 (next 면 곧 시작할 다음 칸, none 이면 없음) */
+            item?: components["schemas"]["ZoneItem"] | null;
+            /**
+             * Say
+             * @description 어르신께 보이고 읽어 줄 한 줄
+             */
+            say: string;
+            /**
+             * Left Min
+             * @description 보던 방송이 끝나기까지 남은 분 (program_id 를 알 때)
+             */
+            left_min?: number | null;
+            /** @description 시연용 대체 영상 (실제 방송 아님) */
+            video?: components["schemas"]["DemoVideo"] | null;
         };
         /** ZoneRejectRequest */
         ZoneRejectRequest: {
@@ -892,6 +1808,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScheduleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    demo_videos_api_zones_demo_videos_get: {
+        parameters: {
+            query?: {
+                zone?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoVideoList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    demo_video_match_api_zones_demo_videos_match_get: {
+        parameters: {
+            query: {
+                title: string;
+                genre?: string[] | null;
+                date?: string | null;
+                seq?: number;
+                /** @description 빼고 고를 영상 ID (이거 말고 딴 거) */
+                exclude?: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoVideo"] | null;
                 };
             };
             /** @description Validation Error */
@@ -1176,6 +2159,82 @@ export interface operations {
             };
         };
     };
+    zone_other_api_zones__senior_id___ref__other_get: {
+        parameters: {
+            query: {
+                at: string;
+                date?: string | null;
+                /** @description 지금 보던 방송 (없으면 그 시각 ZONE 칸) */
+                program_id?: string | null;
+                /** @description 이미 '딴 거'로 넘긴 방송 id */
+                exclude?: string[] | null;
+                /** @description 이미 튼 대체 영상 ID */
+                exclude_video?: string[] | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneOtherResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zone_videos_api_zones__senior_id___ref__videos_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+                at?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoSlotsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     taste_options_api_zones__senior_id___ref__taste_get: {
         parameters: {
             query?: {
@@ -1281,6 +2340,40 @@ export interface operations {
             };
         };
     };
+    show_zone_api_zones__senior_id___ref__show_post: {
+        parameters: {
+            query?: {
+                date?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneCard"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     voice_text_api_zones__senior_id__voice_post: {
         parameters: {
             query?: never;
@@ -1340,6 +2433,438 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VoiceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_prefs_api_zones__senior_id__features_prefs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeaturePrefs"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_prefs_api_zones__senior_id__features_prefs_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeaturePrefs"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeaturePrefs"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    where_api_zones__senior_id__features_where_get: {
+        parameters: {
+            query: {
+                program_id: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureEpisode"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    culture_note_api_zones__senior_id__features_culture_note_get: {
+        parameters: {
+            query: {
+                program_id: string;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureEpisode"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    places_api_zones__senior_id__features_places_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_place_api_zones__senior_id__features_places_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedPlace"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_place_api_zones__senior_id__features_places__place_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+                place_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recipe_api_zones__senior_id__features_recipe_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hobby_api_zones__senior_id__features_hobby_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HobbyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HobbyGuide"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    favorites_api_zones__senior_id__features_favorites_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoritesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    concerts_api_zones__senior_id__features_concerts_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+                days?: number;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConcertsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fan_calendar_api_zones__senior_id__features_fan_calendar_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+                days?: number;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FanCalendarResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exercise_api_zones__senior_id__features_exercise_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseResponse"];
                 };
             };
             /** @description Validation Error */

@@ -1,0 +1,438 @@
+"""ZONE 기능이 밖으로 나가는 곳 (AI·좌표·공연 일정). 모두 가짜(fake) 구현이 먼저 있고, 설정(env.py)으로 진짜를 켠다.
+
+- ZoneAI: 회차 정보 찾기(웹 검색 + 출처) · 레시피 정리 · 취미 가이드. 진짜는 데이터 담당의 Claude 어댑터
+  (app/data/enrich/llm.ClaudeAdapter)를 그대로 가져다 씀 (그 파일은 안 고침). 유료 스위치 ALLOW_PAID_LLM 과
+  한 번 실행 상한(ZONE_SEARCH_CAP_USD)을 ZoneGate 가 지킴. 보내는 내용은 공개 편성 정보·음식 이름뿐 (시청자 정보 X).
+- Geocoder: 장소 이름 → 좌표. 진짜는 OpenStreetMap Nominatim (키 없음, 초당 1번, 데이터 ODbL).
+- Concerts: 공연 일정·예매처. 진짜는 KOPIS 공연예술통합전산망 Open API (무료, 서비스키).
+"""
+
+import json
+import urllib.parse
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+from typing import Any, Protocol
+
+from ..data.sources import SourceError
+from ..settings import settings
+from .env import env
+
+# ---------------------------------------------------------------- 공통 모양
+
+
+@dataclass
+class Found:
+    """회차 정보 찾기 결과. names 는 출처 문장에 실제로 나온 것만 (지어낸 이름은 버림)."""
+
+    matched: bool  # 출처가 그 회차(프로그램명 + 방송일)를 가리킴
+    places: list[dict] = field(default_factory=list)  # {name, region, kind, note, sources}
+    dishes: list[dict] = field(default_factory=list)  # {name, recipe_url, sources}
+    sources: list[dict] = field(default_factory=list)  # {url, title}
+    cost_usd: float = 0.0
+    model: str = ""
+
+
+@dataclass
+class Recipe:
+    dish: str
+    servings: int
+    ingredients: list[dict]  # {name, amount}
+    steps: list[str]
+    shopping: list[str]
+    general: bool  # True = 일반 요리법 (방송 그대로 아님)
+
+
+@dataclass
+class Guide:
+    topic: str
+    steps: list[str]
+    prep: list[str]
+    record_tip: str
+
+
+@dataclass
+class Concert:
+    id: str
+    title: str
+    venue: str
+    area: str
+    start: str  # YYYY.MM.DD
+    end: str
+    cast: str = ""
+    times: str = ""
+    price: str = ""
+    sellers: list[dict] = field(default_factory=list)  # {name, url}
+
+
+class ZoneAI(Protocol):
+    name: str
+
+    def find_episode(self, title: str, channel: str, air_date: str, themes: list[str]) -> Found: ...
+    def recipe(self, dish: str, servings: int) -> Recipe: ...
+    def hobby_guide(self, topic: str) -> Guide: ...
+
+
+# ---------------------------------------------------------------- 가짜 (테스트·키 없을 때)
+
+SAMPLES: dict[str, dict] = json.loads(
+    (__import__("pathlib").Path(__file__).with_name("episode_samples.json")).read_text(encoding="utf-8")
+)
+
+
+class FakeAI:
+    """네트워크 없음. 회차 정보는 episode_samples.json 의 시연 샘플만 (sample 표시), 나머지는 '못 찾음'."""
+
+    name = "fake"
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def find_episode(self, title: str, channel: str, air_date: str, themes: list[str]) -> Found:
+        self.calls += 1
+        s = next((v for k, v in SAMPLES["episodes"].items() if title.startswith(k)), None)
+        if not s:
+            return Found(matched=False, model=self.name)
+        src = [{"url": "", "title": "시연 샘플 (방송 내용 아님)"}]
+        return Found(
+            matched=True,
+            places=[{**p, "sources": src} for p in s.get("places", [])],
+            dishes=[{**d, "sources": src} for d in s.get("dishes", [])],
+            sources=src,
+            model=self.name,
+        )
+
+    def recipe(self, dish: str, servings: int) -> Recipe:
+        self.calls += 1
+        n = max(1, servings)
+        return Recipe(
+            dish=dish,
+            servings=n,
+            ingredients=[
+                {"name": f"{dish} 주재료", "amount": f"{n}인분"},
+                {"name": "양념", "amount": "적당량"},
+            ],
+            steps=["재료를 손질해요.", "양념과 함께 익혀요.", "그릇에 담아요."],
+            shopping=[f"{dish} 주재료"],
+            general=True,
+        )
+
+    def hobby_guide(self, topic: str) -> Guide:
+        self.calls += 1
+        return Guide(
+            topic=topic,
+            steps=[f"{topic} 기초 방송 한 편 보기", "준비물 갖추기", "하루 10분씩 따라 해 보기"],
+            prep=["편한 옷", "메모할 공책"],
+            record_tip="한 날마다 한 줄씩 적어 두면 늘어난 게 보여요.",
+        )
+
+
+# ---------------------------------------------------------------- 진짜 (Claude)
+
+
+class CostCap(Exception):
+    """이번 실행 상한(ZONE_SEARCH_CAP_USD)에 닿음."""
+
+
+class ZoneGate:
+    """데이터 담당 ClaudeAdapter 가 부르는 gate 모양(before·after·begin_item)만 맞춘 ZONE 용 문지기.
+    유료 스위치(ALLOW_PAID_LLM)·상한을 지키고, 쓴 금액만 셈 (기록은 zone_episodes.cost_usd 에)."""
+
+    def __init__(self, cap: float):
+        self.cap = cap
+        self.spent = 0.0
+        self.last = 0.0
+        self.calls = 0
+
+    def begin_item(self, n: int = 1) -> None:
+        pass
+
+    def before(self, worst_case: float) -> None:
+        from ..data.enrich.budget import PaidLlmDisabled
+
+        if not settings.allow_paid_llm:
+            raise PaidLlmDisabled("ALLOW_PAID_LLM 이 꺼져 있음 — backend/.env 에서 사람이 직접 켜야 함")
+        if self.spent + worst_case > self.cap:
+            raise CostCap(f"상한 ${self.cap:.2f} (쓴 금액 ${self.spent:.4f})")
+
+    def after(self, rec: Any) -> float:
+        cost = rec.cost
+        self.spent += cost
+        self.last += cost
+        self.calls += 1
+        return cost
+
+
+EPISODE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "matched": {"type": "boolean"},
+        "places": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string"},
+                    "region": {"type": "string"},
+                    "kind": {"type": "string"},
+                    "note": {"type": "string"},
+                },
+                "required": ["name", "region", "kind", "note"],
+                "additionalProperties": False,
+            },
+        },
+        "dishes": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"name": {"type": "string"}, "recipe_url": {"type": "string"}},
+                "required": ["name", "recipe_url"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["matched", "places", "dishes"],
+    "additionalProperties": False,
+}
+
+RECIPE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "ingredients": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"name": {"type": "string"}, "amount": {"type": "string"}},
+                "required": ["name", "amount"],
+                "additionalProperties": False,
+            },
+        },
+        "steps": {"type": "array", "items": {"type": "string"}},
+        "shopping": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["ingredients", "steps", "shopping"],
+    "additionalProperties": False,
+}
+
+GUIDE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "steps": {"type": "array", "items": {"type": "string"}},
+        "prep": {"type": "array", "items": {"type": "string"}},
+        "record_tip": {"type": "string"},
+    },
+    "required": ["steps", "prep", "record_tip"],
+    "additionalProperties": False,
+}
+
+WANT = {"travel": "나온 장소(마을·시장·식당·명소)", "food": "나온 음식", "culture": "나온 유적·전시·공연장"}
+
+
+class ClaudeAI:
+    """검색은 회차당 한 번 (episode.py 가 저장해 모두가 같이 씀). 레시피·가이드는 검색 없이 Haiku."""
+
+    def __init__(self, gate: ZoneGate | None = None):
+        from ..data.enrich.llm import ClaudeAdapter
+
+        self.gate = gate or ZoneGate(env.search_cap_usd)
+        self.llm = ClaudeAdapter(self.gate, judge_model=env.ai_model, search_model=env.search_model)
+        self.name = f"claude:{env.search_model}"
+
+    def _json(self, prompt: str, schema: dict) -> dict:
+        raw = self.llm.ask_json(prompt, schema)
+        try:
+            return json.loads(raw) if raw else {}
+        except json.JSONDecodeError:
+            return {}
+
+    def find_episode(self, title: str, channel: str, air_date: str, themes: list[str]) -> Found:
+        self.gate.last = 0.0
+        want = ", ".join(WANT[t] for t in themes if t in WANT) or "나온 장소와 음식"
+        res = self.llm.search(
+            f"TV 방송 '{title}' ({channel}, {air_date} 방송) 이 회차에 {want}을 방송사 회차 소개나 기사에서 찾아 주세요. "
+            "다른 회차나 다른 프로그램 내용은 쓰지 말고, 이 회차라는 근거가 없으면 찾지 못했다고 쓰세요."
+        )
+        if not res.sources:
+            return Found(matched=False, cost_usd=self.gate.last, model=self.name)
+        got = self._json(
+            "아래 검색 결과에서 이 회차 정보만 정리하세요. 검색 결과에 없는 이름은 절대 넣지 마세요.\n"
+            f"프로그램: {title} / 방송일: {air_date}\n"
+            "matched = 검색 결과가 이 프로그램의 이 방송일 회차를 가리키면 true.\n"
+            "places.kind 는 마을·시장·식당·명소·유적·전시 중 하나. region 은 '전남 여수'처럼 시도+시군.\n"
+            "dishes.recipe_url 은 방송사가 레시피를 공개한 주소가 검색 결과에 있을 때만, 없으면 빈 글자.\n\n"
+            f"검색 결과:\n{res.text}",
+            EPISODE_SCHEMA,
+        )
+        src = [{"url": s.uri, "title": s.title} for s in res.sources]
+
+        def backed(name: str) -> list[dict]:  # 이름이 '근거 있는 문장'에 나올 때만 (데이터 담당과 같은 규칙)
+            return [{"url": s.uri, "title": s.title} for s in res.evidence_for(name)]
+
+        places = [{**p, "sources": backed(p["name"])} for p in got.get("places", []) if p.get("name")]
+        dishes = [{**d, "sources": backed(d["name"])} for d in got.get("dishes", []) if d.get("name")]
+        return Found(
+            matched=bool(got.get("matched")),
+            places=[p for p in places if p["sources"]],
+            dishes=[d for d in dishes if d["sources"]],
+            sources=src,
+            cost_usd=self.gate.last,
+            model=self.name,
+        )
+
+    def recipe(self, dish: str, servings: int) -> Recipe:
+        got = self._json(
+            f"'{dish}' 집에서 만드는 일반 요리법을 {servings}인분으로 정리하세요. 시니어가 읽기 쉽게 짧은 문장으로. "
+            "재료는 분량을 꼭 쓰고, shopping 은 장 볼 재료 이름만. 특정 방송의 레시피라고 말하지 마세요.",
+            RECIPE_SCHEMA,
+        )
+        return Recipe(
+            dish=dish,
+            servings=servings,
+            ingredients=list(got.get("ingredients", [])),
+            steps=list(got.get("steps", [])),
+            shopping=list(got.get("shopping", [])),
+            general=True,
+        )
+
+    def hobby_guide(self, topic: str) -> Guide:
+        got = self._json(
+            f"시니어가 '{topic}'을 처음 시작할 때의 단계별 계획(4~6단계), 준비물, 활동 기록 요령 한 줄을 정리하세요. "
+            "무리하지 않는 쉬운 말로. 특정 상품·가게 이름은 쓰지 마세요.",
+            GUIDE_SCHEMA,
+        )
+        return Guide(
+            topic=topic,
+            steps=list(got.get("steps", [])),
+            prep=list(got.get("prep", [])),
+            record_tip=str(got.get("record_tip", "")),
+        )
+
+
+def make_ai() -> ZoneAI:
+    return ClaudeAI() if env.real("ai") and env.ai == "claude" else FakeAI()
+
+
+# ---------------------------------------------------------------- 좌표
+
+
+class Geocoder(Protocol):
+    def locate(self, name: str, region: str) -> tuple[float, float] | None: ...
+
+
+class FakeGeocoder:
+    """시연 샘플 좌표(episode_samples.json 의 regions, 시군청 근처 대략값)만. 없으면 None."""
+
+    def locate(self, name: str, region: str) -> tuple[float, float] | None:
+        for key in (region, region.split(" ")[0] if region else ""):
+            if key and key in SAMPLES["regions"]:
+                lat, lng = SAMPLES["regions"][key]
+                return float(lat), float(lng)
+        return None
+
+
+class NominatimGeocoder:
+    """OpenStreetMap Nominatim. 이용 규칙: 초당 1번, 앱 이름이 든 User-Agent, 결과 저장 시 출처 표시(ODbL)."""
+
+    URL = "https://nominatim.openstreetmap.org/search"
+
+    def __init__(self) -> None:
+        from ..data.sources.http import PoliteClient
+
+        self.http = PoliteClient(interval_s=1.1, timeout_s=10.0, user_agent="lg-zone-preview/0.1")
+
+    def locate(self, name: str, region: str) -> tuple[float, float] | None:
+        for q in (f"{region} {name}".strip(), region):
+            if not q:
+                continue
+            try:
+                rows: Any = self.http.get_json(
+                    self.URL, {"q": q, "format": "json", "countrycodes": "kr", "limit": "1"}
+                )
+            except SourceError:
+                return None
+            if isinstance(rows, list) and rows:
+                return float(rows[0]["lat"]), float(rows[0]["lon"])
+        return None
+
+
+def make_geocoder() -> Geocoder:
+    return NominatimGeocoder() if env.real("geocoder") else FakeGeocoder()
+
+
+# ---------------------------------------------------------------- 공연 일정
+
+
+class Concerts(Protocol):
+    def search(self, artist: str, start: date, days: int) -> list[Concert]: ...
+
+
+class FakeConcerts:
+    """시연 샘플(episode_samples.json 의 concerts)만. 화면에 '샘플' 표시."""
+
+    def search(self, artist: str, start: date, days: int) -> list[Concert]:
+        return [
+            Concert(**c) for c in SAMPLES["concerts"] if artist and artist in (c["title"] + c.get("cast", ""))
+        ]
+
+
+class KopisConcerts:
+    """KOPIS Open API: 공연목록(pblprfr, 기간 최대 31일·한 쪽 최대 100건) → 상세(pblprfr/{id})의 출연진·예매처(relates)."""
+
+    BASE = "http://www.kopis.or.kr/openApi/restful/pblprfr"
+
+    def __init__(self) -> None:
+        from ..data.sources.http import urllib_opener
+
+        self.key = env.kopis_api_key.get_secret_value()
+        self.open = urllib_opener
+        if not self.key:
+            raise ValueError("ZONE_KOPIS_API_KEY 가 비어 있어요 (backend/.env)")
+
+    def _xml(self, url: str, params: dict[str, str]) -> ET.Element:
+        q = urllib.parse.urlencode({"service": self.key, **params})
+        try:
+            return ET.fromstring(self.open(f"{url}?{q}", {"User-Agent": "lg-zone-preview/0.1"}, 15.0))
+        except (OSError, ET.ParseError) as e:  # 키 값은 오류 글자에 안 남김
+            raise SourceError(f"KOPIS 요청 실패: {type(e).__name__}") from None
+
+    def search(self, artist: str, start: date, days: int) -> list[Concert]:
+        end = start + timedelta(days=min(days, 31) - 1)
+        root = self._xml(
+            self.BASE,
+            {
+                "stdate": start.strftime("%Y%m%d"),
+                "eddate": end.strftime("%Y%m%d"),
+                "cpage": "1",
+                "rows": "100",
+                "shprfnm": artist,
+            },
+        )
+        out: list[Concert] = []
+        for db in root.findall("db")[:10]:
+            d = self._xml(f"{self.BASE}/{db.findtext('mt20id', '')}", {}).find("db")
+            if d is None:
+                continue
+            sellers = [
+                {"name": r.findtext("relatenm", "") or "예매처", "url": r.findtext("relateurl", "")}
+                for r in d.findall("relates/relate")
+                if r.findtext("relateurl")
+            ]
+            out.append(
+                Concert(
+                    id=d.findtext("mt20id", ""),
+                    title=d.findtext("prfnm", ""),
+                    venue=d.findtext("fcltynm", ""),
+                    area=d.findtext("area", ""),
+                    start=d.findtext("prfpdfrom", ""),
+                    end=d.findtext("prfpdto", ""),
+                    cast=d.findtext("prfcast", ""),
+                    times=d.findtext("dtguidance", ""),
+                    price=d.findtext("pcseguidance", ""),
+                    sellers=sellers,
+                )
+            )
+        return out
+
+
+def make_concerts() -> Concerts:
+    return KopisConcerts() if env.real("concerts") else FakeConcerts()

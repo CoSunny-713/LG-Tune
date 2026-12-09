@@ -25,8 +25,29 @@ from . import service, stt, voice
 router = APIRouter(tags=["zones"])
 DB = Annotated[Session, Depends(get_session)]
 Intent = Literal[
-    "zone_on", "more_like", "other_mood", "exclude", "go_back", "help", "caption", "where", "recipe"
+    "zone_on",
+    "more_like",
+    "other_mood",
+    "exclude",
+    "go_back",
+    "help",
+    "caption",
+    "where",
+    "recipe",
+    "volume",
+    "channel",
+    "home",
+    "screen_back",
 ]
+# 뜻 → 폰 리모컨 버튼 (확인 화면 TVRemote.press 값). 버튼과 같은 길로 실행
+PRESS = {
+    ("volume", "up"): "volUp",
+    ("volume", "down"): "volDown",
+    ("channel", "up"): "chUp",
+    ("channel", "down"): "chDown",
+    ("home", None): "home",
+    ("screen_back", None): "back",
+}
 
 # 뜻 → 확인 화면에서 갈 곳 (frontend/preview/zone-flow README 의 화면 id). None = 지금 화면 그대로
 SCREEN = {
@@ -43,7 +64,16 @@ class VoiceAction(BaseModel):
     intent: Intent
     zone_ref: str | None = Field(default=None, description="zone_on 일 때 틀 ZONE (theme:trot | zone:3)")
     zone_name: str | None = None
-    value: Literal["on", "off"] | None = Field(default=None, description="caption 일 때 켜기·끄기")
+    value: Literal["on", "off", "up", "down"] | None = Field(
+        default=None, description="caption 켜기·끄기(on|off), volume·channel 올리기·내리기(up|down)"
+    )
+    press: str | None = Field(
+        default=None,
+        description="리모컨 버튼으로 되는 일이면 TVRemote.press 에 넣을 값 (volUp·volDown·chUp·chDown·home·back)",
+    )
+    count: int = Field(
+        default=1, description="press 를 몇 번 누를지 (소리: 기본 2칸, 조금 1, 많이 5, 말한 숫자 최대 10)"
+    )
     screen: str | None = Field(default=None, description="확인 화면에서 갈 화면 id (없으면 그대로)")
     api: str | None = Field(default=None, description="화면이 이어서 부를 우리 API (없으면 화면 안에서 처리)")
 
@@ -82,7 +112,7 @@ class VoiceResponse(BaseModel):
 
 def _zones(session: Session, senior_id: str) -> list[voice.ZoneName]:
     try:
-        refs = service.my_refs(session, senior_id)
+        refs = service.my_refs(session, senior_id, everything=True)  # 숨긴 ZONE 도 말로 부르면 바로 (12/9)
     except SeniorNotFound:
         raise HTTPException(404, "없는 어르신이에요") from None
     return [voice.ZoneName(r.ref, r.name, tuple(t.key for t in r.parts)) for r in refs]
@@ -100,6 +130,8 @@ def _out(a: voice.Action, senior_id: str, zone_ref: str | None, day: str | None)
         zone_ref=a.zone.ref if a.zone else None,
         zone_name=a.zone.name if a.zone else None,
         value=a.value,
+        press=PRESS.get((a.intent, a.value)),
+        count=a.count,
         screen=SCREEN.get(a.intent),
         api=api,
     )
@@ -129,7 +161,9 @@ async def _answer(
     pending = None
     if req.pending:
         zone = next((z for z in zones if z.ref == req.pending.zone_ref), None)
-        pending = voice.Action(req.pending.intent, zone=zone, value=req.pending.value, sure=False)
+        pending = voice.Action(
+            req.pending.intent, zone=zone, value=req.pending.value, sure=False, count=req.pending.count
+        )
     llm = None if settings.profile == "test" or settings.llm_provider == "fake" else make_llm(settings)
     p = await voice.understand(
         req.text,
@@ -213,4 +247,17 @@ def voice_test_page(senior_id: str) -> HTMLResponse:
 @router.get("/{senior_id}/voice/tv", response_class=HTMLResponse, include_in_schema=False)
 def voice_tv_page(senior_id: str) -> HTMLResponse:
     """TV 확인 화면(frontend/preview/zone-flow/index.html)을 같은 주소로 내줌 → 시험 화면의 말이 여기로 감."""
-    return HTMLResponse((_PREVIEW / "index.html").read_text(encoding="utf-8"))
+    return HTMLResponse(_with_videos("index.html"))
+
+
+def _with_videos(name: str) -> str:
+    """확인 화면이 옆 파일(demo-videos.js = 시연용 대체 영상 목록)을 부르는 줄을 파일 내용으로 바꿔 한 장으로 내줌."""
+    page = (_PREVIEW / name).read_text(encoding="utf-8")
+    js = (_PREVIEW / "demo-videos.js").read_text(encoding="utf-8")
+    return page.replace('<script src="demo-videos.js"></script>', f"<script>\n{js}</script>")
+
+
+@router.get("/{senior_id}/voice/video-check", response_class=HTMLResponse, include_in_schema=False)
+def video_check_page(senior_id: str) -> HTMLResponse:
+    """시연용 대체 영상 점검 화면: 목록의 영상을 유튜브에서 하나씩 틀어 보고 막힌 영상을 찾음 (localhost 라 재생됨)."""
+    return HTMLResponse(_with_videos("video-check.html"))

@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from app.api.schedules import get_session, open_session
 from app.main import app
 from app.zone import voice
-from app.zone.voice_eval import CASES, LLM_CACHE, ZONES, CachedLLM, judge
+from app.zone.voice_eval import CASES, LLM_CACHE, LLM_REAL, ZONES, CachedLLM, judge
 
 
 def cases(split):
@@ -102,15 +102,28 @@ def test_llm_judges_everything_but_short_clear_commands():
     assert p.actions[0].zone.ref == "theme:travel"
     p = run("자막 켜고 여행 존 틀어 줘요", llm=StubLLM("zone_on:travel+caption:on"))
     assert [a.intent for a in p.actions] == ["caption", "zone_on"]
-    # 이름표가 아닌 답 · 없는 ZONE · 오류 → 규칙 결과로
+    # Claude 가 자신 없다고 하면(?이름표) 되묻기
+    p = run("이거 괜찮네 그려", llm=StubLLM("?more_like"))
+    assert (p.status, p.actions[0].intent) == ("confirm", "more_like")
+    # 이름표가 아닌 답 · 없는 ZONE · 오류 = Claude 판단을 못 받음 → 규칙이 본 뜻을 바로 하지 않고 되묻기
     assert run("오늘 날씨 어때", llm=StubLLM("날씨는 맑아요")).status == "guide"
-    assert run("자막 좀 켜 주시겠어요", llm=StubLLM("zone_on:sports")).actions[0].intent == "caption"
+    p = run("자막 좀 켜 주시겠어요", llm=StubLLM("zone_on:kids"))  # 없는 ZONE (어린이는 안 만듦)
+    assert (p.status, p.actions[0].intent) == ("confirm", "caption")
 
     class Broken:
         async def reply(self, system, messages):
             raise TimeoutError
 
-    assert run("자막 좀 켜 주시겠어요", llm=Broken()).status == "do"
+    assert run("자막 좀 켜 주시겠어요", llm=Broken()).status == "confirm"
+    assert run("내일은 추억여행 존을 틀어볼까 생각 중이야", llm=Broken()).status != "do"
+    # 안내문에 적힌 9개 말은 길어도 Claude 없이 바로 (Claude 가 고장 나도 시연 명령은 됨)
+    for said in (
+        "아까 보던 방송으로 돌아가 줘",
+        "추억여행 ZONE 틀어줘",
+        "다른 분위기로 추천해줘",
+        "이 레시피 정리해줘",
+    ):
+        assert run(said, llm=Broken()).status == "do", said
 
 
 @pytest.mark.parametrize("split", ["dev", "held", "blind", "fresh"])
@@ -122,6 +135,43 @@ def test_with_claude_answers(split):
     assert not bad, bad
     good = sum(v[0] in ("ok", "ask_ok") for v, _, _ in verdicts)
     assert good / len(verdicts) >= 0.97, f"{split}: {good}/{len(verdicts)}"
+
+
+# 사람이 봐도 답이 갈리는 문장 (화면 속 행사장이 어디냐는 말로도 읽힘). 고치지 않고 적어 둠
+DEBATABLE = {"이 행사장이 무슨 동에 있는 거죠?"}
+
+
+@pytest.mark.parametrize("split", ["dev", "held", "blind", "fresh", "fresh2"])
+def test_with_real_claude_answers(split):
+    """진짜 Claude API 답(voice_llm_real.json, 빈 답·엉뚱한 답 포함)을 끼운 흐름: 오작동 0, 정확도 97% 이상."""
+    llm = CachedLLM(json.loads(LLM_REAL.read_text(encoding="utf-8")))
+    verdicts = [(judge(t, w, llm), t, w) for _, t, w in cases(split)]
+    bad = [(t, w, v[1]) for v, t, w in verdicts if v[0] == "bad" and t not in DEBATABLE]
+    assert not bad, bad
+    good = sum(v[0] in ("ok", "ask_ok") for v, _, _ in verdicts)
+    assert good / len(verdicts) >= 0.97, f"{split}: {good}/{len(verdicts)}"
+
+
+def test_claude_and_rules_check_each_other():
+    # 빈 답이면 한 번 더 물어봄
+    class Flaky:
+        def __init__(self):
+            self.answers = ["", "caption:on"]
+
+        async def reply(self, system, messages):
+            return self.answers.pop(0)
+
+    assert run("글자가 보였으면 좋겠구먼", llm=Flaky()).status == "do"
+    # 이름표 사이를 띄어 써도 받음
+    p = run("저기 어디야? 레시피도 좀 정리해 주고.", llm=StubLLM("where recipe"))
+    assert [a.intent for a in p.actions] == ["where", "recipe"]
+    # 규칙은 '지금 시키는 말이 아님'으로 봤는데 Claude 는 명령이라 함 → 되묻기
+    assert run("TV가 더 보여 달라고 하는 거 아니야", llm=StubLLM("more_like")).status == "confirm"
+    # 둘 다 ZONE 인데 어느 ZONE 인지 다르면 되묻기
+    assert run("추엉녀행 존 틀어줘", llm=StubLLM("zone_on:travel")).status == "confirm"
+    # 빼기 + 다른 명령: 규칙도 빼기로 봤으면 둘 다 바로
+    p = run("이 프로 빼 주고 먹는 존 틀어 줘", llm=StubLLM("exclude+zone_on:food"))
+    assert (p.status, [a.intent for a in p.actions]) == ("do", ["exclude", "zone_on"])
 
 
 @pytest.fixture
@@ -158,3 +208,57 @@ def test_api_text_and_audio(client):
     ).json()
     assert [a["intent"] for a in r["actions"]] == ["caption", "zone_on"] and r["stt_ms"] is not None
     assert client.post("/api/zones/demo1/voice/audio", content=b"").status_code == 422
+
+
+def test_hidden_zones_open_by_voice(client):
+    """12/9: 앞에 안 보이는 ZONE(뉴스·드라마·예능·응원·운동)도 말하면 바로. '○○ 존'이라 부른 쪽이 먼저."""
+    for said, ref in {
+        "뉴스 틀어줘": "theme:news",
+        "드라마 보여줘": "theme:drama",
+        "웃긴 거 좀 틀어 줘": "theme:variety",
+        "야구 틀어줘": "theme:sports",
+        "체조 같은 거 틀어줘": "theme:exercise",
+        "밤새 별일 없었나 존 틀어줘": "theme:news",
+        "출생의 비밀 존 틀어줘": "theme:drama",
+        "배꼽 도둑 틀어줘": "theme:variety",
+        "옛날 연속극 생각나서 그러는데 추억 존 틀어봐": "theme:memory",
+        "옛 드라마 틀어줘": "theme:memory",
+    }.items():
+        r = client.post("/api/zones/demo1/voice", json={"text": said}).json()
+        assert r["status"] == "do" and r["actions"][0]["zone_ref"] == ref, (said, r)
+    for said in ("야구 언제 해", "뉴스 몇 시에 해"):  # 묻기만 한 말은 안 틂
+        r = client.post("/api/zones/demo1/voice", json={"text": said}).json()
+        assert r["status"] != "do", said
+
+
+def test_remote_buttons_by_voice(client):
+    """리모컨 버튼으로 되는 일은 말로도 (12/9 사용자 '최대한 되게'). 소리는 기본 2칸."""
+    cases = {
+        "소리 좀 키워줘": ("volume", "up", "volUp", 2),
+        "소리 조금만 줄여": ("volume", "down", "volDown", 1),
+        "소리 팍 키워": ("volume", "up", "volUp", 5),
+        "볼륨 3칸 올려": ("volume", "up", "volUp", 3),
+        "채널 넘겨": ("channel", "up", "chUp", 1),
+        "채널 내려 줘": ("channel", "down", "chDown", 1),
+        "홈으로 가": ("home", None, "home", 1),
+        "뒤로 가": ("screen_back", None, "back", 1),
+    }
+    for said, (intent, value, press, count) in cases.items():
+        r = client.post("/api/zones/demo1/voice", json={"text": said}).json()
+        a = r["actions"][0]
+        assert (r["status"], a["intent"], a["value"], a["press"], a["count"]) == (
+            "do",
+            intent,
+            value,
+            press,
+            count,
+        ), said
+    # 아까 보던 '방송'은 리모컨 뒤로가 아님
+    assert run("아까 보던 방송으로 돌아가 줘").actions[0].intent == "go_back"
+
+
+def test_out_of_scope_gets_its_own_guide():
+    assert "전원 버튼" in run("티비 꺼줘").say
+    assert "소리 작게" in run("음소거 해줘").say
+    assert "채널 넘겨" in run("7번 틀어줘").say
+    assert run("오늘 기분이 좋네").say == voice.GUIDE

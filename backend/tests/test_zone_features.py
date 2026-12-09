@@ -1,0 +1,246 @@
+"""ZONE 기능 (12/9): 회차 정보·가고 싶은 곳 지도·레시피·최애 모음·공연·팬 캘린더·운동. 네트워크 없음 (가짜 어댑터)."""
+
+import json
+from datetime import date, datetime, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select
+
+from app.api.schedules import get_session, open_session
+from app.data.enrich.budget import PaidLlmDisabled
+from app.data.enrich.llm import SearchResult, Source
+from app.main import app
+from app.models.db import WatchLog
+from app.zone import adapters, episode, features
+from app.zone.models import ZoneEpisode
+
+DAY = date(2026, 12, 1)
+D = DAY.isoformat()
+BAPSANG_RE = "MBC-20261201-1000"  # 시골 밥상 (재) — 시연 샘플 있음
+BAPSANG = "MBC-20261201-1730"
+KIHAENG = "EBS1-20261201-1100"  # 한국 기행 — 장소만 (명소·시장)
+HISTORY = "TVC-20261201-1530"  # 역사 이야기 — 유적·전시
+WORLD = "EBS1-20261201-0500"  # 세계 테마 여행 — 여행이지만 샘플 없음
+NEWS = "KBS1-20261201-0500"
+
+
+@pytest.fixture
+def db(tmp_path):
+    path = tmp_path / "f.db"
+    next(open_session(path)).close()  # 빈 DB → 팀 샘플
+    features.reset_caches()
+    return path
+
+
+@pytest.fixture
+def session(db):
+    s = next(open_session(db))
+    yield s
+    s.close()
+
+
+@pytest.fixture
+def client(db):
+    app.dependency_overrides[get_session] = lambda: (yield from open_session(db))
+    yield TestClient(app)
+    app.dependency_overrides.pop(get_session, None)
+
+
+def url(path, sid="s1"):
+    return f"/api/zones/{sid}/features/{path}"
+
+
+def test_where_finds_sample_once_per_episode(client, session):
+    """회차당 한 번만 찾고(재방송도 같은 회차) 출처 있는 이름만. 가짜는 시연 샘플 → sample=true."""
+    r = client.get(url("where"), params={"program_id": BAPSANG_RE}).json()
+    assert r["status"] == "found" and r["sample"] and r["title"] == "시골 밥상"
+    assert [p["name"] for p in r["places"]] == ["평창 오일장"] and r["places"][0]["lat"] == pytest.approx(
+        37.37, 0.01
+    )
+    assert {d["name"] for d in r["dishes"]} == {"곤드레 나물밥", "감자 옹심이"}
+    assert r["say"].startswith("‘평창 오일장’이 나왔어요")
+    again = client.get(url("where", "s2"), params={"program_id": BAPSANG}).json()  # 다른 어르신·본방
+    assert again["places"] == r["places"]
+    assert session.scalar(select(func.count()).select_from(ZoneEpisode)) == 1
+
+
+def test_where_no_info_is_said_not_invented(client):
+    r = client.get(url("where"), params={"program_id": WORLD}).json()
+    assert r["status"] == "none" and r["places"] == [] and r["say"] == "방송 정보에 없어요."
+    n = client.get(url("where"), params={"program_id": NEWS}).json()
+    assert n["status"] == "not_topic"
+    assert client.get(url("where"), params={"program_id": "없음"}).status_code == 404
+    assert client.get(url("where", "nobody"), params={"program_id": NEWS}).status_code == 404
+
+
+def test_culture_note_only_heritage_and_exhibits(client):
+    r = client.get(url("culture-note"), params={"program_id": HISTORY}).json()
+    assert (
+        r["status"] == "found" and {p["kind"] for p in r["places"]} == {"유적", "전시"} and r["dishes"] == []
+    )
+    k = client.get(url("culture-note"), params={"program_id": KIHAENG}).json()
+    assert k["status"] == "none"  # 명소·시장만 나온 회차
+
+
+def test_places_map_save_share_delete(client):
+    a = client.post(url("places"), json={"name": "여수 오동도", "program_id": KIHAENG})
+    assert a.status_code == 201
+    p = a.json()
+    assert p["region"] == "전남 여수" and p["lat"] and p["program_title"] == "한국 기행" and p["sample"]
+    assert client.post(url("places"), json={"name": "여수 오동도"}).json()["id"] == p["id"]  # 같은 곳 두 번 X
+    b = client.post(url("places"), json={"name": "어딘가", "region": "충남 공주"}).json()
+    assert b["lat"] == pytest.approx(36.45, 0.01) and b["program_title"] == ""
+    lst = client.get(url("places")).json()
+    assert [x["name"] for x in lst["places"]] == ["여수 오동도", "어딘가"]
+    assert lst["share_text"].startswith("[가고 싶은 곳]") and "한국 기행에서" in lst["share_text"]
+    assert client.delete(url(f"places/{p['id']}", "s2")).status_code == 404  # 남의 장소
+    assert client.delete(url(f"places/{p['id']}")).status_code == 204
+    assert [x["name"] for x in client.get(url("places")).json()["places"]] == ["어딘가"]
+    assert client.post(url("places"), json={"name": "  "}).status_code == 422
+
+
+def test_prefs_and_recipe_by_household_size(client):
+    p = client.put(
+        url("prefs"), json={"teams": [" LG ", "LG", ""], "artists": ["송미란"], "servings": 4}
+    ).json()
+    assert p == {"teams": ["LG"], "artists": ["송미란"], "servings": 4}
+    r = client.post(url("recipe"), json={"dish": "곤드레 나물밥", "program_id": BAPSANG}).json()
+    assert r["servings"] == 4 and r["label"].startswith("일반 요리법") and r["steps"]
+    assert r["share_text"].startswith("[장보기] 곤드레 나물밥 4인분") and r["recipe_url"] == ""
+    assert client.post(url("recipe"), json={"dish": "된장찌개", "servings": 2}).json()["servings"] == 2
+    assert client.put(url("prefs"), json={"servings": 0}).status_code == 422
+
+
+def test_favorites_from_logs_and_artists(client, session):
+    for d in range(1, 5):
+        session.add(
+            WatchLog(
+                senior_id="s1",
+                channel_id="TVC",
+                series_key="tvc-star",
+                genre="트로트",
+                genres=["트로트"],
+                started_at=datetime(2026, 12, 1, 21) - timedelta(days=d),
+                watched_min=60,
+                how_started="chosen",
+            )
+        )
+    session.commit()
+    r = client.get(url("favorites"), params={"date": D}).json()
+    star = next(x for x in r["items"] if x["series_key"] == "tvc-star")
+    assert star["reason"] == "요즘 자주 보신 방송" and star["airings"]
+    assert "최애 방송" in r["say"] and "%" not in r["say"]
+
+
+def test_concerts_need_artist_and_give_sellers(client):
+    r = client.get(url("concerts"), params={"date": D}).json()
+    assert r["concerts"] == [] and "알려 주시면" in r["say"]
+    client.put(url("prefs"), json={"artists": ["별의 노래"]})
+    r = client.get(url("concerts"), params={"date": D}).json()
+    assert r["sample"] and r["concerts"][0]["sellers"] and "예매" in r["share_text"]
+    assert "카카오톡" in r["say"]
+
+
+def test_fan_calendar_and_exercise(client, session):
+    g = client.get(url("fan-calendar"), params={"date": D}).json()
+    assert {x["title"] for x in g["games"]} >= {"스포츠 하이라이트", "스포츠 매거진"} and g["say"].startswith(
+        "다음 경기는"
+    )
+    client.put(url("prefs"), json={"teams": ["없는팀"]})
+    assert client.get(url("fan-calendar"), params={"date": D}).json()["games"] == []
+    session.add(
+        WatchLog(
+            senior_id="s1",
+            channel_id="EBS1",
+            series_key="ebs-exercise",
+            genre="건강",
+            genres=["건강", "운동"],
+            started_at=datetime(2026, 11, 30, 6),
+            watched_min=20,
+            how_started="chosen",
+        )
+    )
+    session.commit()
+    e = client.get(url("exercise"), params={"date": D}).json()
+    assert e["slots"][0]["title"] == "어르신 체조" and e["slots"][0]["when"] == "morning"
+    assert "6시 00분" in e["say"]
+
+
+def test_collect_day_skips_done(session):
+    ai = adapters.FakeAI()
+    first = episode.collect(session, DAY, ai=ai)
+    assert first["targets"] >= 5 and first["found"] >= 4 and first["error"] == 0
+    calls = ai.calls
+    assert episode.collect(session, DAY, ai=ai)["targets"] == 0 and ai.calls == calls
+
+
+class StubLLM:
+    def __init__(self, result, answer):
+        self.result, self.answer = result, answer
+
+    def search(self, prompt):
+        return self.result
+
+    def ask_json(self, prompt, schema):
+        return json.dumps(self.answer, ensure_ascii=False)
+
+
+def test_claude_keeps_only_names_backed_by_sources():
+    """AI 가 검색 결과에 없는 장소를 덧붙여도 버림 (출처 문장에 이름이 있어야 저장)."""
+    res = SearchResult(
+        "이번 회는 여수 오동도를 찾았다.",
+        [Source("https://example.kr/ep", "회차 소개")],
+        [("이번 회는 여수 오동도를 찾았다.", [0])],
+    )
+    answer = {
+        "matched": True,
+        "places": [
+            {"name": "여수 오동도", "region": "전남 여수", "kind": "명소", "note": ""},
+            {"name": "지어낸 식당", "region": "전남 여수", "kind": "식당", "note": ""},
+        ],
+        "dishes": [{"name": "지어낸 요리", "recipe_url": ""}],
+    }
+    ai = adapters.ClaudeAI.__new__(adapters.ClaudeAI)
+    ai.gate, ai.llm, ai.name = adapters.ZoneGate(1.0), StubLLM(res, answer), "claude:test"
+    got = ai.find_episode("한국 기행", "EBS1", D, ["travel"])
+    assert [p["name"] for p in got.places] == ["여수 오동도"] and got.dishes == []
+    assert got.places[0]["sources"] == [{"url": "https://example.kr/ep", "title": "회차 소개"}]
+    nothing = SearchResult("못 찾았어요.", [], [])
+    ai.llm = StubLLM(nothing, answer)
+    assert not ai.find_episode("한국 기행", "EBS1", D, ["travel"]).matched
+
+
+def test_gate_needs_paid_switch_and_cap(monkeypatch):
+    gate = adapters.ZoneGate(0.05)
+    monkeypatch.setattr(adapters.settings, "allow_paid_llm", False)
+    with pytest.raises(PaidLlmDisabled):
+        gate.before(0.01)
+    monkeypatch.setattr(adapters.settings, "allow_paid_llm", True)
+    gate.before(0.04)
+    with pytest.raises(adapters.CostCap):
+        gate.before(0.06)
+
+
+LIST_XML = b"""<dbs><db><mt20id>PF1</mt20id><prfnm>x</prfnm></db></dbs>"""
+DETAIL_XML = """<dbs><db><mt20id>PF1</mt20id><prfnm>송미란 콘서트</prfnm><prfpdfrom>2026.12.20</prfpdfrom>
+<prfpdto>2026.12.20</prfpdto><fcltynm>시민회관</fcltynm><area>대구</area><prfcast>송미란</prfcast>
+<dtguidance>토요일(15:00)</dtguidance><pcseguidance>전석 50,000원</pcseguidance>
+<relates><relate><relatenm>예매처A</relatenm><relateurl>https://ticket.example/1</relateurl></relate></relates>
+</db></dbs>""".encode()
+
+
+def test_kopis_reads_list_then_detail_with_sellers():
+    k = adapters.KopisConcerts.__new__(adapters.KopisConcerts)
+    seen = []
+
+    def opener(u, headers, timeout):
+        seen.append(u)
+        return DETAIL_XML if "/pblprfr/PF1" in u else LIST_XML
+
+    k.key, k.open = "KEY", opener
+    got = k.search("송미란", DAY, 40)
+    assert got[0].title == "송미란 콘서트" and got[0].sellers == [
+        {"name": "예매처A", "url": "https://ticket.example/1"}
+    ]
+    assert "eddate=20261231" in seen[0] and "shprfnm=" in seen[0]  # 기간 최대 31일

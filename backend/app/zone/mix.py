@@ -11,12 +11,14 @@
 3. 내놓는 조건 (지어내지 않음): 오늘 조합 편성 MIX_MIN_ITEMS 편 이상, 테마마다 1편 이상,
    3개 조합은 두 테마 이상에 걸친 '다리 방송' 1편 이상
 4. 이름: 감성 이름 copy.json (12/8 밤 사용자 네이밍 기준, 예: 주말에 옛 동네로 떠나는 날).
+   12/9 사용자: 비중으로 주 주제 1(조합 안 무게 1위) + 부 주제 1~2(각 MIX_SUB_SHARE 이상)를 정하고, 그 열쇠('travel>food+memory')
+   마다 하드코딩한 레트로 이름·소개(copy.json ordered 224가지)와 기능(주 주제 2개 + 부 주제마다 1개)을 그대로 냄
    그분이 본 '이어 주는 방송'(두 테마 이상에 걸친 것, 가장 많이 본 것)은 이유 한 줄에 씀 ('백반기행'처럼 …)
 """
 
 import json
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from functools import lru_cache
 from itertools import combinations
@@ -36,11 +38,28 @@ def mix_key(keys) -> str:
     return "+".join(sorted(keys))
 
 
+def split_key(key: str) -> tuple[str | None, tuple[str, ...]]:
+    """'travel>food+memory'(주 주제 > 부 주제) 또는 'food+memory+travel'(순서 없음) → (주 주제 | None, 정렬한 재료)."""
+    main, _, rest = key.rpartition(">")
+    parts = tuple(sorted(dict.fromkeys([*([main] if main else []), *rest.split("+")])))
+    return (main or None), parts
+
+
 def parts_of(key: str) -> tuple[str, ...] | None:
-    parts = tuple(sorted(dict.fromkeys(key.split("+"))))
+    _, parts = split_key(key)
     if not 2 <= len(parts) <= 3 or not set(parts) <= set(MIX_KEYS):
         return None
     return parts
+
+
+def main_of(key: str) -> str | None:
+    main, parts = split_key(key)
+    return main if main in parts and parts_of(key) else None
+
+
+def copy_key(main: str, parts) -> str:
+    """주 주제가 있는 열쇠 (copy.json ordered 의 키): 'travel>food+memory'."""
+    return main + ">" + "+".join(sorted(k for k in parts if k != main))
 
 
 def themes(parts: tuple[str, ...]) -> list[Theme]:
@@ -53,14 +72,46 @@ def copy_table() -> dict:
     return json.loads(COPY_FILE.read_text(encoding="utf-8"))
 
 
-def default_name(parts: tuple[str, ...]) -> str:
-    row = copy_table()["mixes"].get(mix_key(parts))
+def _row(parts: tuple[str, ...], main: str | None) -> dict | None:
+    t = copy_table()
+    return (t["ordered"].get(copy_key(main, parts)) if main else None) or t["mixes"].get(mix_key(parts))
+
+
+def default_name(parts: tuple[str, ...], main: str | None = None) -> str:
+    """주 주제가 있으면 ordered(224가지) 이름, 없으면 순서 없는 84가지 이름."""
+    row = _row(parts, main)
     return row["name"] if row else "·".join(BY_KEY[k].short for k in parts) + " ZONE"
 
 
-def intro_of(parts: tuple[str, ...]) -> str:
-    row = copy_table()["mixes"].get(mix_key(parts))
+def theme_features(key: str) -> list[str]:
+    row = copy_table()["features"].get(key)
+    return [name for name, _ in row["main"]] if row else []
+
+
+def features_of(parts: tuple[str, ...], main: str | None) -> list[str]:
+    """조합 ZONE 기능 = 주 주제 기능 2개 + 부 주제마다 1개 (copy.json features).
+    드라마·예능·뉴스는 기능 없음(12/9 사용자) → 그 주제 몫은 비워 둠."""
+    f = copy_table()["features"]
+    main = main or parts[0]
+    out = theme_features(main)
+    return out + [f[k]["sub"][0] for k in parts if k != main and k in f]
+
+
+def theme_intro(key: str) -> str:
+    return copy_table()["themes"].get(key, {}).get("intro", "")
+
+
+def intro_of(parts: tuple[str, ...], main: str | None = None) -> str:
+    row = _row(parts, main)
     return row["intro"] if row else "자주 보신 방송을 한데 모았어요."
+
+
+def ranked(parts: tuple[str, ...], score: dict[str, float]) -> tuple[str, dict[str, float]]:
+    """주 주제(무게 1위, 같으면 MIX_KEYS 순)와 재료마다 비중 (조합 안 무게 합 = 1)."""
+    tot = sum(score.get(k, 0.0) for k in parts) or 1.0
+    shares = {k: score.get(k, 0.0) / tot for k in parts}
+    main = min(parts, key=lambda k: (-score.get(k, 0.0), MIX_KEYS.index(k)))
+    return main, shares
 
 
 def key_of_origin(origin: str | None) -> str | None:
@@ -139,6 +190,12 @@ class Suggestion:
     anchor: str | None
     anchor_from: str  # watched | today | none
     scores: dict[str, int]
+    main: str = ""
+    shares: dict[str, float] = field(default_factory=dict)
+
+    @property
+    def copy_key(self) -> str:
+        return copy_key(self.main, self.parts)
 
 
 def suggest(
@@ -151,6 +208,11 @@ def suggest(
         ):
             continue
         parts = parts_of(key)
+        main, shares = ranked(parts, t.score)
+        if (
+            min(shares.values()) < config.MIX_SUB_SHARE
+        ):  # 부 주제가 너무 작으면 이 조합은 건너뜀 (더 작은 조합이 뒤에 옴)
+            continue
         slots = build(view, themes(parts), now=now)
         per = [sum(1 for s in slots if k in s.themes) for k in parts]
         bridge = sum(1 for s in slots if len(s.themes) >= 2)
@@ -164,12 +226,14 @@ def suggest(
             anchor, how = (today[0].program.title, "today") if today else (None, "none")
         return Suggestion(
             key,
-            default_name(parts),
+            default_name(parts, main),
             parts,
             slots,
             bridge,
             anchor,
             how,
             {k: round(t.score[k]) for k in parts},
+            main,
+            shares,
         )
     return None

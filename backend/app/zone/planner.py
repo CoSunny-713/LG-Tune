@@ -12,7 +12,7 @@ from datetime import date, datetime
 
 from . import config, recent, taste
 from .reader import Cand, DayView
-from .themes import FACETS, Theme, facets_of, in_theme
+from .themes import FACETS, GENRE_FACETS, Theme, facets_of, in_theme
 
 
 @dataclass
@@ -55,7 +55,9 @@ def _why(slot: Slot, parts: list[Theme], signals: list[Signal]) -> str:
         return "요즘 즐겨 보신 방송과 비슷해요"
     if len(parts) > 1 and len(slot.themes) >= 2:
         return "취향 두 가지가 함께 담긴 방송이에요"
-    if facets:
+    own = {f for t in parts for f in t.facets}
+    facets = sorted(facets, key=lambda f: (f not in own, f in GENRE_FACETS))  # 그 ZONE 세부 주제 먼저
+    if facets and (facets[0] in own or facets[0] not in GENRE_FACETS):
         return f"{FACETS[facets[0]]['say']} 방송이에요" if facets[0] in FACETS else ""
     return f"{parts[0].name} 방송이에요" if len(parts) == 1 else "좋아하시는 주제의 방송이에요"
 

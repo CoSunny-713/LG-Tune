@@ -111,18 +111,61 @@ def test_theme_tags_by_program_name():
     item = P(title="식객 허영만의 백반기행 (재)", genre="교양", genres=["교양"])
     assert set(themes.themes_of(item)) == {"food", "travel"}
     assert themes.facets_of(item) == ("맛집", "국내여행")
-    assert themes.themes_of(P(title="이시각 금융시장", genre="뉴스", genres=["뉴스"])) == []
+    assert themes.themes_of(P(title="이시각 금융시장", genre="뉴스", genres=["뉴스"])) == [
+        "news"
+    ]  # 추억 오탐 X, 뉴스 ZONE
 
 
 def test_list_has_all_themes(client):
+    """앞 = 기본 4개 + 요즘 즐겨 보는 숨김 ZONE(s1 샘플은 일일드라마를 날마다 봄), 나머지는 '더 보기'."""
     j = client.get("/api/zones/s1", params={"date": D}).json()
     assert sorted(z["ref"] for z in j["zones"]) == [
         "theme:culture",
+        "theme:drama",
         "theme:food",
         "theme:memory",
         "theme:travel",
     ]
-    assert all(z["kind"] == "theme" and z["count"] > 0 for z in j["zones"])
+    assert {z["ref"]: z["shown"] for z in j["zones"]}["theme:drama"] == "liked"
+    assert all(z["kind"] == "theme" and z["count"] > 0 and z["intro"] for z in j["zones"])
+    # 트로트 오디션(추억+예능)만 봐서는 예능 ZONE 을 안 꺼냄. 뉴스는 한두 번이라 숨김 그대로
+    assert sorted(z["ref"] for z in j["more"]) == [
+        "theme:exercise",
+        "theme:news",
+        "theme:sports",
+        "theme:variety",
+    ]
+    assert all(z["shown"] == "hidden" for z in j["more"])
+
+
+def test_hidden_zone_opens_on_request_and_can_be_pinned(client):
+    """숨긴 ZONE 도 바로 열리고(말·메뉴), '앞에 두기'로 고르면 앞 목록에 고정. 지우면 다시 숨김."""
+    j = client.get("/api/zones/s1/theme:news", params={"date": D}).json()
+    assert j["name"] == "밤새 별일 없었나? ZONE" and j["items"]
+    assert all("news" in i["themes"] for i in j["items"])
+    card = client.post("/api/zones/s1/theme:news/show", params={"date": D}).json()
+    assert card["shown"] == "pinned" and card["count"] > 0
+    j = client.get("/api/zones/s1", params={"date": D}).json()
+    assert {z["ref"]: z["shown"] for z in j["zones"]}["theme:news"] == "pinned"
+    assert "theme:news" not in [z["ref"] for z in j["more"]]
+    assert client.delete("/api/zones/s1/theme:news", params={"date": D}).status_code == 204
+    j = client.get("/api/zones/s1", params={"date": D}).json()
+    assert "theme:news" in [z["ref"] for z in j["more"]]
+    assert client.post("/api/zones/s1/theme:kids/show").status_code == 404
+
+
+def test_new_genre_watcher_gets_that_zone_up_front(client, session):
+    """뉴스를 사흘 넘게 오래 보신 분은 뉴스 ZONE 이 저절로 앞에 (기본 4개는 그대로)."""
+    for d in range(1, 5):
+        watch(session, "s1", "sbs-news-pm", d, 60, genre="뉴스")
+    session.commit()
+    j = client.get("/api/zones/s1", params={"date": D}).json()
+    shown = {z["ref"]: z["shown"] for z in j["zones"]}
+    assert shown["theme:news"] == "liked" and shown["theme:food"] == "featured"
+    refs = [z["ref"] for z in j["zones"]]
+    assert refs.index("theme:news") < refs.index(
+        "theme:food"
+    )  # 요즘 본 무게 순 (s1 샘플은 트로트가 가장 많음)
 
 
 def test_list_order_follows_recent_taste(client, session):
@@ -228,7 +271,16 @@ def test_mix_suggestion_named_from_bridge_program(client, session):
     foodie(session)
     s = client.get("/api/zones/s1", params={"date": D}).json()["mix_suggestion"]
     assert s is not None
-    assert s["key"] == "food+memory+travel" and s["name"] == "추억의 맛 찾아 떠나는 날"  # 감성 이름
+    # s1 샘플은 트로트를 가장 많이 봐서 주 주제 = 추억 → '추억>요리+여행' 이름 (copy.json ordered)
+    assert (
+        s["key"] == "food+memory+travel" and s["main"] == "memory" and s["copy_key"] == "memory>food+travel"
+    )
+    assert s["name"] == "고향 장터 가는 완행열차" and sum(s["shares"].values()) in (99, 100, 101)
+    assert s["features"][:2] == [
+        "AI 최애 모음 (좋아하는 가수·배우의 옛 방송 모아 보기)",
+        "좋아하는 가수 공연 일정·예매처 안내 카카오톡으로 보내기",
+    ]
+    assert len(s["features"]) == 4  # 주 2개 + 부 주제마다 1개
     assert s["anchor"] == "식객 허영만의 백반기행" and s["anchor_from"] == "watched"
     assert s["bridge"] >= 1 and s["count"] >= 3
 
@@ -242,9 +294,16 @@ def test_accept_mix_then_list_schedule_delete(client, session):
     r = client.post("/api/zones/s1/mix", json={"key": "food+memory+travel", "date": D})
     assert r.status_code == 201
     card = r.json()
-    assert card["name"] == "추억의 맛 찾아 떠나는 날" and card["kind"] == "mix"
+    assert card["name"] == "고향 장터 가는 완행열차" and card["kind"] == "mix" and card["main"] == "memory"
+    assert card["sub"] == "추억 + 요리 + 여행" and card["intro"].startswith(
+        "추억의 노래와 옛 방송을 중심으로"
+    )
     j = client.get("/api/zones/s1", params={"date": D}).json()
-    assert j["zones"][0]["ref"] == card["ref"] and j["mix_suggestion"] is None
+    assert j["zones"][0]["ref"] == card["ref"]
+    s = j[
+        "mix_suggestion"
+    ]  # 더한 조합(과 그 일부)은 다시 안 권함. s1 샘플은 일일드라마도 즐겨 봐서 드라마 조합은 나올 수 있음
+    assert s is None or not set(s["parts"]) <= {"food", "memory", "travel"}
     items = client.get(f"/api/zones/s1/{card['ref']}", params={"date": D}).json()["items"]
     assert no_overlap(items) and {"food", "travel", "memory"} <= {t for i in items for t in i["themes"]}
     assert client.post("/api/zones/s1/mix", json={"key": "food+memory+travel", "date": D}).status_code == 422
@@ -399,10 +458,11 @@ def test_copy_table_covers_every_combo_and_matches_themes():
     from app.zone import mix
 
     t = mix.copy_table()
-    keys = list(t["themes"])
-    assert len(keys) == 6
+    assert list(t["themes"]) == [th.key for th in themes.THEMES]  # 9개 주제 (12/9 뉴스·드라마·예능·응원·운동)
+    keys = mix.MIX_KEYS  # 조합 재료 8개 (뉴스 빼고)
+    assert len(keys) == 8 and "news" not in keys
     combos = {mix.mix_key(c) for n in (2, 3) for c in combinations(keys, n)}
-    assert set(t["mixes"]) == combos  # 35가지 빠짐없이
+    assert set(t["mixes"]) == combos  # 84가지 빠짐없이
     names = [v["name"] for v in t["mixes"].values()]
     assert len(set(names)) == len(names) and all(v["intro"] for v in t["mixes"].values())
     for th in themes.THEMES:  # 엔진 주제 이름 = 표 이름
@@ -413,7 +473,62 @@ def test_copy_table_covers_every_combo_and_matches_themes():
 def test_suggestion_uses_copy_intro(client, session):
     foodie(session)
     s = client.get("/api/zones/s1", params={"date": D}).json()["mix_suggestion"]
-    assert s["intro"] == "그 시절 먹던 음식과 고향 시장을 찾아가는 여행을 모았어요."
+    assert s["intro"] == "추억의 노래와 옛 방송을 중심으로 요리 한 편과 여행 한 편을 곁들였어요."
+
+
+def test_main_topic_by_share_changes_copy():
+    """12/9 사용자: 같은 재료라도 비중 1위(주 주제)가 바뀌면 다른 이름·소개·기능 (여행6·요리2·추억2 ≠ 추억6·요리2·여행2)."""
+    from app.zone import mix
+
+    parts = ("food", "memory", "travel")
+    a, sa = mix.ranked(parts, {"travel": 600, "food": 200, "memory": 200})
+    b, _ = mix.ranked(parts, {"memory": 600, "food": 200, "travel": 200})
+    assert (a, b) == ("travel", "memory") and round(sa["travel"], 2) == 0.6
+    assert mix.default_name(parts, a) == "추억의 맛 찾아 완행열차 타는 날"
+    assert mix.default_name(parts, b) == "고향 장터 가는 완행열차"
+    assert mix.intro_of(parts, a).startswith("여행 방송을 중심으로")
+    assert mix.features_of(parts, a)[0] == "가고 싶은 곳 지도 (방송 속 장소를 지도에 저장)"
+    # 드라마·예능·뉴스는 기능 없음(12/9 사용자) → 주 주제가 드라마면 부 주제 몫만
+    assert mix.features_of(("drama", "food"), "drama") == ["방송 음식 이름·기본 재료 안내"]
+    assert mix.theme_features("news") == [] and mix.theme_features("variety") == []
+    assert (
+        mix.default_name(parts) == mix.copy_table()["mixes"]["food+memory+travel"]["name"]
+    )  # 주 주제 없으면 옛 표
+    assert mix.ranked(("food", "travel"), {"food": 300, "travel": 300})[0] == "food"  # 같으면 정한 순서
+    assert (
+        mix.split_key("travel>food+memory") == ("travel", parts)
+        and mix.main_of("travel>food+memory") == "travel"
+    )
+
+
+def test_add_mix_with_main_topic_key(client, session):
+    foodie(session)
+    r = client.post("/api/zones/s1/mix", json={"key": "travel>food+memory", "date": D})
+    assert (
+        r.status_code == 201
+        and r.json()["name"] == "추억의 맛 찾아 완행열차 타는 날"
+        and r.json()["main"] == "travel"
+    )
+    assert r.json()["sub"] == "여행 + 요리 + 추억"
+
+
+def test_ordered_copy_covers_every_main_and_subs():
+    """주 주제 8개 × 부 주제(1개 7가지 + 2개 21가지) = 224가지, 이름 겹침 없음, 기능 표는 재료 8개 다."""
+    from itertools import combinations
+
+    from app.zone import mix
+
+    t = mix.copy_table()
+    want = {
+        mix.copy_key(m, (m, *c))
+        for m in mix.MIX_KEYS
+        for n in (1, 2)
+        for c in combinations([k for k in mix.MIX_KEYS if k != m], n)
+    }
+    assert set(t["ordered"]) == want and len(want) == 224
+    names = [v["name"] for v in t["ordered"].values()]
+    assert len(set(names)) == 224 and all(v["intro"] for v in t["ordered"].values())
+    assert set(t["features"]) - {"_설명"} == {"food", "travel", "memory", "culture", "sports", "exercise"}
 
 
 _LIVE_COMBOS = ["+".join(sorted(c)) for n in (2, 3) for c in __import__("itertools").combinations(
@@ -429,3 +544,106 @@ def test_every_live_combo_gets_copy_name(client, key):
     assert r.status_code == 201, r.text
     assert r.json()["name"] == mix.copy_table()["mixes"][key]["name"]
     assert not r.json()["name"].endswith(" ZONE")
+
+
+# ── 시연용 대체 영상 (demo_video.py) ──
+
+
+def test_api_zone_videos_gives_each_slot_a_distinct_same_genre_video(client):
+    sched = client.get("/api/zones/s1/theme:food", params={"date": "2026-12-01"}).json()
+    r = client.get("/api/zones/s1/theme:food/videos", params={"date": "2026-12-01"}).json()
+    assert r["notice"] == "시연용 대체 영상 · 실제 방송 아님" and r["ref"] == "theme:food"
+    assert [i["program_id"] for i in r["items"]] == [i["program_id"] for i in sched["items"]] and r["items"]
+    vids = [i["video"] for i in r["items"]]
+    assert all(v and v["zone"] == "food" and v["embed_url"] for v in vids)
+    assert len({v["id"] for v in vids}) == min(
+        len(vids), client.get("/api/zones/demo-videos?zone=food").json()["count"]
+    )
+    assert client.get("/api/zones/s1/theme:nope/videos").status_code == 404
+
+
+# ── 이거 말고 딴 거 (service.other): 같은 시각 그 ZONE 의 다음 후보. 저장·학습 없음 ──
+
+
+def _other(client, ref, at_, **q):
+    r = client.get(f"/api/zones/s1/{ref}/other", params={"date": "2026-12-01", "at": at_.isoformat(), **q})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _airing(client, ref="theme:food"):
+    """그 ZONE 편성에서 30분 넘는 첫 칸과 시작 10분 뒤 시각."""
+    items = client.get(f"/api/zones/s1/{ref}", params={"date": "2026-12-01"}).json()["items"]
+    cur = next(
+        i
+        for i in items
+        if datetime.fromisoformat(i["end"]) - datetime.fromisoformat(i["start"]) > timedelta(minutes=30)
+    )
+    return cur, datetime.fromisoformat(cur["start"]) + timedelta(minutes=10), items
+
+
+def test_other_gives_another_program_airing_now_in_the_zone_or_lg(client):
+    cur, now, _ = _airing(client)
+    seen, r = [cur["program_id"]], _other(client, "theme:food", now, program_id=cur["program_id"])
+    for _ in range(30):  # 계속 "딴 거" → 실시간 후보가 떨어지면 LG 채널·VOD, 그것도 없으면 none
+        assert r["status"] in ("switch", "lg", "none") and r["say"]
+        if r["status"] == "none":
+            assert r["item"] is None
+            break
+        it = r["item"]
+        assert it["program_id"] not in seen and it["title"] != cur["title"]
+        if r["status"] == "switch":
+            assert it["kind"] == "pick" and "food" in it["themes"] and it["channel_number"] is not None
+            assert datetime.fromisoformat(it["start"]) <= now < datetime.fromisoformat(it["end"])
+            assert datetime.fromisoformat(it["end"]) - now >= timedelta(
+                minutes=10
+            )  # 곧 끝나는 방송으론 안 바꿈
+        else:
+            assert (
+                it["kind"] == "lg"
+                and it["channel_number"] is None
+                and datetime.fromisoformat(it["start"]) == now
+            )
+        seen.append(it["program_id"])
+        r = _other(client, "theme:food", now, program_id=cur["program_id"], exclude=seen[1:])
+    else:
+        raise AssertionError("끝이 없음")
+    assert len(set(seen)) == len(seen)
+
+
+def test_other_near_the_end_waits_for_next_zone_slot(client):
+    refs = [f"theme:{k}" for k in ("food", "travel", "memory", "culture", "news", "drama", "variety")]
+    ref, a, b = next(
+        (ref, a, b)
+        for ref in refs
+        for a, b in pairwise(_airing(client, ref)[2])
+        if timedelta(0)
+        <= datetime.fromisoformat(b["start"]) - datetime.fromisoformat(a["end"])
+        <= timedelta(minutes=5)
+    )
+    end = datetime.fromisoformat(a["end"])
+    r = _other(client, ref, end - timedelta(minutes=2), program_id=a["program_id"])
+    assert r["status"] == "next" and r["item"]["program_id"] == b["program_id"] and "곧" in r["say"]
+    assert r["left_min"] == 2
+    early = _other(client, ref, end - timedelta(minutes=6), program_id=a["program_id"])
+    assert early["status"] != "next"  # 아직 넉넉히 남았으면 기다리라 하지 않음
+
+
+def test_other_saves_nothing_and_schedule_stays(client, session):
+    from app.zone.models import ZoneSignal
+
+    cur, now, items = _airing(client)
+    logs = session.scalar(select(func.count()).select_from(WatchLog))
+    _other(client, "theme:food", now, program_id=cur["program_id"])
+    assert client.get("/api/zones/s1/theme:food", params={"date": "2026-12-01"}).json()["items"] == items
+    assert session.scalar(select(func.count()).select_from(ZoneSignal)) == 0  # 싫어함으로 배우지 않음
+    assert session.scalar(select(func.count()).select_from(WatchLog)) == logs
+
+
+def test_other_carries_demo_video_and_bad_input(client):
+    cur, now, _ = _airing(client)
+    r = _other(client, "theme:food", now, program_id=cur["program_id"])
+    if r["item"]:
+        assert r["video"]["zone"] in r["item"]["themes"] or r["item"]["kind"] == "lg"
+    assert client.get("/api/zones/s1/theme:food/other").status_code == 422  # at 필수
+    assert client.get("/api/zones/s1/theme:nope/other", params={"at": now.isoformat()}).status_code == 404

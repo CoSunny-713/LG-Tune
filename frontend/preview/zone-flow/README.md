@@ -125,4 +125,33 @@ ANTHROPIC_API_KEY=sk-ant-...
 - `http://localhost:8000/api/zones/demo1/voice/tv` : 이 확인 화면
 - `http://localhost:8000/api/zones/demo1/voice/test` : 눌러서 말하기 (글자로도 시험 가능). 알아들은 말이 TV 탭으로 넘어감
 
-정확도 다시 재기: `cd backend && uv run python -m app.zone.voice_eval --fails` (규칙만). Claude 포함은 `--llm`(키 필요) 또는 `--llm-cache app/zone/voice_llm_cache.json`(12/9 에 받아 둔 Claude 답, 키 없이).
+정확도 다시 재기: `cd backend && uv run python -m app.zone.voice_eval --fails` (규칙만). Claude 포함은 `--llm --save-llm voice_llm_real.json`(키 필요, 끝에 Claude 호출 성공·오류·늦음 수가 나오고 답을 파일로 남김) 또는 `--llm-cache app/zone/voice_llm_real.json`(12/9 에 진짜 Claude API 가 한 답, 키 없이 다시 재기).
+
+## 6. 시연용 대체 영상 (유튜브 · 실제 방송 아님)
+
+방송 신호가 없어서 03 재생 화면은 그림이었다. 이제 편성 칸을 틀면 **같은 장르의 유튜브 공식 채널 영상**이 그 자리에서 재생된다 (딥링크: 영상 ID + 시작 초). 화면 오른쪽 위에 늘 "시연용 대체 영상 · 실제 방송 아님"과 출처 채널이 뜬다.
+
+| 무엇 | 어디 |
+| --- | --- |
+| 영상 목록 (ZONE·제목·채널·영상 ID·시작 초·길이·확인 날짜) | `backend/app/zone/demo_videos.json` (원본) → `demo-videos.js` (자동 생성: `cd backend && uv run python -m app.zone.demo_video`) |
+| 고르는 규칙 | ① 칸 제목에 프로그램 이름이 있으면 그 영상 ② 아니면 그 장르에서 안 쓴 영상을 차례로 (시작 자리는 날마다 다름) ③ 다 쓰면 처음부터. `backend/app/zone/demo_video.py` |
+| API | `GET /api/zones/demo-videos?zone=` 목록 · `GET /api/zones/{senior_id}/{ref}/videos` ZONE 편성 칸마다 영상 · `GET /api/zones/demo-videos/match?title=&genre=&seq=` 하루표 칸 하나 |
+
+**여는 법 (중요)**: `index.html` 을 더블클릭(file://)으로 열면 유튜브가 재생을 막는다(오류 153, 보내는 주소가 없어서). 아래 둘 중 하나로 연다.
+- 서버를 켠 김에: `pnpm dev:be` → `http://localhost:8000/api/zones/demo1/voice/tv`
+- 서버 없이: 이 폴더에서 `python -m http.server 5500` → `http://localhost:5500`
+
+| 해 볼 것 | 보이는 것 |
+| --- | --- |
+| 오른쪽 **시연용 대체 영상** 줄의 ZONE 버튼(요리·여행·…·운동) | 그 장르 영상이 03 화면에서 재생. 누를 때마다 다른 영상 |
+| 평소 흐름 (홈 → ZONE → 방송 시작, 편성표에서 방송 고르기) | 그 방송 장르의 영상. `한국인의 밥상` 칸은 한국인의 밥상 영상 |
+| 마이크 → "이거 말고 딴 거 볼래" (03 화면) | 편성은 그대로 두고 이 칸만 같은 장르의 다른 방송·영상으로 바뀜. 엔진 `GET /api/zones/{id}/{ref}/other` 규칙을 흉내: 1·2번째는 다른 실시간 방송(switch) → 3번째는 LG 채널(lg) → 4번째는 "바꿔 드릴 방송이 없어요"(none). 진짜 후보는 API 응답에서 확인. 다음 방송(예: 한국인의 밥상) 영상은 그 칸을 위해 아껴 둠 |
+| 리모컨 음량 +/− | 영상 소리 (브라우저가 자동 재생 소리를 막으면 소리 없이 시작 → 음량 + 를 누르면 남) |
+| 영상이 끝남 | '방송 끝까지 보기'와 같은 길 (다음 방송·취향 카드) |
+| 퍼가기가 막힌 영상 | 알림 한 줄 뒤 같은 장르 다른 영상으로 넘어감 |
+
+`TVRemote.state().video` = `{id, zone, title, playing, notice}` (03 화면에서만).
+
+**전체 점검**: `http://localhost:8000/api/zones/demo1/voice/video-check` (또는 `http://localhost:5500/video-check.html`) → '점검 시작'. 목록의 영상을 전부 소리 없이 틀어 보고 재생됨/안 됨·길이를 표로 보여 준다 (2~3분). 아직 사전 확인을 못 한 영상(`checked: null`, 화면엔 안 씀)도 같이 본다. '결과 복사'로 나온 글을 넘기면 목록에 반영한다.
+
+주의: 영상은 저장소에 담지 않고 유튜브 재생기로만 튼다. 유튜브 약관상 재생기 위에 글자를 덮는 건 정식 서비스에선 안 되므로 **시연·확인용**으로만 쓴다. 영상 주인이 퍼가기를 끄거나 지우면 그 영상은 안 나온다 → 시연 전에 '전체 점검'을 한 번 돌린다.

@@ -7,23 +7,24 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..engine.service import SeniorNotFound
-from ..models.db import Program, Senior
-from . import config, mix, taste
+from ..models.db import LgContent, Program, Senior
+from . import config, demo_video, mix, taste
 from .contracts import (
     ZoneCard,
     ZoneChange,
     ZoneItem,
     ZoneListResponse,
     ZoneMixSuggestion,
+    ZoneOtherResponse,
     ZoneScheduleResponse,
     ZoneSettings,
     ZoneTasteAsk,
     ZoneTasteOption,
 )
 from .models import Zone, ZoneRejection, ZoneSetting, ZoneSignal
-from .planner import Signal, Slot, build
+from .planner import Signal, Slot, build, rank
 from .reader import DayView, read_day
-from .themes import BY_KEY, FACETS, THEMES, Theme, facets_of, in_theme
+from .themes import BY_KEY, FACETS, GENRE_FACETS, THEMES, Theme, facets_of, in_theme
 
 
 class ZoneNotFound(LookupError):
@@ -42,6 +43,7 @@ class Ref:
     kind: str  # theme | mix
     parts: list[Theme]
     zone: Zone | None = None
+    main: str | None = None  # 조합 ZONE 의 주 주제 (12/9 비중 규칙, 옛 조합 ZONE 은 없음)
 
 
 # ── 찾기 ──
@@ -56,25 +58,42 @@ def resolve(session: Session, senior_id: str, ref: str) -> Ref:
         key = mix.key_of_origin(z.origin) if z else None
         parts = mix.parts_of(key) if key else None
         if z and z.active and z.senior_id == senior_id and parts:
+            main = mix.main_of(key)
             return Ref(
                 ref,
                 z.name,
-                " + ".join(BY_KEY[k].short for k in parts),
+                " + ".join(BY_KEY[k].short for k in sorted(parts, key=lambda k: k != main)),  # 주 주제 먼저
                 "mix",
                 mix.themes(parts),
                 z,
+                main,
             )
     raise ZoneNotFound(ref)
 
 
-def _hidden(session: Session, senior_id: str) -> set[str]:
-    rows = session.scalars(select(ZoneSetting).where(ZoneSetting.senior_id == senior_id, ZoneSetting.hidden))
-    return {r.ref for r in rows}
+def _settings(session: Session, senior_id: str) -> dict[str, bool]:
+    """ref → hidden (zone_settings 줄이 있는 테마만). hidden=False 줄 = 직접 고름(앞에 고정)."""
+    rows = session.scalars(select(ZoneSetting).where(ZoneSetting.senior_id == senior_id))
+    return {r.ref: r.hidden for r in rows if r.ref.startswith("theme:")}
 
 
-def my_refs(session: Session, senior_id: str) -> list[Ref]:
-    hidden = _hidden(session, senior_id)
-    out = [resolve(session, senior_id, f"theme:{t.key}") for t in THEMES if f"theme:{t.key}" not in hidden]
+def visibility(session: Session, senior_id: str, liked: set[str]) -> dict[str, str]:
+    """테마 ref → featured | liked | pinned | hidden (12/9 사용자: 원하는 것만 앞에, 나머지는 숨겼다가 부르면 나옴).
+    직접 숨김·고름(zone_settings)이 먼저, 그다음 기본 4개, 그다음 요즘 즐겨 봄(taste.liked_themes)."""
+    rows = _settings(session, senior_id)
+    out = {}
+    for t in THEMES:
+        ref = f"theme:{t.key}"
+        if ref in rows:
+            out[ref] = "hidden" if rows[ref] else "pinned"
+        elif t.featured:
+            out[ref] = "featured"
+        else:
+            out[ref] = "liked" if t.key in liked else "hidden"
+    return out
+
+
+def _mixes(session: Session, senior_id: str) -> list[Ref]:
     zones = session.scalars(
         select(Zone)
         .where(Zone.senior_id == senior_id, Zone.active)
@@ -86,7 +105,17 @@ def my_refs(session: Session, senior_id: str) -> list[Ref]:
             mixes.append(resolve(session, senior_id, f"zone:{z.id}"))
         except ZoneNotFound:
             continue  # 조합이 아닌 옛 ZONE 행은 아직 안 다룸
-    return mixes + out  # 새로 더한 조합 ZONE 이 맨 앞 (12/8 확인 화면 04)
+    return mixes
+
+
+def my_refs(
+    session: Session, senior_id: str, liked: set[str] | None = None, everything: bool = False
+) -> list[Ref]:
+    """앞에 띄울 ZONE (조합 ZONE 맨 앞 → 테마). everything=True 면 숨긴 테마까지 (음성이 숨긴 ZONE 도 부를 수 있게).
+    liked 를 안 주면 숨긴 테마의 '즐겨 봄' 판단은 안 함 (기본 4개·직접 고른 것만)."""
+    vis = visibility(session, senior_id, liked or set())
+    out = [resolve(session, senior_id, ref) for ref, how in vis.items() if everything or how != "hidden"]
+    return _mixes(session, senior_id) + out  # 새로 더한 조합 ZONE 이 맨 앞 (12/8 확인 화면 04)
 
 
 def signals(session: Session, senior_id: str, ref: str, day: date) -> list[Signal]:
@@ -166,7 +195,11 @@ def suggestion_out(s: mix.Suggestion) -> ZoneMixSuggestion:
     return ZoneMixSuggestion(
         key=s.key,
         name=s.name,
-        intro=mix.intro_of(s.parts),
+        intro=mix.intro_of(s.parts, s.main),
+        main=s.main,
+        copy_key=s.copy_key,
+        shares={k: round(v * 100) for k, v in s.shares.items()},
+        features=mix.features_of(s.parts, s.main),
         parts=list(s.parts),
         part_names=names,
         anchor=s.anchor,
@@ -188,32 +221,61 @@ def ordered(refs: list[Ref], view: DayView) -> list[Ref]:
     return mixes + sorted(themes_, key=lambda r: (-round(w.get(r.parts[0].key, 0.0), 6), pos[r.ref]))
 
 
+def _card(session: Session, view: DayView, r: Ref, at: datetime | None, shown: str) -> ZoneCard:
+    keys = tuple(t.key for t in r.parts)
+    slots = plan_of(session, view, r, at)
+    now, nxt = _now_next(slots, at)
+    return ZoneCard(
+        ref=r.ref,
+        name=r.name,
+        sub=r.sub,
+        kind=r.kind,
+        parts=[t.key for t in r.parts],
+        count=len(slots),
+        now=now,
+        next=nxt,
+        intro=mix.intro_of(keys, r.main) if r.kind == "mix" else mix.theme_intro(keys[0]),
+        shown=shown,
+        main=(r.main or "") if r.kind == "mix" else keys[0],
+        features=mix.features_of(keys, r.main) if r.kind == "mix" else mix.theme_features(keys[0]),
+    )
+
+
 def zone_list(session: Session, senior_id: str, day: date, at: datetime | None) -> ZoneListResponse:
     view = read_day(session, senior_id, day)
-    refs = ordered(my_refs(session, senior_id), view)
-    cards = []
-    for r in refs:
-        slots = plan_of(session, view, r, at)
-        now, nxt = _now_next(slots, at)
-        cards.append(
-            ZoneCard(
-                ref=r.ref,
-                name=r.name,
-                sub=r.sub,
-                kind=r.kind,
-                parts=[t.key for t in r.parts],
-                count=len(slots),
-                now=now,
-                next=nxt,
-            )
-        )
+    liked = taste.shown_themes(view.logs, view.day)
+    vis = visibility(session, senior_id, liked)
+    refs = ordered(my_refs(session, senior_id, liked), view)
+    cards = [_card(session, view, r, at, "pinned" if r.kind == "mix" else vis[r.ref]) for r in refs]
+    more = [
+        _card(session, view, resolve(session, senior_id, ref), at, "hidden")
+        for ref, how in vis.items()
+        if how == "hidden"
+    ]
     s = suggestion(session, view, refs, at)
     return ZoneListResponse(
         senior_id=senior_id,
         date=day.isoformat(),
         zones=cards,
+        more=more,
         mix_suggestion=suggestion_out(s) if s else None,
     )
+
+
+def show(session: Session, senior_id: str, ref: str, day: date) -> ZoneCard:
+    """숨긴 테마 ZONE 을 앞에 꺼냄 ('ZONE 더 보기'에서 고름 · 처음 설정에서 장르 고름). 조합 ZONE 은 이미 앞에 있음."""
+    r = resolve(session, senior_id, ref)
+    view = read_day(session, senior_id, day)
+    if r.kind == "theme":
+        row = session.scalars(
+            select(ZoneSetting).where(ZoneSetting.senior_id == senior_id, ZoneSetting.ref == ref)
+        ).first()
+        if row is None:
+            session.add(ZoneSetting(senior_id=senior_id, ref=ref, hidden=False))
+        else:
+            row.hidden = False
+        session.commit()
+    return _card(session, view, r, None, "pinned")
 
 
 def schedule_out(
@@ -247,6 +309,100 @@ def zone_schedule(
     view = read_day(session, senior_id, day)
     r = resolve(session, senior_id, ref)
     return with_today_change(session, view, r, at)
+
+
+def other(
+    session: Session,
+    senior_id: str,
+    ref: str,
+    day: date,
+    at: datetime,
+    program_id: str | None,
+    exclude: list[str],
+    exclude_video: list[str] | None = None,
+) -> ZoneOtherResponse:
+    """'이거 말고 딴 거': 편성은 그대로, 지금 칸만 바꿀 방송을 고른다. 읽기만 — 싫어함으로 배우지 않음 (12/1·12/9 사용자).
+
+    1. 보던 방송이 곧 끝나면(OTHER_SOON_MIN) 바꾸지 않고 다음 ZONE 칸을 알림 (next)
+    2. 같은 시각 그 ZONE 테마의 다른 실시간 방송 중 점수 1위 (switch). 남은 시간이 OTHER_MIN_LEFT_MIN 미만이면 제외
+    3. 없으면 그 테마의 LG채널·VOD (lg) 4. 그것도 없으면 보던 방송 유지 (none)
+    """
+    view = read_day(session, senior_id, day)
+    r = resolve(session, senior_id, ref)
+    sig = signals(session, senior_id, r.ref, day)
+    plan = build(view, r.parts, sig, at)
+    by_id = {c.program.id: c.program for c in view.cands}
+    cur = by_id.get(program_id or "") or next(
+        (s.program for s in plan if s.program.start <= at < s.program.end), None
+    )
+    skip = {*exclude, *([cur.id] if cur else []), *([program_id] if program_id else [])}
+    left = int((cur.end - at).total_seconds() // 60) if cur and cur.end > at else None
+
+    def out(status: str, it: ZoneItem | None, say: str) -> ZoneOtherResponse:
+        video = None
+        if it is not None:
+            keys = [t.key for t in r.parts if t.key in it.themes] or [t.key for t in r.parts]
+            video = demo_video.pick(keys, it.title, day, len(exclude), exclude_video)
+        return ZoneOtherResponse(status=status, item=it, say=say, left_min=left, video=video)
+
+    if left is not None and left <= config.OTHER_SOON_MIN:
+        nxt = next((s for s in plan if s.program.start >= cur.end and s.program.id not in skip), None)
+        if nxt is not None and (nxt.program.start - cur.end) <= timedelta(minutes=config.OTHER_SOON_MIN):
+            return out("next", item(nxt), f"이 방송은 곧 끝나요. 이어서 ‘{nxt.program.title}’ 틀어 드릴게요.")
+    live = [
+        s
+        for s in rank(view, r.parts, sig, at)
+        if s.program.start <= at
+        and s.program.end - at >= timedelta(minutes=config.OTHER_MIN_LEFT_MIN)
+        and s.program.id not in skip
+        and (cur is None or s.program.series_key != cur.series_key)
+    ]
+    if live:
+        best = max(live, key=lambda s: (s.score, -s.cand.channel_number, s.program.id))
+        return out("switch", item(best), f"지금 하는 ‘{best.program.title}’(으)로 바꿔 드릴게요.")
+    for lg in session.scalars(select(LgContent).order_by(LgContent.id)):
+        hit = [t.key for t in r.parts if in_theme(t, lg)]
+        if hit and lg.id not in skip:
+            it = ZoneItem(
+                program_id=lg.id,
+                channel_id=lg.source,
+                channel_number=None,
+                title=lg.title,
+                start=at,
+                end=at + timedelta(minutes=lg.duration_min),
+                score=0.0,
+                reason="지금 하는 다른 방송이 없어 LG 채널에서 골랐어요",
+                kind="lg",
+                themes=hit,
+            )
+            return out("lg", it, f"지금 하는 다른 방송이 없어서 {lg.source}의 ‘{lg.title}’ 틀어 드릴게요.")
+    return out(
+        "none", None, "지금은 이 ZONE에 바꿔 드릴 다른 방송이 없어요. 보시던 방송을 그대로 틀어 둘게요."
+    )
+
+
+def zone_videos(
+    session: Session, senior_id: str, ref: str, day: date, at: datetime | None
+) -> demo_video.DemoSlotsResponse:
+    """ZONE 편성 칸마다 시연용 대체 영상 (같은 응답 안에서 안 겹침). 편성 자체는 zone_schedule 과 같음."""
+    out = zone_schedule(session, senior_id, ref, day, at)
+    prefer = [t.key for t in resolve(session, senior_id, ref).parts]
+    picks = demo_video.assign([(i.title, i.themes) for i in out.items], day, prefer)
+    return demo_video.DemoSlotsResponse(
+        ref=out.ref,
+        name=out.name,
+        date=out.date,
+        items=[
+            demo_video.DemoSlot(
+                program_id=i.program_id,
+                title=i.title,
+                start=i.start.isoformat(),
+                end=i.end.isoformat(),
+                video=v,
+            )
+            for i, v in zip(out.items, picks, strict=True)
+        ],
+    )
 
 
 def _today_choice(session: Session, senior_id: str, ref: str, day: date) -> ZoneSignal | None:
@@ -313,7 +469,10 @@ def taste_options(session: Session, senior_id: str, ref: str, day: date) -> list
         for f in facets_of(s.program):
             mins[f] = mins.get(f, 0.0) + s.minutes
     own = [f for t in r.parts for f in t.facets]
-    ranked = sorted((f for f in mins if f in enough), key=lambda f: (-mins[f], f))
+    # 장르 이름 세부 주제(드라마·예능·뉴스 …)는 그 ZONE 것일 때만 (여행 ZONE 에 '요즘 드라마 더 보기'가 뜨지 않게)
+    ranked = sorted(
+        (f for f in mins if f in enough and (f not in GENRE_FACETS or f in own)), key=lambda f: (-mins[f], f)
+    )
     deeper = ranked[0] if ranked else next((f for f in own if f in enough), None)
     if deeper is None:
         return []
@@ -466,26 +625,20 @@ def add_mix(session: Session, senior_id: str, key: str, name: str | None, day: d
         raise BadRequest(f"조합할 수 없는 열쇠예요: {key}")
     view = read_day(session, senior_id, day)
     refs = my_refs(session, senior_id)
+    main = mix.main_of(key)
     key = mix.mix_key(parts)
     if any(r.kind == "mix" and mix.mix_key(t.key for t in r.parts) == key for r in refs):
         raise BadRequest("이미 있는 ZONE이에요")
+    s = suggestion(session, view, refs, None)
+    if s and s.key == key:
+        main = main or s.main  # 오늘 제안을 그대로 더하면 그 비중의 주 주제
     if not name:
-        s = suggestion(session, view, refs, None)
-        name = s.name if s and s.key == key else mix.default_name(parts)
-    z = Zone(senior_id=senior_id, name=name, origin=mix.ORIGIN + key)
+        name = mix.default_name(parts, main)
+    z = Zone(senior_id=senior_id, name=name, origin=mix.ORIGIN + (mix.copy_key(main, parts) if main else key))
     session.add(z)
     session.commit()
     r = resolve(session, senior_id, f"zone:{z.id}")
-    slots = plan_of(session, view, r, None)
-    return ZoneCard(
-        ref=r.ref,
-        name=r.name,
-        sub=r.sub,
-        kind="mix",
-        parts=list(parts),
-        count=len(slots),
-        next=item(slots[0]) if slots else None,
-    )
+    return _card(session, view, r, None, "pinned")
 
 
 def reject_mix(session: Session, senior_id: str, key: str, day: date) -> None:
