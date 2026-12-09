@@ -25,6 +25,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,"Ap
 .btn{position:absolute;display:flex;align-items:center;justify-content:center;gap:14px;border-radius:999px;background:#33373f;color:var(--ink);font-size:28px;font-weight:600}
 .btn.pri{background:#f4f5f7;color:#111}
 .btn.off{opacity:.4}
+.mapnote{display:none;position:absolute;left:0;right:0;top:0;background:#20232aee;color:#f4f5f7;font-size:28px;padding:12px 20px}.nomap .mapnote{display:block}
 .f.on{outline:6px solid var(--focus);outline-offset:6px}
 .pill{position:absolute;border-radius:999px;background:var(--acc);color:#fff;font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .chk{position:absolute;width:52px;height:52px;border-radius:50%;background:#f4f5f7;color:#111;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center}
@@ -445,11 +446,12 @@ function mapBox(x, y, w, h, pts) {
   let tiles = "";
   for (let tx = Math.floor(left / 256); tx * 256 < left + w; tx++) for (let ty = Math.floor(top / 256); ty * 256 < top + h; ty++) {
     if (ty < 0 || ty >= n) continue;
-    tiles += `<img alt="" src="${OSM_TILE.replace("{z}", z).replace("{x}", ((tx % n) + n) % n).replace("{y}", ty)}" style="position:absolute;left:${tx * 256 - left}px;top:${ty * 256 - top}px;width:256px;height:256px">`; }
+    tiles += `<img alt="" onerror="this.style.display='none';this.parentNode.classList.add('nomap')" src="${OSM_TILE.replace("{z}", z).replace("{x}", ((tx % n) + n) % n).replace("{y}", ty)}" style="position:absolute;left:${tx * 256 - left}px;top:${ty * 256 - top}px;width:256px;height:256px">`; }
   const seen = {};
   const pins = pts.map((p, i) => { const k = Math.round(xs[i]) + "," + Math.round(ys[i]), d = (seen[k] = (seen[k] || 0) + 1) - 1;   // 같은 자리(같은 시군 대략 좌표)면 옆으로 비켜 꽂음
     return `<div style="position:absolute;left:${xs[i] - left - 26 + d * 58}px;top:${ys[i] - top - 26}px;width:52px;height:52px;border-radius:50%;background:#c8102e;border:4px solid #fff;color:#fff;font:700 28px/44px sans-serif;text-align:center;box-shadow:0 3px 10px #0008">${i + 1}</div>`; }).join("");
   return `<div class="el" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:20px;overflow:hidden;background:#aad3df">${tiles}${pins}` +
+    `<div class="mapnote">지도 그림을 못 불러왔어요 (인터넷 확인). 핀 자리만 보여 드려요.</div>` +
     `<div style="position:absolute;right:0;bottom:0;background:#fffd;color:#222;font-size:20px;padding:4px 12px;border-top-left-radius:10px">© OpenStreetMap contributors</div></div>`;
 }
 
