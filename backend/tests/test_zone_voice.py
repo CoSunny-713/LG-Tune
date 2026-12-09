@@ -262,3 +262,13 @@ def test_out_of_scope_gets_its_own_guide():
     assert "소리 작게" in run("음소거 해줘").say
     assert "채널 넘겨" in run("7번 틀어줘").say
     assert run("오늘 기분이 좋네").say == voice.GUIDE
+
+
+def test_exaone_adapter_offline():
+    """LG EXAONE 비교용 어댑터: 생각 태그를 지우고 첫 줄만, 키 없으면 만들지 않음 (네트워크 없음)."""
+    from app.zone.exaone import ExaoneLLM, ExaoneSettings, clean
+
+    assert clean("<think>음… 자막 얘기</think>\ncaption:on\n설명") == "caption:on"
+    assert clean("") == ""
+    with pytest.raises(ValueError):
+        ExaoneLLM(ExaoneSettings(_env_file=None, exaone_api_key=""))

@@ -127,6 +127,8 @@ ANTHROPIC_API_KEY=sk-ant-...
 
 정확도 다시 재기: `cd backend && uv run python -m app.zone.voice_eval --fails` (규칙만). Claude 포함은 `--llm --save-llm voice_llm_real.json`(키 필요, 끝에 Claude 호출 성공·오류·늦음 수가 나오고 답을 파일로 남김) 또는 `--llm-cache app/zone/voice_llm_real.json`(12/9 에 진짜 Claude API 가 한 답, 키 없이 다시 재기).
 
+LG EXAONE 과 비교(시연은 Claude): `backend/.env` 에 `EXAONE_API_KEY`(FriendliAI 토큰)·`EXAONE_MODEL`·`EXAONE_BASE_URL` 를 넣고 `uv run python -m app.zone.voice_eval --llm exaone --save-llm voice_llm_exaone.json` → `--compare voice_llm_real3.json voice_llm_exaone.json` 으로 같은 문장 나란히. 기본값과 다른 곳(전용 엔드포인트·내 PC 의 vLLM)은 `app/zone/exaone.py` 맨 위 설명.
+
 ## 6. 시연용 대체 영상 (유튜브 · 실제 방송 아님)
 
 방송 신호가 없어서 03 재생 화면은 그림이었다. 이제 편성 칸을 틀면 **같은 장르의 유튜브 공식 채널 영상**이 그 자리에서 재생된다 (딥링크: 영상 ID + 시작 초). 화면 오른쪽 위에 늘 "시연용 대체 영상 · 실제 방송 아님"과 출처 채널이 뜬다.

@@ -5,6 +5,8 @@
     uv run python -m app.zone.voice_eval --llm      # 진짜 LLM 포함 (.env 의 LLM_PROVIDER·키 필요, 유료). 끝에 호출 성공·오류 수가 나옴
     uv run python -m app.zone.voice_eval --llm --fails --save-llm voice_llm_real.json   # 진짜 LLM 답을 파일로 남김
     uv run python -m app.zone.voice_eval --only fresh2   # 한 묶음만
+    uv run python -m app.zone.voice_eval --llm exaone --save-llm voice_llm_exaone.json   # LG EXAONE 으로 (비교용)
+    uv run python -m app.zone.voice_eval --compare voice_llm_real.json voice_llm_exaone.json  # 두 답 파일 나란히
 
 fresh2 = 12/9 에 규칙·지시문을 안 본 채 따로 쓴 200문장 (맞추는 데 쓰지 않음).
 stt = 12/9, 브라우저 받아쓰기가 잘못 들었을 법한 글자(비슷한 소리의 다른 낱말)로 따로 쓴 묶음 (맞추는 데 쓰지 않음).
@@ -15,6 +17,7 @@ dev = 규칙을 맞출 때 본 문장, held = 규칙을 쓰기 전에 적어 두
 import argparse
 import asyncio
 import json
+import time
 from pathlib import Path
 
 from . import voice
@@ -49,12 +52,15 @@ class Watch:
         self.ok = self.late = self.odd = self.waits = 0
         self.errors: list[str] = []
         self.answers: dict[str, str] = {}  # 문장 → 답 (실패면 "!종류")
+        self.ms: list[float] = []  # 성공한 호출의 걸린 시간
 
     async def reply(self, system: str, messages: list) -> str:
         text = messages[-1].text
         for attempt in range(6):
             try:
+                t0 = time.perf_counter()
                 answer = await asyncio.wait_for(self.llm.reply(system, messages), self.timeout_s)
+                self.ms.append((time.perf_counter() - t0) * 1000)
                 break
             except TimeoutError:
                 self.late += 1
@@ -82,6 +88,9 @@ class Watch:
             f"\nLLM 호출 {self.ok + bad}: 성공 {self.ok} · 오류 {len(self.errors)} · "
             f"늦음({self.timeout_s:g}초 넘김) {self.late} · 못 쓰는 답 {self.odd} · 한도로 기다림 {self.waits}번"
         )
+        if self.ms:
+            ms = sorted(self.ms)
+            print(f"  걸린 시간: 보통 {ms[len(ms) // 2]:.0f}ms · 느린 10% {ms[int(len(ms) * 0.9)]:.0f}ms")
         if bad:
             print("  ⚠ 오류·늦음·못 쓰는 답인 문장은 Claude 판단 없이 답한 것(규칙이 본 뜻을 되묻기만 함).")
         for e in list(dict.fromkeys(self.errors))[:3]:
@@ -121,6 +130,31 @@ def judge(text: str, want: str, llm=None) -> tuple[str, str]:
         want.rstrip("?").split("+")
     )  # 두 명령은 순서가 달라도 한 일은 같음
     return ("ok" if same else "bad"), f"do {got}"
+
+
+def compare(a: Path, b: Path, cases: Path = CASES, splits=("blind", "fresh2", "stt")) -> None:
+    """두 LLM 답 파일(예: Claude·EXAONE)을 같은 문장으로 나란히 채점."""
+    import contextlib
+    import io
+
+    names = (a.stem, b.stem)
+    llms = [CachedLLM(json.loads(f.read_text(encoding="utf-8"))) for f in (a, b)]
+    print(f"묶음 | {names[0]} 정확도·오작동 | {names[1]} 정확도·오작동")
+    data = json.loads(cases.read_text(encoding="utf-8"))
+    for split in splits:
+        if split not in data:
+            continue
+        rows = [(t, w) for g in data[split].values() for t, w in g]
+        res = []
+        for llm in llms:
+            with contextlib.redirect_stdout(io.StringIO()):
+                v = [judge(t, w, llm)[0] for t, w in rows]
+            good = sum(x in ("ok", "ask_ok") for x in v)
+            res.append((good / len(v), v.count("bad"), v))
+        print(f"{split} {len(rows)} | {res[0][0]:.1%} · {res[0][1]} | {res[1][0]:.1%} · {res[1][1]}")
+        for (t, w), x, y in zip(rows, res[0][2], res[1][2], strict=True):
+            if (x in ("ok", "ask_ok")) != (y in ("ok", "ask_ok")) or "bad" in (x, y):
+                print(f"    {x:9} / {y:9} “{t}” 기대 {w}")
 
 
 def run(llm=None, show_fails: bool = False, cases: Path = CASES, only: str | None = None) -> dict:
@@ -163,18 +197,37 @@ def run(llm=None, show_fails: bool = False, cases: Path = CASES, only: str | Non
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--llm", action="store_true")
+    ap.add_argument(
+        "--llm",
+        nargs="?",
+        const="settings",
+        choices=["settings", "claude", "exaone"],
+        help="진짜 LLM 포함. 값 없으면 .env 의 LLM_PROVIDER, exaone 이면 LG EXAONE (app/zone/exaone.py)",
+    )
     ap.add_argument("--fails", action="store_true")
+    ap.add_argument(
+        "--compare", nargs=2, type=Path, metavar=("답파일A", "답파일B"), help="두 LLM 답 파일 나란히"
+    )
     ap.add_argument("--cases", type=Path, default=CASES)
     ap.add_argument("--only", help="이 묶음만 (dev·held·blind·fresh·fresh2·stt)")
     ap.add_argument("--save-llm", type=Path, help="진짜 LLM 이 한 답을 이 json 에 적어 둠 (문장→답)")
     ap.add_argument("--llm-cache", type=Path, help="문장→LLM 답 을 미리 받아 둔 json (키 없이 다시 잴 때)")
     args = ap.parse_args()
+    if args.compare:
+        compare(*args.compare, cases=args.cases)
+        raise SystemExit
     llm = None
-    if args.llm:
+    if args.llm == "exaone":
+        from .exaone import ExaoneLLM
+
+        llm = Watch(ExaoneLLM())
+        print(f"EXAONE · 모델 {llm.llm.model} · 주소 {llm.llm.base_url}")
+    elif args.llm:
         from ..llm import make_llm
         from ..settings import settings
 
+        if args.llm == "claude":
+            settings = settings.model_copy(update={"llm_provider": "claude"})
         llm = Watch(make_llm(settings))
         print(
             f"LLM_PROVIDER={settings.llm_provider} · 모델 {settings.claude_realtime_model} · "
