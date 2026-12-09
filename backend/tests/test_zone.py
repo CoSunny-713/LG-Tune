@@ -414,3 +414,18 @@ def test_suggestion_uses_copy_intro(client, session):
     foodie(session)
     s = client.get("/api/zones/s1", params={"date": D}).json()["mix_suggestion"]
     assert s["intro"] == "그 시절 먹던 음식과 고향 시장을 찾아가는 여행을 모았어요."
+
+
+_LIVE_COMBOS = ["+".join(sorted(c)) for n in (2, 3) for c in __import__("itertools").combinations(
+    ("food", "travel", "memory", "culture"), n)]  # fmt: skip
+
+
+@pytest.mark.parametrize("key", _LIVE_COMBOS)
+def test_every_live_combo_gets_copy_name(client, key):
+    """지금 엔진이 만들 수 있는 조합 10가지 모두 감성 이름이 붙음 (기본 이름 '요리·여행 ZONE' 으로 떨어지지 않음)."""
+    from app.zone import mix
+
+    r = client.post("/api/zones/s1/mix", json={"key": key, "date": D})
+    assert r.status_code == 201, r.text
+    assert r.json()["name"] == mix.copy_table()["mixes"][key]["name"]
+    assert not r.json()["name"].endswith(" ZONE")
