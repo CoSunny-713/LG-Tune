@@ -40,9 +40,16 @@ function show(r) {
   if (r.status === "do" && tv) tv.postMessage(r.match ? {tvSay: r.match} : {tvVoice: r});  // TV 화면으로
   if ("speechSynthesis" in window && r.say) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(r.say); u.lang = "ko-KR"; u.rate = 0.9; speechSynthesis.speak(u); }  // 임시 TTS (브라우저 내장)
 }
-async function sendText(text) {
-  const r = await fetch(BASE, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text, pending})});
-  show(await r.json());
+const post = text => fetch(BASE, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text, pending})}).then(x => x.json());
+// alts = 받아쓰기의 다른 후보. 첫 후보를 못 알아들었을 때만 두 개까지 더 물어본다 ("존"을 "좀"으로 듣는 일이 잦음)
+async function sendText(text, alts = []) {
+  let r = await post(text);
+  if (["guide", "retry"].includes(r.status)) for (const alt of alts.slice(0, 2)) {
+    const again = await post(alt);
+    if (["do", "confirm"].includes(again.status)) { r = again; break; }
+  }
+  show(r);
+  if (alts.length) $("meta").textContent += ` · 다른 후보: ${alts.join(" / ")}`;
 }
 async function sendAudio(blob) {
   $("say").textContent = "듣고 있어요…";
@@ -55,7 +62,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const useBrowser = SR && new URLSearchParams(location.search).get("stt") !== "server";
 // 폰 크롬에서도 되게: 계속 듣기(continuous)를 쓰지 않고 말이 끝나면 스스로 멈춘다.
 // 누른 채 말하고 떼도 되고(떼면 끝), 한 번 톡 누르고 말해도 된다(말이 끝나면 끝, 다시 누르면 바로 끝).
-let sr = null, heardText = "", downAt = 0, guard = null;
+let sr = null, heardText = "", heardAlts = [], downAt = 0, guard = null;
 const HOLD_MS = 500, MAX_MS = 10000;
 const SR_ERRORS = {
   "not-allowed": "마이크를 쓸 수 없어요. 주소창 옆 자물쇠에서 마이크를 허용해 주세요.",
@@ -71,12 +78,12 @@ function finish(message) {            // 몇 번 불려도 한 번만 일함
   try { done.abort(); } catch (e) {}
   $("talk").classList.remove("on");
   const text = heardText.trim();
-  if (text) sendText(text); else $("say").textContent = message || SR_ERRORS["no-speech"];
+  if (text) sendText(text, heardAlts.filter(a => a && a !== text)); else $("say").textContent = message || SR_ERRORS["no-speech"];
 }
 function startBrowser() {
-  heardText = ""; $("heard").textContent = "";
-  const r = sr = new SR(); r.lang = "ko-KR"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
-  r.onresult = e => { if (sr !== r) return; heardText = Array.from(e.results).map(x => x[0].transcript).join(" "); $("heard").textContent = `들은 말: “${heardText}”`; };
+  heardText = ""; heardAlts = []; $("heard").textContent = "";
+  const r = sr = new SR(); r.lang = "ko-KR"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 4;
+  r.onresult = e => { if (sr !== r) return; heardText = Array.from(e.results).map(x => x[0].transcript).join(" "); heardAlts = e.results.length === 1 ? Array.from(e.results[0]).slice(1).map(a => a.transcript.trim()) : []; $("heard").textContent = `들은 말: “${heardText}”`; };
   r.onerror = e => { if (sr === r && e.error !== "aborted") finish(SR_ERRORS[e.error] || `받아쓰기 오류: ${e.error}`); };
   r.onend = () => { if (sr === r) finish(); };
   try { r.start(); } catch (e) { sr = null; $("say").textContent = `받아쓰기를 시작하지 못했어요: ${e.message}`; return; }
