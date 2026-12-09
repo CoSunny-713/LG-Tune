@@ -89,11 +89,12 @@ def theme_features(key: str) -> list[str]:
 
 
 def features_of(parts: tuple[str, ...], main: str | None) -> list[str]:
-    """조합 ZONE 기능 = 주 주제 기능 2개 + 부 주제마다 1개 (copy.json features)."""
+    """조합 ZONE 기능 = 주 주제 기능 2개 + 부 주제마다 1개 (copy.json features).
+    드라마·예능·뉴스는 기능 없음(12/9 사용자) → 그 주제 몫은 비워 둠."""
     f = copy_table()["features"]
     main = main or parts[0]
-    out = [name for name, _ in f[main]["main"]]
-    return out + [f[k]["sub"][0] for k in parts if k != main]
+    out = theme_features(main)
+    return out + [f[k]["sub"][0] for k in parts if k != main and k in f]
 
 
 def theme_intro(key: str) -> str:

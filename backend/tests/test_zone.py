@@ -276,7 +276,10 @@ def test_mix_suggestion_named_from_bridge_program(client, session):
         s["key"] == "food+memory+travel" and s["main"] == "memory" and s["copy_key"] == "memory>food+travel"
     )
     assert s["name"] == "고향 장터 가는 완행열차" and sum(s["shares"].values()) in (99, 100, 101)
-    assert s["features"][:2] == ["최애 모음 (즐겨 본 옛 방송·가수 모아 보기)", "같은 시절 방송 이어 보기"]
+    assert s["features"][:2] == [
+        "AI 최애 모음 (좋아하는 가수·배우의 옛 방송 모아 보기)",
+        "좋아하는 가수 공연 일정·예매처 안내 카카오톡으로 보내기",
+    ]
     assert len(s["features"]) == 4  # 주 2개 + 부 주제마다 1개
     assert s["anchor"] == "식객 허영만의 백반기행" and s["anchor_from"] == "watched"
     assert s["bridge"] >= 1 and s["count"] >= 3
@@ -484,7 +487,10 @@ def test_main_topic_by_share_changes_copy():
     assert mix.default_name(parts, a) == "추억의 맛 찾아 떠나는 날"
     assert mix.default_name(parts, b) == "고향 장터 가는 완행열차"
     assert mix.intro_of(parts, a).startswith("여행 방송을 중심으로")
-    assert mix.features_of(parts, a)[0] == "나온 곳 '내 장소'에 저장 (My Point)"
+    assert mix.features_of(parts, a)[0] == "AI 여행 플래너 (방문 순서·이동 경로·준비물 일정표)"
+    # 드라마·예능·뉴스는 기능 없음(12/9 사용자) → 주 주제가 드라마면 부 주제 몫만
+    assert mix.features_of(("drama", "food"), "drama") == ["방송 음식 이름·기본 재료 안내"]
+    assert mix.theme_features("news") == [] and mix.theme_features("variety") == []
     assert (
         mix.default_name(parts) == mix.copy_table()["mixes"]["food+memory+travel"]["name"]
     )  # 주 주제 없으면 옛 표
@@ -522,7 +528,7 @@ def test_ordered_copy_covers_every_main_and_subs():
     assert set(t["ordered"]) == want and len(want) == 224
     names = [v["name"] for v in t["ordered"].values()]
     assert len(set(names)) == 224 and all(v["intro"] for v in t["ordered"].values())
-    assert set(mix.MIX_KEYS) <= set(t["features"])
+    assert set(t["features"]) - {"_설명"} == {"food", "travel", "memory", "culture", "sports", "exercise"}
 
 
 _LIVE_COMBOS = ["+".join(sorted(c)) for n in (2, 3) for c in __import__("itertools").combinations(
