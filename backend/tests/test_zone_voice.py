@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from app.api.schedules import get_session, open_session
 from app.main import app
 from app.zone import voice
-from app.zone.voice_eval import CASES, ZONES, judge
+from app.zone.voice_eval import CASES, LLM_CACHE, ZONES, CachedLLM, judge
 
 
 def cases(split):
@@ -87,13 +87,41 @@ class StubLLM:
         return self.answer
 
 
-def test_llm_only_when_rules_fail_and_checked():
-    llm = StubLLM("caption_on")
-    assert run("자막 켜줘", llm=llm).via == "rule" and llm.calls == 0  # 규칙으로 되면 LLM 안 부름
-    assert run("글자가 보였으면 좋겠구먼", llm=llm).via == "llm" and llm.calls == 1
-    assert run("저건 영 아니올시다", llm=StubLLM("exclude")).status == "confirm"  # 빼기는 LLM 이면 꼭 되묻기
-    assert run("오늘 날씨 어때", llm=StubLLM("날씨는 맑아요")).status == "guide"  # 9개 밖의 답은 버림
-    assert run("저쪽으로 가보자", llm=StubLLM("zone_on")).status == "guide"  # ZONE 이름이 말에 없으면 버림
+def test_llm_judges_everything_but_short_clear_commands():
+    llm = StubLLM("caption:on")
+    assert run("자막 켜줘", llm=llm).via == "rule" and llm.calls == 0  # 짧고 또렷하면 LLM 안 부름
+    p = run("글자가 보였으면 좋겠구먼", llm=llm)
+    assert (p.status, p.via, p.actions[0].value, llm.calls) == ("do", "llm", "on", 1)
+    # 규칙이 명령이라 봐도 LLM 이 아니라 하면 실행 안 함 ("자막 켜는 기능도 있어?")
+    assert run("자막 켜는 기능도 있어?", llm=StubLLM("none")).status == "guide"
+    # 빼기: LLM 혼자 판단이면 되묻고, 규칙과 같은 뜻이면 바로
+    assert run("저건 영 아니올시다", llm=StubLLM("exclude")).status == "confirm"
+    assert run("이 프로는 앞으로 안 나오게 해줘", llm=StubLLM("exclude")).status == "do"
+    # ZONE 은 키로 받음 (돌려 말해도 됨). 두 명령은 말한 순서
+    p = run("어디 놀러 가는 방송이나 좀 볼까", llm=StubLLM("zone_on:travel"))
+    assert p.actions[0].zone.ref == "theme:travel"
+    p = run("자막 켜고 여행 존 틀어 줘요", llm=StubLLM("zone_on:travel+caption:on"))
+    assert [a.intent for a in p.actions] == ["caption", "zone_on"]
+    # 이름표가 아닌 답 · 없는 ZONE · 오류 → 규칙 결과로
+    assert run("오늘 날씨 어때", llm=StubLLM("날씨는 맑아요")).status == "guide"
+    assert run("자막 좀 켜 주시겠어요", llm=StubLLM("zone_on:sports")).actions[0].intent == "caption"
+
+    class Broken:
+        async def reply(self, system, messages):
+            raise TimeoutError
+
+    assert run("자막 좀 켜 주시겠어요", llm=Broken()).status == "do"
+
+
+@pytest.mark.parametrize("split", ["dev", "held", "blind", "fresh"])
+def test_with_claude_answers(split):
+    """받아 둔 Claude 답(voice_llm_cache.json)을 끼운 전체 흐름: 오작동 0, 정확도 97% 이상."""
+    llm = CachedLLM(json.loads(LLM_CACHE.read_text(encoding="utf-8")))
+    verdicts = [(judge(t, w, llm), t, w) for _, t, w in cases(split)]
+    bad = [(t, w, v[1]) for v, t, w in verdicts if v[0] == "bad"]
+    assert not bad, bad
+    good = sum(v[0] in ("ok", "ask_ok") for v, _, _ in verdicts)
+    assert good / len(verdicts) >= 0.97, f"{split}: {good}/{len(verdicts)}"
 
 
 @pytest.fixture

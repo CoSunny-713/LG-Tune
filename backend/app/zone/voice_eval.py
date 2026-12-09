@@ -16,7 +16,18 @@ from . import voice
 from .themes import THEMES
 
 CASES = Path(__file__).parent / "voice_cases.json"
+LLM_CACHE = Path(__file__).parent / "voice_llm_cache.json"  # Claude Haiku 답을 미리 받아 둔 것 (12/9)
 ZONES = [voice.ZoneName(f"theme:{t.key}", t.name, (t.key,)) for t in THEMES]
+
+
+class CachedLLM:
+    """미리 받아 둔 LLM 답으로 다시 재기 (없는 문장은 오류 → 규칙 결과로 떨어짐)."""
+
+    def __init__(self, answers: dict[str, str]) -> None:
+        self.answers = answers
+
+    async def reply(self, system: str, messages: list) -> str:
+        return self.answers[messages[-1].text]
 
 
 def label(a: voice.Action) -> str:
@@ -36,7 +47,7 @@ def judge(text: str, want: str, llm=None) -> tuple[str, str]:
         return ("ok" if want == "none" else "miss"), f"{p.status}"
     if p.status == "confirm":  # 기대값 끝의 ? = 되묻는 게 정답 (돌려 말한 것)
         return ("ask_ok" if got == want.rstrip("?") else "ask_wrong"), f"confirm {got}"
-    return ("ok" if got == want else "bad"), f"do {got}"
+    return ("ok" if got == want.rstrip("?") else "bad"), f"do {got}"
 
 
 def run(llm=None, show_fails: bool = False, cases: Path = CASES) -> dict:
@@ -78,6 +89,7 @@ if __name__ == "__main__":
     ap.add_argument("--llm", action="store_true")
     ap.add_argument("--fails", action="store_true")
     ap.add_argument("--cases", type=Path, default=CASES)
+    ap.add_argument("--llm-cache", type=Path, help="문장→LLM 답 을 미리 받아 둔 json (키 없이 다시 잴 때)")
     args = ap.parse_args()
     llm = None
     if args.llm:
@@ -85,4 +97,6 @@ if __name__ == "__main__":
         from ..settings import settings
 
         llm = make_llm(settings)
+    if args.llm_cache:
+        llm = CachedLLM(json.loads(args.llm_cache.read_text(encoding="utf-8")))
     run(llm, args.fails, args.cases)

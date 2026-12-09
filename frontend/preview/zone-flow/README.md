@@ -104,13 +104,25 @@ ZONE `ref`: `theme:food`(오늘 뭐 먹지?) · `theme:travel`(훌쩍 떠나고 
 | `actions[].screen` · `api` | 확인 화면에서 갈 화면 id, 이어서 부를 우리 API (없으면 화면 안에서 처리) |
 | `say` | 어르신께 보여 주고 읽어 줄 한 줄 (TTS 에 그대로 넣으면 됨) |
 
+받아쓰기(STT)는 둘 중 하나
+| 방법 | 키 | 어떻게 |
+| --- | --- | --- |
+| 브라우저 내장 (기본) | 필요 없음 | 폰·PC 브라우저의 `SpeechRecognition`(`lang="ko-KR"`)으로 글자를 얻어 `POST …/voice` 에 `text` 로 보냄. 크롬·엣지·사파리에서 됨 (파이어폭스·TV 브라우저는 안 됨). 소리는 브라우저 회사 서버에서 처리됨 |
+| 서버 (선택) | `OPENAI_API_KEY` | 녹음을 `POST …/voice/audio` 로 보냄. `backend/.env` 에 `STT_PROVIDER=whisper` |
+
+뜻 파악은 Claude 가 돕는다 (`backend/.env`)
+```
+LLM_PROVIDER=claude
+ANTHROPIC_API_KEY=sk-ant-...
+```
+- 짧고 또렷한 말("자막 켜줘")은 규칙이 바로 실행하고, 꼬아 말한 말·긴 말·규칙이 모르는 말은 Claude(`claude-haiku-5-5`, 답은 이름표 한 줄)가 9개 중 하나로 판단한다
+- 키가 없거나 Claude 가 3초 안에 답을 못 하면 규칙만으로 답한다 (멈추지 않음)
+
 지킬 것
-- **휴대폰 마이크는 https 나 localhost 에서만 켜진다.** 폰에서 `http://192.168.…` 로 열면 녹음이 안 됨 → 시연 땐 https 주소(터널 등)가 필요
-- 진짜 받아쓰기는 `backend/.env` 에 `STT_PROVIDER=whisper`, `OPENAI_API_KEY=…` (없으면 가짜: 본문 글자를 그대로 들은 말로 봄)
-- 규칙이 모르는 말을 LLM 에게 묻게 하려면 `.env` 의 `LLM_PROVIDER` 를 `claude` 나 `openai` 로 (끄면 규칙만)
+- **휴대폰 마이크는 https 나 localhost 에서만 켜진다** (두 방법 모두). 폰에서 `http://192.168.…` 로 열면 안 됨 → 시연 땐 https 주소(터널 등)가 필요
 
 혼자 시험: 서버를 켜고(`pnpm dev:be`) 같은 브라우저에서 두 탭을 연다.
 - `http://localhost:8000/api/zones/demo1/voice/tv` : 이 확인 화면
 - `http://localhost:8000/api/zones/demo1/voice/test` : 눌러서 말하기 (글자로도 시험 가능). 알아들은 말이 TV 탭으로 넘어감
 
-정확도 다시 재기: `cd backend && uv run python -m app.zone.voice_eval --fails` (LLM 까지 보려면 `--llm`).
+정확도 다시 재기: `cd backend && uv run python -m app.zone.voice_eval --fails` (규칙만). Claude 포함은 `--llm`(키 필요) 또는 `--llm-cache app/zone/voice_llm_cache.json`(12/9 에 받아 둔 Claude 답, 키 없이).

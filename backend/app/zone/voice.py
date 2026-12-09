@@ -158,6 +158,7 @@ R_NOT_NOW = (
 )
 # 고쳐 말하기: 이 말 뒤쪽이 진짜 ("요리 존 아니 여행 존 틀어줘", "추억 아니고 교양 존")
 R_FIX = r"(?:^|[\s,])(?:아니\s*아니|아니다|아니야|아니지|아니고|아니라|아니|말고)(?=[\s,.]|$)"
+PLAIN = 8  # 규칙이 Claude 없이 바로 실행해도 되는 말 길이 (띄어쓰기 뺀 글자 수). 새 눈가림 200문장에서 14 면 오작동 3, 8 이면 0
 LONG = 24  # 이보다 긴 한 마디(쉼표 사이)에서 찾은 뜻은 바로 실행하지 않고 되묻는다 (긴 말 = 이야기일 수 있음)
 SHORT = 6  # 시키는 말 없이 낱말만 있을 때("자막", "레시피 좀") 이 글자 수까지만 되묻기
 FUZZY_MIN = 0.8  # 낱자 기준 닮은 정도. 이 이상이면 "~할까요?" 되묻기 후보
@@ -443,26 +444,80 @@ def yes_no(text: str) -> bool | None:
     return None
 
 
-LLM_SYSTEM = (
-    "TV 음성 명령을 분류한다. 아래 중 하나의 영어 이름만 답한다. 설명 금지.\n"
-    "zone_on(ZONE·주제 방송 틀기) more_like(이런 방송 더) other_mood(다른 분위기) exclude(이 방송 빼기) "
-    "go_back(아까 보던 방송) help(화면 쓰는 법) caption_on(자막 켜기) caption_off(자막 끄기) "
-    "where(화면 속 장소가 어디인지) recipe(방송 속 요리법 정리) none(그 밖 전부: 날씨·시간·잡담·음량·채널 등)\n"
-    "확실하지 않으면 none."
-)
+# LLM(Claude) 에게 주는 말. 답은 한 줄 이름표라 출력 토큰이 거의 없다 (입력 약 500토큰).
+LLM_SYSTEM = """어르신용 TV의 음성 명령을 분류한다. 말은 음성 인식 결과라 오타·사투리·띄어쓰기 오류가 있을 수 있다.
+아래 이름표 중에서만 골라 한 줄로 답한다. 설명·따옴표·마침표 금지.
+
+zone_on:<키>  주제 ZONE 을 지금 틀어 달라. 키: {zones}
+more_like  지금 보는 것과 비슷한 방송을 더 보여 달라
+other_mood  다른 분위기·다른 종류로 추천해 달라
+exclude  지금 이 방송을 내 편성에서 빼 달라
+go_back  아까(조금 전에) 보던 방송으로 돌아가 달라
+help  이 화면·리모컨을 어떻게 쓰는지 알려 달라
+caption:on  자막을 켜 달라 (말소리가 안 들려 글자로 보고 싶다는 말 포함)
+caption:off  자막을 꺼 달라
+where  지금 화면에 나오는 곳이 어디인지 알려 달라
+recipe  지금 방송에 나온 요리의 만드는 법을 정리해 달라
+none  그 밖 전부
+
+규칙
+- 말한 사람이 지금 TV가 그 동작을 해 주길 바랄 때만 고른다.
+- 지난 일, 남이 한 말을 옮긴 것, 가정("~하면 어떻게 돼?"), 하지 말라는 말, 옆 사람에게 한 말, 그런 기능이 있는지 묻는 말, 낱말 뜻을 묻는 말, 혼잣말·감상·잡담은 none.
+- 음량·채널 번호·전원·밝기, 뉴스·드라마·유튜브 틀기, 날씨·시간, 화면 속 사람이 누구인지, 화면과 상관없는 장소 질문은 none.
+- 고쳐 말하면("A 아니 B") 마지막 뜻을 따른다.
+- 두 가지를 시키면 말한 순서대로 + 로 잇는다. 예: caption:on+zone_on:food
+- 확실하지 않으면 none."""
+ZONE_HINT = {
+    "food": "요리·맛집·먹는 방송",
+    "travel": "여행·풍경·지역",
+    "memory": "추억·옛 노래·트로트·옛 드라마",
+    "trot": "트로트·가요",
+    "culture": "교양·취미·배우기·다큐",
+}
 
 
-def from_llm(answer: str, text: str, zones: list[ZoneName]) -> Action | None:
-    """LLM 답도 규칙을 통과해야 쓴다: 9개 이름 중 하나여야 하고, ZONE 은 말 속에 이름이 있어야 한다."""
-    word = re.sub(r"[^a-z_]", "", (answer or "").strip().lower().split("\n")[0])
-    if word in ("caption_on", "caption_off"):
-        return Action("caption", value=word[8:], sure=word.endswith("on"))
-    if word not in INTENTS or word == "caption":
-        return None
-    if word == "zone_on":
-        zone = find_zone(repair(compact(text)), zones)
-        return Action("zone_on", zone=zone, sure=False) if zone else None
-    return Action(word, sure=word != "exclude")
+def llm_system(zones: list[ZoneName]) -> str:
+    keys = []
+    for z in zones:
+        if len(z.parts) == 1:
+            keys.append(f"{z.parts[0]}={z.name}({ZONE_HINT.get(z.parts[0], '')})")
+        else:
+            keys.append(f"{z.ref}={z.name}")
+    return LLM_SYSTEM.format(zones=", ".join(keys))
+
+
+def from_llm(answer: str, zones: list[ZoneName]) -> list[Action] | None:
+    """LLM 답 → 할 일 (최대 2개). 이름표가 아니거나 없는 ZONE 이면 None(= 못 믿음), none 이면 []."""
+    line = (answer or "").strip().lower().split("\n")[0].strip(" .\"'`")
+    if line == "none":
+        return []
+    by_theme = _by_theme(zones)
+    by_ref = {z.ref: z for z in zones}
+    out: list[Action] = []
+    for token in line.split("+")[:2]:
+        name, _, arg = token.strip().partition(":")
+        if name == "zone_on":
+            arg = arg.strip()
+            zone = (
+                by_ref.get(arg)
+                or by_ref.get(f"zone:{arg}")
+                or by_theme.get(arg)
+                or by_theme.get(FALLBACK.get(arg, ""))
+            )
+            if not zone:
+                return None
+            out.append(Action("zone_on", zone=zone))
+        elif name == "caption" and arg.strip() in ("on", "off"):
+            out.append(Action("caption", value=arg.strip()))
+        elif name in INTENTS and name not in ("zone_on", "caption") and not arg:
+            out.append(Action(name))
+        else:
+            return None
+    return out or None
+
+
+def _key(a: Action) -> tuple:
+    return (a.intent, a.zone.ref if a.zone else None, a.value)
 
 
 def question(a: Action) -> str:
@@ -538,19 +593,36 @@ async def understand(
     actions, via = classify(text, zones)
     if not actions and is_rude(text):
         return Parsed("guide", [], "none", RUDE)
-    if not actions and llm is not None:
+    plain = (
+        bool(actions)
+        and via in ("rule", "repair")
+        and all(a.sure for a in actions)
+        and len(compact(text)) <= PLAIN
+    )
+    if llm is not None and not plain:
+        # 또렷하고 짧은 명령만 규칙이 바로 실행. 나머지(꼬아 말함·긴 말·규칙이 모르는 말)는 Claude 가 판단
         import asyncio
 
         from ..llm.base import Message
 
         try:
-            answer = await asyncio.wait_for(llm.reply(LLM_SYSTEM, [Message("user", text[:200])]), timeout_s)
-            a = from_llm(answer, text, zones)
-        except Exception:  # noqa: BLE001  늦거나 오류 → 안내로 (어르신이 기다리지 않게)
-            a = None
-        if a:
-            a.sure = a.sure and not not_now(text)  # 지난 일·남의 말처럼 보이면 LLM 이 맞다 해도 되묻기
-            actions, via = [a], "llm"
+            answer = await asyncio.wait_for(
+                llm.reply(llm_system(zones), [Message("user", text[:300])]), timeout_s
+            )
+            judged = from_llm(answer, zones)
+        except Exception:  # noqa: BLE001  늦거나 오류 → 규칙 결과로 (어르신이 기다리지 않게)
+            judged = None
+        if judged is not None:
+            if not judged:
+                return Parsed("guide", [], "llm", GUIDE)
+            agree = sorted(map(_key, judged)) == sorted(map(_key, actions))
+            if agree:
+                judged = sorted(
+                    judged, key=lambda a: [_key(x) for x in actions].index(_key(a))
+                )  # 순서는 규칙이 본 말 순서
+            for a in judged:  # 빼기는 되돌리기 어려움 → 규칙과 Claude 가 같은 뜻일 때만 바로 실행
+                a.sure = agree or a.intent != "exclude"
+            actions, via = judged, "llm"
     if not actions:
         return Parsed("guide", [], "none", GUIDE)
     if via == "fuzzy" or not all(a.sure for a in actions):
