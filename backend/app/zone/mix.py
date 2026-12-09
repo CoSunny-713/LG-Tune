@@ -12,7 +12,7 @@
    3개 조합은 두 테마 이상에 걸친 '다리 방송' 1편 이상
 4. 이름: 감성 이름 copy.json (12/8 밤 사용자 네이밍 기준, 예: 주말에 옛 동네로 떠나는 날).
    12/9 사용자: 비중으로 주 주제 1(조합 안 무게 1위) + 부 주제 1~2(각 MIX_SUB_SHARE 이상)를 정하고, 그 열쇠('travel>food+memory')
-   마다 하드코딩한 레트로 이름·소개(copy.json ordered 224가지)와 기능(주 주제 2개 + 부 주제마다 1개)을 그대로 냄
+   마다 하드코딩한 레트로 이름·소개(copy.json ordered 324가지, 12/9 오후 동물 추가 전 224)와 기능(주 주제 2개 + 부 주제마다 1개)을 그대로 냄
    그분이 본 '이어 주는 방송'(두 테마 이상에 걸친 것, 가장 많이 본 것)은 이유 한 줄에 씀 ('백반기행'처럼 …)
 """
 
@@ -78,7 +78,7 @@ def _row(parts: tuple[str, ...], main: str | None) -> dict | None:
 
 
 def default_name(parts: tuple[str, ...], main: str | None = None) -> str:
-    """주 주제가 있으면 ordered(224가지) 이름, 없으면 순서 없는 84가지 이름."""
+    """주 주제가 있으면 ordered(324가지) 이름, 없으면 순서 없는 120가지 이름."""
     row = _row(parts, main)
     return row["name"] if row else "·".join(BY_KEY[k].short for k in parts) + " ZONE"
 

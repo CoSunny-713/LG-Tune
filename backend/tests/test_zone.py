@@ -116,6 +116,26 @@ def test_theme_tags_by_program_name():
     ]  # 추억 오탐 X, 뉴스 ZONE
 
 
+def test_animal_zone_is_hidden_and_takes_animal_shows(client):
+    """12/9 오후 사용자: 동물 방송(TV 동물농장 등)은 배움이 아니라 숨겨 두는 동물 ZONE. 어린이 동물 방송은 안 넣음."""
+    from types import SimpleNamespace as P
+
+    a = themes.BY_KEY["animal"]
+    assert a.name == "바둑아, 이리 온! ZONE" and not a.featured and a.mixable
+    for title, genres in (
+        ("TV 동물농장", ["교양"]),
+        ("개는 훌륭하다", ["교양"]),
+        ("Big Cat Tales S2", ["다큐", "자연·동물"]),
+        ("동물 친구들 (재)", ["다큐"]),
+    ):
+        got = themes.themes_of(P(title=title, genre=genres[0], genres=genres))
+        assert "animal" in got and "culture" not in got, (title, got)
+    assert themes.themes_of(P(title="어린이 동물티비", genre="어린이", genres=["어린이"])) == []
+    j = client.get("/api/zones/s1/theme:animal", params={"date": D}).json()
+    assert j["name"] == "바둑아, 이리 온! ZONE" and j["items"]
+    assert all("animal" in i["themes"] for i in j["items"])
+
+
 def test_list_has_all_themes(client):
     """앞 = 기본 4개 + 요즘 즐겨 보는 숨김 ZONE(s1 샘플은 일일드라마를 날마다 봄), 나머지는 '더 보기'."""
     j = client.get("/api/zones/s1", params={"date": D}).json()
@@ -130,6 +150,7 @@ def test_list_has_all_themes(client):
     assert all(z["kind"] == "theme" and z["count"] > 0 and z["intro"] for z in j["zones"])
     # 트로트 오디션(추억+예능)만 봐서는 예능 ZONE 을 안 꺼냄. 뉴스는 한두 번이라 숨김 그대로
     assert sorted(z["ref"] for z in j["more"]) == [
+        "theme:animal",  # 12/9 오후 동물 ZONE (샘플 '동물 친구들'·'동물 이야기')
         "theme:exercise",
         "theme:news",
         "theme:sports",
@@ -458,11 +479,13 @@ def test_copy_table_covers_every_combo_and_matches_themes():
     from app.zone import mix
 
     t = mix.copy_table()
-    assert list(t["themes"]) == [th.key for th in themes.THEMES]  # 9개 주제 (12/9 뉴스·드라마·예능·응원·운동)
-    keys = mix.MIX_KEYS  # 조합 재료 8개 (뉴스 빼고)
-    assert len(keys) == 8 and "news" not in keys
+    assert list(t["themes"]) == [
+        th.key for th in themes.THEMES
+    ]  # 10개 주제 (12/9 뉴스·드라마·예능·응원·운동·동물)
+    keys = mix.MIX_KEYS  # 조합 재료 9개 (뉴스 빼고)
+    assert len(keys) == 9 and "news" not in keys
     combos = {mix.mix_key(c) for n in (2, 3) for c in combinations(keys, n)}
-    assert set(t["mixes"]) == combos  # 84가지 빠짐없이
+    assert set(t["mixes"]) == combos and len(combos) == 120  # 빠짐없이
     names = [v["name"] for v in t["mixes"].values()]
     assert len(set(names)) == len(names) and all(v["intro"] for v in t["mixes"].values())
     for th in themes.THEMES:  # 엔진 주제 이름 = 표 이름
@@ -513,7 +536,7 @@ def test_add_mix_with_main_topic_key(client, session):
 
 
 def test_ordered_copy_covers_every_main_and_subs():
-    """주 주제 8개 × 부 주제(1개 7가지 + 2개 21가지) = 224가지, 이름 겹침 없음, 기능 표는 재료 8개 다."""
+    """주 주제 9개 × 부 주제(1개 8가지 + 2개 28가지) = 324가지, 이름 겹침 없음. 기능 표: 드라마·예능·동물은 기능 없음."""
     from itertools import combinations
 
     from app.zone import mix
@@ -525,9 +548,9 @@ def test_ordered_copy_covers_every_main_and_subs():
         for n in (1, 2)
         for c in combinations([k for k in mix.MIX_KEYS if k != m], n)
     }
-    assert set(t["ordered"]) == want and len(want) == 224
+    assert set(t["ordered"]) == want and len(want) == 324
     names = [v["name"] for v in t["ordered"].values()]
-    assert len(set(names)) == 224 and all(v["intro"] for v in t["ordered"].values())
+    assert len(set(names)) == 324 and all(v["intro"] for v in t["ordered"].values())
     assert set(t["features"]) - {"_설명"} == {"food", "travel", "memory", "culture", "sports", "exercise"}
 
 
