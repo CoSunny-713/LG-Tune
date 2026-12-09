@@ -471,9 +471,9 @@ none  그 밖 전부
    none 인 말: 지난 일, 앞으로의 계획·생각("내일은 ~해볼까 생각 중"), 추측·가정("~하면 ~하겠지", "~하면 어떻게 돼?"), 남의 말을 옮김("~하라고 하더라"), 하지 말라는 말, 옆 사람에게 한 말, 그런 기능이 있는지만 묻는 말, 낱말 뜻 질문, 감상·잡담.
    또 none: 음량·채널 번호·전원·밝기, 뉴스·드라마·유튜브 틀기, 날씨·시간, 화면 속 사람이 누구인지, 화면과 상관없는 장소.
 2. 시키는 말이면 말투는 상관없다. 반말·부탁·질문 모양("~해 줄래?", "~할 수 있어? 해 줘")도 명령이다. 사투리 어미(-유, -래유, -드래요, -노, -꼬, -이소, -랑께, -봐라)는 남의 말을 옮긴 것이 아니라 말투다. 앞에 사정·푸념이 길게 붙어도 끝에 시키는 말이 있으면 명령이다.
-3. ZONE 은 이름을 정확히 안 불러도 내용으로 고른다("먹는 존", "배우는 존", "노래 나오는 데"). 소리가 비슷한 오타도 같은 것으로 본다("종"=존, "교향"=교양).
-4. 고쳐 말하면("A 아니 B") 마지막 뜻만 답한다. 두 가지를 분명히 시킬 때만 말한 순서대로 + 로 잇는다(최대 2개). 한 가지를 길게 말한 것을 둘로 나누지 않는다.
-5. 명령 같은데 자신이 없으면 맨 앞에 ? 를 붙인다(TV가 "~할까요?" 하고 되묻는다). 지금 방송이 좋다·지루하다고만 말한 것도 ?more_like · ?other_mood. 명령이 아닌 게 분명하면 none.
+3. ZONE 은 이름을 정확히 안 불러도 내용으로 고른다("먹는 존", "배우는 존", "노래 나오는 데"). 소리가 비슷한 오타도 같은 것으로 본다("종"=존, "교향"=교양). "추억여행 ZONE"은 여행이 아니라 추억(memory) ZONE 의 다른 이름이다.
+4. 고쳐 말하면("A 아니 B") 마지막 뜻만 답한다. 두 가지를 분명히 시킬 때만 + 로 잇는다(최대 2개). 순서는 반드시 말한 순서 그대로. 한 가지를 길게 말한 것을 둘로 나누지 않는다.
+5. 명령 같은데 자신이 없으면 맨 앞에 ? 를 붙인다(TV가 "~할까요?" 하고 되묻는다). 지금 방송이 좋다·지루하다고만 말한 것(?more_like · ?other_mood), 말소리를 못 알아듣겠다고만 한 것(?caption:on), 시키는 말 없이 "~할 수 있어?" 하고만 물은 것도 ? 를 붙인다. 명령이 아닌 게 분명하면 none.
 
 예
 배고픈데 요리하는 거 모아둔 존 그거 좀 켜봐라 → zone_on:food
@@ -482,6 +482,10 @@ none  그 밖 전부
 여헹 종 트러 줘 → zone_on:travel
 여행 존, 아니다 요리 존으로 해줘 → zone_on:food
 요리 존 틀고 자막도 켜 → zone_on:food+caption:on
+자막 켜고 여행 존 틀어줘 → caption:on+zone_on:travel
+추엉녀행 존 트러줘 → zone_on:memory
+자막 안 나오게 할 수 있나 → ?caption:off
+배우들 말이 통 안 들리네 → ?caption:on
 이거 우째 하는 거래유 → help
 뭐라고 말해야 되는지 좀 알려줄래 → help
 귀가 안 좋아서 그러는데 말하는 거 글로 좀 나오게 해줘요 → caption:on
@@ -530,7 +534,7 @@ def from_llm(answer: str, zones: list[ZoneName]) -> list[Action] | None:
     by_theme = _by_theme(zones)
     by_ref = {z.ref: z for z in zones}
     out: list[Action] = []
-    for token in line.split("+")[:2]:
+    for token in [t for t in re.split(r"[+,\s]+", line) if t][:2]:  # "a+b" 가 원칙, "a b"·"a, b" 도 받음
         name, _, arg = token.strip().partition(":")
         if name == "zone_on":
             arg = arg.strip()
@@ -650,11 +654,16 @@ async def understand(
 
         from ..llm.base import Message
 
+        async def ask() -> list[Action] | None:
+            for _ in range(2):  # 빈 답·이름표가 아닌 답이면 한 번만 더 물어봄
+                answer = await llm.reply(llm_system(zones), [Message("user", text[:300])])
+                judged = from_llm(answer, zones)
+                if judged is not None:
+                    return judged
+            return None
+
         try:
-            answer = await asyncio.wait_for(
-                llm.reply(llm_system(zones), [Message("user", text[:300])]), timeout_s
-            )
-            judged = from_llm(answer, zones)
+            judged = await asyncio.wait_for(ask(), timeout_s)
         except Exception:  # noqa: BLE001  늦거나 오류
             judged = None
         if judged is None:
@@ -664,13 +673,19 @@ async def understand(
         elif not judged:
             return Parsed("guide", [], "llm", GUIDE)
         else:
-            agree = sorted(map(_key, judged)) == sorted(map(_key, actions))
+            seen = [_key(a) for a in actions]
+            agree = sorted(map(_key, judged)) == sorted(seen)
             if agree:
-                judged = sorted(
-                    judged, key=lambda a: [_key(x) for x in actions].index(_key(a))
-                )  # 순서는 규칙이 본 말 순서
-            for a in judged:  # 빼기는 되돌리기 어려움 → 규칙과 Claude 가 같은 뜻일 때만 바로 실행
-                a.sure = a.sure and (agree or a.intent != "exclude")
+                judged = sorted(judged, key=lambda a: seen.index(_key(a)))  # 순서는 규칙이 본 말 순서
+            elif [a.intent for a in actions] == ["zone_on"] == [a.intent for a in judged]:
+                judged[
+                    0
+                ].sure = False  # 둘 다 ZONE 을 틀라는데 어느 ZONE 인지가 다름 → 바로 틀지 않고 되묻는다
+            veto = not actions and not_now(
+                text
+            )  # 규칙은 '지금 시키는 말이 아님'으로 봤는데 Claude 는 명령이라 함
+            for a in judged:  # 빼기는 되돌리기 어려움 → 규칙도 빼기로 봤을 때만 바로 실행
+                a.sure = a.sure and not veto and (a.intent != "exclude" or _key(a) in seen)
             actions, via = judged, "llm"
     if not actions:
         return Parsed("guide", [], "none", GUIDE)

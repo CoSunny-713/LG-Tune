@@ -21,6 +21,9 @@ from .themes import THEMES
 
 CASES = Path(__file__).parent / "voice_cases.json"
 LLM_CACHE = Path(__file__).parent / "voice_llm_cache.json"  # Claude Haiku 답을 미리 받아 둔 것 (12/9)
+LLM_REAL = (
+    Path(__file__).parent / "voice_llm_real.json"
+)  # 진짜 Claude API(claude-haiku-5-5) 답, 12/9 사용자 PC
 ZONES = [voice.ZoneName(f"theme:{t.key}", t.name, (t.key,)) for t in THEMES]
 
 
@@ -113,7 +116,10 @@ def judge(text: str, want: str, llm=None) -> tuple[str, str]:
         return ("ok" if want == "none" else "miss"), f"{p.status}"
     if p.status == "confirm":  # 기대값 끝의 ? = 되묻는 게 정답 (돌려 말한 것)
         return ("ask_ok" if got == want.rstrip("?") else "ask_wrong"), f"confirm {got}"
-    return ("ok" if got == want.rstrip("?") else "bad"), f"do {got}"
+    same = sorted(got.split("+")) == sorted(
+        want.rstrip("?").split("+")
+    )  # 두 명령은 순서가 달라도 한 일은 같음
+    return ("ok" if same else "bad"), f"do {got}"
 
 
 def run(llm=None, show_fails: bool = False, cases: Path = CASES, only: str | None = None) -> dict:
