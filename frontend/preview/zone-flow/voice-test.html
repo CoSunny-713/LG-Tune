@@ -25,7 +25,7 @@
 </main>
 <script>
 // 폰 리모컨 '눌러서 말하기'가 할 일을 그대로 보여 주는 시험 화면.
-// 녹음 → POST /voice/audio → 들은 말·뜻·답 → 같은 브라우저의 TV 확인 화면(/voice/tv)으로 BroadcastChannel 전달.
+// 받아쓰기(브라우저 내장 또는 서버) → POST /voice → 들은 말·뜻·답 → 같은 브라우저의 TV 확인 화면(/voice/tv)으로 BroadcastChannel 전달.
 const SENIOR = "__SENIOR__", BASE = `/api/zones/${SENIOR}/voice`;
 const $ = id => document.getElementById(id);
 const tv = "BroadcastChannel" in window ? new BroadcastChannel("tv-remote") : null;
@@ -49,7 +49,19 @@ async function sendAudio(blob) {
   if (pending && r.heard) r = await fetch(BASE, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text: r.heard, pending})}).then(x => x.json());
   show(r);
 }
-async function start() {
+// 받아쓰기 두 가지: ① 브라우저 내장(기본, 키 없음: 크롬·엣지·사파리. https 나 localhost 에서만) ② 서버(?stt=server, OpenAI 키 필요)
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const useBrowser = SR && new URLSearchParams(location.search).get("stt") !== "server";
+let sr = null, heardText = "";
+function startBrowser() {
+  if (sr) return;
+  heardText = ""; sr = new SR(); sr.lang = "ko-KR"; sr.interimResults = true; sr.continuous = true;
+  sr.onresult = e => { heardText = Array.from(e.results).map(r => r[0].transcript).join(" "); $("heard").textContent = `들은 말: “${heardText}”`; };
+  sr.onerror = e => { if (e.error === "not-allowed") $("say").textContent = "마이크를 쓸 수 없어요. 주소가 localhost 나 https 인지 확인해 주세요."; };
+  sr.onend = () => { sr = null; $("talk").classList.remove("on"); sendText(heardText.trim()); };
+  sr.start(); $("talk").classList.add("on"); $("say").textContent = "듣고 있어요…";
+}
+async function startServer() {
   if (rec) return;
   try {
     const stream = await navigator.mediaDevices.getUserMedia({audio: true});
@@ -59,7 +71,11 @@ async function start() {
     rec.start(); $("talk").classList.add("on");
   } catch (e) { $("say").textContent = "마이크를 쓸 수 없어요. 주소가 localhost 나 https 인지 확인해 주세요."; }
 }
-function stop() { $("talk").classList.remove("on"); if (rec && rec.state === "recording") rec.stop(); }
+const start = () => (useBrowser ? startBrowser() : startServer());
+function stop() {
+  if (useBrowser) { if (sr) setTimeout(() => sr && sr.stop(), 300); return; }  // 끝말이 잘리지 않게 조금 뒤에 멈춤
+  $("talk").classList.remove("on"); if (rec && rec.state === "recording") rec.stop();
+}
 $("talk").addEventListener("pointerdown", e => { e.preventDefault(); start(); });
 ["pointerup", "pointerleave", "pointercancel"].forEach(ev => $("talk").addEventListener(ev, stop));
 $("type").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.value.trim()) { sendText(e.target.value); e.target.value = ""; } });
