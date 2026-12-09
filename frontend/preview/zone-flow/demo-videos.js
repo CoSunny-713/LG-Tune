@@ -1650,7 +1650,7 @@ window.DEMO_VIDEOS = {
    "program": "요가",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "exercise",
@@ -1670,7 +1670,7 @@ window.DEMO_VIDEOS = {
    "program": "운동",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "exercise",
@@ -1680,7 +1680,7 @@ window.DEMO_VIDEOS = {
    "program": "운동",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "exercise",
@@ -1690,7 +1690,7 @@ window.DEMO_VIDEOS = {
    "program": "운동",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "exercise",
@@ -1700,7 +1700,7 @@ window.DEMO_VIDEOS = {
    "program": "스트레칭",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "exercise",
@@ -1710,7 +1710,7 @@ window.DEMO_VIDEOS = {
    "program": "스트레칭",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   }
  ]
 };
