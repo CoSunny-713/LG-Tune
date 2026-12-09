@@ -211,7 +211,7 @@ def test_api_text_and_audio(client):
 
 
 def test_hidden_zones_open_by_voice(client):
-    """12/9: 앞에 안 보이는 ZONE(뉴스·드라마·예능·응원·운동)도 말하면 바로. '○○ 존'이라 부른 쪽이 먼저."""
+    """12/9: 앞에 안 보이는 ZONE(뉴스·드라마·예능·응원·운동·동물)도 말하면 바로. '○○ 존'이라 부른 쪽이 먼저."""
     for said, ref in {
         "뉴스 틀어줘": "theme:news",
         "드라마 보여줘": "theme:drama",
@@ -223,6 +223,11 @@ def test_hidden_zones_open_by_voice(client):
         "배꼽 도둑 틀어줘": "theme:variety",
         "옛날 연속극 생각나서 그러는데 추억 존 틀어봐": "theme:memory",
         "옛 드라마 틀어줘": "theme:memory",
+        "동물 존 틀어줘": "theme:animal",
+        "바둑아 이리 온 존 틀어줘": "theme:animal",
+        "강아지 나오는 거 좀 틀어줘": "theme:animal",
+        "동물 다큐 틀어줘": "theme:animal",  # 먼저 말한 '동물' (다큐 = 배움)
+        "다큐 틀어줘": "theme:culture",
     }.items():
         r = client.post("/api/zones/demo1/voice", json={"text": said}).json()
         assert r["status"] == "do" and r["actions"][0]["zone_ref"] == ref, (said, r)

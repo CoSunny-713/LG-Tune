@@ -893,7 +893,7 @@ window.DEMO_VIDEOS = {
    "checked": "2026-12-09"
   },
   {
-   "zone": "culture",
+   "zone": "animal",
    "id": "KcagdJ35iRk",
    "title": "[TV 동물농장 레전드] ‘4년 만에 만난 할머니와 흰둥이’ 풀버전",
    "channel": "SBS STORY",
@@ -903,7 +903,7 @@ window.DEMO_VIDEOS = {
    "checked": "2026-12-09"
   },
   {
-   "zone": "culture",
+   "zone": "animal",
    "id": "Tc2MKpWCuC8",
    "title": "[TV 동물농장 레전드] ‘주인의 목숨을 두 번 구한 개’ 풀버전",
    "channel": "SBS STORY",
@@ -913,7 +913,7 @@ window.DEMO_VIDEOS = {
    "checked": "2026-12-09"
   },
   {
-   "zone": "culture",
+   "zone": "animal",
    "id": "29Yh4XwAt3Y",
    "title": "[TV 동물농장 레전드] ‘사고뭉치 리트리버 7남매!’ 풀버전",
    "channel": "SBS STORY",
@@ -923,7 +923,7 @@ window.DEMO_VIDEOS = {
    "checked": "2026-12-09"
   },
   {
-   "zone": "culture",
+   "zone": "animal",
    "id": "2X9i1UFkdE8",
    "title": "[자연인 FULL영상] 나는 자연인이다 36회",
    "channel": "나는 자연인이다 (MBN)",
@@ -933,7 +933,7 @@ window.DEMO_VIDEOS = {
    "checked": null
   },
   {
-   "zone": "culture",
+   "zone": "animal",
    "id": "x_H6SSEWtdk",
    "title": "[자연인 FULL영상] 나는 자연인이다 311회",
    "channel": "나는 자연인이다 (MBN)",
@@ -943,7 +943,7 @@ window.DEMO_VIDEOS = {
    "checked": null
   },
   {
-   "zone": "culture",
+   "zone": "animal",
    "id": "epxJ2N-4mGw",
    "title": "[자연인 FULL영상] 나는 자연인이다 557회",
    "channel": "나는 자연인이다 (MBN)",

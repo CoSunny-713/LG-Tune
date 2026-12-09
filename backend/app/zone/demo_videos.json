@@ -1,5 +1,5 @@
 {
- "_설명": "시연용 대체 영상 목록 (실제 방송 아님). 방송 신호가 없는 시연 화면에서 편성 칸을 틀면 같은 장르의 이 영상을 유튜브 퍼가기(embed)로 대신 튼다. 방송사·기관 공식 유튜브 채널 영상만. checked = 유튜브 oEmbed 로 '있음 + 퍼가기 허용'을 확인한 날 (null 이면 아직 확인 못 함 → 엔진이 안 씀). channel = oEmbed 가 알려 준 올린 채널. start = 시작 초(딥링크), duration_sec = 길이(모르면 null, 화면 재생기가 읽음). 고르는 규칙은 demo_video.py. 영상을 저장소에 담지 않고 유튜브 재생기로만 튼다.",
+ "_설명": "시연용 대체 영상 목록 (실제 방송 아님). 방송 신호가 없는 시연 화면에서 편성 칸을 틀면 같은 장르의 이 영상을 유튜브 퍼가기(embed)로 대신 튼다. 방송사·기관 공식 유튜브 채널 영상만. checked = 유튜브 oEmbed 로 '있음 + 퍼가기 허용'을 확인한 날 (null 이면 아직 확인 못 함 → 엔진이 안 씀). channel = oEmbed 가 알려 준 올린 채널. start = 시작 초(딥링크), duration_sec = 길이(모르면 null, 화면 재생기가 읽음). 고르는 규칙은 demo_video.py. 영상을 저장소에 담지 않고 유튜브 재생기로만 튼다. 12/9 오후: 동물농장·나는 자연인이다(U+ 장르 자연·동물)는 배움에서 동물 ZONE 으로 옮김.",
  "videos": [
   {
    "zone": "food",
@@ -892,7 +892,7 @@
    "checked": "2026-12-09"
   },
   {
-   "zone": "culture",
+   "zone": "animal",
    "id": "KcagdJ35iRk",
    "program": "동물농장",
    "title": "[TV 동물농장 레전드] ‘4년 만에 만난 할머니와 흰둥이’ 풀버전",
@@ -902,7 +902,7 @@
    "checked": "2026-12-09"
   },
   {
-   "zone": "culture",
+   "zone": "animal",
    "id": "Tc2MKpWCuC8",
    "program": "동물농장",
    "title": "[TV 동물농장 레전드] ‘주인의 목숨을 두 번 구한 개’ 풀버전",
@@ -912,7 +912,7 @@
    "checked": "2026-12-09"
   },
   {
-   "zone": "culture",
+   "zone": "animal",
    "id": "29Yh4XwAt3Y",
    "program": "동물농장",
    "title": "[TV 동물농장 레전드] ‘사고뭉치 리트리버 7남매!’ 풀버전",
@@ -922,7 +922,7 @@
    "checked": "2026-12-09"
   },
   {
-   "zone": "culture",
+   "zone": "animal",
    "id": "2X9i1UFkdE8",
    "program": "나는 자연인이다",
    "title": "[자연인 FULL영상] 나는 자연인이다 36회",
@@ -932,7 +932,7 @@
    "checked": null
   },
   {
-   "zone": "culture",
+   "zone": "animal",
    "id": "x_H6SSEWtdk",
    "program": "나는 자연인이다",
    "title": "[자연인 FULL영상] 나는 자연인이다 311회",
@@ -942,7 +942,7 @@
    "checked": null
   },
   {
-   "zone": "culture",
+   "zone": "animal",
    "id": "epxJ2N-4mGw",
    "program": "나는 자연인이다",
    "title": "[자연인 FULL영상] 나는 자연인이다 557회",
