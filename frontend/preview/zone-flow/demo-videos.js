@@ -226,11 +226,11 @@ window.DEMO_VIDEOS = {
    "zone": "food",
    "id": "yP2A6lzmgYk",
    "title": "최현석 VS 손종원 '레전드들'의 빅매치｜냉장고를 부탁해｜JTBC 260315 방송",
-   "channel": "JTBC",
+   "channel": "JTBC Voyage",
    "program": "냉장고를 부탁해",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "food",
@@ -258,6 +258,16 @@ window.DEMO_VIDEOS = {
    "title": "[어남선생 레시피] 초간단 가지전 [신상출시 편스토랑]",
    "channel": "KBS Entertain",
    "program": "편스토랑",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-09"
+  },
+  {
+   "zone": "food",
+   "id": "D7k3b71Tnbk",
+   "title": "[흑백요리사2] 임짱과 K-주모의 만남 = 빨리 다 이김",
+   "channel": "Netflix Korea 넷플릭스 코리아",
+   "program": "요리 대결",
    "start": 0,
    "duration_sec": null,
    "checked": "2026-12-09"
@@ -406,31 +416,11 @@ window.DEMO_VIDEOS = {
    "zone": "travel",
    "id": "fkhiL5FbKug",
    "title": "꽃보다 할배 리턴즈 동유럽 EP.1 (180629)",
-   "channel": "tvN",
+   "channel": "tvN Joy",
    "program": "꽃보다 할배",
    "start": 0,
    "duration_sec": null,
-   "checked": null
-  },
-  {
-   "zone": "travel",
-   "id": "WawySbHaWYM",
-   "title": "6시 내고향 - [시골길 따라 인생길 따라] 시골버스 - 경북 청도",
-   "channel": "KBS",
-   "program": "6시 내고향",
-   "start": 0,
-   "duration_sec": null,
-   "checked": null
-  },
-  {
-   "zone": "travel",
-   "id": "l9KslZwJQ5M",
-   "title": "6시 내고향 - 북적북적 장터한바퀴! - 서울 아현시장",
-   "channel": "KBS",
-   "program": "6시 내고향",
-   "start": 0,
-   "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "memory",
@@ -703,6 +693,86 @@ window.DEMO_VIDEOS = {
    "checked": "2026-12-09"
   },
   {
+   "zone": "memory",
+   "id": "NniJNAeK0YQ",
+   "title": "[#미스트롯4] 미스트롯 4대 진(眞) 이소나! 결승전 무대 다시보기 (TV CHOSUN 260305 방송)",
+   "channel": "TVCHOSUN JOY",
+   "program": "미스트롯",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-09"
+  },
+  {
+   "zone": "memory",
+   "id": "6fhNDBtow_M",
+   "title": "[#미스트롯4] TOP5 결승전 12회 무대 모음 (TV CHOSUN 260305 방송)",
+   "channel": "TVCHOSUN MUSIC",
+   "program": "미스트롯",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-09"
+  },
+  {
+   "zone": "memory",
+   "id": "oRnwEKRx5Bo",
+   "title": "[#미스트롯4] 국민이 직접 뽑은 TOP5 탄생! 준결승전 무대 몰아보기 (TV CHOSUN 260226 방송)",
+   "channel": "TVCHOSUN JOY",
+   "program": "미스트롯",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-09"
+  },
+  {
+   "zone": "memory",
+   "id": "y0E3WqDsUts",
+   "title": "강혜연 ♬ 날개 (현역가왕3, MBN 260317 방송)",
+   "channel": "MBN Entertainment",
+   "program": "현역가왕",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-09"
+  },
+  {
+   "zone": "memory",
+   "id": "qarMClf_mEI",
+   "title": "김주이 ♬ 바람길 (현역가왕3, MBN 260224 방송)",
+   "channel": "MBN Entertainment",
+   "program": "현역가왕",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-09"
+  },
+  {
+   "zone": "memory",
+   "id": "i41tb9q9vgg",
+   "title": "[스페셜] 고화질로 다시 보는 무명전설 11회 무대 모음",
+   "channel": "MBN MUSIC",
+   "program": "무명전설",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-09"
+  },
+  {
+   "zone": "memory",
+   "id": "5GoKKcY-yZw",
+   "title": "황치열 - 울고 넘는 박달재 [불후의명곡 레전드]",
+   "channel": "KBS 레전드 케이팝",
+   "program": "불후의 명곡",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-09"
+  },
+  {
+   "zone": "memory",
+   "id": "Uh_Jrv7tVbU",
+   "title": "박상민 - 정녕 그대를 [불후의명곡 레전드]",
+   "channel": "KBS 레전드 케이팝",
+   "program": "불후의 명곡",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-09"
+  },
+  {
    "zone": "culture",
    "id": "CYl_mMu1s0A",
    "title": "[EBS 명의] 명의가 알려주는 위 건강을 해치는 주범",
@@ -846,41 +916,41 @@ window.DEMO_VIDEOS = {
    "zone": "culture",
    "id": "29Yh4XwAt3Y",
    "title": "[TV 동물농장 레전드] ‘사고뭉치 리트리버 7남매!’ 풀버전",
-   "channel": "SBS",
+   "channel": "SBS STORY",
    "program": "동물농장",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "culture",
    "id": "2X9i1UFkdE8",
    "title": "[자연인 FULL영상] 나는 자연인이다 36회",
-   "channel": "MBN",
+   "channel": "나는 자연인이다 (MBN)",
    "program": "나는 자연인이다",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "culture",
    "id": "x_H6SSEWtdk",
    "title": "[자연인 FULL영상] 나는 자연인이다 311회",
-   "channel": "MBN",
+   "channel": "나는 자연인이다 (MBN)",
    "program": "나는 자연인이다",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "culture",
    "id": "epxJ2N-4mGw",
    "title": "[자연인 FULL영상] 나는 자연인이다 557회",
-   "channel": "MBN",
+   "channel": "나는 자연인이다 (MBN)",
    "program": "나는 자연인이다",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "news",
@@ -1166,51 +1236,101 @@ window.DEMO_VIDEOS = {
    "zone": "drama",
    "id": "sAcSsADu3_M",
    "title": "[#응답하라레전드] 덕선이가 노을이의 일진 여친을 만났을 때",
-   "channel": "tvN",
+   "channel": "tvN D STUDIO",
    "program": "응답하라 1988",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "drama",
    "id": "oSAH4IP-3qA",
    "title": "[#응답하라레전드] 라미란과 동룡이가 전국노래자랑 나간 썰",
-   "channel": "tvN",
+   "channel": "tvN D STUDIO",
    "program": "응답하라 1988",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "drama",
    "id": "HD-Eac-0utk",
    "title": "[#야인시대] 야인시대 명장면 18",
-   "channel": "SBS",
+   "channel": "SBS 옛날 드라마 - 빽드",
    "program": "야인시대",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "drama",
    "id": "zfJGsdYUdLo",
    "title": "다시 보는 야인시대 싸움 명장면 - 김두한 7대 1 #SBSCatch",
-   "channel": "SBS",
+   "channel": "SBS Catch",
    "program": "야인시대",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "drama",
    "id": "4B-8-rMeWjA",
    "title": "다시보는 김두한 액션 명장면.zip 《모았캐치 / 야인시대》",
-   "channel": "SBS",
+   "channel": "SBS Catch",
    "program": "야인시대",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
+  },
+  {
+   "zone": "drama",
+   "id": "am_ckLBGjHs",
+   "title": "[하이라이트] \"지금부터 전부 죽는다\" 딸을 구하기 위해 모든 것을 건 소지섭 (김부장)",
+   "channel": "SBS",
+   "program": "김부장",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-09"
+  },
+  {
+   "zone": "drama",
+   "id": "UFVEt5Y8pOU",
+   "title": "[37화 하이라이트] 헤어지려 할수록 애틋해지는 류승수와 진경 [사랑이 온다]",
+   "channel": "KBS Drama",
+   "program": "사랑이 온다",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-09"
+  },
+  {
+   "zone": "drama",
+   "id": "W-q1oC2nsKA",
+   "title": "[12화 하이라이트] 강애심에게 소심한 복수를 하는 윤유선 [사랑이 온다]",
+   "channel": "KBS Drama",
+   "program": "사랑이 온다",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-09"
+  },
+  {
+   "zone": "drama",
+   "id": "EZmMf-Ga2AA",
+   "title": "[22화 하이라이트] 아내와의 데이트 후 의식을 잃은 이호재?! [기쁜 우리 좋은 날]",
+   "channel": "KBS Drama",
+   "program": "기쁜 우리 좋은 날",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-09"
+  },
+  {
+   "zone": "drama",
+   "id": "RRP8kKad77E",
+   "title": "[41화 하이라이트] 전화 한 통으로 분위기가 싸해진 부부 동반 모임 [기쁜 우리 좋은 날]",
+   "channel": "KBS Drama",
+   "program": "기쁜 우리 좋은 날",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-09"
   },
   {
    "zone": "variety",
@@ -1346,41 +1466,121 @@ window.DEMO_VIDEOS = {
    "zone": "variety",
    "id": "fNfSsaC1ADQ",
    "title": "[스페셜] 미운 우리 새끼 200회 기념 ‘BEST 우리 게스트’ 모음집",
-   "channel": "SBS",
+   "channel": "SBS Entertainment",
    "program": "미운 우리 새끼",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "variety",
    "id": "0R62aXmoo5g",
    "title": "[스페셜] 미운 우리 새끼 200회 특집 역대 ‘화제의 순간’ 모음집",
-   "channel": "SBS",
+   "channel": "SBS Entertainment",
    "program": "미운 우리 새끼",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "variety",
    "id": "J8OVhmAucME",
    "title": "[나혼자산다] 전현무의 2024년 나혼산 레전드 모음집 (MBC 241227 방송)",
-   "channel": "MBC",
+   "channel": "MBC 공식 종합 채널",
    "program": "나 혼자 산다",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "variety",
    "id": "ip8wVg8Q-p0",
    "title": "[나 혼자 산다] 마늘 잔뜩 얹어 치킨을 뜯는 나혼산 회원들 (MBC 260710 방송)",
-   "channel": "MBC",
+   "channel": "MBCentertainment",
    "program": "나 혼자 산다",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
+  },
+  {
+   "zone": "variety",
+   "id": "bor6QJLDNV4",
+   "title": "[#습픽] 산골에 울려 퍼지는 임영웅의 LIVE (산골총각 영웅)",
+   "channel": "SBS",
+   "program": "산골총각 영웅",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-09"
+  },
+  {
+   "zone": "variety",
+   "id": "_noP-I5VFao",
+   "title": "[#습집] 산골 영웅이네 놀러 오자마자 사고 친 현봉식 | 산골총각 영웅",
+   "channel": "SBS",
+   "program": "산골총각 영웅",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-09"
+  },
+  {
+   "zone": "variety",
+   "id": "ZYfnauHXDyM",
+   "title": "[1박 2일 4 레전드 #5] '까나리'카노가 사람에게 미치는 영향",
+   "channel": "KBS Entertain",
+   "program": "1박 2일",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-09"
+  },
+  {
+   "zone": "variety",
+   "id": "PA1vgY5vOt4",
+   "title": "[1박 2일 시즌 4 레전드 #1] 명대사로 드라마 맞추기부터 밀가루 전달게임까지",
+   "channel": "KBS Entertain",
+   "program": "1박 2일",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-09"
+  },
+  {
+   "zone": "variety",
+   "id": "eXst0K70M9Y",
+   "title": "[무삭제풀버전] 여름 맞이 외모 고민 체크 '소통왕 말자 할매' [개그 콘서트]",
+   "channel": "개그콘서트",
+   "program": "말자쇼",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-09"
+  },
+  {
+   "zone": "variety",
+   "id": "N1hDoQYULWM",
+   "title": "평생 가장의 운명을 짊어진 슬픈 김영희 #말자쇼 (KBS 260302 방송)",
+   "channel": "KBS 한국방송",
+   "program": "말자쇼",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-09"
+  },
+  {
+   "zone": "variety",
+   "id": "4HEq9xTe9pg",
+   "title": "[선공개] 개그계 레전드 고모들! 이경실&조혜련 #유퀴즈온더블럭",
+   "channel": "유 퀴즈 온 더 블럭",
+   "program": "유 퀴즈 온 더 블럭",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-09"
+  },
+  {
+   "zone": "variety",
+   "id": "PFHvQlr4Ivg",
+   "title": "71화 레전드! 세기의 대결 이과vs문과! #유퀴즈온더블럭",
+   "channel": "유 퀴즈 온 더 블럭",
+   "program": "유 퀴즈 온 더 블럭",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-09"
   },
   {
    "zone": "sports",
@@ -1516,31 +1716,31 @@ window.DEMO_VIDEOS = {
    "zone": "sports",
    "id": "jN5c0vndBIU",
    "title": "[하이라이트] 최진행의 끝내기 홈런 (vs 독립리그 대표팀)",
-   "channel": "JTBC",
+   "channel": "최강야구",
    "program": "최강야구",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "sports",
    "id": "9iI8IeLFQXE",
    "title": "[하이라이트] 이대호가 열고 송승준이 닫은 경기 (vs 부산고 2차전)",
-   "channel": "JTBC",
+   "channel": "JTBC Entertainment",
    "program": "최강야구",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "sports",
    "id": "_YH0eexWn5Y",
    "title": "[하이라이트] 김태균은 김태균이다 (vs 독립리그 대표팀)",
-   "channel": "JTBC",
+   "channel": "최강야구",
    "program": "최강야구",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "exercise",
