@@ -13,7 +13,8 @@ from ..contracts.rest import ScheduleItem
 
 class ZoneItem(ScheduleItem):
     themes: list[str] = Field(
-        default_factory=list, description="이 방송이 드는 테마 키 (food·travel·memory·culture)"
+        default_factory=list,
+        description="이 방송이 드는 테마 키 (food·travel·memory·culture·news·drama·variety·sports·exercise)",
     )
     changed: bool = Field(
         default=False,
@@ -30,6 +31,11 @@ class ZoneCard(BaseModel):
     count: int = Field(description="오늘(또는 at 뒤) 편성 칸 수")
     now: ZoneItem | None = Field(default=None, description="at 에 방송 중인 칸")
     next: ZoneItem | None = Field(default=None, description="at 뒤 첫 칸")
+    intro: str = Field(default="", description="소개 한 줄 (copy.json)")
+    shown: Literal["featured", "liked", "pinned", "hidden"] = Field(
+        default="featured",
+        description="앞에 나온 까닭: featured 기본 4개 · liked 요즘 즐겨 봄 · pinned 직접 고름(또는 조합 ZONE) · hidden 숨김(더 보기 목록)",
+    )
 
 
 class ZoneMixSuggestion(BaseModel):
@@ -49,7 +55,11 @@ class ZoneMixSuggestion(BaseModel):
 class ZoneListResponse(BaseModel):
     senior_id: str
     date: str
-    zones: list[ZoneCard]
+    zones: list[ZoneCard] = Field(description="앞에 띄울 ZONE (조합 ZONE → 요즘 많이 본 순)")
+    more: list[ZoneCard] = Field(
+        default_factory=list,
+        description="숨겨 둔 ZONE ('ZONE 더 보기' 메뉴). 말로 부르거나 POST …/{ref}/show 로 앞에 꺼냄",
+    )
     mix_suggestion: ZoneMixSuggestion | None = None
 
 

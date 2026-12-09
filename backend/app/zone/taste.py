@@ -61,3 +61,37 @@ def by_series(logs: list[Log], today: date) -> dict[str, float]:
     for lg, w in weights(usable(logs, today, config.TASTE_DAYS)):
         got[lg.series_key] += w * _decay(lg, today)
     return {k: min(1.0, v / config.SERIES_FULL) for k, v in got.items()}
+
+
+def liked_themes(logs: list[Log], today: date) -> set[str]:
+    """최근 TASTE_DAYS 일 무게 SHOW_MIN_WEIGHT 이상 · SHOW_MIN_DAYS 일 이상 본 테마, 그리고 그 무게의 MIX_OWN_SHARE 이상이
+    그 테마'만'인 방송 (트로트 오디션 = 추억+예능 만 보는 분에게 예능 ZONE 을 꺼내지 않게). 숨겨 둔 ZONE 을 앞에 꺼낼 때."""
+    got: dict[str, float] = defaultdict(float)
+    own: dict[str, float] = defaultdict(float)
+    days: dict[str, set] = defaultdict(set)
+    for lg, w in weights(usable(logs, today, config.TASTE_DAYS)):
+        hit = [t.key for t in THEMES if in_theme(t, lg)]
+        for k in hit:
+            got[k] += w
+            days[k].add(lg.started_at.date())
+        if len(hit) == 1:
+            own[hit[0]] += w
+    return {
+        k
+        for k, v in got.items()
+        if v >= config.SHOW_MIN_WEIGHT
+        and len(days[k]) >= config.SHOW_MIN_DAYS
+        and own[k] >= config.MIX_OWN_SHARE * v
+    }
+
+
+def shown_themes(logs: list[Log], today: date) -> set[str]:
+    """숨겨 둔 ZONE 중 앞에 꺼낼 것 = 꾸준히 즐겨 봄(liked_themes) + 요즘 1위(by_theme 1위 · SHOW_TOP_MIN 이상).
+    12/9 시험: 추억 → 드라마로 바뀐 분이 드라마 방송이 적어(나흘 39편) 꾸준함 기준만으론 나흘 늦게 나옴."""
+    out = liked_themes(logs, today)
+    recent = by_theme(logs, today)
+    if recent:
+        top, w = max(recent.items(), key=lambda kv: kv[1])
+        if w >= config.SHOW_TOP_MIN:
+            out.add(top)
+    return out

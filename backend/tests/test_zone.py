@@ -111,18 +111,61 @@ def test_theme_tags_by_program_name():
     item = P(title="식객 허영만의 백반기행 (재)", genre="교양", genres=["교양"])
     assert set(themes.themes_of(item)) == {"food", "travel"}
     assert themes.facets_of(item) == ("맛집", "국내여행")
-    assert themes.themes_of(P(title="이시각 금융시장", genre="뉴스", genres=["뉴스"])) == []
+    assert themes.themes_of(P(title="이시각 금융시장", genre="뉴스", genres=["뉴스"])) == [
+        "news"
+    ]  # 추억 오탐 X, 뉴스 ZONE
 
 
 def test_list_has_all_themes(client):
+    """앞 = 기본 4개 + 요즘 즐겨 보는 숨김 ZONE(s1 샘플은 일일드라마를 날마다 봄), 나머지는 '더 보기'."""
     j = client.get("/api/zones/s1", params={"date": D}).json()
     assert sorted(z["ref"] for z in j["zones"]) == [
         "theme:culture",
+        "theme:drama",
         "theme:food",
         "theme:memory",
         "theme:travel",
     ]
-    assert all(z["kind"] == "theme" and z["count"] > 0 for z in j["zones"])
+    assert {z["ref"]: z["shown"] for z in j["zones"]}["theme:drama"] == "liked"
+    assert all(z["kind"] == "theme" and z["count"] > 0 and z["intro"] for z in j["zones"])
+    # 트로트 오디션(추억+예능)만 봐서는 예능 ZONE 을 안 꺼냄. 뉴스는 한두 번이라 숨김 그대로
+    assert sorted(z["ref"] for z in j["more"]) == [
+        "theme:exercise",
+        "theme:news",
+        "theme:sports",
+        "theme:variety",
+    ]
+    assert all(z["shown"] == "hidden" for z in j["more"])
+
+
+def test_hidden_zone_opens_on_request_and_can_be_pinned(client):
+    """숨긴 ZONE 도 바로 열리고(말·메뉴), '앞에 두기'로 고르면 앞 목록에 고정. 지우면 다시 숨김."""
+    j = client.get("/api/zones/s1/theme:news", params={"date": D}).json()
+    assert j["name"] == "오늘 무슨 일 있었지? ZONE" and j["items"]
+    assert all("news" in i["themes"] for i in j["items"])
+    card = client.post("/api/zones/s1/theme:news/show", params={"date": D}).json()
+    assert card["shown"] == "pinned" and card["count"] > 0
+    j = client.get("/api/zones/s1", params={"date": D}).json()
+    assert {z["ref"]: z["shown"] for z in j["zones"]}["theme:news"] == "pinned"
+    assert "theme:news" not in [z["ref"] for z in j["more"]]
+    assert client.delete("/api/zones/s1/theme:news", params={"date": D}).status_code == 204
+    j = client.get("/api/zones/s1", params={"date": D}).json()
+    assert "theme:news" in [z["ref"] for z in j["more"]]
+    assert client.post("/api/zones/s1/theme:kids/show").status_code == 404
+
+
+def test_new_genre_watcher_gets_that_zone_up_front(client, session):
+    """뉴스를 사흘 넘게 오래 보신 분은 뉴스 ZONE 이 저절로 앞에 (기본 4개는 그대로)."""
+    for d in range(1, 5):
+        watch(session, "s1", "sbs-news-pm", d, 60, genre="뉴스")
+    session.commit()
+    j = client.get("/api/zones/s1", params={"date": D}).json()
+    shown = {z["ref"]: z["shown"] for z in j["zones"]}
+    assert shown["theme:news"] == "liked" and shown["theme:food"] == "featured"
+    refs = [z["ref"] for z in j["zones"]]
+    assert refs.index("theme:news") < refs.index(
+        "theme:food"
+    )  # 요즘 본 무게 순 (s1 샘플은 트로트가 가장 많음)
 
 
 def test_list_order_follows_recent_taste(client, session):
@@ -244,7 +287,11 @@ def test_accept_mix_then_list_schedule_delete(client, session):
     card = r.json()
     assert card["name"] == "추억의 맛 찾아 떠나는 날" and card["kind"] == "mix"
     j = client.get("/api/zones/s1", params={"date": D}).json()
-    assert j["zones"][0]["ref"] == card["ref"] and j["mix_suggestion"] is None
+    assert j["zones"][0]["ref"] == card["ref"]
+    s = j[
+        "mix_suggestion"
+    ]  # 더한 조합(과 그 일부)은 다시 안 권함. s1 샘플은 일일드라마도 즐겨 봐서 드라마 조합은 나올 수 있음
+    assert s is None or not set(s["parts"]) <= {"food", "memory", "travel"}
     items = client.get(f"/api/zones/s1/{card['ref']}", params={"date": D}).json()["items"]
     assert no_overlap(items) and {"food", "travel", "memory"} <= {t for i in items for t in i["themes"]}
     assert client.post("/api/zones/s1/mix", json={"key": "food+memory+travel", "date": D}).status_code == 422
@@ -399,10 +446,11 @@ def test_copy_table_covers_every_combo_and_matches_themes():
     from app.zone import mix
 
     t = mix.copy_table()
-    keys = list(t["themes"])
-    assert len(keys) == 6
+    assert list(t["themes"]) == [th.key for th in themes.THEMES]  # 9개 주제 (12/9 뉴스·드라마·예능·응원·운동)
+    keys = mix.MIX_KEYS  # 조합 재료 8개 (뉴스 빼고)
+    assert len(keys) == 8 and "news" not in keys
     combos = {mix.mix_key(c) for n in (2, 3) for c in combinations(keys, n)}
-    assert set(t["mixes"]) == combos  # 35가지 빠짐없이
+    assert set(t["mixes"]) == combos  # 84가지 빠짐없이
     names = [v["name"] for v in t["mixes"].values()]
     assert len(set(names)) == len(names) and all(v["intro"] for v in t["mixes"].values())
     for th in themes.THEMES:  # 엔진 주제 이름 = 표 이름

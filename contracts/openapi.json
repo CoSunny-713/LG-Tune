@@ -772,6 +772,74 @@
         }
       }
     },
+    "/api/zones/{senior_id}/{ref}/show": {
+      "post": {
+        "tags": [
+          "zones"
+        ],
+        "summary": "Show Zone",
+        "operationId": "show_zone_api_zones__senior_id___ref__show_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ref"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneCard"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/zones/{senior_id}/voice": {
       "post": {
         "tags": [
@@ -1747,6 +1815,24 @@
               }
             ],
             "description": "at 뒤 첫 칸"
+          },
+          "intro": {
+            "type": "string",
+            "title": "Intro",
+            "description": "소개 한 줄 (copy.json)",
+            "default": ""
+          },
+          "shown": {
+            "type": "string",
+            "enum": [
+              "featured",
+              "liked",
+              "pinned",
+              "hidden"
+            ],
+            "title": "Shown",
+            "description": "앞에 나온 까닭: featured 기본 4개 · liked 요즘 즐겨 봄 · pinned 직접 고름(또는 조합 ZONE) · hidden 숨김(더 보기 목록)",
+            "default": "featured"
           }
         },
         "type": "object",
@@ -1875,7 +1961,7 @@
             },
             "type": "array",
             "title": "Themes",
-            "description": "이 방송이 드는 테마 키 (food·travel·memory·culture)"
+            "description": "이 방송이 드는 테마 키 (food·travel·memory·culture·news·drama·variety·sports·exercise)"
           },
           "changed": {
             "type": "boolean",
@@ -1912,7 +1998,16 @@
               "$ref": "#/components/schemas/ZoneCard"
             },
             "type": "array",
-            "title": "Zones"
+            "title": "Zones",
+            "description": "앞에 띄울 ZONE (조합 ZONE → 요즘 많이 본 순)"
+          },
+          "more": {
+            "items": {
+              "$ref": "#/components/schemas/ZoneCard"
+            },
+            "type": "array",
+            "title": "More",
+            "description": "숨겨 둔 ZONE ('ZONE 더 보기' 메뉴). 말로 부르거나 POST …/{ref}/show 로 앞에 꺼냄"
           },
           "mix_suggestion": {
             "anyOf": [

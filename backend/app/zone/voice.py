@@ -38,11 +38,29 @@ ALIASES: dict[str, tuple[str, ...]] = {
         "옛날",
         "복고",
         "7080",
+        "옛(?=드라마|연속극|노래|가요|프로|방송)",
     ),
     "trot": ("트로트", "트롯", "뽕짝", "가요(?=무대|존|방송|프로|좀|틀)", "노래"),
     "travel": ("훌쩍떠나", "떠나고싶은", "여행", "관광", "유람", "나들이", "놀러가는"),
     "food": ("뭐먹지", "요리", "음식", "먹방", "먹는방송", "밥상", "집밥"),
     "culture": ("배워볼까", "뭐배워", "교양", "다큐멘터리", "다큐", "역사", "취미", "원예"),
+    # 12/9 숨겨 두는 ZONE (앞에 안 보여도 말하면 바로 나옴)
+    "news": ("무슨일있었지", "뉴스", "시사", "토론"),
+    "drama": ("다음회가", "드라마", "연속극", "일일극", "주말극", "사극"),
+    "variety": ("한바탕웃고", "예능", "웃긴", "웃기는", "코미디", "개그"),
+    "sports": (
+        "우리팀",
+        "응원",
+        "스포츠",
+        "야구",
+        "축구",
+        "배구",
+        "농구",
+        "골프",
+        "씨름",
+        "(경기|시합)(?=중계|보|틀|좀|켜)",
+    ),
+    "exercise": ("가볍게움직", "운동", "체조", "(?<!가)요가", "스트레칭", "몸풀"),
 }
 # 그 테마 ZONE 이 따로 없을 때 대신 갈 곳 (12/8 밤: 트로트 ZONE 은 '그 시절 우리가 사랑한 방송 ZONE' 에 합쳐짐)
 FALLBACK = {"trot": "memory"}
@@ -241,18 +259,23 @@ def find_zone(c: str, zones: list[ZoneName]) -> ZoneName | None:
         for w in words:
             m = re.search(w, rest)
             if m:
-                hits.append((m.start(), key))
+                hits.append((m.start(), m.end(), key))
                 rest = rest[: m.start()] + "·" * len(m.group()) + rest[m.end() :]
                 break
     if not hits:
         return None
-    keys = [k for _, k in sorted(hits)]
+    keys = [k for _, _, k in sorted(hits)]
     by_theme = _by_theme(zones)
     keys = list(dict.fromkeys(k if k in by_theme else FALLBACK.get(k, k) for k in keys))
     if len(keys) > 1:
         for z in zones:
             if len(z.parts) > 1 and set(z.parts) == set(keys):
                 return z
+        # "옛날 연속극 생각나서 … 추억 존 틀어" 처럼 '○○ 존'이라고 이름 붙여 부른 쪽이 먼저 (12/9 드라마 ZONE 이 생기며)
+        named_zone = [k for _, end, k in hits if c[end : end + 1] == "존"]
+        if named_zone:
+            k = named_zone[-1]
+            return by_theme.get(k if k in by_theme else FALLBACK.get(k, k))
     return by_theme.get(keys[0])
 
 
@@ -275,6 +298,8 @@ def _rule(c: str, zones: list[ZoneName]) -> Action | None:
         return Action("exclude")
     zone = find_zone(c, zones)
     negated = _has(r"말고|빼고|그만|누가|누구|중에", c)
+    # ZONE 이름 속 묻는 말("오늘 무슨 일 있었지? ZONE")은 질문으로 안 셈
+    q = c.replace(compact(zone.name).removesuffix("zone").removesuffix("존").rstrip("?"), "") if zone else c
     if zone and zone.parts == ("travel",) and "추억" not in c and _near(c, "추억여행"):
         memory = next((z for z in zones if z.parts == ("memory",)), None)
         if memory:  # "추엉 여행 존" — 추억여행이 뭉개진 듯 → 되묻기
@@ -284,7 +309,7 @@ def _rule(c: str, zones: list[ZoneName]) -> Action | None:
         and not negated
         and "존" in c
         and _has(STRONG_VERB, c)
-        and not _has(r"아까|방금|" + R_QUESTION, c)
+        and not _has(r"아까|방금|" + R_QUESTION, q)
     ):
         return Action("zone_on", zone=zone)  # "○○ 존 틀어" 라고 또렷이 말하면 긴 말 속 다른 낱말보다 먼저
     if _has(R_BACK, c) and not _has(R_BACK_NOT, c):
@@ -298,7 +323,7 @@ def _rule(c: str, zones: list[ZoneName]) -> Action | None:
     if (
         zone
         and not negated
-        and not _has(R_QUESTION, c)
+        and not _has(R_QUESTION, q)
         and (_has(STRONG_VERB, c) or _has(ZONE_WORD + "$", c))
     ):
         return Action("zone_on", zone=zone)
@@ -350,6 +375,7 @@ def _fuzzy(c: str, zones: list[ZoneName]) -> Action | None:
         "여행": "travel",
         "요리": "food",
         "교양": "culture",
+        "스포츠": "sports",  # 12/9: 뉴스·드라마·예능·운동은 짧거나 흔한 소리라 흐린 매칭에서 뺌 ("따라갈" → 드라마 오인)
     }
     # 낱말이 또렷이 들어 있는데 규칙이 명령이 아니라고 본 말("트로트는 뭐니 뭐니 해도…")은 되살리지 않는다
     scored = [
@@ -469,7 +495,8 @@ none  그 밖 전부
 판단 순서
 1. 말한 사람이 "지금" TV에게 그 동작을 시키는가? 아니면 none.
    none 인 말: 지난 일, 앞으로의 계획·생각("내일은 ~해볼까 생각 중"), 추측·가정("~하면 ~하겠지", "~하면 어떻게 돼?"), 남의 말을 옮김("~하라고 하더라"), 하지 말라는 말, 옆 사람에게 한 말, 그런 기능이 있는지만 묻는 말, 낱말 뜻 질문, 감상·잡담.
-   또 none: 음량·채널 번호·전원·밝기, 뉴스·드라마·유튜브 틀기, 날씨·시간, 화면 속 사람이 누구인지, 화면과 상관없는 장소.
+   또 none: 음량·채널 번호·전원·밝기, 유튜브 틀기, 날씨·시간, 화면 속 사람이 누구인지, 화면과 상관없는 장소.
+   뉴스·드라마·예능·스포츠·운동을 틀어 달라는 말은 그 ZONE 이다(zone_on). 언제 하는지·점수가 몇인지만 묻는 말은 none.
 2. 시키는 말이면 말투는 상관없다. 반말·부탁·질문 모양("~해 줄래?", "~할 수 있어? 해 줘")도 명령이다. 사투리 어미(-유, -래유, -드래요, -노, -꼬, -이소, -랑께, -봐라)는 남의 말을 옮긴 것이 아니라 말투다. 앞에 사정·푸념이 길게 붙어도 끝에 시키는 말이 있으면 명령이다.
 3. ZONE 은 이름을 정확히 안 불러도 내용으로 고른다("먹는 존", "배우는 존", "노래 나오는 데"). 소리가 비슷한 오타도 같은 것으로 본다("종"=존, "교향"=교양).
 4. 고쳐 말하면("A 아니 B") 마지막 뜻만 답한다. 두 가지를 분명히 시킬 때만 말한 순서대로 + 로 잇는다(최대 2개). 한 가지를 길게 말한 것을 둘로 나누지 않는다.
@@ -506,6 +533,11 @@ ZONE_HINT = {
     "memory": "추억·옛 노래·트로트·옛 드라마",
     "trot": "트로트·가요",
     "culture": "교양·취미·배우기·다큐",
+    "news": "뉴스·시사·세상 소식",
+    "drama": "드라마·연속극·사극",
+    "variety": "예능·웃긴 방송·토크쇼",
+    "sports": "스포츠·야구·축구·배구·경기 응원",
+    "exercise": "운동·체조·요가·스트레칭",
 }
 
 

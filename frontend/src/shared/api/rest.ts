@@ -160,6 +160,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/zones/{senior_id}/{ref}/show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Show Zone */
+        post: operations["show_zone_api_zones__senior_id___ref__show_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/zones/{senior_id}/voice": {
         parameters: {
             query?: never;
@@ -607,6 +624,19 @@ export interface components {
             now?: components["schemas"]["ZoneItem"] | null;
             /** @description at 뒤 첫 칸 */
             next?: components["schemas"]["ZoneItem"] | null;
+            /**
+             * Intro
+             * @description 소개 한 줄 (copy.json)
+             * @default
+             */
+            intro: string;
+            /**
+             * Shown
+             * @description 앞에 나온 까닭: featured 기본 4개 · liked 요즘 즐겨 봄 · pinned 직접 고름(또는 조합 ZONE) · hidden 숨김(더 보기 목록)
+             * @default featured
+             * @enum {string}
+             */
+            shown: "featured" | "liked" | "pinned" | "hidden";
         };
         /** ZoneChange */
         ZoneChange: {
@@ -680,7 +710,7 @@ export interface components {
             kind: "pick" | "fill" | "lg";
             /**
              * Themes
-             * @description 이 방송이 드는 테마 키 (food·travel·memory·culture)
+             * @description 이 방송이 드는 테마 키 (food·travel·memory·culture·news·drama·variety·sports·exercise)
              */
             themes?: string[];
             /**
@@ -696,8 +726,16 @@ export interface components {
             senior_id: string;
             /** Date */
             date: string;
-            /** Zones */
+            /**
+             * Zones
+             * @description 앞에 띄울 ZONE (조합 ZONE → 요즘 많이 본 순)
+             */
             zones: components["schemas"]["ZoneCard"][];
+            /**
+             * More
+             * @description 숨겨 둔 ZONE ('ZONE 더 보기' 메뉴). 말로 부르거나 POST …/{ref}/show 로 앞에 꺼냄
+             */
+            more?: components["schemas"]["ZoneCard"][];
             mix_suggestion?: components["schemas"]["ZoneMixSuggestion"] | null;
         };
         /** ZoneMixRequest */
@@ -1268,6 +1306,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ZoneScheduleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    show_zone_api_zones__senior_id___ref__show_post: {
+        parameters: {
+            query?: {
+                date?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneCard"];
                 };
             };
             /** @description Validation Error */

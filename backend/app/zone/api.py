@@ -9,7 +9,8 @@ GET·PUT /api/zones/{senior_id}/settings                 '묻지 않기' 설정
 POST   /api/zones/{senior_id}/{ref}/taste/undo          되돌리기 (08)
 POST   /api/zones/{senior_id}/mix                       조합 ZONE 더하기 (09 '내 ZONE에 추가')
 POST   /api/zones/{senior_id}/mix/reject                조합 ZONE 제안 거절 (09 '나중에')
-DELETE /api/zones/{senior_id}/{ref}?date=               조합 ZONE 지우기 · 기본 테마 숨기기
+POST   /api/zones/{senior_id}/{ref}/show?date=          숨긴 ZONE 을 앞에 두기 ('ZONE 더 보기'에서 고름 · 처음 설정 장르)
+DELETE /api/zones/{senior_id}/{ref}?date=               조합 ZONE 지우기 · 테마 숨기기
 POST   /api/zones/{senior_id}/voice · /voice/audio      음성 명령 뜻 파악 (voice_api.py)
 """
 
@@ -117,6 +118,11 @@ def undo_taste(
     senior_id: str, ref: str, session: DB, day: Day = None, at: datetime | None = None
 ) -> ZoneScheduleResponse:
     return _run(service.undo_taste, session, senior_id, ref, _day(day), at)
+
+
+@router.post("/{senior_id}/{ref}/show", response_model=ZoneCard)
+def show_zone(senior_id: str, ref: str, session: DB, day: Day = None) -> ZoneCard:
+    return _run(service.show, session, senior_id, ref, _day(day))
 
 
 @router.delete("/{senior_id}/{ref}", status_code=204)

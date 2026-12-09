@@ -1,48 +1,388 @@
 {
-  "_설명": "ZONE 이름·소개 문구 (12/8 밤 사용자: 감성 이름 + 시니어가 누르고 싶게). 기본 6개 주제와 2·3개 조합 35가지 전부. AI 초안, memory+travel 만 팀 시안 그대로. 조합 이름은 문장형(ZONE 안 붙임, 시안과 같게), 기본 주제는 'ZONE' 붙임(사용자 표). 지금 엔진이 만드는 주제는 food·travel·memory·culture 4개 — exercise·sports 가 들어간 조합은 그 ZONE 이 생기면 바로 씀",
-  "themes": {
-    "food": {"short": "요리", "name": "오늘 뭐 먹지? ZONE", "intro": "오늘 상에 올릴 음식이 고민될 때, 맛있는 방송부터 틀어 드려요."},
-    "travel": {"short": "여행", "name": "훌쩍 떠나고 싶은 오후 ZONE", "intro": "집에서 편히 앉아 가 보고 싶던 곳을 함께 둘러봐요."},
-    "memory": {"short": "추억", "name": "그 시절 우리가 사랑한 방송 ZONE", "intro": "그때 그 노래와 드라마를 다시 만나는 시간이에요."},
-    "culture": {"short": "배움", "name": "주말에 뭐 배워볼까? ZONE", "intro": "텃밭 가꾸기부터 클래식까지, 천천히 따라 배워 보세요."},
-    "exercise": {"short": "운동", "name": "오늘도 가볍게 움직여볼까? ZONE", "intro": "앉아서도 따라 할 수 있는 쉬운 운동을 모았어요."},
-    "sports": {"short": "응원", "name": "우리 팀 응원하는 날 ZONE", "intro": "좋아하는 팀 경기를 놓치지 않게 챙겨 드려요."}
+ "_설명": "ZONE 이름·소개 문구 (12/8 밤 사용자: 감성 이름 + 시니어가 누르고 싶게). 기본 주제 9개와 조합 재료 8개(요리·여행·추억·배움·운동·응원·드라마·예능)의 2·3개 조합 84가지 전부. AI 초안, memory+travel 만 팀 시안 그대로. 조합 이름은 문장형(ZONE 안 붙임, 시안과 같게), 기본 주제는 'ZONE' 붙임(사용자 표). 12/9: 뉴스·드라마·예능 이름 추가(AI 초안), 운동·응원은 12/8 사용자 표 그대로. 뉴스는 그날그날 바뀌는 방송이라 조합 재료가 아님",
+ "themes": {
+  "food": {
+   "short": "요리",
+   "name": "오늘 뭐 먹지? ZONE",
+   "intro": "오늘 상에 올릴 음식이 고민될 때, 맛있는 방송부터 틀어 드려요."
   },
-  "mixes": {
-    "food+travel": {"name": "맛 따라 훌쩍 떠나는 날", "intro": "전국의 맛집과 시장을 따라가는 여행 방송을 모았어요."},
-    "food+memory": {"name": "그 시절 밥상이 그리운 날", "intro": "어머니 손맛 같은 옛 밥상과 추억의 음식 이야기를 모았어요."},
-    "culture+food": {"name": "주말에 새 반찬 배워볼까?", "intro": "따라 하기 쉬운 요리 비법과 살림 지혜를 차근차근 알려 드려요."},
-    "exercise+food": {"name": "잘 먹고 가볍게 움직이는 날", "intro": "몸에 좋은 음식과 집에서 하는 쉬운 운동을 함께 모았어요."},
-    "food+sports": {"name": "든든히 먹고 우리 팀 응원하는 날", "intro": "경기 보며 즐길 요리 방송과 우리 팀 경기를 함께 챙겨요."},
-    "memory+travel": {"name": "주말에 옛 동네로 떠나는 날", "intro": "추억의 노래와 오래된 골목 이야기, 지역 전통시장 방송을 모았어요."},
-    "culture+travel": {"name": "걸으며 배우는 우리 역사 여행", "intro": "궁궐과 박물관, 옛길을 따라가며 이야기를 들려 드려요."},
-    "exercise+travel": {"name": "산책하듯 걷는 우리 동네 길", "intro": "걷기 좋은 둘레길 여행과 가벼운 걷기 운동을 모았어요."},
-    "sports+travel": {"name": "우리 팀 따라 원정 가는 날", "intro": "경기가 열리는 도시 여행과 우리 팀 경기를 함께 보여 드려요."},
-    "culture+memory": {"name": "그 시절 노래를 다시 배워보는 날", "intro": "추억의 가요와 노래 교실, 옛 문화 이야기를 모았어요."},
-    "exercise+memory": {"name": "옛 노래에 맞춰 몸 푸는 시간", "intro": "흥겨운 옛 노래와 따라 하기 쉬운 체조를 함께 모았어요."},
-    "memory+sports": {"name": "그때 그 명승부를 다시 보는 날", "intro": "온 국민이 함께 웃고 울던 명경기와 오늘의 경기를 모았어요."},
-    "culture+exercise": {"name": "주말에 새로 배우는 건강 습관", "intro": "생활 운동과 건강 상식을 하나씩 배워 보실 수 있어요."},
-    "culture+sports": {"name": "알고 보면 더 재밌는 응원", "intro": "경기 규칙과 선수 이야기부터 우리 팀 경기까지 챙겨 드려요."},
-    "exercise+sports": {"name": "보고 나면 몸이 들썩이는 날", "intro": "가벼운 운동과 신나는 경기를 함께 즐기실 수 있어요."},
-    "food+memory+travel": {"name": "추억의 맛 찾아 떠나는 날", "intro": "그 시절 먹던 음식과 고향 시장을 찾아가는 여행을 모았어요."},
-    "culture+food+travel": {"name": "맛있는 여행에서 배우는 하루", "intro": "지역 음식의 유래와 만드는 법을 여행하며 알아봐요."},
-    "exercise+food+travel": {"name": "걷고 맛보는 건강 나들이", "intro": "걷기 좋은 길 끝에서 만나는 건강한 한 끼를 모았어요."},
-    "food+sports+travel": {"name": "우리 팀 도시로 떠나는 맛 여행", "intro": "경기가 열리는 도시의 맛집과 여행, 우리 팀 경기까지 함께 보여 드려요."},
-    "culture+food+memory": {"name": "어머니 손맛을 다시 배우는 날", "intro": "옛 밥상 비법을 따라 하며 그 시절 이야기를 나눠요."},
-    "exercise+food+memory": {"name": "옛 밥상처럼 건강하게 사는 법", "intro": "소박한 옛 음식과 가벼운 운동으로 몸을 챙겨요."},
-    "food+memory+sports": {"name": "그 시절 응원하며 먹던 맛", "intro": "추억의 간식과 명경기, 오늘의 경기를 함께 모았어요."},
-    "culture+exercise+food": {"name": "몸에 좋은 것만 배우는 날", "intro": "건강 요리법과 생활 운동을 차근차근 알려 드려요."},
-    "culture+food+sports": {"name": "알고 먹고 신나게 응원하는 날", "intro": "경기 보며 즐길 간단한 요리와 경기 뒷이야기를 함께 모았어요."},
-    "exercise+food+sports": {"name": "든든히 먹고 힘차게 응원하는 날", "intro": "건강한 한 끼와 몸풀기 운동, 우리 팀 경기를 이어서 보여 드려요."},
-    "culture+memory+travel": {"name": "옛이야기 따라 걷는 역사 여행", "intro": "그 시절 거리와 우리 역사를 이야기로 따라가요."},
-    "exercise+memory+travel": {"name": "추억의 길을 다시 걷는 날", "intro": "옛 동네 골목과 둘레길을 천천히 걸어 보는 방송을 모았어요."},
-    "memory+sports+travel": {"name": "그 시절 명승부가 열린 도시로", "intro": "명경기가 열렸던 도시를 여행하며 추억의 경기를 다시 봐요."},
-    "culture+exercise+travel": {"name": "걸으며 배우는 주말 나들이", "intro": "박물관과 둘레길, 문화 공간을 걸으며 배워요."},
-    "culture+sports+travel": {"name": "경기장 가는 길에 배우는 여행", "intro": "경기가 열리는 도시의 역사와 문화를 알고 우리 팀을 응원해요."},
-    "exercise+sports+travel": {"name": "땀 흘리며 즐기는 주말 나들이", "intro": "등산·걷기 여행과 신나는 경기를 함께 모았어요."},
-    "culture+exercise+memory": {"name": "그 시절 노래로 배우는 건강 체조", "intro": "익숙한 노래에 맞춰 따라 하는 체조와 생활 교양을 모았어요."},
-    "culture+memory+sports": {"name": "명승부 뒷이야기를 듣는 날", "intro": "추억의 경기와 그 뒤에 숨은 선수 이야기를 들려 드려요."},
-    "exercise+memory+sports": {"name": "그 시절처럼 함께 뛰는 날", "intro": "추억의 명경기와 따라 하기 쉬운 운동을 함께 모았어요."},
-    "culture+exercise+sports": {"name": "보고 배우고 따라 하는 운동", "intro": "운동 방법을 배우고 경기로 재미를 더해요."}
+  "travel": {
+   "short": "여행",
+   "name": "훌쩍 떠나고 싶은 오후 ZONE",
+   "intro": "집에서 편히 앉아 가 보고 싶던 곳을 함께 둘러봐요."
+  },
+  "memory": {
+   "short": "추억",
+   "name": "그 시절 우리가 사랑한 방송 ZONE",
+   "intro": "그때 그 노래와 드라마를 다시 만나는 시간이에요."
+  },
+  "culture": {
+   "short": "배움",
+   "name": "주말에 뭐 배워볼까? ZONE",
+   "intro": "텃밭 가꾸기부터 클래식까지, 천천히 따라 배워 보세요."
+  },
+  "news": {
+   "short": "뉴스",
+   "name": "오늘 무슨 일 있었지? ZONE",
+   "intro": "밤사이 소식부터 오늘 꼭 알아야 할 이야기까지 차분히 전해 드려요."
+  },
+  "drama": {
+   "short": "드라마",
+   "name": "다음 회가 기다려지는 저녁 ZONE",
+   "intro": "보던 드라마는 이어서, 사극과 연속극도 함께 챙겨 드려요."
+  },
+  "variety": {
+   "short": "예능",
+   "name": "한바탕 웃고 싶은 날 ZONE",
+   "intro": "보고 나면 기분이 환해지는 웃음 가득한 방송을 모았어요."
+  },
+  "sports": {
+   "short": "응원",
+   "name": "우리 팀 응원하는 날 ZONE",
+   "intro": "좋아하는 팀 경기를 놓치지 않게 챙겨 드려요."
+  },
+  "exercise": {
+   "short": "운동",
+   "name": "오늘도 가볍게 움직여볼까? ZONE",
+   "intro": "앉아서도 따라 할 수 있는 쉬운 운동을 모았어요."
   }
+ },
+ "mixes": {
+  "culture+drama": {
+   "name": "드라마 속 그 시대를 배워보는 날",
+   "intro": "사극과 드라마에 나온 시대 이야기를 교양 방송으로 함께 알아봐요."
+  },
+  "culture+exercise": {
+   "name": "주말에 새로 배우는 건강 습관",
+   "intro": "생활 운동과 건강 상식을 하나씩 배워 보실 수 있어요."
+  },
+  "culture+food": {
+   "name": "주말에 새 반찬 배워볼까?",
+   "intro": "따라 하기 쉬운 요리 비법과 살림 지혜를 차근차근 알려 드려요."
+  },
+  "culture+memory": {
+   "name": "그 시절 노래를 다시 배워보는 날",
+   "intro": "추억의 가요와 노래 교실, 옛 문화 이야기를 모았어요."
+  },
+  "culture+sports": {
+   "name": "알고 보면 더 재밌는 응원",
+   "intro": "경기 규칙과 선수 이야기부터 우리 팀 경기까지 챙겨 드려요."
+  },
+  "culture+travel": {
+   "name": "걸으며 배우는 우리 역사 여행",
+   "intro": "궁궐과 박물관, 옛길을 따라가며 이야기를 들려 드려요."
+  },
+  "culture+variety": {
+   "name": "웃으면서 배우는 날",
+   "intro": "재미있게 보다 보면 하나씩 알게 되는 방송을 모았어요."
+  },
+  "drama+exercise": {
+   "name": "드라마 보기 전 가볍게 몸 푸는 저녁",
+   "intro": "따라 하기 쉬운 운동으로 몸을 풀고, 기다리던 드라마를 이어서 봐요."
+  },
+  "drama+food": {
+   "name": "드라마 한 편에 맛있는 한 상",
+   "intro": "보던 드라마와 군침 도는 요리 방송을 함께 모았어요."
+  },
+  "drama+memory": {
+   "name": "그때 그 연속극을 다시 보는 저녁",
+   "intro": "추억의 드라마와 요즘 드라마를 한자리에서 이어 봐요."
+  },
+  "drama+sports": {
+   "name": "경기 보고 드라마로 마무리하는 날",
+   "intro": "우리 팀 경기와 기다리던 드라마를 놓치지 않게 챙겨요."
+  },
+  "drama+travel": {
+   "name": "드라마처럼 훌쩍 떠나는 날",
+   "intro": "보던 드라마와 마음이 탁 트이는 여행 방송을 함께 모았어요."
+  },
+  "drama+variety": {
+   "name": "웃고 울며 보내는 저녁",
+   "intro": "웃음 가득한 예능과 마음 울리는 드라마를 이어서 봐요."
+  },
+  "exercise+food": {
+   "name": "잘 먹고 가볍게 움직이는 날",
+   "intro": "몸에 좋은 음식과 집에서 하는 쉬운 운동을 함께 모았어요."
+  },
+  "exercise+memory": {
+   "name": "옛 노래에 맞춰 몸 푸는 시간",
+   "intro": "흥겨운 옛 노래와 따라 하기 쉬운 체조를 함께 모았어요."
+  },
+  "exercise+sports": {
+   "name": "보고 나면 몸이 들썩이는 날",
+   "intro": "가벼운 운동과 신나는 경기를 함께 즐기실 수 있어요."
+  },
+  "exercise+travel": {
+   "name": "산책하듯 걷는 우리 동네 길",
+   "intro": "걷기 좋은 둘레길 여행과 가벼운 걷기 운동을 모았어요."
+  },
+  "exercise+variety": {
+   "name": "웃으며 몸도 마음도 가볍게",
+   "intro": "신나는 예능과 따라 하기 쉬운 운동을 함께 모았어요."
+  },
+  "food+memory": {
+   "name": "그 시절 밥상이 그리운 날",
+   "intro": "어머니 손맛 같은 옛 밥상과 추억의 음식 이야기를 모았어요."
+  },
+  "food+sports": {
+   "name": "든든히 먹고 우리 팀 응원하는 날",
+   "intro": "경기 보며 즐길 요리 방송과 우리 팀 경기를 함께 챙겨요."
+  },
+  "food+travel": {
+   "name": "맛 따라 훌쩍 떠나는 날",
+   "intro": "전국의 맛집과 시장을 따라가는 여행 방송을 모았어요."
+  },
+  "food+variety": {
+   "name": "맛있게 먹고 한바탕 웃는 날",
+   "intro": "먹는 즐거움과 웃음이 가득한 방송을 모았어요."
+  },
+  "memory+sports": {
+   "name": "그때 그 명승부를 다시 보는 날",
+   "intro": "온 국민이 함께 웃고 울던 명경기와 오늘의 경기를 모았어요."
+  },
+  "memory+travel": {
+   "name": "주말에 옛 동네로 떠나는 날",
+   "intro": "추억의 노래와 오래된 골목 이야기, 지역 전통시장 방송을 모았어요."
+  },
+  "memory+variety": {
+   "name": "그 시절 웃음이 다시 찾아온 날",
+   "intro": "추억의 무대와 오늘의 예능을 함께 즐겨요."
+  },
+  "sports+travel": {
+   "name": "우리 팀 따라 원정 가는 날",
+   "intro": "경기가 열리는 도시 여행과 우리 팀 경기를 함께 보여 드려요."
+  },
+  "sports+variety": {
+   "name": "응원하고 웃고 신나는 날",
+   "intro": "우리 팀 경기와 유쾌한 예능을 함께 챙겨요."
+  },
+  "travel+variety": {
+   "name": "웃음 따라 떠나는 여행",
+   "intro": "즐거운 여행 예능과 여행 방송을 함께 모았어요."
+  },
+  "culture+drama+exercise": {
+   "name": "드라마 보고 배우고 몸도 챙기는 날",
+   "intro": "드라마와 생활 교양, 쉬운 운동을 하루에 고루 담았어요."
+  },
+  "culture+drama+food": {
+   "name": "드라마 보고 새 반찬 배우는 날",
+   "intro": "드라마와 요리, 생활 교양을 하루에 고루 담았어요."
+  },
+  "culture+drama+memory": {
+   "name": "그 시절 드라마로 배우는 우리 이야기",
+   "intro": "추억의 드라마와 사극, 옛 문화 이야기를 함께 모았어요."
+  },
+  "culture+drama+sports": {
+   "name": "보고 배우고 응원하는 하루",
+   "intro": "드라마와 교양, 우리 팀 경기를 고루 챙겨 드려요."
+  },
+  "culture+drama+travel": {
+   "name": "사극 속 옛길을 걸어보는 날",
+   "intro": "사극과 역사 여행, 문화 이야기를 함께 모았어요."
+  },
+  "culture+drama+variety": {
+   "name": "웃고 울고 배우는 하루",
+   "intro": "드라마와 예능, 생활 교양을 고루 담았어요."
+  },
+  "culture+exercise+food": {
+   "name": "몸에 좋은 것만 배우는 날",
+   "intro": "건강 요리법과 생활 운동을 차근차근 알려 드려요."
+  },
+  "culture+exercise+memory": {
+   "name": "그 시절 노래로 배우는 건강 체조",
+   "intro": "익숙한 노래에 맞춰 따라 하는 체조와 생활 교양을 모았어요."
+  },
+  "culture+exercise+sports": {
+   "name": "보고 배우고 따라 하는 운동",
+   "intro": "운동 방법을 배우고 경기로 재미를 더해요."
+  },
+  "culture+exercise+travel": {
+   "name": "걸으며 배우는 주말 나들이",
+   "intro": "박물관과 둘레길, 문화 공간을 걸으며 배워요."
+  },
+  "culture+exercise+variety": {
+   "name": "웃으며 배우는 건강 습관",
+   "intro": "예능과 생활 운동, 건강 상식을 함께 모았어요."
+  },
+  "culture+food+memory": {
+   "name": "어머니 손맛을 다시 배우는 날",
+   "intro": "옛 밥상 비법을 따라 하며 그 시절 이야기를 나눠요."
+  },
+  "culture+food+sports": {
+   "name": "알고 먹고 신나게 응원하는 날",
+   "intro": "경기 보며 즐길 간단한 요리와 경기 뒷이야기를 함께 모았어요."
+  },
+  "culture+food+travel": {
+   "name": "맛있는 여행에서 배우는 하루",
+   "intro": "지역 음식의 유래와 만드는 법을 여행하며 알아봐요."
+  },
+  "culture+food+variety": {
+   "name": "맛있게 웃으며 배우는 날",
+   "intro": "요리와 예능, 생활 교양을 고루 담았어요."
+  },
+  "culture+memory+sports": {
+   "name": "명승부 뒷이야기를 듣는 날",
+   "intro": "추억의 경기와 그 뒤에 숨은 선수 이야기를 들려 드려요."
+  },
+  "culture+memory+travel": {
+   "name": "옛이야기 따라 걷는 역사 여행",
+   "intro": "그 시절 거리와 우리 역사를 이야기로 따라가요."
+  },
+  "culture+memory+variety": {
+   "name": "그 시절 무대를 다시 배우는 날",
+   "intro": "추억의 무대와 예능, 옛 문화 이야기를 함께 모았어요."
+  },
+  "culture+sports+travel": {
+   "name": "경기장 가는 길에 배우는 여행",
+   "intro": "경기가 열리는 도시의 역사와 문화를 알고 우리 팀을 응원해요."
+  },
+  "culture+sports+variety": {
+   "name": "알고 보면 더 재밌는 하루",
+   "intro": "경기 이야기와 예능, 교양을 고루 챙겨요."
+  },
+  "culture+travel+variety": {
+   "name": "웃으며 걷는 배움 여행",
+   "intro": "여행 방송과 예능, 문화 이야기를 함께 모았어요."
+  },
+  "drama+exercise+food": {
+   "name": "잘 먹고 움직이고 드라마 한 편",
+   "intro": "건강한 한 끼와 쉬운 운동, 기다리던 드라마를 이어서 봐요."
+  },
+  "drama+exercise+memory": {
+   "name": "몸 풀고 그 시절 연속극 보는 저녁",
+   "intro": "쉬운 운동과 추억의 방송, 드라마를 하루에 담았어요."
+  },
+  "drama+exercise+sports": {
+   "name": "움직이고 응원하고 드라마로 마무리",
+   "intro": "쉬운 운동, 우리 팀 경기, 드라마를 차례로 챙겨요."
+  },
+  "drama+exercise+travel": {
+   "name": "걷고 떠나고 드라마 보는 하루",
+   "intro": "걷기 운동과 여행 방송, 드라마를 고루 담았어요."
+  },
+  "drama+exercise+variety": {
+   "name": "웃고 움직이고 드라마 보는 하루",
+   "intro": "예능과 쉬운 운동, 드라마를 이어서 즐겨요."
+  },
+  "drama+food+memory": {
+   "name": "그 시절 밥상과 연속극이 그리운 날",
+   "intro": "옛 밥상 이야기와 추억의 드라마를 함께 모았어요."
+  },
+  "drama+food+sports": {
+   "name": "든든히 먹고 응원하고 드라마 보는 날",
+   "intro": "요리 방송과 우리 팀 경기, 드라마를 고루 챙겨요."
+  },
+  "drama+food+travel": {
+   "name": "맛있는 여행 끝에 드라마 한 편",
+   "intro": "맛집 여행과 요리, 기다리던 드라마를 이어서 봐요."
+  },
+  "drama+food+variety": {
+   "name": "먹고 웃고 울고 하는 저녁",
+   "intro": "요리와 예능, 드라마를 저녁 내내 고루 담았어요."
+  },
+  "drama+memory+sports": {
+   "name": "그 시절 명승부와 연속극을 다시",
+   "intro": "추억의 경기와 드라마, 오늘의 경기를 함께 모았어요."
+  },
+  "drama+memory+travel": {
+   "name": "추억의 드라마 따라 옛 동네로",
+   "intro": "그 시절 드라마와 옛 동네 여행 방송을 함께 모았어요."
+  },
+  "drama+memory+variety": {
+   "name": "그 시절 안방극장이 돌아온 날",
+   "intro": "추억의 드라마와 무대, 요즘 예능까지 한자리에 모았어요."
+  },
+  "drama+sports+travel": {
+   "name": "응원하고 떠나고 드라마 보는 하루",
+   "intro": "우리 팀 경기와 여행 방송, 드라마를 고루 챙겨요."
+  },
+  "drama+sports+variety": {
+   "name": "응원하고 웃고 드라마로 마무리",
+   "intro": "경기와 예능, 드라마를 하루에 이어서 즐겨요."
+  },
+  "drama+travel+variety": {
+   "name": "웃음과 여행, 드라마 한 편",
+   "intro": "여행 예능과 여행 방송, 드라마를 고루 담았어요."
+  },
+  "exercise+food+memory": {
+   "name": "옛 밥상처럼 건강하게 사는 법",
+   "intro": "소박한 옛 음식과 가벼운 운동으로 몸을 챙겨요."
+  },
+  "exercise+food+sports": {
+   "name": "든든히 먹고 힘차게 응원하는 날",
+   "intro": "건강한 한 끼와 몸풀기 운동, 우리 팀 경기를 이어서 보여 드려요."
+  },
+  "exercise+food+travel": {
+   "name": "걷고 맛보는 건강 나들이",
+   "intro": "걷기 좋은 길 끝에서 만나는 건강한 한 끼를 모았어요."
+  },
+  "exercise+food+variety": {
+   "name": "잘 먹고 웃고 움직이는 날",
+   "intro": "건강한 요리와 예능, 쉬운 운동을 함께 모았어요."
+  },
+  "exercise+memory+sports": {
+   "name": "그 시절처럼 함께 뛰는 날",
+   "intro": "추억의 명경기와 따라 하기 쉬운 운동을 함께 모았어요."
+  },
+  "exercise+memory+travel": {
+   "name": "추억의 길을 다시 걷는 날",
+   "intro": "옛 동네 골목과 둘레길을 천천히 걸어 보는 방송을 모았어요."
+  },
+  "exercise+memory+variety": {
+   "name": "옛 노래에 웃고 몸도 푸는 시간",
+   "intro": "추억의 무대와 예능, 따라 하기 쉬운 운동을 모았어요."
+  },
+  "exercise+sports+travel": {
+   "name": "땀 흘리며 즐기는 주말 나들이",
+   "intro": "등산·걷기 여행과 신나는 경기를 함께 모았어요."
+  },
+  "exercise+sports+variety": {
+   "name": "신나게 응원하고 움직이는 날",
+   "intro": "경기와 예능, 쉬운 운동으로 하루를 활기차게 채워요."
+  },
+  "exercise+travel+variety": {
+   "name": "웃으며 걷는 주말 나들이",
+   "intro": "걷기 여행과 예능, 가벼운 운동을 함께 모았어요."
+  },
+  "food+memory+sports": {
+   "name": "그 시절 응원하며 먹던 맛",
+   "intro": "추억의 간식과 명경기, 오늘의 경기를 함께 모았어요."
+  },
+  "food+memory+travel": {
+   "name": "추억의 맛 찾아 떠나는 날",
+   "intro": "그 시절 먹던 음식과 고향 시장을 찾아가는 여행을 모았어요."
+  },
+  "food+memory+variety": {
+   "name": "그 시절 밥상에 웃음 한 스푼",
+   "intro": "추억의 음식 이야기와 무대, 예능을 함께 모았어요."
+  },
+  "food+sports+travel": {
+   "name": "우리 팀 도시로 떠나는 맛 여행",
+   "intro": "경기가 열리는 도시의 맛집과 여행, 우리 팀 경기까지 함께 보여 드려요."
+  },
+  "food+sports+variety": {
+   "name": "먹고 웃고 응원하는 주말",
+   "intro": "요리와 예능, 우리 팀 경기를 하루에 담았어요."
+  },
+  "food+travel+variety": {
+   "name": "맛 따라 웃음 따라 떠나는 날",
+   "intro": "맛집 여행과 요리, 여행 예능을 함께 모았어요."
+  },
+  "memory+sports+travel": {
+   "name": "그 시절 명승부가 열린 도시로",
+   "intro": "명경기가 열렸던 도시를 여행하며 추억의 경기를 다시 봐요."
+  },
+  "memory+sports+variety": {
+   "name": "그 시절 명승부와 웃음이 돌아온 날",
+   "intro": "추억의 경기와 무대, 요즘 예능을 함께 모았어요."
+  },
+  "memory+travel+variety": {
+   "name": "웃음 가득 옛 동네 나들이",
+   "intro": "옛 동네 여행과 추억의 무대, 예능을 함께 모았어요."
+  },
+  "sports+travel+variety": {
+   "name": "응원 가는 길이 즐거운 날",
+   "intro": "우리 팀 경기와 여행, 예능을 고루 챙겨요."
+  }
+ }
 }

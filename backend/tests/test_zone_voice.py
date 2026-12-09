@@ -107,7 +107,7 @@ def test_llm_judges_everything_but_short_clear_commands():
     assert (p.status, p.actions[0].intent) == ("confirm", "more_like")
     # 이름표가 아닌 답 · 없는 ZONE · 오류 = Claude 판단을 못 받음 → 규칙이 본 뜻을 바로 하지 않고 되묻기
     assert run("오늘 날씨 어때", llm=StubLLM("날씨는 맑아요")).status == "guide"
-    p = run("자막 좀 켜 주시겠어요", llm=StubLLM("zone_on:sports"))
+    p = run("자막 좀 켜 주시겠어요", llm=StubLLM("zone_on:kids"))  # 없는 ZONE (어린이는 안 만듦)
     assert (p.status, p.actions[0].intent) == ("confirm", "caption")
 
     class Broken:
@@ -171,3 +171,22 @@ def test_api_text_and_audio(client):
     ).json()
     assert [a["intent"] for a in r["actions"]] == ["caption", "zone_on"] and r["stt_ms"] is not None
     assert client.post("/api/zones/demo1/voice/audio", content=b"").status_code == 422
+
+
+def test_hidden_zones_open_by_voice(client):
+    """12/9: 앞에 안 보이는 ZONE(뉴스·드라마·예능·응원·운동)도 말하면 바로. '○○ 존'이라 부른 쪽이 먼저."""
+    for said, ref in {
+        "뉴스 틀어줘": "theme:news",
+        "드라마 보여줘": "theme:drama",
+        "웃긴 거 좀 틀어 줘": "theme:variety",
+        "야구 틀어줘": "theme:sports",
+        "체조 같은 거 틀어줘": "theme:exercise",
+        "오늘 무슨 일 있었지 존 틀어줘": "theme:news",
+        "옛날 연속극 생각나서 그러는데 추억 존 틀어봐": "theme:memory",
+        "옛 드라마 틀어줘": "theme:memory",
+    }.items():
+        r = client.post("/api/zones/demo1/voice", json={"text": said}).json()
+        assert r["status"] == "do" and r["actions"][0]["zone_ref"] == ref, (said, r)
+    for said in ("야구 언제 해", "뉴스 몇 시에 해"):  # 묻기만 한 말은 안 틂
+        r = client.post("/api/zones/demo1/voice", json={"text": said}).json()
+        assert r["status"] != "do", said

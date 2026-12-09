@@ -58,6 +58,10 @@ def default_name(parts: tuple[str, ...]) -> str:
     return row["name"] if row else "·".join(BY_KEY[k].short for k in parts) + " ZONE"
 
 
+def theme_intro(key: str) -> str:
+    return copy_table()["themes"].get(key, {}).get("intro", "")
+
+
 def intro_of(parts: tuple[str, ...]) -> str:
     row = copy_table()["mixes"].get(mix_key(parts))
     return row["intro"] if row else "자주 보신 방송을 한데 모았어요."

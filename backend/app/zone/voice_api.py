@@ -82,7 +82,7 @@ class VoiceResponse(BaseModel):
 
 def _zones(session: Session, senior_id: str) -> list[voice.ZoneName]:
     try:
-        refs = service.my_refs(session, senior_id)
+        refs = service.my_refs(session, senior_id, everything=True)  # 숨긴 ZONE 도 말로 부르면 바로 (12/9)
     except SeniorNotFound:
         raise HTTPException(404, "없는 어르신이에요") from None
     return [voice.ZoneName(r.ref, r.name, tuple(t.key for t in r.parts)) for r in refs]

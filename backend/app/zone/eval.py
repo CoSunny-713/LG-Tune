@@ -43,8 +43,16 @@ PEOPLE: list[tuple[str, dict[str, float], dict[str, float] | None]] = [
     ("요리+여행+추억", {"food": 0.3, "travel": 0.3, "memory": 0.25, "etc": 0.15}, None),
     ("추억→요리", {"memory": 0.7, "etc": 0.3}, {"food": 0.7, "etc": 0.3}),
     ("여행→배움", {"travel": 0.7, "etc": 0.3}, {"culture": 0.7, "etc": 0.3}),
+    # 12/9 숨겨 두는 ZONE (뉴스·드라마·예능·응원·운동) — 앞에 저절로 나오나
+    ("뉴스 애호", {"news": 0.7, "etc": 0.3}, None),
+    ("드라마 애호", {"drama": 0.7, "etc": 0.3}, None),
+    ("예능 애호", {"variety": 0.7, "etc": 0.3}, None),
+    ("스포츠 애호", {"sports": 0.7, "etc": 0.3}, None),
+    ("운동 애호", {"exercise": 0.7, "etc": 0.3}, None),
+    ("드라마+예능", {"drama": 0.4, "variety": 0.4, "etc": 0.2}, None),
+    ("추억→드라마", {"memory": 0.7, "etc": 0.3}, {"drama": 0.7, "etc": 0.3}),
 ]
-MIXERS = {"요리+여행", "요리+여행+추억"}
+MIXERS = {"요리+여행", "요리+여행+추억", "드라마+예능"}
 
 
 @dataclass
@@ -211,6 +219,8 @@ class Row:
     base_share: float | None  # 같은 ZONE 을 그 테마 애호가가 아닌 사람이 받았을 때 비율 (기대값)
     mix: str | None
     zone_items: frozenset[str]
+    surfaced: frozenset[str] = frozenset()  # 앞에 저절로 나온 숨김 ZONE (liked)
+    likes: frozenset[str] = frozenset()  # 그날 진짜 취향 테마
 
 
 def _share(items, fav: set[str], keys: dict[str, str]) -> float | None:
@@ -243,6 +253,8 @@ def measure(s, people: list[Person], n: int) -> list[Row]:
                 None,
                 lst.mix_suggestion.name if lst.mix_suggestion else None,
                 frozenset(i.program_id for i in items),
+                frozenset(z.ref[6:] for z in themes if z.shown == "liked"),
+                frozenset(k for k in p.taste(n) if k != "etc"),
             )
         )
     # 기준값: 같은 테마 ZONE 을 '그 테마가 1위가 아닌' 사람들 편성으로 쟀을 때 이 사람의 즐겨 보는 프로그램 비율
@@ -311,6 +323,21 @@ def report(rows: list[Row]) -> str:
                     ov.append(len(sets[i] & sets[j]) / len(u))
     lines.append(
         f"같은 테마 ZONE 두 사람 편성 겹침 ({last}일째, 평균): {pct(sum(ov) / len(ov) if ov else None)}"
+    )
+    # 숨김 ZONE 앞에 꺼내기: 좋아하는 숨김 테마가 나왔나 / 안 좋아하는 숨김 테마가 나왔나 (8일째 이후)
+    hidden = {k for k, t in BY_KEY.items() if not t.featured}
+    late = [r for r in rows if r.n >= 8]
+    want = [(r, k) for r in late for k in r.likes & hidden]
+    got = sum(k in r.surfaced for r, k in want)
+    wrong = [r for r in late if r.surfaced - r.likes]
+    lines.append(
+        f"숨김 ZONE 앞에 나옴: 좋아하는 숨김 테마 {got}/{len(want)}, "
+        f"안 좋아하는 숨김 테마가 나온 사람·날 {len(wrong)}/{len(late)}"
+        + (
+            f" (예: {wrong[0].label} {wrong[0].n}일째 {sorted(wrong[0].surfaced - wrong[0].likes)})"
+            if wrong
+            else ""
+        )
     )
     single = [r for r in rows if r.label not in MIXERS and r.n >= 8]
     mixers = [r for r in rows if r.label in MIXERS and r.n >= 8]

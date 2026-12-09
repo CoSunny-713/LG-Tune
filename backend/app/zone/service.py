@@ -23,7 +23,7 @@ from .contracts import (
 from .models import Zone, ZoneRejection, ZoneSetting, ZoneSignal
 from .planner import Signal, Slot, build
 from .reader import DayView, read_day
-from .themes import BY_KEY, FACETS, THEMES, Theme, facets_of, in_theme
+from .themes import BY_KEY, FACETS, GENRE_FACETS, THEMES, Theme, facets_of, in_theme
 
 
 class ZoneNotFound(LookupError):
@@ -67,14 +67,29 @@ def resolve(session: Session, senior_id: str, ref: str) -> Ref:
     raise ZoneNotFound(ref)
 
 
-def _hidden(session: Session, senior_id: str) -> set[str]:
-    rows = session.scalars(select(ZoneSetting).where(ZoneSetting.senior_id == senior_id, ZoneSetting.hidden))
-    return {r.ref for r in rows}
+def _settings(session: Session, senior_id: str) -> dict[str, bool]:
+    """ref → hidden (zone_settings 줄이 있는 테마만). hidden=False 줄 = 직접 고름(앞에 고정)."""
+    rows = session.scalars(select(ZoneSetting).where(ZoneSetting.senior_id == senior_id))
+    return {r.ref: r.hidden for r in rows if r.ref.startswith("theme:")}
 
 
-def my_refs(session: Session, senior_id: str) -> list[Ref]:
-    hidden = _hidden(session, senior_id)
-    out = [resolve(session, senior_id, f"theme:{t.key}") for t in THEMES if f"theme:{t.key}" not in hidden]
+def visibility(session: Session, senior_id: str, liked: set[str]) -> dict[str, str]:
+    """테마 ref → featured | liked | pinned | hidden (12/9 사용자: 원하는 것만 앞에, 나머지는 숨겼다가 부르면 나옴).
+    직접 숨김·고름(zone_settings)이 먼저, 그다음 기본 4개, 그다음 요즘 즐겨 봄(taste.liked_themes)."""
+    rows = _settings(session, senior_id)
+    out = {}
+    for t in THEMES:
+        ref = f"theme:{t.key}"
+        if ref in rows:
+            out[ref] = "hidden" if rows[ref] else "pinned"
+        elif t.featured:
+            out[ref] = "featured"
+        else:
+            out[ref] = "liked" if t.key in liked else "hidden"
+    return out
+
+
+def _mixes(session: Session, senior_id: str) -> list[Ref]:
     zones = session.scalars(
         select(Zone)
         .where(Zone.senior_id == senior_id, Zone.active)
@@ -86,7 +101,17 @@ def my_refs(session: Session, senior_id: str) -> list[Ref]:
             mixes.append(resolve(session, senior_id, f"zone:{z.id}"))
         except ZoneNotFound:
             continue  # 조합이 아닌 옛 ZONE 행은 아직 안 다룸
-    return mixes + out  # 새로 더한 조합 ZONE 이 맨 앞 (12/8 확인 화면 04)
+    return mixes
+
+
+def my_refs(
+    session: Session, senior_id: str, liked: set[str] | None = None, everything: bool = False
+) -> list[Ref]:
+    """앞에 띄울 ZONE (조합 ZONE 맨 앞 → 테마). everything=True 면 숨긴 테마까지 (음성이 숨긴 ZONE 도 부를 수 있게).
+    liked 를 안 주면 숨긴 테마의 '즐겨 봄' 판단은 안 함 (기본 4개·직접 고른 것만)."""
+    vis = visibility(session, senior_id, liked or set())
+    out = [resolve(session, senior_id, ref) for ref, how in vis.items() if everything or how != "hidden"]
+    return _mixes(session, senior_id) + out  # 새로 더한 조합 ZONE 이 맨 앞 (12/8 확인 화면 04)
 
 
 def signals(session: Session, senior_id: str, ref: str, day: date) -> list[Signal]:
@@ -188,32 +213,60 @@ def ordered(refs: list[Ref], view: DayView) -> list[Ref]:
     return mixes + sorted(themes_, key=lambda r: (-round(w.get(r.parts[0].key, 0.0), 6), pos[r.ref]))
 
 
+def _card(session: Session, view: DayView, r: Ref, at: datetime | None, shown: str) -> ZoneCard:
+    slots = plan_of(session, view, r, at)
+    now, nxt = _now_next(slots, at)
+    return ZoneCard(
+        ref=r.ref,
+        name=r.name,
+        sub=r.sub,
+        kind=r.kind,
+        parts=[t.key for t in r.parts],
+        count=len(slots),
+        now=now,
+        next=nxt,
+        intro=mix.intro_of(tuple(t.key for t in r.parts))
+        if r.kind == "mix"
+        else mix.theme_intro(r.parts[0].key),
+        shown=shown,
+    )
+
+
 def zone_list(session: Session, senior_id: str, day: date, at: datetime | None) -> ZoneListResponse:
     view = read_day(session, senior_id, day)
-    refs = ordered(my_refs(session, senior_id), view)
-    cards = []
-    for r in refs:
-        slots = plan_of(session, view, r, at)
-        now, nxt = _now_next(slots, at)
-        cards.append(
-            ZoneCard(
-                ref=r.ref,
-                name=r.name,
-                sub=r.sub,
-                kind=r.kind,
-                parts=[t.key for t in r.parts],
-                count=len(slots),
-                now=now,
-                next=nxt,
-            )
-        )
+    liked = taste.shown_themes(view.logs, view.day)
+    vis = visibility(session, senior_id, liked)
+    refs = ordered(my_refs(session, senior_id, liked), view)
+    cards = [_card(session, view, r, at, "pinned" if r.kind == "mix" else vis[r.ref]) for r in refs]
+    more = [
+        _card(session, view, resolve(session, senior_id, ref), at, "hidden")
+        for ref, how in vis.items()
+        if how == "hidden"
+    ]
     s = suggestion(session, view, refs, at)
     return ZoneListResponse(
         senior_id=senior_id,
         date=day.isoformat(),
         zones=cards,
+        more=more,
         mix_suggestion=suggestion_out(s) if s else None,
     )
+
+
+def show(session: Session, senior_id: str, ref: str, day: date) -> ZoneCard:
+    """숨긴 테마 ZONE 을 앞에 꺼냄 ('ZONE 더 보기'에서 고름 · 처음 설정에서 장르 고름). 조합 ZONE 은 이미 앞에 있음."""
+    r = resolve(session, senior_id, ref)
+    view = read_day(session, senior_id, day)
+    if r.kind == "theme":
+        row = session.scalars(
+            select(ZoneSetting).where(ZoneSetting.senior_id == senior_id, ZoneSetting.ref == ref)
+        ).first()
+        if row is None:
+            session.add(ZoneSetting(senior_id=senior_id, ref=ref, hidden=False))
+        else:
+            row.hidden = False
+        session.commit()
+    return _card(session, view, r, None, "pinned")
 
 
 def schedule_out(
@@ -313,7 +366,10 @@ def taste_options(session: Session, senior_id: str, ref: str, day: date) -> list
         for f in facets_of(s.program):
             mins[f] = mins.get(f, 0.0) + s.minutes
     own = [f for t in r.parts for f in t.facets]
-    ranked = sorted((f for f in mins if f in enough), key=lambda f: (-mins[f], f))
+    # 장르 이름 세부 주제(드라마·예능·뉴스 …)는 그 ZONE 것일 때만 (여행 ZONE 에 '요즘 드라마 더 보기'가 뜨지 않게)
+    ranked = sorted(
+        (f for f in mins if f in enough and (f not in GENRE_FACETS or f in own)), key=lambda f: (-mins[f], f)
+    )
     deeper = ranked[0] if ranked else next((f for f in own if f in enough), None)
     if deeper is None:
         return []
