@@ -244,3 +244,38 @@ def test_kopis_reads_list_then_detail_with_sellers():
         {"name": "예매처A", "url": "https://ticket.example/1"}
     ]
     assert "eddate=20261231" in seen[0] and "shprfnm=" in seen[0]  # 기간 최대 31일
+
+
+def test_who_falls_back_to_first_senior_for_demo_screen(client):
+    assert client.get(url("who")).json() == {"senior_id": "s1", "name": "김영숙", "asked": "s1", "same": True}
+    r = client.get(url("who", "demo1")).json()  # 확인 화면은 demo1 로 부름 → DB 첫 어르신
+    assert r["senior_id"] == "s1" and r["same"] is False
+
+
+def test_where_by_title_for_screen_examples(client, session):
+    """확인 화면 예시 방송은 편성표에 없음 → 이름+주제로 부르고, 받은 id 로 저장·레시피까지 이어짐."""
+    r = client.get(url("where"), params={"title": "동네 한 바퀴", "theme": "travel", "date": D}).json()
+    assert r["status"] == "found" and r["sample"] is True
+    assert r["program_id"] == f"title:travel:{D}:동네 한 바퀴"
+    assert [p["name"] for p in r["places"]] == ["여수 낭만포차 거리", "오동도"]
+    assert r["places"][0]["lat"] is not None
+    saved = client.post(url("places"), json={"name": "오동도", "program_id": r["program_id"]}).json()
+    assert saved["program_title"] == "동네 한 바퀴" and saved["sample"] is True and saved["lat"] is not None
+    share = client.get(url("places")).json()["share_text"]
+    assert "오동도 (전남 여수) — 동네 한 바퀴에서" in share
+
+    f = client.get(url("where"), params={"title": "한국인의 밥상", "theme": "food"}).json()
+    assert [d["name"] for d in f["dishes"]] == ["시래기 된장국", "고등어 무조림"]
+    rec = client.post(url("recipe"), json={"dish": "시래기 된장국", "program_id": f["program_id"]}).json()
+    assert rec["share_text"].startswith("[장보기] 시래기 된장국")
+    # 편성표에 있는 이름이면 그 회차(진짜 id)를 씀
+    k = client.get(url("where"), params={"title": "한국 기행", "theme": "travel", "date": D}).json()
+    assert k["program_id"].startswith("EBS1-20261201-")  # 그날 회차 (title: id 아님)
+    # 샘플 없는 방송·주제 모름
+    none = client.get(url("where"), params={"title": "처음 보는 기행", "theme": "travel"}).json()
+    assert none["status"] == "none" and none["say"] == features.NO_INFO
+    assert client.get(url("where"), params={"title": "처음 보는 방송"}).status_code == 404
+    assert client.get(url("where")).status_code == 422
+    assert (
+        session.scalar(select(func.count()).select_from(ZoneEpisode).where(ZoneEpisode.channel_id == "")) >= 2
+    )

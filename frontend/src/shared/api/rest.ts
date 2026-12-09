@@ -297,6 +297,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/zones/{senior_id}/features/who": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who */
+        get: operations["who_api_zones__senior_id__features_who_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/zones/{senior_id}/features/where": {
         parameters: {
             query?: never;
@@ -931,6 +948,26 @@ export interface components {
              * @default
              */
             title: string;
+        };
+        /** FeatureWho */
+        FeatureWho: {
+            /**
+             * Senior Id
+             * @description 기능 API 에 쓸 어르신 id
+             */
+            senior_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Asked
+             * @description 화면이 물은 id
+             */
+            asked: string;
+            /**
+             * Same
+             * @description false 면 물은 id 가 DB 에 없어 첫 어르신으로 대신함
+             */
+            same: boolean;
         };
         /** GameItem */
         GameItem: {
@@ -2512,10 +2549,46 @@ export interface operations {
             };
         };
     };
+    who_api_zones__senior_id__features_who_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureWho"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     where_api_zones__senior_id__features_where_get: {
         parameters: {
-            query: {
-                program_id: string;
+            query?: {
+                program_id?: string | null;
+                /** @description 편성표 id 대신 방송 이름 (확인 화면 예시 방송) */
+                title?: string | null;
+                /** @description 이름으로 부를 때 주제 food·travel·culture (편성표에 없을 때 장르로 씀) */
+                theme?: string;
+                date?: string | null;
             };
             header?: never;
             path: {
@@ -2547,8 +2620,13 @@ export interface operations {
     };
     culture_note_api_zones__senior_id__features_culture_note_get: {
         parameters: {
-            query: {
-                program_id: string;
+            query?: {
+                program_id?: string | null;
+                /** @description 편성표 id 대신 방송 이름 (확인 화면 예시 방송) */
+                title?: string | null;
+                /** @description 이름으로 부를 때 주제 food·travel·culture (편성표에 없을 때 장르로 씀) */
+                theme?: string;
+                date?: string | null;
             };
             header?: never;
             path: {

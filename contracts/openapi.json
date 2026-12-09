@@ -1498,6 +1498,49 @@
         }
       }
     },
+    "/api/zones/{senior_id}/features/who": {
+      "get": {
+        "tags": [
+          "zones",
+          "zone-features"
+        ],
+        "summary": "Who",
+        "operationId": "who_api_zones__senior_id__features_who_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureWho"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/zones/{senior_id}/features/where": {
       "get": {
         "tags": [
@@ -1519,10 +1562,64 @@
           {
             "name": "program_id",
             "in": "query",
-            "required": true,
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Program Id"
+            }
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "편성표 id 대신 방송 이름 (확인 화면 예시 방송)",
+              "title": "Title"
+            },
+            "description": "편성표 id 대신 방송 이름 (확인 화면 예시 방송)"
+          },
+          {
+            "name": "theme",
+            "in": "query",
+            "required": false,
             "schema": {
               "type": "string",
-              "title": "Program Id"
+              "description": "이름으로 부를 때 주제 food·travel·culture (편성표에 없을 때 장르로 씀)",
+              "default": "",
+              "title": "Theme"
+            },
+            "description": "이름으로 부를 때 주제 food·travel·culture (편성표에 없을 때 장르로 씀)"
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
             }
           }
         ],
@@ -1571,10 +1668,64 @@
           {
             "name": "program_id",
             "in": "query",
-            "required": true,
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Program Id"
+            }
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "편성표 id 대신 방송 이름 (확인 화면 예시 방송)",
+              "title": "Title"
+            },
+            "description": "편성표 id 대신 방송 이름 (확인 화면 예시 방송)"
+          },
+          {
+            "name": "theme",
+            "in": "query",
+            "required": false,
             "schema": {
               "type": "string",
-              "title": "Program Id"
+              "description": "이름으로 부를 때 주제 food·travel·culture (편성표에 없을 때 장르로 씀)",
+              "default": "culture",
+              "title": "Theme"
+            },
+            "description": "이름으로 부를 때 주제 food·travel·culture (편성표에 없을 때 장르로 씀)"
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
             }
           }
         ],
@@ -2970,6 +3121,37 @@
         },
         "type": "object",
         "title": "FeatureSource"
+      },
+      "FeatureWho": {
+        "properties": {
+          "senior_id": {
+            "type": "string",
+            "title": "Senior Id",
+            "description": "기능 API 에 쓸 어르신 id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "asked": {
+            "type": "string",
+            "title": "Asked",
+            "description": "화면이 물은 id"
+          },
+          "same": {
+            "type": "boolean",
+            "title": "Same",
+            "description": "false 면 물은 id 가 DB 에 없어 첫 어르신으로 대신함"
+          }
+        },
+        "type": "object",
+        "required": [
+          "senior_id",
+          "name",
+          "asked",
+          "same"
+        ],
+        "title": "FeatureWho"
       },
       "GameItem": {
         "properties": {

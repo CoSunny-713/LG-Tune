@@ -241,11 +241,11 @@ const DAY = [["10:00", "걸어서 세계속으로"], ["11:00", "한국인의 밥
 const LIST = [["10:00", "동네 한 바퀴"], ["11:00", "한국인의 밥상"], ["12:00", "불후의 명곡"], ["13:00", "걸어서 세계속으로"], ["14:00", "나 혼자 산다"]];
 const NAMES = {s01: "01 좋아하는 장르 선택 (필수)", s01b: "01-2 최근 재미있게 본 프로그램 (건너뛰기 가능)", s02: "02 이용 플랫폼 설정", s03: "03 개인 전체 편성 자동 재생", s04: "04 서비스 메인 홈", s05: "05 전체 편성표 상세",
   s06: "06 ZONE 상세", s07: "07 취향 더하기·넓히기", s08: "08 변경된 편성 확인", s09: "09 AI 추천 ZONE 승인", s10: "10 My Point 무료 질문·답변",
-  s11: "11 고급 AI 기능 제안", s12: "12 이용방식(이용권) 선택", s13: "13 AI 결과물·ThinQ 저장", ad: "12 → 광고 보는 중"};
+  s11: "11 고급 AI 기능 제안", s12: "12 이용방식(이용권) 선택", s13: "13 AI 결과물·ThinQ 저장", ad: "12 → 광고 보는 중", fx: "06-2 ZONE 기능 (기능 API)"};
 
 const fresh = () => ({s: "s01", f: 0, picked: [], genres: [], plat: PLAT.map(p => p[1]), prog: "걸어서 세계속으로", zone: null, fromZone: false,
   info: true, zi: 0, change: null, applied: {}, added: false, saved: false, ad: 0, toast: "", hist: [],
-  auto: false, cd: 0, skips: 0, askDone: null, askOff: false, kakao: false, demo: null});
+  auto: false, cd: 0, skips: 0, askDone: null, askOff: false, kakao: false, demo: null, vol: 30, osd: null, fx: null, mp: null});
 let st = fresh();
 const tv = document.getElementById("tv"), $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
@@ -272,14 +272,15 @@ function GRID() {
       for (let r = 0; r * 3 < n; r++) rows.push([0, 1, 2].map(c => r * 3 + c).filter(i => i < n).map(i => "p" + i));
       return [...rows, ["skip", "next"]]; }
     case "s02": return [PLAT.map((_, i) => "pl" + i), ["make"]];
-    case "s03": return st.info && CHANGED() ? [["undo3"]] : [["noop"]];
+    case "s03": return st.info ? [[...(CHANGED() ? ["undo3"] : []), "more3", "mp3"]] : [["noop"]];
     case "s04": return [["nz", "nt", "nmic"], ["watch", "sched"], ["all"], HOME_ORDER().map(k => "z" + k), ["resume"]];
     case "s05": return [["watch"], LIST.map((_, i) => "l" + i)];
-    case "s06": return [["start", "fork"], zoneOf().items.map((_, i) => "c" + i)];
+    case "s06": return [["start", "fork", "more"], zoneOf().items.map((_, i) => "c" + i)];
     case "s07": return [["deeper", "wider"], st.auto ? ["keep", "skip7"] : ["keep"]];
     case "s08": return [["undo", "apply"]];
     case "s09": return [["add", "later"]];
-    case "s10": return [["save", "kakao", "close"], ["adv"]];
+    case "s10": return st.mp && st.mp.preview ? [["pclose"]] : [["save", "kakao", "close"], ["adv"]];
+    case "fx": return fxGrid();
     case "s11": return [["make", "skip"]];
     case "s12": return [["o0", "o1", "o2"]];
     case "s13": return [["thinq"], ["tv"]];
@@ -383,14 +384,202 @@ function ytSync() {
   if (!yt.api) return ytLoad();
   if (!yt.ready) return;
   if (yt.cur !== v.id) {
-    yt.cur = v.id; yt.playing = false; yt.player.loadVideoById({videoId: v.id, startSeconds: v.start || 0});
+    yt.cur = v.id; yt.playing = false; ytVolume(false); yt.player.loadVideoById({videoId: v.id, startSeconds: v.start || 0});
     clearTimeout(yt.timer);   // 소리 있는 자동 재생이 막힌 브라우저면 소리를 끄고 시작 (음량 + 를 누르면 소리가 남)
     yt.timer = setTimeout(() => { if (yt.cur === v.id && !yt.playing) try { yt.player.mute(); yt.player.playVideo(); } catch {} }, 2500);
   } else try { if (yt.player.getPlayerState() === 2) yt.player.playVideo(); } catch {}
 }
-function ytVolume(b) {
-  if (!yt.ready || st.s !== "s03" || !/^vol/.test(b)) return;
-  try { yt.player.unMute(); yt.player.setVolume(Math.max(0, Math.min(100, yt.player.getVolume() + (b === "volUp" ? 10 : -10)))); } catch {}
+function ytVolume(unmute) {   // 영상 소리 = 화면 음량(st.vol, 0~100). 음량 버튼을 누르면 자동 재생 때 꺼 둔 소리도 켬
+  if (!yt.ready) return;
+  try { if (unmute) yt.player.unMute(); yt.player.setVolume(st.vol); } catch {}
+}
+
+// ── ZONE 기능 API (backend/app/zone/features_api.py) ──────────────────────────
+// 백엔드가 이 화면을 내줄 때(/api/zones/{id}/voice/tv)만 진짜 API 를 부름. 파일로 열면 "서버 없이 연 화면" 안내.
+// 어르신 id 는 GET …/features/who 로 받음 (demo1 처럼 DB 에 없는 id 면 DB 첫 어르신). 외부 연결 기본값은 시연 샘플 → 샘플 표시는 TV 밖(아래 API 줄).
+const ZAPI = (() => { const m = location.pathname.match(/\/api\/zones\/([^/]+)\/voice\/tv/); return m ? decodeURIComponent(m[1]) : null; })();
+const OFFLINE = "서버 없이 연 화면이라 기능 결과를 못 불러와요. 백엔드를 켜고 http://localhost:8000/api/zones/demo1/voice/tv 로 열어 주세요.";
+let WHO = null;
+const enc = encodeURIComponent;
+async function jfetch(u, opt) {
+  const r = await fetch(u, opt && opt.body ? {...opt, headers: {"Content-Type": "application/json"}, body: JSON.stringify(opt.body)} : opt);
+  if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(`${r.status} ${typeof d.detail === "string" ? d.detail : ""}`.trim()); }
+  return r.status === 204 ? null : r.json();
+}
+async function zf(path, opt) {
+  if (!ZAPI) throw new Error(OFFLINE);
+  if (!WHO) WHO = (await jfetch(`/api/zones/${enc(ZAPI)}/features/who`)).senior_id;
+  return jfetch(`/api/zones/${enc(WHO)}/features/${path}`, opt);
+}
+const when = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
+const sampleOf = x => x && x.sample ? " · sample=true (시연 샘플, 방송 내용 아님)" : "";
+// 카카오톡: 실제 전송 연동이 없어 '보낼 문구 미리 보기'만
+const sharePreview = text => `<div class="shade" style="background:#000b"></div><div class="panel" style="left:410px;top:150px;width:1100px;height:780px;background:#20232a"></div>` +
+  T(460, 190, 38, "카카오톡으로 보낼 문구 · 미리 보기", "b") + T(460, 250, 28, "아직 실제로 보내지는 않아요 (카카오톡 연동 전)", "d") +
+  `<div class="el t" style="left:460px;top:320px;width:1000px;max-height:480px;overflow:hidden;font-size:30px;line-height:1.5;white-space:pre-line;background:#fae100;color:#191919;text-shadow:none;border-radius:18px;padding:24px 30px">${esc(text || "보낼 문구가 아직 없어요.")}</div>` +
+  B("pclose", 1270, 830, 200, 72, "닫기", true);
+
+// My Point(10) "저 장소 어디야?" = …/features/where (보던 방송 이름으로) → 저장 = POST …/places, 카카오톡 = 저장한 곳 문구 미리 보기
+function mpLoad() {
+  st.mp = {ep: null, share: "", preview: false}; st.saved = false; if (!ZAPI) return;
+  const t = st.prog, k = THEME_OF[t] === "food" ? "food" : "travel", mp = st.mp, u = `where?title=${enc(t)}&theme=${k}`;
+  zf(u).then(e => { if (st.mp !== mp) return; mp.ep = e; api(`GET …/features/${decodeURIComponent(u)} → ${e.status}${sampleOf(e)}`); render(); })
+    .catch(e => { if (st.mp === mp) { mp.ep = {status: "error", places: [], say: e.message}; render(); } });
+}
+const mpPlace = () => st.mp && st.mp.ep && st.mp.ep.places[0];
+const mpDish = () => st.mp && st.mp.ep && !mpPlace() && (st.mp.ep.dishes || [])[0];
+
+// 가고 싶은 곳 지도: OpenStreetMap 타일(키 필요 없음)을 그림 조각으로 깔고 번호 핀을 꽂음. 리모컨 화면이라 끌기·확대 없이 한 장.
+// 타일 이용 규칙: 출처 표시 필수 · 많이 쓰지 않기 (시연 정도는 괜찮음, 실제 서비스는 자체·유료 타일 서버). 좌표는 백엔드 lat·lng
+const OSM_TILE = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const mx = (lng, z) => (lng + 180) / 360 * 256 * 2 ** z;
+const my = (lat, z) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 256 * 2 ** z; };
+function mapBox(x, y, w, h, pts) {
+  pts = pts.filter(p => p.lat != null && p.lng != null); if (!pts.length) return "";
+  let z = 15;
+  for (; z > 3; z--) { const xs = pts.map(p => mx(p.lng, z)), ys = pts.map(p => my(p.lat, z));
+    if (Math.max(...xs) - Math.min(...xs) <= w - 160 && Math.max(...ys) - Math.min(...ys) <= h - 160) break; }
+  if (pts.length === 1) z = Math.min(z, 12);
+  const xs = pts.map(p => mx(p.lng, z)), ys = pts.map(p => my(p.lat, z));
+  const left = (Math.max(...xs) + Math.min(...xs)) / 2 - w / 2, top = (Math.max(...ys) + Math.min(...ys)) / 2 - h / 2, n = 2 ** z;
+  let tiles = "";
+  for (let tx = Math.floor(left / 256); tx * 256 < left + w; tx++) for (let ty = Math.floor(top / 256); ty * 256 < top + h; ty++) {
+    if (ty < 0 || ty >= n) continue;
+    tiles += `<img alt="" src="${OSM_TILE.replace("{z}", z).replace("{x}", ((tx % n) + n) % n).replace("{y}", ty)}" style="position:absolute;left:${tx * 256 - left}px;top:${ty * 256 - top}px;width:256px;height:256px">`; }
+  const seen = {};
+  const pins = pts.map((p, i) => { const k = Math.round(xs[i]) + "," + Math.round(ys[i]), d = (seen[k] = (seen[k] || 0) + 1) - 1;   // 같은 자리(같은 시군 대략 좌표)면 옆으로 비켜 꽂음
+    return `<div style="position:absolute;left:${xs[i] - left - 26 + d * 58}px;top:${ys[i] - top - 26}px;width:52px;height:52px;border-radius:50%;background:#c8102e;border:4px solid #fff;color:#fff;font:700 28px/44px sans-serif;text-align:center;box-shadow:0 3px 10px #0008">${i + 1}</div>`; }).join("");
+  return `<div class="el" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:20px;overflow:hidden;background:#aad3df">${tiles}${pins}` +
+    `<div style="position:absolute;right:0;bottom:0;background:#fffd;color:#222;font-size:20px;padding:4px 12px;border-top-left-radius:10px">© OpenStreetMap contributors</div></div>`;
+}
+
+// 시청 중 '이 방송 더 보기': 지금 방송 주제의 ZONE 기능 칸으로 (기능이 없는 주제면 첫 칸 + 안내)
+function moreOfThis() {
+  const k = curTheme(), has = FX.some(t => t.key === k);
+  openFx(has ? k : "food", [st.prog]);
+  if (!has) say(`${ZN[k] || "이"} 방송은 따로 기능이 없어 다른 ZONE 기능을 보여 드려요.`);
+  render();
+}
+// "이 레시피 정리해줘" · My Point 의 레시피 정리: 지금 방송(요리가 아니면 예시 요리 방송) 음식 → 바로 레시피. share 면 카카오톡 문구까지
+function recipeNow(share) {
+  const t = THEME_OF[st.prog] === "food" ? st.prog : "한국인의 밥상";
+  openFx("food", [t], v => { const a = (v.acts || []).find(x => / 레시피$/.test(x[0]));
+    if (a) fxRun(() => fxRecipe(a[0].replace(/ 레시피$/, ""), v.pid), share ? w => { if (w.share) st.fx.preview = true; } : null); });
+}
+function mpAnswer() {
+  const p = mpPlace(), e = st.mp && st.mp.ep;
+  if (!ZAPI) return T(1050, 462, 31, "이탈리아 남부 아말피 해안의", "b") + T(1050, 508, 31, "포지타노로 알려진 마을입니다.", "b") + T(1050, 566, 24, "서버 없이 연 화면이라 고정 예시예요.", "d");
+  if (!e) return T(1050, 462, 31, "방송 정보를 찾는 중이에요…", "b");
+  if (!p) return `<div class="el t b" style="left:1050px;top:462px;width:760px;font-size:31px;line-height:1.4;white-space:normal">${esc(e.say)}</div>`;
+  return T(1050, 462, 31, p.name, "b") + T(1050, 508, 28, [p.region, p.kind].filter(Boolean).join(" · "), "m") +
+    T(1050, 566, 28, p.note || `‘${e.title}’ ${e.air_date} 방송`, "d") + (e.places.length > 1 ? T(1050, 616, 28, `외 ${e.places.length - 1}곳`, "d") : "");
+}
+async function mpSave(share) {
+  const p = mpPlace(), e = st.mp && st.mp.ep;
+  if (!ZAPI) { if (share) { st.mp.share = "[가고 싶은 곳]\n· 포지타노 (이탈리아 남부)\n(서버 없이 연 화면의 고정 예시)"; st.mp.preview = true; st.f = 0; } else { st.saved = true; say("저장했어요. (서버 없이 연 화면이라 실제로 저장되지는 않아요)"); } render(); return; }
+  if (!p) { say(e ? e.say : "방송 정보를 찾는 중이에요."); render(); return; }
+  try {
+    if (!st.saved) { await zf("places", {method: "POST", body: {name: p.name, program_id: e.program_id}}); st.saved = true; }
+    const list = await zf("places");
+    if (share) { st.mp.share = list.share_text; st.mp.preview = true; st.f = 0; } else say(`‘${p.name}’을 가고 싶은 곳 지도에 저장했어요.`);
+    api(`POST …/features/places {name: ${p.name}, program_id: ${e.program_id}} → GET …/features/places (저장 ${list.places.length}곳)${share ? " · share_text 미리 보기" : ""}`);
+  } catch (err) { say(`저장하지 못했어요: ${err.message}`); }
+  render();
+}
+
+// ZONE 기능 화면(06-2): ZONE 상세의 '이 ZONE 기능' → 그 ZONE 칸부터. 위 칸으로 다른 ZONE 기능도 다 열어 볼 수 있음
+const FX = [
+  {key: "food", short: "레시피·장보기", name: "레시피 정리 · 장보기", zone: "food", titles: ["한국인의 밥상", "백반기행", "요리 대결 서바이벌"], load: t => fxFood(t)},
+  {key: "travel", short: "가고 싶은 곳", name: "여기 어디야 · 가고 싶은 곳 지도", zone: "travel", titles: ["동네 한 바퀴", "걸어서 세계속으로"], load: t => fxPlaces(t, "travel")},
+  {key: "memory", short: "최애·공연", name: "최애 모음 · 공연 일정", load: () => fxMemory()},
+  {key: "culture", short: "취미 가이드", name: "취미 가이드", zone: "culture", titles: ["주말 텃밭 교실", "클래식 산책", "손으로 만드는 하루"], load: t => fxHobby(t)},
+  {key: "note", short: "문화 탐방", name: "문화 탐방 노트 (방송 속 유적·전시)", titles: ["역사저널 그날", "동네 한 바퀴"], load: t => fxPlaces(t, "culture")},
+  {key: "sports", short: "팬 캘린더", name: "팬 캘린더 (응원 팀 경기)", load: () => fxGet("fan-calendar", r => [r.say, ...r.games.slice(0, 6).map(g => `· ${when(g.start)} ${g.title}${g.team ? " — " + g.team : ""}`)])},
+  {key: "exercise", short: "운동 기록", name: "운동 방송 · 따라 본 기록", load: () => fxGet("exercise", r => [r.say, `최근 7일 중 ${r.record.days}일 · ${r.record.minutes}분 따라 보셨어요`, ...r.slots.slice(0, 5).map(x => `· ${when(x.start)} ${x.title}`)])},
+];
+function openFx(zoneKey, items, then) {
+  const k = String(zoneKey || "").split("+")[0], i = FX.findIndex(t => t.key === k);
+  st.fx = {tab: Math.max(0, i), ti: 0, items: items || [], view: null, preview: false, tok: 0, then};
+  go("fx", Math.max(0, i)); fxLoad();
+}
+function fxTitles(t) { return t.titles ? [...new Set([...st.fx.items.filter(x => THEME_OF[x] === t.zone || t.titles.includes(x)), ...t.titles])] : []; }
+function fxLoad() {
+  const f = st.fx, t = FX[f.tab], list = fxTitles(t), title = list.length ? list[f.ti % list.length] : "", tok = ++f.tok;
+  f.view = {lines: ["불러오는 중이에요…"], acts: []}; f.preview = false;
+  Promise.resolve().then(() => t.load(title)).then(v => {
+    if (st.fx !== f || f.tok !== tok) return;
+    if (list.length > 1) v.acts = [...(v.acts || []), ["다른 방송 보기 ›", () => { f.ti++; fxLoad(); }]];
+    f.view = v; if (v.note) api(v.note); fxFix(); render();
+    if (f.then) { const fn = f.then; f.then = null; fn(v); }
+  }).catch(e => { if (st.fx === f && f.tok === tok) { f.view = {lines: [e.message], acts: []}; fxFix(); render(); } });
+  render();
+}
+const fxFix = () => { if (st.f >= GRID().flat().length) st.f = 0; };
+function fxRun(fn, after) { const f = st.fx, tok = ++f.tok; f.view = {lines: ["불러오는 중이에요…"], acts: []}; render();
+  fn().then(v => { if (st.fx === f && f.tok === tok) { f.view = v; if (v.note) api(v.note); if (after) after(v); fxFix(); render(); } })
+    .catch(e => { if (st.fx === f && f.tok === tok) { f.view = {lines: [e.message], acts: []}; render(); } }); }
+async function fxGet(path, lines) { const r = await zf(path); return {lines: lines(r), acts: [], note: `GET …/features/${path}`}; }
+async function fxFood(t) {
+  const u = `where?title=${enc(t)}&theme=food`, e = await zf(u);
+  return {lines: [`‘${e.title}’ 방송 음식`, e.say, ...e.dishes.map(d => `· ${d.name}`)],
+    acts: e.dishes.slice(0, 2).map(d => [`${d.name} 레시피`, () => fxRun(() => fxRecipe(d.name, e.program_id))]), pid: e.program_id,
+    note: `GET …/features/${decodeURIComponent(u)} → ${e.status}${sampleOf(e)}`};
+}
+async function fxRecipe(dish, pid, n) {
+  const r = await zf("recipe", {method: "POST", body: {dish, program_id: pid, ...(n ? {servings: n} : {})}});
+  return {lines: [`${r.dish} ${r.servings}인분 · ${r.label}`, "재료: " + r.ingredients.map(i => `${i.name} ${i.amount}`).join(", "), ...r.steps.map((x, i) => `${i + 1}. ${x}`)],
+    acts: [1, 2, 4].filter(k => k !== r.servings).map(k => [`${k}인분으로`, () => fxRun(() => fxRecipe(dish, pid, k))]),
+    share: r.share_text, note: `POST …/features/recipe {dish: ${dish}${n ? ", servings: " + n : ""}} → 일반 요리법 + 장보기 문구`};
+}
+async function fxPlaces(t, theme) {
+  const u = `${theme === "culture" ? "culture-note" : "where"}?title=${enc(t)}&theme=${theme}`, e = await zf(u);
+  return {lines: [`‘${e.title}’ ${e.air_date}`, e.say, ...e.places.map((p, i) => `${i + 1}. ${p.name}${p.region ? ` (${p.region}${p.kind ? " · " + p.kind : ""})` : ""}${p.note ? " — " + p.note : ""}`)],
+    acts: [...e.places.slice(0, 2).map(p => [`${p.name} 저장`, () => fxRun(async () => {
+      await zf("places", {method: "POST", body: {name: p.name, program_id: e.program_id}}); return fxSaved(`‘${p.name}’을 저장했어요.`); })]),
+      ["저장한 곳 보기", () => fxRun(() => fxSaved(""))]], map: e.places,
+    note: `GET …/features/${decodeURIComponent(u)} → ${e.status}${sampleOf(e)}`};
+}
+async function fxSaved(head) {
+  const r = await zf("places");
+  return {lines: [head || "가고 싶은 곳", ...(r.places.length ? r.places.map((p, i) => `${i + 1}. ${p.name}${p.region ? ` (${p.region})` : ""}${p.program_title ? " — " + p.program_title + "에서" : ""}`) : ["아직 저장한 곳이 없어요."])],
+    acts: r.places.slice(-2).map(p => [`${p.name} 지우기`, () => fxRun(async () => { await zf(`places/${p.id}`, {method: "DELETE"}); return fxSaved(`‘${p.name}’을 지웠어요.`); })]),
+    map: r.places, share: r.share_text, note: `GET …/features/places (${r.places.length}곳)${r.map_credit ? " · " + r.map_credit : ""}`};
+}
+async function fxMemory() {
+  const [fav, con, pref] = await Promise.all([zf("favorites"), zf("concerts"), zf("prefs")]);
+  const acts = pref.artists.length ? [] : [["가수 정하기 (시연: 별의 노래)", () => fxRun(async () => { await zf("prefs", {method: "PUT", body: {...pref, artists: ["별의 노래"]}}); return fxMemory(); })]];
+  return {lines: [fav.say, ...fav.items.slice(0, 3).map(x => `· ${x.title} — ${x.reason}${x.airings[0] ? " · 다음 " + when(x.airings[0].start) : ""}`), con.say,
+      ...con.concerts.slice(0, 2).map(c => `· ${c.title} · ${c.venue} · ${c.start}~${c.end}${c.sellers.length ? " · 예매 " + c.sellers.map(x => x.name).join(", ") : ""}`)],
+    acts, share: con.share_text, note: `GET …/features/favorites · concerts · prefs${sampleOf(con)}${con.credit ? " · " + con.credit : ""}`};
+}
+async function fxHobby(t) {
+  const r = await zf("hobby", {method: "POST", body: {topic: t}});
+  return {lines: [`${r.topic} · ${r.label}`, "준비물: " + r.prep.join(", "), ...r.steps.map((x, i) => `${i + 1}. ${x}`), r.record_tip], acts: [], note: `POST …/features/hobby {topic: ${t}}`};
+}
+function fxGrid() {
+  const f = st.fx; if (f.preview) return [["pclose"]];
+  return [FX.map((_, i) => "t" + i), (f.view && f.view.acts || []).map((_, i) => "a" + i), ["share", "close"]].filter(r => r.length);
+}
+function fxRender() {
+  const f = st.fx, t = FX[f.tab], v = f.view || {lines: [], acts: []}, hasMap = (v.map || []).some(p => p.lat != null);
+  let h = head("ZONE 기능 · 리모컨 ◀▶ 로 다른 기능") + T(72, 130, 44, t.name, "b");
+  FX.forEach((x, i) => { h += B("t" + i, 72 + i * 254, 210, 236, 72, x.short, i === f.tab); });
+  h += `<div class="panel" style="left:72px;top:310px;width:1776px;height:500px"></div>` +
+    `<div class="el t" style="left:110px;top:336px;width:${hasMap ? 820 : 1700}px;height:450px;overflow:hidden;font-size:30px;line-height:1.55;white-space:pre-line">${esc(v.lines.filter(Boolean).slice(0, 9).join("\n"))}</div>` +
+    (hasMap ? mapBox(960, 326, 872, 468, v.map) : "");
+  (v.acts || []).forEach(([label], i) => { h += B("a" + i, 72 + i * 450, 836, 430, 76, esc(label)); });
+  h += B("share", 1160, 950, 420, 72, "카카오톡으로 보내기", false, !v.share) + B("close", 1600, 950, 248, 72, "닫기");
+  if (f.preview) h += sharePreview(v.share);
+  return h;
+}
+function fxAct(id) {
+  const f = st.fx; if (!id) { render(); return; }
+  if (id === "pclose") { f.preview = false; st.f = GRID().flat().indexOf("share"); }
+  else if (id === "close") { st.s = st.hist.pop() || "s06"; st.f = 0; }
+  else if (id === "share") { if (f.view && f.view.share) { f.preview = true; st.f = 0; } else say("보낼 문구가 아직 없어요."); }
+  else if (id[0] === "t") { f.tab = +id.slice(1); f.ti = 0; fxLoad(); return; }
+  else if (id[0] === "a") { const a = f.view.acts[+id.slice(1)]; if (a) { a[1](); return; } }
+  render();
 }
 
 // ── 화면 ──
@@ -429,19 +618,25 @@ function render() {
       if (st.info) h += `<div class="shade" style="background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 45%,rgba(0,0,0,.88))"></div>` +
         T(73, 60, 34, "LG 텔레비:ZONE", "b") + `<div class="pill" style="left:88px;top:584px;width:104px;height:38px">${st.fromZone ? "ZONE 방송" : "지금 방송"}</div>` +
         T(74, 636, 56, st.prog, "b") + T(76, 714, 30, pg.sub || (st.demo ? ZN[st.demo] + " · 대체 영상" : ""), "d") +
+        B("more3", 1150, 720, 400, 80, "✦ 이 방송 더 보기", true) + B("mp3", 1570, 720, 278, 80, "My Point") +
         `<div class="panel" style="left:72px;top:830px;width:1776px;height:130px;background:rgba(20,22,27,.78)"></div>` + strip() +
-        foot(CHANGED() ? "‘바뀜’ 표시가 오늘 고르신 취향으로 새로 들어온 방송이에요. 마음에 안 들면 되돌릴 수 있어요." : "서비스 홈을 열면 전체 편성표와 나의 ZONE을 볼 수 있어요.", 1010);
+        foot(CHANGED() ? "‘바뀜’ 표시가 오늘 고르신 취향으로 새로 들어온 방송이에요. 마음에 안 들면 되돌릴 수 있어요." : "확인을 누르면 이 방송 더 보기 · My Point. 뒤로를 누르면 정보가 사라져요.", 1010);
     } else {
       h += `<div class="shade" style="background:linear-gradient(90deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.6))"></div>` + T(72, 60, 34, "LG 텔레비:ZONE", "b") +
         `<div class="panel" style="left:1010px;top:160px;width:840px;height:760px;background:rgba(20,22,27,.94)"></div>` +
         T(1050, 196, 40, "My Point", "b") + T(1050, 266, 23, "리모컨 마이크로 질문했어요", "d") +
-        `<div class="panel" style="left:1050px;top:340px;width:520px;height:80px;background:#33373f"></div>` + `<div class="el" style="left:1086px;top:362px"><svg width="26" height="30" viewBox="0 0 26 30" style="vertical-align:-4px"><rect x="8" y="1" width="10" height="18" rx="5" fill="#f4f5f7"/><path d="M3 14a10 10 0 0 0 20 0" stroke="#f4f5f7" stroke-width="2.5" fill="none"/><line x1="13" y1="24" x2="13" y2="29" stroke="#f4f5f7" stroke-width="2.5"/></svg></div>` + T(1136, 360, 29, "저 마을은 어디예요?", "m") +
-        T(1050, 462, 31, "이탈리아 남부 아말피 해안의", "b") + T(1050, 508, 31, "포지타노로 알려진 마을입니다.", "b") + T(1050, 566, 24, "언덕길과 지중해 전망으로 유명해요.", "d") +
-        B("save", 1050, 740, 230, 76, st.saved ? "저장했어요" : "저장하기") + B("kakao", 1300, 740, 340, 76, st.kakao ? "보냈어요" : "카카오톡으로 보내기") + B("close", 1660, 740, 150, 76, "닫기") +
+        `<div class="panel" style="left:1050px;top:340px;width:520px;height:80px;background:#33373f"></div>` + `<div class="el" style="left:1086px;top:362px"><svg width="26" height="30" viewBox="0 0 26 30" style="vertical-align:-4px"><rect x="8" y="1" width="10" height="18" rx="5" fill="#f4f5f7"/><path d="M3 14a10 10 0 0 0 20 0" stroke="#f4f5f7" stroke-width="2.5" fill="none"/><line x1="13" y1="24" x2="13" y2="29" stroke="#f4f5f7" stroke-width="2.5"/></svg></div>` + T(1136, 360, 29, mpDish() ? "이 음식은 뭐예요?" : "저 마을은 어디예요?", "m") +
+        mpAnswer() +
+        (mpDish() ? B("save", 1050, 740, 230, 76, "레시피 정리") : B("save", 1050, 740, 230, 76, st.saved ? "저장했어요" : "저장하기", false, !!(st.mp && st.mp.ep && !mpPlace()))) + B("kakao", 1300, 740, 340, 76, "카카오톡으로 보내기") + B("close", 1660, 740, 150, 76, "닫기") +
         `<div class="el t d f${foc() === "adv" ? " on" : ""}" data-id="adv" style="left:1050px;top:850px;font-size:24px;padding:4px 10px;border-radius:10px;cursor:pointer">AI 여행 플래너 만들기 ›</div>` +
         T(72, 990, 24, "기본 정보 질문과 간단한 저장은 무료로 이용합니다.", "d");
       FOC.push("adv");
+      const mp = mpPlace();
+      if (mp && mp.lat != null && !(st.mp && st.mp.preview)) h += mapBox(72, 200, 880, 560, [mp]);
+      if (st.mp && st.mp.preview) h += sharePreview(st.mp.share);
     }
+  } else if (s === "fx") {
+    h = fxRender();
   } else if (s === "s04") {
     // PDF 1쪽 새 메인 홈: 위 메뉴 · AI 맞춤 편성 큰 화면 · 나의 ZONE 4칸 · 최근 시청 이어보기
     const nav = (id, x, w, label) => { FOC.push(id); return `<div class="el t m f${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:50px;font-size:30px;padding:6px 14px;border-radius:12px;cursor:pointer">${label}</div>`; };
@@ -492,7 +687,7 @@ function render() {
     h = head("나의 ZONE") + I(570, 144, 1278, 471, z.hero, false, ";-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%);mask-image:linear-gradient(90deg,transparent,#000 25%)") +
       T(109, 182, z.name.length > 14 ? 44 : 50, z.name, "b") + T(110, 250, 27, z.theme, "d") + T(110, 302, 24, z.line, "d") +
       T(110, 344, 22, `맞춤 기준: ${z.personal}`, "d") +
-      B("start", 108, 400, 300, 80, "▶ ZONE 방송 시작", true) + B("fork", 430, 400, 380, 80, "✦ 취향 더하기 · 넓히기") +
+      B("start", 108, 400, 300, 80, "▶ ZONE 방송 시작", true) + B("fork", 430, 400, 380, 80, "✦ 취향 더하기 · 넓히기") + B("more", 832, 400, 260, 80, "이 ZONE 기능") +
       T(75, 655, 37, "이 ZONE의 편성", "b") +
       (ch ? `<div class="el t" style="left:420px;top:664px;font-size:24px">✦ ${esc(CHANGE[ch].label)}를 반영했어요</div>` : "") +
       z.items.map(([n, when], i) => card("c" + i, 72 + i * 602, 725, 572, 247, PG[n].img, n, when, true)).join("") +
@@ -544,12 +739,13 @@ function render() {
       T(1304, 856, 19, "※ ThinQ 직접 저장은 연동 권한 검증 후 제공", "d") + foot("MVP 시연에서는 자체 모바일 저장함으로 대체 가능합니다.");
   }
   if (st.toast) h += `<div class="toast">${esc(st.toast)}</div>`;
+  h += osdHtml();
   tv.innerHTML = h;
   $("where").textContent = NAMES[s] + (s === "s03" && !st.info ? " (정보 숨김, 확인을 누르면 나와요)" : "");
 }
 
 // ── 동작 ──
-function go(s, f = 0) { st.hist.push(st.s); st.s = s; st.f = f; st.toast = ""; }
+function go(s, f = 0) { st.hist.push(st.s); st.s = s; st.f = f; st.toast = ""; if (s === "s10") mpLoad(); }
 const say = t => { st.toast = t; };
 function play(name, fromZone = false) { st.demo = null; st.other = null; st.prog = name; st.fromZone = fromZone; st.info = true; go("s03"); }
 function act(id) {
@@ -566,6 +762,8 @@ function act(id) {
     else { const i = +id.slice(2); if (st.plat[i] === "base") say("LG Channels는 기본으로 들어가요."); else st.plat[i] = st.plat[i] ? 0 : 1; }
   } else if (s === "s03") {
     if (id === "undo3") { st.applied[st.zi] = null; st.f = 0; say("바꾸기 전 편성으로 되돌렸어요."); api("POST /api/zones/{senior_id}/{ref}/taste/undo → 바뀜 표시 사라짐"); }
+    else if (id === "more3") { moreOfThis(); return; }
+    else if (id === "mp3") { go("s10"); }
     else st.info = !st.info;
   } else if (s === "s04") {
     if (id === "watch") { play("요리 대결 서바이벌"); api("하루표 지금 칸(취향 1순위 요리)을 바로 재생 → GET /api/schedules/{id}/now?at=…"); }
@@ -581,6 +779,7 @@ function act(id) {
     const z = zoneOf();
     if (id === "start") play(z.items[0][0], true);
     else if (id === "fork") { go("s07"); api("GET /api/zones/{senior_id}/{ref}/taste → 고를 수 있는 세부 주제"); }
+    else if (id === "more") { openFx(z.key, z.items.map(x => x[0])); return; }
     else play(z.items[+id.slice(1)][0], true);
   } else if (s === "s07") {
     const was = st.auto; st.auto = false; clearInterval(cdTimer);
@@ -598,8 +797,11 @@ function act(id) {
     if (id === "add") { st.added = true; st.zone = "new"; go("s06"); say(`‘${NEWZONE.name}’을(를) 나의 ZONE에 추가했어요.`); api(`POST /api/zones/{senior_id}/mix  {key: ${NEWZONE.key}} → 201 ZoneCard (이름·소개는 copy.json)`); }
     else { HOME_F(); say("알겠어요. 다음에 다시 알려 드릴게요."); }
   } else if (s === "s10") {
-    if (id === "save") { st.saved = true; say("무료 저장함에 저장했어요."); api("장소 저장 — 백엔드 아직 없음 (My Point)"); }
-    else if (id === "kakao") { st.kakao = true; say("가족 카카오톡으로 장소를 보냈어요. (시연)"); api("카카오톡 공유 — 백엔드·카카오 연동 아직 없음 (My Point)"); }
+    if (id === "pclose") { st.mp.preview = false; st.f = 1; }
+    else if (id === "save" && mpDish()) { recipeNow(); return; }
+    else if (id === "kakao" && mpDish()) { recipeNow(true); return; }
+    else if (id === "save") { mpSave(false); return; }
+    else if (id === "kakao") { mpSave(true); return; }
     else if (id === "close") { st.s = "s03"; st.f = 0; }
     else go("s11");
   } else if (s === "s11") { if (id === "make") { go("s12"); api("GET /api/schedules/{id}/premium/pass?at=…  → 이용권 0장이면 이 화면"); } else { st.s = "s10"; st.f = 3; } }
@@ -608,6 +810,7 @@ function act(id) {
     api(`POST /api/schedules/{id}/premium/pass?at=…  {"how":"${how}"} → 이용권 장부(가짜 결제) → POST …/zones/my/cat:travel/premium (구독이 아니면 1장 씀)`);
     if (id === "o0") { st.s = "ad"; st.ad = 3; tick(); }
     else { go("s13"); say(id === "o1" ? "시연: 결제 없이 넘어가요." : "시연: 구독 없이 넘어가요."); }
+  } else if (s === "fx") { fxAct(id); return;
   } else if (s === "s13") { if (id === "thinq") { st.saved13 = true; say("모바일 저장함에 저장했어요. (시연)"); } else { st.s = "s03"; st.f = 0; st.info = true; } }
   render();
 }
@@ -616,7 +819,8 @@ function back() {
   const s = st.s; st.toast = "";
   if (s === "s03") { if (st.info) st.info = false; else say("서비스 홈은 리모컨의 홈 버튼이에요."); }
   else if (s === "s01" || s === "ad") {}
-  else if (s === "s10") { st.s = "s03"; }
+  else if (s === "s10") { if (st.mp && st.mp.preview) { st.mp.preview = false; st.f = 1; render(); return; } st.s = "s03"; }
+  else if (s === "fx") { if (st.fx.preview) { st.fx.preview = false; st.f = 0; render(); return; } st.s = st.hist.pop() || "s06"; }
   else if (s === "s04") st.s = "s03";
   else if (s === "s06" || s === "s05" || s === "s09") st.s = "s04";
   else if (s === "s07") { if (st.auto) { act("skip7"); return; } st.s = st.fromZone ? "s03" : "s06"; }
@@ -643,8 +847,8 @@ function move(k) {
 function key(k) {
   if (k === "Escape") return back();
   if (k === "Home") return home();
-  if (k === "Enter") { if (st.s === "s03" && !(st.info && foc() === "undo3")) { st.info = !st.info; render(); return; } return act(foc()); }
-  if (st.s === "s03") { if (!st.info) { st.info = true; render(); } return; }
+  if (k === "Enter") { if (st.s === "s03" && !st.info) { st.info = true; st.f = GRID().flat().indexOf("more3"); render(); return; } return act(foc()); }
+  if (st.s === "s03" && !st.info) { st.info = true; st.f = GRID().flat().indexOf("more3"); render(); return; }
   move(k);
 }
 function api(t) { $("api").textContent = t; }
@@ -667,7 +871,8 @@ const VOICE = [
     const was = st.prog; st.demo = k; st.prog = v.program && !THEME_OF[v.program] ? v.program : `다른 ${ZN[k]} 방송`; dvBy[st.prog + "|" + k] = v; st.info = true;
     say(`‘${was}’ 대신 지금 하는 다른 ${ZN[k]} 방송으로 바꿨어요.`); render(); api(A + " → status switch (같은 시각 그 ZONE 의 다음 후보)"); }],
   ["이 방송 빼줘", () => { if (SETUP()) return; say(`‘${st.prog}’을 오늘 편성에서 뺐어요.`); render(); }],
-  ["저 장소 어디야?", () => { if (SETUP()) return; st.prog = "걸어서 세계속으로"; st.fromZone = false; go("s10"); render(); api("POST /api/commands {text:'저 장소 어디야?', program_id}"); }],
+  ["이 레시피 정리해줘", () => { if (SETUP()) return; recipeNow(); }],
+  ["저 장소 어디야?", () => { if (SETUP()) return; if (st.s !== "s03" || THEME_OF[st.prog] === "food") { st.prog = "걸어서 세계속으로"; st.fromZone = false; } go("s10"); render(); api("POST /api/commands {text:'저 장소 어디야?', program_id}"); }],
   ["여행 일정 만들어줘", () => { if (SETUP()) return; go("s11"); render(); api("POST /api/schedules/{id}/zones/my/{ref}/premium"); }],
   ["자막 켜줘", () => { say("자막을 켰어요. (지원하는 방송만)"); render(); }],
 ];
@@ -675,8 +880,35 @@ const sheet = $("sheet");
 VOICE.forEach(([t, f]) => { const b = document.createElement("button"); b.textContent = `“${t}”`; b.onclick = () => { sheet.classList.remove("open"); f(); }; sheet.appendChild(b); });
 $("mic").onclick = () => sheet.classList.toggle("open");
 document.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", () => key(b.dataset.k)));
-const RC_SIDE = {volUp: "소리를 키웠어요.", volDown: "소리를 줄였어요.", chUp: "채널을 올렸어요. (진짜 채널 전환은 셋톱 연동 몫)", chDown: "채널을 내렸어요. (진짜 채널 전환은 셋톱 연동 몫)"};
-const side = b => { say(RC_SIDE[b]); ytVolume(b); render(); };
+// 음량·채널 (폰 리모컨 · 화면 옆 리모컨 · TVRemote.press · 음성 "소리 키워줘"(press 를 count 번) 모두 이 길)
+// 음량: 한 번 누를 때 1칸 (0~100, TV 와 같은 눈금), 오른쪽에 음량 표시 · 영상 소리도 같이 바뀜
+// 채널: CH 표 순서대로 다음·이전 채널 방송을 바로 틀고 위에 채널 번호 띠. 직접 돌린 채널이라 ZONE 자동 편성은 멈춤(12/1 결정)
+const CH = [[5, "동네 한 바퀴"], [7, "한국인의 밥상"], [9, "불후의 명곡"], [11, "걸어서 세계속으로"], [13, "나 혼자 산다"], [15, "동물의 왕국"]];
+const RC_SIDE = {volUp: +1, volDown: -1, chUp: +1, chDown: -1};
+let osdTimer = 0;
+function osd(o) { st.osd = {...o, until: Date.now() + 2500}; clearTimeout(osdTimer); osdTimer = setTimeout(render, 2600); }
+function osdHtml() {
+  const o = st.osd; if (!o || Date.now() > o.until || (o.kind === "ch" && st.s !== "s03")) return "";
+  if (o.kind === "vol") return `<div class="panel" style="left:1640px;top:300px;width:200px;height:480px;background:rgba(20,22,27,.92)"></div>` +
+    T(1672, 330, 30, "음량", "m") + `<div class="el" style="left:1716px;top:390px;width:48px;height:300px;border-radius:24px;background:#3a3f49;overflow:hidden">` +
+    `<div style="position:absolute;left:0;bottom:0;width:48px;height:${st.vol * 3}px;background:#f4f5f7"></div></div>` +
+    `<div class="el t b" style="left:1640px;top:708px;width:200px;text-align:center;font-size:44px">${st.vol}</div>`;
+  return `<div class="panel" style="left:72px;top:140px;width:640px;height:150px;background:rgba(20,22,27,.92)"></div>` +
+    T(104, 162, 56, `CH ${o.n}`, "b") + T(330, 176, 34, o.title, "b") + T(104, 238, 28, "직접 돌린 채널이에요", "d");
+}
+function side(b) {
+  const d = RC_SIDE[b];
+  if (/^vol/.test(b)) {
+    if (st.s === "ad") return;
+    st.vol = Math.max(0, Math.min(100, st.vol + d)); ytVolume(true); osd({kind: "vol"}); render();
+    api(`음량 ${st.vol} (${b === "volUp" ? "＋" : "－"}) — 진짜 TV 음량은 LG 가 TV 에 얹을 때 webOS 음량으로`); return;
+  }
+  if (SETUP() || st.s === "ad") return;
+  const i = CH.findIndex(c => c[1] === st.prog), n = CH.length;
+  const [num, title] = CH[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n];
+  play(title, false); st.info = true; osd({kind: "ch", n: num, title}); render();
+  api(`채널 ${b === "chUp" ? "▲" : "▼"} → ${num}번 ${title} · 직접 돌린 채널 → 그 시간대 자동 편성 멈춤, 끝날 때쯤 예고 띠로 하루표 복귀 (실제 셋톱 전환은 연동 몫)`);
+}
 document.querySelectorAll("[data-rc]").forEach(b => b.addEventListener("click", () => side(b.dataset.rc)));
 $("end").onclick = () => { if (st.s !== "s03") return; if (st.fromZone) {
     api("GET /api/zones/{senior_id}/{ref}/taste/ask?program_id=…&watched_min=60 → ask");
@@ -754,7 +986,7 @@ window.TVRemote = {
   say(text) { const v = VOICE.find(([t]) => t === text); if (!v) return false; sheet.classList.remove("open"); v[1](); return true; },
   state() {
     return {screen: st.s, screenName: NAMES[st.s] || st.s, focus: foc() || null, focusIndex: st.f, grid: GRID(),
-      program: st.prog, fromZone: st.fromZone, infoShown: st.info, toast: st.toast || null, lastApi: $("api").textContent || null,
+      program: st.prog, fromZone: st.fromZone, infoShown: st.info, volume: st.vol, channel: (CH.find(c => c[1] === st.prog) || [null])[0], toast: st.toast || null, lastApi: $("api").textContent || null,
       voice: VOICE.map(([t]) => t),
       video: st.s === "s03" && curVideo() ? {id: curVideo().id, zone: curVideo().zone, title: curVideo().title, playing: yt.playing, notice: DV.notice} : null};
   },
