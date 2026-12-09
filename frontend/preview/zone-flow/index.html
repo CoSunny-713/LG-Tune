@@ -272,7 +272,7 @@ function GRID() {
       for (let r = 0; r * 3 < n; r++) rows.push([0, 1, 2].map(c => r * 3 + c).filter(i => i < n).map(i => "p" + i));
       return [...rows, ["skip", "next"]]; }
     case "s02": return [PLAT.map((_, i) => "pl" + i), ["make"]];
-    case "s03": return st.info && CHANGED() ? [["undo3"]] : [["noop"]];
+    case "s03": return st.info ? [[...(CHANGED() ? ["undo3"] : []), "more3", "mp3"]] : [["noop"]];
     case "s04": return [["nz", "nt", "nmic"], ["watch", "sched"], ["all"], HOME_ORDER().map(k => "z" + k), ["resume"]];
     case "s05": return [["watch"], LIST.map((_, i) => "l" + i)];
     case "s06": return [["start", "fork", "more"], zoneOf().items.map((_, i) => "c" + i)];
@@ -427,6 +427,45 @@ function mpLoad() {
     .catch(e => { if (st.mp === mp) { mp.ep = {status: "error", places: [], say: e.message}; render(); } });
 }
 const mpPlace = () => st.mp && st.mp.ep && st.mp.ep.places[0];
+const mpDish = () => st.mp && st.mp.ep && !mpPlace() && (st.mp.ep.dishes || [])[0];
+
+// 가고 싶은 곳 지도: OpenStreetMap 타일(키 필요 없음)을 그림 조각으로 깔고 번호 핀을 꽂음. 리모컨 화면이라 끌기·확대 없이 한 장.
+// 타일 이용 규칙: 출처 표시 필수 · 많이 쓰지 않기 (시연 정도는 괜찮음, 실제 서비스는 자체·유료 타일 서버). 좌표는 백엔드 lat·lng
+const OSM_TILE = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const mx = (lng, z) => (lng + 180) / 360 * 256 * 2 ** z;
+const my = (lat, z) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 256 * 2 ** z; };
+function mapBox(x, y, w, h, pts) {
+  pts = pts.filter(p => p.lat != null && p.lng != null); if (!pts.length) return "";
+  let z = 15;
+  for (; z > 3; z--) { const xs = pts.map(p => mx(p.lng, z)), ys = pts.map(p => my(p.lat, z));
+    if (Math.max(...xs) - Math.min(...xs) <= w - 160 && Math.max(...ys) - Math.min(...ys) <= h - 160) break; }
+  if (pts.length === 1) z = Math.min(z, 12);
+  const xs = pts.map(p => mx(p.lng, z)), ys = pts.map(p => my(p.lat, z));
+  const left = (Math.max(...xs) + Math.min(...xs)) / 2 - w / 2, top = (Math.max(...ys) + Math.min(...ys)) / 2 - h / 2, n = 2 ** z;
+  let tiles = "";
+  for (let tx = Math.floor(left / 256); tx * 256 < left + w; tx++) for (let ty = Math.floor(top / 256); ty * 256 < top + h; ty++) {
+    if (ty < 0 || ty >= n) continue;
+    tiles += `<img alt="" src="${OSM_TILE.replace("{z}", z).replace("{x}", ((tx % n) + n) % n).replace("{y}", ty)}" style="position:absolute;left:${tx * 256 - left}px;top:${ty * 256 - top}px;width:256px;height:256px">`; }
+  const seen = {};
+  const pins = pts.map((p, i) => { const k = Math.round(xs[i]) + "," + Math.round(ys[i]), d = (seen[k] = (seen[k] || 0) + 1) - 1;   // 같은 자리(같은 시군 대략 좌표)면 옆으로 비켜 꽂음
+    return `<div style="position:absolute;left:${xs[i] - left - 26 + d * 58}px;top:${ys[i] - top - 26}px;width:52px;height:52px;border-radius:50%;background:#c8102e;border:4px solid #fff;color:#fff;font:700 28px/44px sans-serif;text-align:center;box-shadow:0 3px 10px #0008">${i + 1}</div>`; }).join("");
+  return `<div class="el" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:20px;overflow:hidden;background:#aad3df">${tiles}${pins}` +
+    `<div style="position:absolute;right:0;bottom:0;background:#fffd;color:#222;font-size:20px;padding:4px 12px;border-top-left-radius:10px">© OpenStreetMap contributors</div></div>`;
+}
+
+// 시청 중 '이 방송 더 보기': 지금 방송 주제의 ZONE 기능 칸으로 (기능이 없는 주제면 첫 칸 + 안내)
+function moreOfThis() {
+  const k = curTheme(), has = FX.some(t => t.key === k);
+  openFx(has ? k : "food", [st.prog]);
+  if (!has) say(`${ZN[k] || "이"} 방송은 따로 기능이 없어 다른 ZONE 기능을 보여 드려요.`);
+  render();
+}
+// "이 레시피 정리해줘" · My Point 의 레시피 정리: 지금 방송(요리가 아니면 예시 요리 방송) 음식 → 바로 레시피. share 면 카카오톡 문구까지
+function recipeNow(share) {
+  const t = THEME_OF[st.prog] === "food" ? st.prog : "한국인의 밥상";
+  openFx("food", [t], v => { const a = (v.acts || []).find(x => / 레시피$/.test(x[0]));
+    if (a) fxRun(() => fxRecipe(a[0].replace(/ 레시피$/, ""), v.pid), share ? w => { if (w.share) st.fx.preview = true; } : null); });
+}
 function mpAnswer() {
   const p = mpPlace(), e = st.mp && st.mp.ep;
   if (!ZAPI) return T(1050, 462, 31, "이탈리아 남부 아말피 해안의", "b") + T(1050, 508, 31, "포지타노로 알려진 마을입니다.", "b") + T(1050, 566, 24, "서버 없이 연 화면이라 고정 예시예요.", "d");
@@ -458,12 +497,12 @@ const FX = [
   {key: "sports", short: "팬 캘린더", name: "팬 캘린더 (응원 팀 경기)", load: () => fxGet("fan-calendar", r => [r.say, ...r.games.slice(0, 6).map(g => `· ${when(g.start)} ${g.title}${g.team ? " — " + g.team : ""}`)])},
   {key: "exercise", short: "운동 기록", name: "운동 방송 · 따라 본 기록", load: () => fxGet("exercise", r => [r.say, `최근 7일 중 ${r.record.days}일 · ${r.record.minutes}분 따라 보셨어요`, ...r.slots.slice(0, 5).map(x => `· ${when(x.start)} ${x.title}`)])},
 ];
-function openFx(zoneKey, items) {
+function openFx(zoneKey, items, then) {
   const k = String(zoneKey || "").split("+")[0], i = FX.findIndex(t => t.key === k);
-  st.fx = {tab: Math.max(0, i), ti: 0, items: items || [], view: null, preview: false, tok: 0};
+  st.fx = {tab: Math.max(0, i), ti: 0, items: items || [], view: null, preview: false, tok: 0, then};
   go("fx", Math.max(0, i)); fxLoad();
 }
-function fxTitles(t) { return t.titles ? [...new Set([...st.fx.items.filter(x => THEME_OF[x] === t.zone && t.titles.includes(x)), ...t.titles])] : []; }
+function fxTitles(t) { return t.titles ? [...new Set([...st.fx.items.filter(x => THEME_OF[x] === t.zone || t.titles.includes(x)), ...t.titles])] : []; }
 function fxLoad() {
   const f = st.fx, t = FX[f.tab], list = fxTitles(t), title = list.length ? list[f.ti % list.length] : "", tok = ++f.tok;
   f.view = {lines: ["불러오는 중이에요…"], acts: []}; f.preview = false;
@@ -471,18 +510,19 @@ function fxLoad() {
     if (st.fx !== f || f.tok !== tok) return;
     if (list.length > 1) v.acts = [...(v.acts || []), ["다른 방송 보기 ›", () => { f.ti++; fxLoad(); }]];
     f.view = v; if (v.note) api(v.note); fxFix(); render();
+    if (f.then) { const fn = f.then; f.then = null; fn(v); }
   }).catch(e => { if (st.fx === f && f.tok === tok) { f.view = {lines: [e.message], acts: []}; fxFix(); render(); } });
   render();
 }
 const fxFix = () => { if (st.f >= GRID().flat().length) st.f = 0; };
-function fxRun(fn) { const f = st.fx, tok = ++f.tok; f.view = {lines: ["불러오는 중이에요…"], acts: []}; render();
-  fn().then(v => { if (st.fx === f && f.tok === tok) { f.view = v; if (v.note) api(v.note); fxFix(); render(); } })
+function fxRun(fn, after) { const f = st.fx, tok = ++f.tok; f.view = {lines: ["불러오는 중이에요…"], acts: []}; render();
+  fn().then(v => { if (st.fx === f && f.tok === tok) { f.view = v; if (v.note) api(v.note); if (after) after(v); fxFix(); render(); } })
     .catch(e => { if (st.fx === f && f.tok === tok) { f.view = {lines: [e.message], acts: []}; render(); } }); }
 async function fxGet(path, lines) { const r = await zf(path); return {lines: lines(r), acts: [], note: `GET …/features/${path}`}; }
 async function fxFood(t) {
   const u = `where?title=${enc(t)}&theme=food`, e = await zf(u);
   return {lines: [`‘${e.title}’ 방송 음식`, e.say, ...e.dishes.map(d => `· ${d.name}`)],
-    acts: e.dishes.slice(0, 2).map(d => [`${d.name} 레시피`, () => fxRun(() => fxRecipe(d.name, e.program_id))]),
+    acts: e.dishes.slice(0, 2).map(d => [`${d.name} 레시피`, () => fxRun(() => fxRecipe(d.name, e.program_id))]), pid: e.program_id,
     note: `GET …/features/${decodeURIComponent(u)} → ${e.status}${sampleOf(e)}`};
 }
 async function fxRecipe(dish, pid, n) {
@@ -493,17 +533,17 @@ async function fxRecipe(dish, pid, n) {
 }
 async function fxPlaces(t, theme) {
   const u = `${theme === "culture" ? "culture-note" : "where"}?title=${enc(t)}&theme=${theme}`, e = await zf(u);
-  return {lines: [`‘${e.title}’ ${e.air_date}`, e.say, ...e.places.map(p => `· ${p.name}${p.region ? ` (${p.region}${p.kind ? " · " + p.kind : ""})` : ""}${p.note ? " — " + p.note : ""}`)],
+  return {lines: [`‘${e.title}’ ${e.air_date}`, e.say, ...e.places.map((p, i) => `${i + 1}. ${p.name}${p.region ? ` (${p.region}${p.kind ? " · " + p.kind : ""})` : ""}${p.note ? " — " + p.note : ""}`)],
     acts: [...e.places.slice(0, 2).map(p => [`${p.name} 저장`, () => fxRun(async () => {
       await zf("places", {method: "POST", body: {name: p.name, program_id: e.program_id}}); return fxSaved(`‘${p.name}’을 저장했어요.`); })]),
-      ["저장한 곳 보기", () => fxRun(() => fxSaved(""))]],
+      ["저장한 곳 보기", () => fxRun(() => fxSaved(""))]], map: e.places,
     note: `GET …/features/${decodeURIComponent(u)} → ${e.status}${sampleOf(e)}`};
 }
 async function fxSaved(head) {
   const r = await zf("places");
-  return {lines: [head || "가고 싶은 곳", ...(r.places.length ? r.places.map(p => `· ${p.name}${p.region ? ` (${p.region})` : ""}${p.program_title ? " — " + p.program_title + "에서" : ""}`) : ["아직 저장한 곳이 없어요."])],
+  return {lines: [head || "가고 싶은 곳", ...(r.places.length ? r.places.map((p, i) => `${i + 1}. ${p.name}${p.region ? ` (${p.region})` : ""}${p.program_title ? " — " + p.program_title + "에서" : ""}`) : ["아직 저장한 곳이 없어요."])],
     acts: r.places.slice(-2).map(p => [`${p.name} 지우기`, () => fxRun(async () => { await zf(`places/${p.id}`, {method: "DELETE"}); return fxSaved(`‘${p.name}’을 지웠어요.`); })]),
-    share: r.share_text, note: `GET …/features/places (${r.places.length}곳)${r.map_credit ? " · " + r.map_credit : ""}`};
+    map: r.places, share: r.share_text, note: `GET …/features/places (${r.places.length}곳)${r.map_credit ? " · " + r.map_credit : ""}`};
 }
 async function fxMemory() {
   const [fav, con, pref] = await Promise.all([zf("favorites"), zf("concerts"), zf("prefs")]);
@@ -521,18 +561,19 @@ function fxGrid() {
   return [FX.map((_, i) => "t" + i), (f.view && f.view.acts || []).map((_, i) => "a" + i), ["share", "close"]].filter(r => r.length);
 }
 function fxRender() {
-  const f = st.fx, t = FX[f.tab], v = f.view || {lines: [], acts: []};
+  const f = st.fx, t = FX[f.tab], v = f.view || {lines: [], acts: []}, hasMap = (v.map || []).some(p => p.lat != null);
   let h = head("ZONE 기능 · 리모컨 ◀▶ 로 다른 기능") + T(72, 130, 44, t.name, "b");
   FX.forEach((x, i) => { h += B("t" + i, 72 + i * 254, 210, 236, 72, x.short, i === f.tab); });
   h += `<div class="panel" style="left:72px;top:310px;width:1776px;height:500px"></div>` +
-    `<div class="el t" style="left:110px;top:336px;width:1700px;height:450px;overflow:hidden;font-size:30px;line-height:1.55;white-space:pre-line">${esc(v.lines.filter(Boolean).slice(0, 9).join("\n"))}</div>`;
+    `<div class="el t" style="left:110px;top:336px;width:${hasMap ? 820 : 1700}px;height:450px;overflow:hidden;font-size:30px;line-height:1.55;white-space:pre-line">${esc(v.lines.filter(Boolean).slice(0, 9).join("\n"))}</div>` +
+    (hasMap ? mapBox(960, 326, 872, 468, v.map) : "");
   (v.acts || []).forEach(([label], i) => { h += B("a" + i, 72 + i * 450, 836, 430, 76, esc(label)); });
   h += B("share", 1160, 950, 420, 72, "카카오톡으로 보내기", false, !v.share) + B("close", 1600, 950, 248, 72, "닫기");
   if (f.preview) h += sharePreview(v.share);
   return h;
 }
 function fxAct(id) {
-  const f = st.fx;
+  const f = st.fx; if (!id) { render(); return; }
   if (id === "pclose") { f.preview = false; st.f = GRID().flat().indexOf("share"); }
   else if (id === "close") { st.s = st.hist.pop() || "s06"; st.f = 0; }
   else if (id === "share") { if (f.view && f.view.share) { f.preview = true; st.f = 0; } else say("보낼 문구가 아직 없어요."); }
@@ -577,18 +618,21 @@ function render() {
       if (st.info) h += `<div class="shade" style="background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 45%,rgba(0,0,0,.88))"></div>` +
         T(73, 60, 34, "LG 텔레비:ZONE", "b") + `<div class="pill" style="left:88px;top:584px;width:104px;height:38px">${st.fromZone ? "ZONE 방송" : "지금 방송"}</div>` +
         T(74, 636, 56, st.prog, "b") + T(76, 714, 30, pg.sub || (st.demo ? ZN[st.demo] + " · 대체 영상" : ""), "d") +
+        B("more3", 1150, 720, 400, 80, "✦ 이 방송 더 보기", true) + B("mp3", 1570, 720, 278, 80, "My Point") +
         `<div class="panel" style="left:72px;top:830px;width:1776px;height:130px;background:rgba(20,22,27,.78)"></div>` + strip() +
-        foot(CHANGED() ? "‘바뀜’ 표시가 오늘 고르신 취향으로 새로 들어온 방송이에요. 마음에 안 들면 되돌릴 수 있어요." : "서비스 홈을 열면 전체 편성표와 나의 ZONE을 볼 수 있어요.", 1010);
+        foot(CHANGED() ? "‘바뀜’ 표시가 오늘 고르신 취향으로 새로 들어온 방송이에요. 마음에 안 들면 되돌릴 수 있어요." : "확인을 누르면 이 방송 더 보기 · My Point. 뒤로를 누르면 정보가 사라져요.", 1010);
     } else {
       h += `<div class="shade" style="background:linear-gradient(90deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.6))"></div>` + T(72, 60, 34, "LG 텔레비:ZONE", "b") +
         `<div class="panel" style="left:1010px;top:160px;width:840px;height:760px;background:rgba(20,22,27,.94)"></div>` +
         T(1050, 196, 40, "My Point", "b") + T(1050, 266, 23, "리모컨 마이크로 질문했어요", "d") +
-        `<div class="panel" style="left:1050px;top:340px;width:520px;height:80px;background:#33373f"></div>` + `<div class="el" style="left:1086px;top:362px"><svg width="26" height="30" viewBox="0 0 26 30" style="vertical-align:-4px"><rect x="8" y="1" width="10" height="18" rx="5" fill="#f4f5f7"/><path d="M3 14a10 10 0 0 0 20 0" stroke="#f4f5f7" stroke-width="2.5" fill="none"/><line x1="13" y1="24" x2="13" y2="29" stroke="#f4f5f7" stroke-width="2.5"/></svg></div>` + T(1136, 360, 29, "저 마을은 어디예요?", "m") +
+        `<div class="panel" style="left:1050px;top:340px;width:520px;height:80px;background:#33373f"></div>` + `<div class="el" style="left:1086px;top:362px"><svg width="26" height="30" viewBox="0 0 26 30" style="vertical-align:-4px"><rect x="8" y="1" width="10" height="18" rx="5" fill="#f4f5f7"/><path d="M3 14a10 10 0 0 0 20 0" stroke="#f4f5f7" stroke-width="2.5" fill="none"/><line x1="13" y1="24" x2="13" y2="29" stroke="#f4f5f7" stroke-width="2.5"/></svg></div>` + T(1136, 360, 29, mpDish() ? "이 음식은 뭐예요?" : "저 마을은 어디예요?", "m") +
         mpAnswer() +
-        B("save", 1050, 740, 230, 76, st.saved ? "저장했어요" : "저장하기", false, !!(st.mp && st.mp.ep && !mpPlace())) + B("kakao", 1300, 740, 340, 76, "카카오톡으로 보내기") + B("close", 1660, 740, 150, 76, "닫기") +
+        (mpDish() ? B("save", 1050, 740, 230, 76, "레시피 정리") : B("save", 1050, 740, 230, 76, st.saved ? "저장했어요" : "저장하기", false, !!(st.mp && st.mp.ep && !mpPlace()))) + B("kakao", 1300, 740, 340, 76, "카카오톡으로 보내기") + B("close", 1660, 740, 150, 76, "닫기") +
         `<div class="el t d f${foc() === "adv" ? " on" : ""}" data-id="adv" style="left:1050px;top:850px;font-size:24px;padding:4px 10px;border-radius:10px;cursor:pointer">AI 여행 플래너 만들기 ›</div>` +
         T(72, 990, 24, "기본 정보 질문과 간단한 저장은 무료로 이용합니다.", "d");
       FOC.push("adv");
+      const mp = mpPlace();
+      if (mp && mp.lat != null && !(st.mp && st.mp.preview)) h += mapBox(72, 200, 880, 560, [mp]);
       if (st.mp && st.mp.preview) h += sharePreview(st.mp.share);
     }
   } else if (s === "fx") {
@@ -718,6 +762,8 @@ function act(id) {
     else { const i = +id.slice(2); if (st.plat[i] === "base") say("LG Channels는 기본으로 들어가요."); else st.plat[i] = st.plat[i] ? 0 : 1; }
   } else if (s === "s03") {
     if (id === "undo3") { st.applied[st.zi] = null; st.f = 0; say("바꾸기 전 편성으로 되돌렸어요."); api("POST /api/zones/{senior_id}/{ref}/taste/undo → 바뀜 표시 사라짐"); }
+    else if (id === "more3") { moreOfThis(); return; }
+    else if (id === "mp3") { go("s10"); }
     else st.info = !st.info;
   } else if (s === "s04") {
     if (id === "watch") { play("요리 대결 서바이벌"); api("하루표 지금 칸(취향 1순위 요리)을 바로 재생 → GET /api/schedules/{id}/now?at=…"); }
@@ -752,6 +798,8 @@ function act(id) {
     else { HOME_F(); say("알겠어요. 다음에 다시 알려 드릴게요."); }
   } else if (s === "s10") {
     if (id === "pclose") { st.mp.preview = false; st.f = 1; }
+    else if (id === "save" && mpDish()) { recipeNow(); return; }
+    else if (id === "kakao" && mpDish()) { recipeNow(true); return; }
     else if (id === "save") { mpSave(false); return; }
     else if (id === "kakao") { mpSave(true); return; }
     else if (id === "close") { st.s = "s03"; st.f = 0; }
@@ -799,8 +847,8 @@ function move(k) {
 function key(k) {
   if (k === "Escape") return back();
   if (k === "Home") return home();
-  if (k === "Enter") { if (st.s === "s03" && !(st.info && foc() === "undo3")) { st.info = !st.info; render(); return; } return act(foc()); }
-  if (st.s === "s03") { if (!st.info) { st.info = true; render(); } return; }
+  if (k === "Enter") { if (st.s === "s03" && !st.info) { st.info = true; st.f = GRID().flat().indexOf("more3"); render(); return; } return act(foc()); }
+  if (st.s === "s03" && !st.info) { st.info = true; st.f = GRID().flat().indexOf("more3"); render(); return; }
   move(k);
 }
 function api(t) { $("api").textContent = t; }
@@ -823,7 +871,8 @@ const VOICE = [
     const was = st.prog; st.demo = k; st.prog = v.program && !THEME_OF[v.program] ? v.program : `다른 ${ZN[k]} 방송`; dvBy[st.prog + "|" + k] = v; st.info = true;
     say(`‘${was}’ 대신 지금 하는 다른 ${ZN[k]} 방송으로 바꿨어요.`); render(); api(A + " → status switch (같은 시각 그 ZONE 의 다음 후보)"); }],
   ["이 방송 빼줘", () => { if (SETUP()) return; say(`‘${st.prog}’을 오늘 편성에서 뺐어요.`); render(); }],
-  ["저 장소 어디야?", () => { if (SETUP()) return; st.prog = "걸어서 세계속으로"; st.fromZone = false; go("s10"); render(); api("POST /api/commands {text:'저 장소 어디야?', program_id}"); }],
+  ["이 레시피 정리해줘", () => { if (SETUP()) return; recipeNow(); }],
+  ["저 장소 어디야?", () => { if (SETUP()) return; if (st.s !== "s03" || THEME_OF[st.prog] === "food") { st.prog = "걸어서 세계속으로"; st.fromZone = false; } go("s10"); render(); api("POST /api/commands {text:'저 장소 어디야?', program_id}"); }],
   ["여행 일정 만들어줘", () => { if (SETUP()) return; go("s11"); render(); api("POST /api/schedules/{id}/zones/my/{ref}/premium"); }],
   ["자막 켜줘", () => { say("자막을 켰어요. (지원하는 방송만)"); render(); }],
 ];
@@ -839,7 +888,7 @@ const RC_SIDE = {volUp: +1, volDown: -1, chUp: +1, chDown: -1};
 let osdTimer = 0;
 function osd(o) { st.osd = {...o, until: Date.now() + 2500}; clearTimeout(osdTimer); osdTimer = setTimeout(render, 2600); }
 function osdHtml() {
-  const o = st.osd; if (!o || Date.now() > o.until) return "";
+  const o = st.osd; if (!o || Date.now() > o.until || (o.kind === "ch" && st.s !== "s03")) return "";
   if (o.kind === "vol") return `<div class="panel" style="left:1640px;top:300px;width:200px;height:480px;background:rgba(20,22,27,.92)"></div>` +
     T(1672, 330, 30, "음량", "m") + `<div class="el" style="left:1716px;top:390px;width:48px;height:300px;border-radius:24px;background:#3a3f49;overflow:hidden">` +
     `<div style="position:absolute;left:0;bottom:0;width:48px;height:${st.vol * 3}px;background:#f4f5f7"></div></div>` +
