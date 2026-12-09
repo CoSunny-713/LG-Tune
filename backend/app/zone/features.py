@@ -66,11 +66,57 @@ def _senior(session: Session, sid: str) -> None:
         raise SeniorNotFound(sid)
 
 
+# 편성표에 없는 방송(확인 화면 예시 등)을 이름으로 부를 때 쓰는 id: title:<주제>:<날짜>:<이름>
+TITLE_ID = "title:"
+GENRE_OF = {"food": "요리", "travel": "여행", "culture": "취미"}
+
+
 def _program(session: Session, pid: str) -> Program:
+    if pid.startswith(TITLE_ID):
+        theme, day, title = (pid[len(TITLE_ID) :].split(":", 2) + ["", ""])[:3]
+        try:
+            d = date.fromisoformat(day)
+        except ValueError:
+            raise ProgramNotFound(pid) from None
+        return program_by_title(session, title, theme, d)
     p = session.get(Program, pid)
     if p is None:
         raise ProgramNotFound(pid)
     return p
+
+
+def program_by_title(session: Session, title: str, theme: str, day: date) -> Program:
+    """이름으로 방송 찾기. 편성표에 있으면 그날(없으면 가장 가까운 앞) 회차, 없으면 저장 안 하는 임시 방송.
+
+    임시 방송은 주제(theme)로 장르만 붙여 회차 정보 찾기에만 쓴다 (DB 에 안 넣음).
+    """
+    t = episode.base_title(title)
+    if not t:
+        raise ProgramNotFound(title)
+    rows = [
+        p
+        for p in session.scalars(
+            select(Program).where(Program.title.like(f"{t}%")).order_by(Program.start.desc())
+        )
+        if episode.base_title(p.title) == t
+    ]
+    if rows:
+        return next((p for p in rows if p.start.date() <= day), rows[-1])
+    if theme not in GENRE_OF:
+        raise ProgramNotFound(title)
+    g = GENRE_OF[theme]
+    start = datetime.combine(day, time(12))
+    return Program(
+        id=f"{TITLE_ID}{theme}:{day.isoformat()}:{t}",
+        channel_id="",
+        title=t,
+        series_key=t,
+        genre=g,
+        genres=[g],
+        start=start,
+        end=start + timedelta(hours=1),
+        cast=[],
+    )
 
 
 def _programs(session: Session, start: datetime, end: datetime) -> list[Program]:
@@ -93,6 +139,14 @@ def _when(t: datetime) -> str:
 
 
 # ---------------------------------------------------------------- 설정 (응원 팀·가수·식구 수)
+
+
+def who(session: Session, sid: str) -> dict:
+    """화면이 쓸 어르신 id: 그 id 가 있으면 그대로, 없으면(시연 화면 demo1 등) DB 첫 어르신."""
+    s = session.get(Senior, sid) or session.scalars(select(Senior).order_by(Senior.id)).first()
+    if s is None:
+        raise SeniorNotFound(sid)
+    return {"senior_id": s.id, "name": s.name, "asked": sid, "same": s.id == sid}
 
 
 def get_prefs(session: Session, sid: str) -> FeaturePrefs:
@@ -127,7 +181,17 @@ def put_prefs(session: Session, sid: str, p: FeaturePrefs) -> FeaturePrefs:
 
 def episode_of(session: Session, sid: str, pid: str, kinds: tuple[str, ...] | None = None) -> FeatureEpisode:
     _senior(session, sid)
-    p = _program(session, pid)
+    return _episode(session, _program(session, pid), kinds)
+
+
+def episode_by_title(
+    session: Session, sid: str, title: str, theme: str, day: date, kinds: tuple[str, ...] | None = None
+) -> FeatureEpisode:
+    _senior(session, sid)
+    return _episode(session, program_by_title(session, title, theme, day), kinds)
+
+
+def _episode(session: Session, p: Program, kinds: tuple[str, ...] | None) -> FeatureEpisode:
     ep = episode.ensure(session, p)
     base = {"program_id": p.id, "title": episode.base_title(p.title), "air_date": p.start.date().isoformat()}
     if ep is None:

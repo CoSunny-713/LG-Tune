@@ -15,7 +15,7 @@
 | `TVRemote.press("up" \| "down" \| "left" \| "right" \| "ok" \| "back" \| "home")` | 버튼 하나. 모르는 값이면 `false` |
 | `TVRemote.press("mic")` | 음성 예시 목록 열기/닫기 (시연용) |
 | `TVRemote.press("end")` | 03 재생 화면에서 '방송 끝까지 보기'. ZONE 방송이면 1시간 넘는 방송을 끝까지 본 셈 → 07 이 저절로 뜸 (그날 이미 고름·'그대로 보기'·무응답 2번·'묻지 않기'면 안 뜨고 다음 ZONE 방송) |
-| `TVRemote.press("volUp" \| "volDown" \| "chUp" \| "chDown")` | 음량 +/−, 채널 ▲▼. 확인 화면에선 TV 위 안내 한 줄만 (진짜 소리·채널 전환은 장치 연동 몫) |
+| `TVRemote.press("volUp" \| "volDown" \| "chUp" \| "chDown")` | 음량 +/− (한 번 = 1칸, 0~100, 오른쪽 음량 표시 + 시연 영상 소리도 같이) · 채널 ▲▼ (아래 채널 표의 다음·이전 방송을 바로 틀고 위에 `CH 번호` 띠, 어느 화면에서 눌러도 03 으로). 음성 "소리 키워줘"(press 를 count 번)도 같은 길. 숫자 채널 버튼은 안 만듦. 진짜 TV 음량·셋톱 채널은 장치 연동 몫 |
 | `TVRemote.say("홈 화면 보여줘")` | 음성 명령. 문장은 `TVRemote.state().voice` 목록과 같아야 함 (없으면 `false`) |
 | `TVRemote.state()` | 지금 상태 (아래 2절) |
 | `TVRemote.subscribe(fn)` | 화면이 바뀔 때마다 `fn(state)`. 폰 화면을 TV 와 맞출 때. 돌려받은 함수를 부르면 해제 |
@@ -42,7 +42,9 @@ new BroadcastChannel("tv-remote").postMessage({ tvRemote: "down" });  // 같은 
 | `fromZone` | ZONE 에서 틀었나 (끝나면 07 로 감) |
 | `infoShown` | 03 재생 화면 정보 띠가 보이나 |
 | `toast` | 화면 오른쪽 위 알림 글 (없으면 null) |
-| `lastApi` | 이 동작이 실제로 부를 API 설명 |
+| `lastApi` | 이 동작이 실제로 부를 API 설명 (ZONE 기능은 실제로 부른 API + 샘플이면 `sample=true`) |
+| `volume` | 화면 음량 0~100 (처음 30) |
+| `channel` | 지금 방송의 채널 번호 (채널 표에 없는 방송이면 null) |
 | `voice` | `say()` 에 쓸 수 있는 문장 목록 |
 
 ## 3. 화면별 키
@@ -57,17 +59,42 @@ new BroadcastChannel("tv-remote").postMessage({ tvRemote: "down" });  // 같은 
 | s03 자동 재생 | (없음) · 오늘 취향을 고른 ZONE 방송 중이면 `undo3` | 정보 띠 보이기/숨기기 · `undo3` 에선 되돌리기 | 정보 띠 숨기기 | 평소 `GET /api/schedules/{senior_id}` (팀 하루표). ZONE 방송 중이면 띠에 그 ZONE 편성 `GET /api/zones/{senior_id}/{ref}` — `items[].changed` 칸은 색 + '바뀜' 글자, 되돌리기 `POST …/taste/undo` (되돌리기 자리는 추천안, 확정 전) |
 | s04 홈 | `nz` `nt` `nmic` · `watch` `sched` · `all` · ZONE 타일 `z2`(오늘 뭐 먹지?) `z1`(훌쩍 떠나고 싶은 오후) `z0`(그 시절 우리가 사랑한 방송) `z3`(주말에 뭐 배워볼까?) (조합 ZONE 더하면 `znew` 맨 앞) · `resume` | ZONE 탐색 · 내 취향 관리 · 지금 시청 · 편성표 · 추천 ZONE · ZONE 열기 · 이어보기 | s03 | `GET /api/zones/{senior_id}?at=` |
 | s05 전체 편성표 | `watch` · `l0`~`l4` | 그 방송 재생 → 03 | s04 | `GET /api/schedules/{senior_id}` |
-| s06 ZONE | `start` `fork` · `c0`~ | ZONE 방송 시작 · 취향 더하기·넓히기 · 그 방송 재생 | s04 | `GET /api/zones/{senior_id}/{ref}?at=` |
+| s06 ZONE | `start` `fork` `more` · `c0`~ | ZONE 방송 시작 · 취향 더하기·넓히기 · 이 ZONE 기능 → fx · 그 방송 재생 | s04 | `GET /api/zones/{senior_id}/{ref}?at=` |
+| fx ZONE 기능 | `t0`~`t6` (기능 칸) · `a0`~ (결과에 딸린 동작) · `share` `close` (미리 보기 중엔 `pclose`) | 기능 바꾸기 · 레시피·인원수·장소 저장·지우기·다른 방송 · 카카오톡 문구 미리 보기 · 닫기 | 미리 보기 닫기, 아니면 s06 | 아래 '확인 화면이 부르는 ZONE 기능 API' |
 | s07 취향 더하기·넓히기 | `deeper` `wider` · `keep` (저절로 떴을 땐 + `skip7`) | 고르기 → 03 (다음 ZONE 방송, 띠에 바뀐 칸) · 그대로 · 건너뛰기 | 저절로 떴으면 건너뛰기와 같음, 아니면 s06 | 띄울지 `GET …/{ref}/taste/ask?program_id=&watched_min=` → `countdown_sec`(30) 동안 건너뛰기 버튼이 차오르고 다 차면 `POST …/taste {direction:"skip"}`. 고르기 `POST …/taste {direction}` |
 | s08 바뀐 편성 확인 | (흐름에서 빠짐, 12/8 밤) | 바뀐 칸은 03 띠에서 보여 줌 | | |
 | s09 추천 ZONE | `add` `later` | 내 ZONE 에 추가 → 06 · 나중에 → 04 | s04 | `POST /api/zones/{senior_id}/mix` · `…/mix/reject` |
-| s10 My Point | `save` `kakao` `close` · `adv` | 저장하기 · 카카오톡으로 보내기 · 닫기 · 고급 기능 → 11 | s03 | 아직 없음 (저장·카카오톡 공유 백엔드 없음) |
+| s10 My Point | `save` `kakao` `close` · `adv` (미리 보기 중엔 `pclose`) | 저장하기 · 카카오톡으로 보내기(보낼 문구 미리 보기) · 닫기 · 고급 기능 → 11 | 미리 보기 닫기, 아니면 s03 | 들어올 때 `GET …/features/where?title=<보던 방송>&theme=travel` · 저장 `POST …/features/places {name, program_id}` · 카카오톡 `GET …/features/places` 의 `share_text` (실제 전송 없음) |
 | s11 고급 기능 제안 | `make` `skip` | 만들기 → 12 · 건너뛰기 | s10 | 아직 없음 |
 | s12 이용권 | `o0` `o1` `o2` | 광고 보고 무료 · 1회 구매 · 구독 | s11 | 아직 없음 (가짜 결제) |
 | s13 결과물 | `thinq` · `tv` | ThinQ 저장 · TV 로 보기 | s03 | 아직 없음 |
 
 ZONE `ref`: `theme:food`(오늘 뭐 먹지?) · `theme:travel`(훌쩍 떠나고 싶은 오후) · `theme:memory`(그 시절 우리가 사랑한 방송, 트로트 포함) · `theme:culture`(주말에 뭐 배워볼까?) · 조합 ZONE 은 `zone:<번호>` (이름 예: 주말에 옛 동네로 떠나는 날). '묻지 않기' 설정은 `GET·PUT /api/zones/{senior_id}/settings`.
 화면 타일 순서 `z2 z0 z1 z3` 는 확인 화면 안 예시 데이터 순서라서 그렇고, 실제 앱은 API 가 준 `zones` 순서대로 그리면 된다.
+
+### 채널 표 (확인 화면 예시)
+
+| CH | 5 | 7 | 9 | 11 | 13 | 15 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 방송 | 동네 한 바퀴 | 한국인의 밥상 | 불후의 명곡 | 걸어서 세계속으로 | 나 혼자 산다 | 동물의 왕국 |
+
+직접 돌린 채널이라 ZONE 방송이 아님(`fromZone=false`) → 12/1 결정대로 그 시간대 자동 편성은 멈추고, 끝날 때쯤 예고 띠로 하루표 복귀.
+
+### 확인 화면이 부르는 ZONE 기능 API
+
+백엔드가 화면을 내줄 때(`http://localhost:8000/api/zones/demo1/voice/tv`)만 진짜로 부른다. 파일로 열면(Live Server·artifact) "서버 없이 연 화면" 안내가 나온다.
+어르신 id 는 `GET /api/zones/{id}/features/who` 로 받는다 (`demo1` 처럼 DB 에 없으면 DB 첫 어르신). 외부 연결 기본값은 가짜(시연 샘플) → `sample=true` 는 TV 밖 API 줄에만 표시.
+
+| 기능 칸 | 부르는 API |
+| --- | --- |
+| 레시피·장보기 | `GET …/features/where?title=&theme=food` → 음식 고르면 `POST …/features/recipe {dish, program_id, servings?}` (일반 요리법 + 장보기 `share_text`) |
+| 가고 싶은 곳 | `GET …/features/where?title=&theme=travel` → `POST …/features/places` · `GET …/features/places` · `DELETE …/features/places/{id}` |
+| 최애·공연 | `GET …/features/favorites` · `GET …/features/concerts` · `GET·PUT …/features/prefs` (가수 정하기) |
+| 취미 가이드 | `POST …/features/hobby {topic}` |
+| 문화 탐방 | `GET …/features/culture-note?title=&theme=culture` (+ 장소 저장) |
+| 팬 캘린더 · 운동 기록 | `GET …/features/fan-calendar` · `GET …/features/exercise` |
+
+`title=` 는 편성표 id 대신 방송 이름: 편성표에 있으면 그날 회차, 없으면(확인 화면 예시 방송) 저장 안 하는 임시 방송으로 회차 정보를 찾고 `program_id = title:<주제>:<날짜>:<이름>` 을 돌려준다. 이 id 로 레시피·장소 저장을 그대로 부르면 된다.
 
 ## 4. 백엔드 API 모양
 

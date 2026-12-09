@@ -203,6 +203,13 @@ class SavedPlace(FeaturePlace):
     sample: bool = False
 
 
+class FeatureWho(BaseModel):
+    senior_id: str = Field(description="기능 API 에 쓸 어르신 id")
+    name: str
+    asked: str = Field(description="화면이 물은 id")
+    same: bool = Field(description="false 면 물은 id 가 DB 에 없어 첫 어르신으로 대신함")
+
+
 class PlaceSaveRequest(BaseModel):
     name: str
     program_id: str | None = Field(
