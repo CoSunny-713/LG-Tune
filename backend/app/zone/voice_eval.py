@@ -7,6 +7,7 @@
     uv run python -m app.zone.voice_eval --only fresh2   # 한 묶음만
 
 fresh2 = 12/9 에 규칙·지시문을 안 본 채 따로 쓴 200문장 (맞추는 데 쓰지 않음).
+stt = 12/9, 브라우저 받아쓰기가 잘못 들었을 법한 글자(비슷한 소리의 다른 낱말)로 따로 쓴 묶음 (맞추는 데 쓰지 않음).
 
 dev = 규칙을 맞출 때 본 문장, held = 규칙을 쓰기 전에 적어 두고 맞출 때 안 본 문장(이 숫자가 진짜에 가깝다).
 """
@@ -101,7 +102,7 @@ def _run(coro):
 def label(a: voice.Action) -> str:
     if a.intent == "zone_on":
         return f"zone_on:{a.zone.parts[0] if a.zone else '?'}"
-    return f"caption:{a.value}" if a.intent == "caption" else a.intent
+    return f"{a.intent}:{a.value}" if a.value else a.intent
 
 
 def judge(text: str, want: str, llm=None) -> tuple[str, str]:
@@ -165,7 +166,7 @@ if __name__ == "__main__":
     ap.add_argument("--llm", action="store_true")
     ap.add_argument("--fails", action="store_true")
     ap.add_argument("--cases", type=Path, default=CASES)
-    ap.add_argument("--only", help="이 묶음만 (dev·held·blind·fresh·fresh2)")
+    ap.add_argument("--only", help="이 묶음만 (dev·held·blind·fresh·fresh2·stt)")
     ap.add_argument("--save-llm", type=Path, help="진짜 LLM 이 한 답을 이 json 에 적어 둠 (문장→답)")
     ap.add_argument("--llm-cache", type=Path, help="문장→LLM 답 을 미리 받아 둔 json (키 없이 다시 잴 때)")
     args = ap.parse_args()

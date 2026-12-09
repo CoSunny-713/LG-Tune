@@ -493,7 +493,7 @@ export interface components {
              * Intent
              * @enum {string}
              */
-            intent: "zone_on" | "more_like" | "other_mood" | "exclude" | "go_back" | "help" | "caption" | "where" | "recipe";
+            intent: "zone_on" | "more_like" | "other_mood" | "exclude" | "go_back" | "help" | "caption" | "where" | "recipe" | "volume" | "channel" | "home" | "screen_back";
             /**
              * Zone Ref
              * @description zone_on 일 때 틀 ZONE (theme:trot | zone:3)
@@ -503,9 +503,20 @@ export interface components {
             zone_name?: string | null;
             /**
              * Value
-             * @description caption 일 때 켜기·끄기
+             * @description caption 켜기·끄기(on|off), volume·channel 올리기·내리기(up|down)
              */
-            value?: ("on" | "off") | null;
+            value?: ("on" | "off" | "up" | "down") | null;
+            /**
+             * Press
+             * @description 리모컨 버튼으로 되는 일이면 TVRemote.press 에 넣을 값 (volUp·volDown·chUp·chDown·home·back)
+             */
+            press?: string | null;
+            /**
+             * Count
+             * @description press 를 몇 번 누를지 (소리: 기본 2칸, 조금 1, 많이 5, 말한 숫자 최대 10)
+             * @default 1
+             */
+            count: number;
             /**
              * Screen
              * @description 확인 화면에서 갈 화면 id (없으면 그대로)
