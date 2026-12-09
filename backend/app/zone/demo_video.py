@@ -5,7 +5,8 @@
 
 고르는 규칙 (assign):
 1. 칸 제목에 영상의 프로그램 이름이 들어 있으면 그 영상 (한국인의 밥상 칸 → 한국인의 밥상 영상)
-2. 아니면 그 칸의 테마 영상 중 아직 안 쓴 것을 차례로 (시작 자리는 날짜마다 다름 → 날마다 다른 영상)
+2. 아니면 그 칸의 테마 영상 중 아직 안 쓴 것을 차례로 (시작 자리는 날짜마다 다름 → 날마다 다른 영상).
+   이때 같은 편성에 있는 다른 칸의 프로그램 영상은 맨 뒤로 미룸 ('요리 대결' 칸에 다음 방송인 한국인의 밥상 영상이 나오지 않게)
 3. 한 번 응답 안에서는 같은 영상을 다시 안 씀. 테마 영상을 다 썼을 때만 처음부터 다시 돎
 4. 테마가 없는 칸(어린이 등)은 영상 없음 (None) → 화면은 그림 그대로
 
@@ -106,6 +107,12 @@ def assign(
     """칸마다 대체 영상 하나. slots = [(제목, 테마 키들)], prefer = 이 ZONE 의 테마(먼저 봄)."""
     pool, used, out = by_zone(), set(), []
     cursor = {k: (day.toordinal() * 5) % len(vs) for k, vs in pool.items()}
+    titles = [norm(t) for t, _ in slots]
+
+    def held(v: DemoVideo, t: str) -> bool:  # 다른 칸의 프로그램 영상인가
+        p = norm(v.program)
+        return bool(p) and p not in t and any(p in x for x in titles)
+
     for title, themes in slots:
         own = [k for k in themes if k in pool]
         first = [k for k in (prefer or []) if k in pool and (k in own or not own)]
@@ -119,7 +126,8 @@ def assign(
             k = keys[0]
             vs, n = pool[k], len(pool[k])
             order = [vs[(cursor[k] + i) % n] for i in range(n)]
-            pick = next((v for v in order if v.id not in used), order[0])
+            free = [v for v in order if v.id not in used]
+            pick = next((v for v in free if not held(v, t)), free[0] if free else order[0])
             cursor[k] = (vs.index(pick) + 1) % n
         if pick:
             used.add(pick.id)
@@ -127,10 +135,16 @@ def assign(
     return out
 
 
-def match(title: str, genres: list[str] | None, day: date, seq: int = 0) -> DemoVideo | None:
-    """칸 하나만 물을 때 (하루표 화면). seq = 그 칸이 하루표에서 몇 번째인지 → 같은 장르 칸끼리 안 겹치게."""
+def match(
+    title: str, genres: list[str] | None, day: date, seq: int = 0, exclude: list[str] | None = None
+) -> DemoVideo | None:
+    """칸 하나만 물을 때 (하루표 화면). seq = 그 칸이 하루표에서 몇 번째인지 → 같은 장르 칸끼리 안 겹치게.
+
+    exclude = 빼고 고를 영상 ID ("이거 말고 딴 거" — 지금까지 튼 영상을 넘기면 같은 장르의 다른 영상).
+    """
     themes = themes_for(title, genres)
-    pool = by_zone()
+    skip = set(exclude or [])
+    pool = {k: tuple(v for v in vs if v.id not in skip) or vs for k, vs in by_zone().items()}
     keys = [k for k in themes if k in pool]
     if not keys:
         return None

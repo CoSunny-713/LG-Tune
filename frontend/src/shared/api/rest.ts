@@ -1172,6 +1172,8 @@ export interface operations {
                 genre?: string[] | null;
                 date?: string | null;
                 seq?: number;
+                /** @description 빼고 고를 영상 ID (이거 말고 딴 거) */
+                exclude?: string[] | null;
             };
             header?: never;
             path?: never;

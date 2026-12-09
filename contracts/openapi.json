@@ -176,6 +176,27 @@
               "default": 0,
               "title": "Seq"
             }
+          },
+          {
+            "name": "exclude",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "빼고 고를 영상 ID (이거 말고 딴 거)",
+              "title": "Exclude"
+            },
+            "description": "빼고 고를 영상 ID (이거 말고 딴 거)"
           }
         ],
         "responses": {

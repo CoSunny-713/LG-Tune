@@ -333,7 +333,10 @@ function dvNext(theme, title = "") {
   const vs = dvPool(theme); if (!vs.length) return null;
   let v = title && vs.find(x => x.program && dvNorm(title).includes(dvNorm(x.program)) && !dvUsed.has(x.id));
   if (!v) { const n = vs.length, c = (dvCursor[theme] ?? Math.floor(Date.now() / 864e5) * 5) % n, order = vs.map((_, i) => vs[(c + i) % n]);
-    v = order.find(x => !dvUsed.has(x.id)); if (!v) { vs.forEach(x => dvUsed.delete(x.id)); v = order[0]; }
+    // 다른 칸의 프로그램 영상은 맨 뒤로 ('요리 대결' 칸에 다음 방송인 한국인의 밥상 영상이 나오지 않게)
+    const held = x => x.program && !dvNorm(title).includes(dvNorm(x.program)) && Object.keys(THEME_OF).some(t => dvNorm(t).includes(dvNorm(x.program)));
+    const free = order.filter(x => !dvUsed.has(x.id));
+    v = (title ? free.find(x => !held(x)) : null) || free[0]; if (!v) { vs.forEach(x => dvUsed.delete(x.id)); v = order[0]; }
     dvCursor[theme] = (vs.indexOf(v) + 1) % n; }
   dvUsed.add(v.id); return v;
 }
@@ -652,6 +655,10 @@ const VOICE = [
   ["요리 ZONE 열어줘", () => { if (!SETUP()) { st.zone = null; st.zi = 2; go("s06"); render(); } }],
   ["다음 방송 틀어줘", () => { if (SETUP()) return; const i = DAY.findIndex(d => d[1] === st.prog); play(DAY[(i + 1) % DAY.length][1], st.fromZone); render(); }],
   ["다른 분위기 추천해줘", () => { if (SETUP()) return; st.zone = null; st.zi = 0; st.fromZone = true; st.askDone = "wider"; st.applied[0] = "wider"; nextInZone("‘취향 넓히기’를 반영했어요."); st.info = true; render(); }],
+  // 이거 말고 딴 거: 같은 시간 같은 장르의 다른 방송으로 (편성은 그대로, 이 칸만 바뀜). 대체 영상도 같은 장르 다른 영상으로
+  ["이거 말고 딴 거 볼래", () => { if (SETUP() || st.s !== "s03") return; const k = curTheme(), v = dvNext(k); if (!v) return;
+    const was = st.prog; st.demo = k; st.prog = v.program && !THEME_OF[v.program] ? v.program : `다른 ${ZN[k]} 방송`; dvBy[st.prog + "|" + k] = v; st.info = true;
+    say(`‘${was}’ 대신 지금 하는 다른 ${ZN[k]} 방송으로 바꿨어요.`); render(); api("GET /api/zones/demo-videos/match?title=…&exclude=<지금까지 튼 영상> · 실제 방송은 같은 시간 그 ZONE 의 다음 후보"); }],
   ["이 방송 빼줘", () => { if (SETUP()) return; say(`‘${st.prog}’을 오늘 편성에서 뺐어요.`); render(); }],
   ["저 장소 어디야?", () => { if (SETUP()) return; st.prog = "걸어서 세계속으로"; st.fromZone = false; go("s10"); render(); api("POST /api/commands {text:'저 장소 어디야?', program_id}"); }],
   ["여행 일정 만들어줘", () => { if (SETUP()) return; go("s11"); render(); api("POST /api/schedules/{id}/zones/my/{ref}/premium"); }],

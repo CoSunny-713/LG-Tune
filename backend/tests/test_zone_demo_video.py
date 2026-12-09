@@ -88,3 +88,14 @@ def test_preview_pages_served_with_video_list_inlined():
         html = c.get(f"/api/zones/demo1/voice/{path}").text
         assert "window.DEMO_VIDEOS = " in html and 'src="demo-videos.js"' not in html
         assert dv.NOTICE in html
+
+
+def test_other_slots_program_video_is_held_back_and_exclude_gives_another():
+    picks = dv.assign(
+        [("요리 대결 서바이벌", ["food"]), ("한국인의 밥상", ["food"]), ("백반기행", ["food"])], DAY, ["food"]
+    )
+    assert picks[0].program not in ("한국인의 밥상", "백반기행")  # 다음 방송의 영상이 먼저 나오지 않게
+    assert picks[1].program == "한국인의 밥상" and picks[2].program == "백반기행"
+    a = dv.match("요리 방송", ["요리"], DAY)
+    b = dv.match("요리 방송", ["요리"], DAY, exclude=[a.id])
+    assert b.zone == "food" and b.id != a.id

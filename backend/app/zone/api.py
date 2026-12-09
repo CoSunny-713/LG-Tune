@@ -13,7 +13,7 @@ POST   /api/zones/{senior_id}/{ref}/show?date=          숨긴 ZONE 을 앞에 �
 DELETE /api/zones/{senior_id}/{ref}?date=               조합 ZONE 지우기 · 테마 숨기기
 POST   /api/zones/{senior_id}/voice · /voice/audio      음성 명령 뜻 파악 (voice_api.py)
 GET    /api/zones/demo-videos?zone=                     시연용 대체 영상 목록 (유튜브 공식 채널, 실제 방송 아님 — demo_video.py)
-GET    /api/zones/demo-videos/match?title=&genre=&date=&seq=   칸 하나(하루표)에 틀 대체 영상
+GET    /api/zones/demo-videos/match?title=&genre=&date=&seq=&exclude=   칸 하나(하루표)에 틀 대체 영상 (exclude = 이거 말고 딴 거)
 GET    /api/zones/{senior_id}/{ref}/videos?date=&at=    ZONE 편성 칸마다 틀 대체 영상
 """
 
@@ -73,8 +73,9 @@ def demo_video_match(
     genre: Annotated[list[str] | None, Query()] = None,
     day: Day = None,
     seq: Annotated[int, Query(ge=0)] = 0,
+    exclude: Annotated[list[str] | None, Query(description="빼고 고를 영상 ID (이거 말고 딴 거)")] = None,
 ) -> demo_video.DemoVideo | None:
-    return demo_video.match(title, genre, _day(day), seq)
+    return demo_video.match(title, genre, _day(day), seq, exclude)
 
 
 @router.get("/{senior_id}", response_model=ZoneListResponse)
