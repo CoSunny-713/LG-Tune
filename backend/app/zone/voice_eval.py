@@ -2,7 +2,7 @@
 
     uv run python -m app.zone.voice_eval            # 규칙만 (무료·네트워크 없음)
     uv run python -m app.zone.voice_eval --fails    # 틀린 문장도 보여 줌
-    uv run python -m app.zone.voice_eval --llm      # 규칙이 모르는 말은 LLM 에게 (.env 의 LLM_PROVIDER·키 필요, 유료)
+    uv run python -m app.zone.voice_eval --llm      # 진짜 LLM 포함 (.env 의 LLM_PROVIDER·키 필요, 유료). 끝에 호출 성공·오류 수가 나옴
 
 dev = 규칙을 맞출 때 본 문장, held = 규칙을 쓰기 전에 적어 두고 맞출 때 안 본 문장(이 숫자가 진짜에 가깝다).
 """
@@ -30,6 +30,52 @@ class CachedLLM:
         return self.answers[messages[-1].text]
 
 
+class Watch:
+    """진짜 LLM 호출을 센다. voice.understand 는 실패를 조용히 규칙으로 넘기므로, 잴 때는 여기서 드러낸다."""
+
+    def __init__(self, llm) -> None:
+        self.llm, self.ok, self.late, self.odd, self.errors = llm, 0, 0, 0, []
+
+    async def reply(self, system: str, messages: list) -> str:
+        try:
+            answer = await self.llm.reply(system, messages)
+        except asyncio.CancelledError:  # 제한 시간(3초)을 넘겨 끊김
+            self.late += 1
+            raise
+        except Exception as e:
+            self.errors.append(f"{type(e).__name__}: {str(e)[:300]}")
+            raise
+        if voice.from_llm(answer, ZONES) is None:  # 이름표가 아닌 답 (가짜 LLM 이거나 지시를 안 따름)
+            self.odd += 1
+        else:
+            self.ok += 1
+        return answer
+
+    def report(self) -> None:
+        bad = len(self.errors) + self.late + self.odd
+        print(
+            f"\nLLM 호출 {self.ok + bad}: 성공 {self.ok} · 오류 {len(self.errors)} · "
+            f"늦음(3초 넘김) {self.late} · 못 쓰는 답 {self.odd}"
+        )
+        if bad:
+            print(
+                "  ⚠ 오류·늦음·못 쓰는 답인 문장은 규칙만으로 답한 것이라, 위 숫자는 LLM 포함 숫자가 아니에요."
+            )
+        for e in list(dict.fromkeys(self.errors))[:3]:
+            print(f"  오류 예: {e}")
+
+
+_LOOP: asyncio.AbstractEventLoop | None = None
+
+
+def _run(coro):
+    """한 이벤트 루프를 계속 쓴다 (문장마다 새 루프를 만들면 LLM 연결이 닫힌 루프에 묶여 오류가 난다)."""
+    global _LOOP
+    if _LOOP is None:
+        _LOOP = asyncio.new_event_loop()
+    return _LOOP.run_until_complete(coro)
+
+
 def label(a: voice.Action) -> str:
     if a.intent == "zone_on":
         return f"zone_on:{a.zone.parts[0] if a.zone else '?'}"
@@ -38,7 +84,7 @@ def label(a: voice.Action) -> str:
 
 def judge(text: str, want: str, llm=None) -> tuple[str, str]:
     """(판정, 엔진 답). 판정 = ok 맞게 실행 · ask_ok 맞게 되물음 · ask_wrong 틀리게 되물음 · miss 못 알아들음 · bad 틀리게 실행"""
-    p = asyncio.run(voice.understand(text, ZONES, llm=llm))
+    p = _run(voice.understand(text, ZONES, llm=llm))
     got = "+".join(label(a) for a in p.actions) or "none"
     for old, new in voice.FALLBACK.items():  # 트로트 ZONE 이 따로 없으면 합쳐진 ZONE 이 정답
         if not any(z.parts == (old,) for z in ZONES):
@@ -96,7 +142,13 @@ if __name__ == "__main__":
         from ..llm import make_llm
         from ..settings import settings
 
-        llm = make_llm(settings)
+        llm = Watch(make_llm(settings))
+        print(
+            f"LLM_PROVIDER={settings.llm_provider} · 모델 {settings.claude_realtime_model} · "
+            f"키 {'있음' if settings.anthropic_api_key else '없음'} · 어댑터 {type(llm.llm).__name__}"
+        )
     if args.llm_cache:
         llm = CachedLLM(json.loads(args.llm_cache.read_text(encoding="utf-8")))
     run(llm, args.fails, args.cases)
+    if isinstance(llm, Watch):
+        llm.report()
