@@ -164,9 +164,10 @@ def make_team_engine(schema: str) -> Engine:
         conn.commit()
         return conn
 
-    engine = create_engine("postgresql+psycopg://", creator=creator).execution_options(
-        schema_translate_map={None: schema}
-    )
+    # 연결 풀: 서버가 엔진을 계속 쓰므로, 끊긴 연결은 꺼내기 전에 확인(pre_ping)하고 5분 지나면 새로 맺음
+    engine = create_engine(
+        "postgresql+psycopg://", creator=creator, pool_pre_ping=True, pool_recycle=300
+    ).execution_options(schema_translate_map={None: schema})
     event.listen(engine, "before_cursor_execute", lambda _c, _cur, stmt, *_a: refuse_public_write(stmt))
     print(f"엔진 DB: 팀 DB 스키마 '{schema}' (public 쓰기 거부)", flush=True)
     return engine

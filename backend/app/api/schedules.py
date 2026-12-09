@@ -7,8 +7,11 @@ GET /api/schedules/{senior_id}/view?date= → 개발용 "엔진 확인 화면"(H
 API 약속(contracts)에 안 들어가게 include_in_schema=False. 엔진은 고치지 않고 엔진 함수를 불러 계산한다.
 """
 
+import asyncio
 import json
-from collections.abc import Iterator
+import threading
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Annotated
@@ -17,7 +20,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import HTMLResponse
 from sqlalchemy import func, inspect, select
 from sqlalchemy.engine import Engine
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from ..contracts.rest import ScheduleResponse
 from ..engine.genres import genres_of
@@ -28,6 +31,7 @@ from ..engine.scoring import score_program
 from ..engine.service import SeniorNotFound
 from ..engine_v2 import switch
 from ..models.db import (
+    TEAM_PREFIX,
     Base,
     Program,
     Senior,
@@ -42,28 +46,78 @@ from ..settings import settings
 
 DEMO_DATE = date(2026, 12, 1)  # 시연일
 
-router = APIRouter(prefix="/api/schedules", tags=["schedules"])
-
 
 def open_session(db_path: str | Path) -> Iterator[Session]:
     """db_path 의 DB 를 열어 세션을 준다. 표가 없으면 만들고, 어르신이 한 명도 없으면 샘플을 넣는다.
-    DB 구조가 바뀐 뒤의 옛날 DB 파일이면 'pnpm sample' 로 다시 만들라고 안내한다."""
+    DB 구조가 바뀐 뒤의 옛날 DB 파일이면 'pnpm sample' 로 다시 만들라고 안내한다.
+
+    팀 DB("team:스키마", 먼 서버)는 엔진(연결 풀)을 한 번만 만들어 계속 쓰고, 표 검사도 그때 한 번만 한다.
+    로컬 SQLite 파일은 예전처럼 요청마다 열고 닫는다 (가깝고 빠름, 요청 사이에 파일을 새로 만들 수 있음)."""
+    if str(db_path).startswith(TEAM_PREFIX):
+        with _team_sessions(str(db_path))() as session:
+            yield session
+        return
     engine = make_engine(db_path)
     try:
-        init_db(engine)
-        missing = missing_columns(engine)
-        if missing:
-            raise HTTPException(
-                500,
-                f"DB 구조가 옛날 거예요 ({', '.join(missing)} 없음). "
-                "루트 폴더에서 `pnpm sample` 로 다시 만들어 주세요 (샘플을 새로 넣음)",
-            )
+        check_db(engine)
         with make_session_factory(engine)() as session:
-            if session.scalar(select(func.count()).select_from(Senior)) == 0:
-                load_sample(session)
             yield session
     finally:
         engine.dispose()  # 요청마다 파일 연결을 닫음 (Windows 파일 잠금 방지)
+
+
+def check_db(engine: Engine) -> None:
+    """표 만들기·옛날 구조 검사·빈 DB 면 샘플 넣기."""
+    init_db(engine)
+    missing = missing_columns(engine)
+    if missing:
+        raise HTTPException(
+            500,
+            f"DB 구조가 옛날 거예요 ({', '.join(missing)} 없음). "
+            "루트 폴더에서 `pnpm sample` 로 다시 만들어 주세요 (샘플을 새로 넣음)",
+        )
+    with make_session_factory(engine)() as session:
+        if session.scalar(select(func.count()).select_from(Senior)) == 0:
+            load_sample(session)
+
+
+_team: dict[str, sessionmaker] = {}  # "team:a_dev" → 세션 공장 (엔진·연결 풀은 서버가 꺼질 때까지 유지)
+_team_lock = threading.Lock()
+
+
+def _team_sessions(target: str) -> sessionmaker:
+    """팀 DB 엔진을 처음 한 번만 만들고 검사한다. 검사가 실패하면 저장하지 않아 다음 요청 때 다시 한다."""
+    with _team_lock:
+        factory = _team.get(target)
+        if factory is None:
+            engine = make_engine(target)
+            try:
+                check_db(engine)
+            except BaseException:
+                engine.dispose()
+                raise
+            factory = _team[target] = make_session_factory(engine)
+        return factory
+
+
+def close_team_engines() -> None:
+    with _team_lock:
+        for factory in _team.values():
+            factory.kw["bind"].dispose()
+        _team.clear()
+
+
+@asynccontextmanager
+async def lifespan(_app: object) -> AsyncIterator[None]:
+    """서버 켤 때 팀 DB 엔진을 미리 만들고 표를 검사한다 (첫 요청이 그 시간을 안 기다리게).
+    실패해도 서버는 켜고, 첫 요청 때 다시 시도한다."""
+    if settings.engine_db_schema:
+        try:
+            await asyncio.to_thread(_team_sessions, f"{TEAM_PREFIX}{settings.engine_db_schema}")
+        except Exception as e:  # noqa: BLE001 — 주소가 섞일 수 있어 종류만
+            print(f"팀 DB 미리 열기 실패 ({type(e).__name__}) — 첫 요청 때 다시 시도", flush=True)
+    yield
+    close_team_engines()
 
 
 def missing_columns(engine: Engine) -> list[str]:
@@ -78,8 +132,13 @@ def missing_columns(engine: Engine) -> list[str]:
 
 
 def get_session() -> Iterator[Session]:
-    target = f"team:{settings.engine_db_schema}" if settings.engine_db_schema else settings.mymode_db_path
+    target = (
+        f"{TEAM_PREFIX}{settings.engine_db_schema}" if settings.engine_db_schema else settings.mymode_db_path
+    )
     yield from open_session(target)
+
+
+router = APIRouter(prefix="/api/schedules", tags=["schedules"], lifespan=lifespan)
 
 
 @router.get("/{senior_id}", response_model=ScheduleResponse)
