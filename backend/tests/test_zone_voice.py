@@ -1,0 +1,160 @@
+"""음성 명령 뜻 파악 (app/zone/voice): 9개 명령 · 변칙 발화 · 되묻기 · 범위 밖 안내 · 오작동 0."""
+
+import asyncio
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.api.schedules import get_session, open_session
+from app.main import app
+from app.zone import voice
+from app.zone.voice_eval import CASES, LLM_CACHE, ZONES, CachedLLM, judge
+
+
+def cases(split):
+    data = json.loads(CASES.read_text(encoding="utf-8"))[split]
+    return [(kind, text, want) for kind, rows in data.items() for text, want in rows]
+
+
+@pytest.mark.parametrize(("kind", "text", "want"), cases("dev") + cases("held") + cases("blind"))
+def test_never_does_wrong_thing(kind, text, want):
+    """틀리게 실행(bad)은 한 건도 없어야 한다. 못 알아들음·되묻기는 허용."""
+    verdict, got = judge(text, want)
+    assert verdict != "bad", f"[{kind}] “{text}” 기대 {want} / 답 {got}"
+
+
+@pytest.mark.parametrize("split", ["dev", "held", "blind"])
+def test_accuracy(split):
+    rows = cases(split)
+    good = sum(judge(t, w)[0] in ("ok", "ask_ok") for _, t, w in rows)
+    assert good / len(rows) >= 0.97, f"{split}: {good}/{len(rows)}"
+
+
+def run(text, **kw):
+    return asyncio.run(voice.understand(text, ZONES, **kw))
+
+
+def test_nine_commands():
+    want = {
+        "추억여행 ZONE 틀어줘": "zone_on",
+        "이런 방송 더 보여줘": "more_like",
+        "다른 분위기로 추천해줘": "other_mood",
+        "이 방송은 빼줘": "exclude",
+        "아까 보던 방송으로 돌아가 줘": "go_back",
+        "이거 어떻게 하는 거야?": "help",
+        "자막 켜줘": "caption",
+        "여기 어디야?": "where",
+        "이 레시피 정리해줘": "recipe",
+    }
+    for text, intent in want.items():
+        p = run(text)
+        assert (p.status, p.actions[0].intent, p.via) == ("do", intent, "rule"), text
+    assert run("추억여행 ZONE 틀어줘").actions[0].zone.ref == "theme:memory"
+    for said, ref in {
+        "오늘 뭐 먹지 존 틀어줘": "theme:food",
+        "훌쩍 떠나고 싶은 오후 존 틀어줘": "theme:travel",
+        "그 시절 우리가 사랑한 방송 존 틀어줘": "theme:memory",
+        "주말에 뭐 배워볼까 존 틀어줘": "theme:culture",
+        "뭐 먹지 존 켜줘": "theme:food",
+    }.items():
+        p = run(said)
+        assert (p.status, p.actions[0].zone.ref) == ("do", ref), said
+
+
+def test_confirm_then_yes_no():
+    p = run("말소리가 잘 안 들려 뭐라는지 모르겠네")  # 돌려 말함 → 실행 말고 되묻기
+    assert p.status == "confirm" and p.say.endswith("?")
+    assert run("응 그래", pending=p.actions[0]).status == "do"
+    assert run("아니 됐어", pending=p.actions[0]).status == "cancel"
+    # 되물은 뒤 다른 명령을 말하면 그 명령을 따른다
+    assert run("여기 어디야", pending=p.actions[0]).actions[0].intent == "where"
+
+
+def test_out_of_scope_noise_rude():
+    assert run("오늘 날씨 어때").status == "guide"
+    assert run("").status == "retry"
+    assert run("시청해 주셔서 감사합니다").status == "retry"  # 조용할 때 STT 가 지어내는 말
+    assert "죄송" in run("이 멍청한 기계야").say
+
+
+class StubLLM:
+    def __init__(self, answer):
+        self.answer, self.calls = answer, 0
+
+    async def reply(self, system, messages):
+        self.calls += 1
+        return self.answer
+
+
+def test_llm_judges_everything_but_short_clear_commands():
+    llm = StubLLM("caption:on")
+    assert run("자막 켜줘", llm=llm).via == "rule" and llm.calls == 0  # 짧고 또렷하면 LLM 안 부름
+    p = run("글자가 보였으면 좋겠구먼", llm=llm)
+    assert (p.status, p.via, p.actions[0].value, llm.calls) == ("do", "llm", "on", 1)
+    # 규칙이 명령이라 봐도 LLM 이 아니라 하면 실행 안 함 ("자막 켜는 기능도 있어?")
+    assert run("자막 켜는 기능도 있어?", llm=StubLLM("none")).status == "guide"
+    # 빼기: LLM 혼자 판단이면 되묻고, 규칙과 같은 뜻이면 바로
+    assert run("저건 영 아니올시다", llm=StubLLM("exclude")).status == "confirm"
+    assert run("이 프로는 앞으로 안 나오게 해줘", llm=StubLLM("exclude")).status == "do"
+    # ZONE 은 키로 받음 (돌려 말해도 됨). 두 명령은 말한 순서
+    p = run("어디 놀러 가는 방송이나 좀 볼까", llm=StubLLM("zone_on:travel"))
+    assert p.actions[0].zone.ref == "theme:travel"
+    p = run("자막 켜고 여행 존 틀어 줘요", llm=StubLLM("zone_on:travel+caption:on"))
+    assert [a.intent for a in p.actions] == ["caption", "zone_on"]
+    # 이름표가 아닌 답 · 없는 ZONE · 오류 → 규칙 결과로
+    assert run("오늘 날씨 어때", llm=StubLLM("날씨는 맑아요")).status == "guide"
+    assert run("자막 좀 켜 주시겠어요", llm=StubLLM("zone_on:sports")).actions[0].intent == "caption"
+
+    class Broken:
+        async def reply(self, system, messages):
+            raise TimeoutError
+
+    assert run("자막 좀 켜 주시겠어요", llm=Broken()).status == "do"
+
+
+@pytest.mark.parametrize("split", ["dev", "held", "blind", "fresh"])
+def test_with_claude_answers(split):
+    """받아 둔 Claude 답(voice_llm_cache.json)을 끼운 전체 흐름: 오작동 0, 정확도 97% 이상."""
+    llm = CachedLLM(json.loads(LLM_CACHE.read_text(encoding="utf-8")))
+    verdicts = [(judge(t, w, llm), t, w) for _, t, w in cases(split)]
+    bad = [(t, w, v[1]) for v, t, w in verdicts if v[0] == "bad"]
+    assert not bad, bad
+    good = sum(v[0] in ("ok", "ask_ok") for v, _, _ in verdicts)
+    assert good / len(verdicts) >= 0.97, f"{split}: {good}/{len(verdicts)}"
+
+
+@pytest.fixture
+def client(tmp_path):
+    def override():
+        yield from open_session(tmp_path / "voice.db")
+
+    app.dependency_overrides[get_session] = override
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+def test_api_text_and_audio(client):
+    r = client.post(
+        "/api/zones/demo1/voice",
+        json={"text": "트로트 존 좀 틀어보이소", "candidates": ["홈 화면 보여줘", "트로트 ZONE 틀어줘"]},
+    ).json()
+    # 트로트 ZONE 은 '그 시절 우리가 사랑한 방송 ZONE'(theme:memory)에 합쳐져 있음
+    assert r["status"] == "do" and r["actions"][0]["zone_ref"] == "theme:memory"
+    assert (
+        r["match"] == "트로트 ZONE 틀어줘" and r["actions"][0]["api"] == "GET /api/zones/demo1/theme:memory"
+    )
+    r = client.post(
+        "/api/zones/demo1/voice", json={"text": "이런 거 더 보여줘", "zone_ref": "theme:food"}
+    ).json()
+    assert "deeper" in r["actions"][0]["api"]
+    r = client.post("/api/zones/demo1/voice", json={"text": "이거 어떻게 하는 거야", "screen": "s07"}).json()
+    assert "더 깊게" in r["say"]
+    # 녹음: test 프로필은 가짜 STT (본문 글자를 그대로 들은 말로)
+    r = client.post(
+        "/api/zones/demo1/voice/audio?screen=s03",
+        content="자막 켜고 여행 존 틀어줘".encode(),
+        headers={"content-type": "audio/webm"},
+    ).json()
+    assert [a["intent"] for a in r["actions"]] == ["caption", "zone_on"] and r["stt_ms"] is not None
+    assert client.post("/api/zones/demo1/voice/audio", content=b"").status_code == 422

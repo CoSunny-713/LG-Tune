@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>눌러서 말하기 시험</title>
+<style>
+  body { margin: 0; background: #101216; color: #f4f5f7; font: 28px/1.45 system-ui, "Malgun Gothic", sans-serif; display: grid; place-items: center; min-height: 100vh; }
+  main { width: min(92vw, 640px); text-align: center; }
+  #talk { width: 240px; height: 240px; border-radius: 50%; border: 6px solid #f4f5f7; background: #a50034; color: #fff; font: inherit; font-weight: 700; touch-action: none; user-select: none; }
+  #talk.on { background: #ffd43b; color: #101216; }
+  #heard { margin-top: 28px; min-height: 40px; color: #c9ced6; }
+  #say { margin-top: 12px; min-height: 80px; font-weight: 700; }
+  #meta { margin-top: 16px; font-size: 18px; color: #8b93a1; word-break: break-all; }
+  input { font: 22px system-ui; width: 100%; box-sizing: border-box; padding: 12px; margin-top: 24px; border-radius: 10px; border: 2px solid #5b6270; background: #1b1e24; color: #fff; }
+</style>
+</head>
+<body>
+<main>
+  <button id="talk">누른 채로<br>말하기</button>
+  <div id="heard"></div>
+  <div id="say">버튼을 누른 채로 말씀하세요.</div>
+  <div id="meta"></div>
+  <input id="type" placeholder="글자로 시험: 여기에 쓰고 Enter (마이크 없이)">
+</main>
+<script>
+// 폰 리모컨 '눌러서 말하기'가 할 일을 그대로 보여 주는 시험 화면.
+// 받아쓰기(브라우저 내장 또는 서버) → POST /voice → 들은 말·뜻·답 → 같은 브라우저의 TV 확인 화면(/voice/tv)으로 BroadcastChannel 전달.
+const SENIOR = "__SENIOR__", BASE = `/api/zones/${SENIOR}/voice`;
+const $ = id => document.getElementById(id);
+const tv = "BroadcastChannel" in window ? new BroadcastChannel("tv-remote") : null;
+let pending = null, rec = null, chunks = [];
+
+function show(r) {
+  $("heard").textContent = r.heard ? `들은 말: “${r.heard}”` : "";
+  $("say").textContent = r.say;
+  $("meta").textContent = `${r.status} · ${r.actions.map(a => a.intent + (a.zone_name ? "(" + a.zone_name + ")" : "") + (a.value ? ":" + a.value : "")).join(" + ") || "-"} · ${r.via}` + (r.stt_ms != null ? ` · 받아쓰기 ${r.stt_ms}ms` : "");
+  pending = r.status === "confirm" ? r.actions[0] : null;   // 되물음이면 다음 말에 같이 보냄
+  if (r.status === "do" && tv) tv.postMessage(r.match ? {tvSay: r.match} : {tvVoice: r});  // TV 화면으로
+  if ("speechSynthesis" in window && r.say) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(r.say); u.lang = "ko-KR"; u.rate = 0.9; speechSynthesis.speak(u); }  // 임시 TTS (브라우저 내장)
+}
+async function sendText(text) {
+  const r = await fetch(BASE, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text, pending})});
+  show(await r.json());
+}
+async function sendAudio(blob) {
+  $("say").textContent = "듣고 있어요…";
+  let r = await fetch(`${BASE}/audio`, {method: "POST", headers: {"Content-Type": blob.type || "audio/webm"}, body: blob}).then(x => x.json());
+  if (pending && r.heard) r = await fetch(BASE, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text: r.heard, pending})}).then(x => x.json());
+  show(r);
+}
+// 받아쓰기 두 가지: ① 브라우저 내장(기본, 키 없음: 크롬·엣지·사파리. https 나 localhost 에서만) ② 서버(?stt=server, OpenAI 키 필요)
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const useBrowser = SR && new URLSearchParams(location.search).get("stt") !== "server";
+let sr = null, heardText = "";
+function startBrowser() {
+  if (sr) return;
+  heardText = ""; sr = new SR(); sr.lang = "ko-KR"; sr.interimResults = true; sr.continuous = true;
+  sr.onresult = e => { heardText = Array.from(e.results).map(r => r[0].transcript).join(" "); $("heard").textContent = `들은 말: “${heardText}”`; };
+  sr.onerror = e => { if (e.error === "not-allowed") $("say").textContent = "마이크를 쓸 수 없어요. 주소가 localhost 나 https 인지 확인해 주세요."; };
+  sr.onend = () => { sr = null; $("talk").classList.remove("on"); sendText(heardText.trim()); };
+  sr.start(); $("talk").classList.add("on"); $("say").textContent = "듣고 있어요…";
+}
+async function startServer() {
+  if (rec) return;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    chunks = []; rec = new MediaRecorder(stream);
+    rec.ondataavailable = e => chunks.push(e.data);
+    rec.onstop = () => { stream.getTracks().forEach(t => t.stop()); const blob = new Blob(chunks, {type: rec.mimeType}); rec = null; if (blob.size > 800) sendAudio(blob); else $("say").textContent = "조금 더 길게 눌러 주세요."; };
+    rec.start(); $("talk").classList.add("on");
+  } catch (e) { $("say").textContent = "마이크를 쓸 수 없어요. 주소가 localhost 나 https 인지 확인해 주세요."; }
+}
+const start = () => (useBrowser ? startBrowser() : startServer());
+function stop() {
+  if (useBrowser) { if (sr) setTimeout(() => sr && sr.stop(), 300); return; }  // 끝말이 잘리지 않게 조금 뒤에 멈춤
+  $("talk").classList.remove("on"); if (rec && rec.state === "recording") rec.stop();
+}
+$("talk").addEventListener("pointerdown", e => { e.preventDefault(); start(); });
+["pointerup", "pointerleave", "pointercancel"].forEach(ev => $("talk").addEventListener(ev, stop));
+$("type").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.value.trim()) { sendText(e.target.value); e.target.value = ""; } });
+</script>
+</body>
+</html>

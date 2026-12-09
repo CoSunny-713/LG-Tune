@@ -1,0 +1,216 @@
+"""음성 명령 API. 폰 리모컨(또는 그 백엔드)이 '눌러서 말하기' 녹음이나 글자를 보내면 뜻을 돌려준다.
+
+POST /api/zones/{senior_id}/voice          글자로 (STT 를 다른 곳에서 했을 때 · 시험)
+POST /api/zones/{senior_id}/voice/audio    녹음 그대로 (본문 = 소리 파일, Content-Type: audio/webm 등)
+
+이 API 는 '무슨 뜻인지'만 답한다. 실제 동작은 화면이 버튼을 눌렀을 때와 같은 길로 한다 (말·버튼이 같은 결과).
+"""
+
+import time
+from datetime import date
+from pathlib import Path
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from ..api.schedules import get_session
+from ..engine.service import SeniorNotFound
+from ..llm import make_llm
+from ..settings import settings
+from . import service, stt, voice
+
+router = APIRouter(tags=["zones"])
+DB = Annotated[Session, Depends(get_session)]
+Intent = Literal[
+    "zone_on", "more_like", "other_mood", "exclude", "go_back", "help", "caption", "where", "recipe"
+]
+
+# 뜻 → 확인 화면에서 갈 곳 (frontend/preview/zone-flow README 의 화면 id). None = 지금 화면 그대로
+SCREEN = {
+    "zone_on": "s03",
+    "more_like": "s08",
+    "other_mood": "s08",
+    "go_back": "s03",
+    "where": "s10",
+    "recipe": "s11",
+}
+
+
+class VoiceAction(BaseModel):
+    intent: Intent
+    zone_ref: str | None = Field(default=None, description="zone_on 일 때 틀 ZONE (theme:trot | zone:3)")
+    zone_name: str | None = None
+    value: Literal["on", "off"] | None = Field(default=None, description="caption 일 때 켜기·끄기")
+    screen: str | None = Field(default=None, description="확인 화면에서 갈 화면 id (없으면 그대로)")
+    api: str | None = Field(default=None, description="화면이 이어서 부를 우리 API (없으면 화면 안에서 처리)")
+
+
+class VoiceRequest(BaseModel):
+    text: str = Field(description="들은 말 (STT 결과)")
+    screen: str | None = Field(default=None, description="지금 화면 id (s03 등). '어떻게 하는 거야' 답에 씀")
+    zone_ref: str | None = Field(
+        default=None, description="지금 보고 있는 ZONE (있으면 '더 보여줘'가 그 ZONE 에 걸림)"
+    )
+    program: str | None = Field(default=None, description="지금 방송 제목 ('이 방송 빼줘' 답에 넣음)")
+    pending: VoiceAction | None = Field(
+        default=None, description="바로 앞 응답이 confirm 이었으면 그 actions[0] 을 그대로"
+    )
+    candidates: list[str] = Field(
+        default_factory=list, description="화면이 아는 음성 문장 목록 (TVRemote.state().voice)"
+    )
+    date: str | None = None
+
+
+class VoiceResponse(BaseModel):
+    heard: str = Field(description="들은 말")
+    status: Literal["do", "confirm", "guide", "retry", "cancel"] = Field(
+        description="do 바로 실행 · confirm 되물음(say 를 들려주고 답을 pending 과 함께 다시 보냄) · "
+        "guide 할 수 없는 말(예시 안내) · retry 못 들음 · cancel 되물음에 '아니'"
+    )
+    actions: list[VoiceAction] = Field(description="할 일 (두 명령이면 2개, 말한 순서)")
+    say: str = Field(description="어르신께 보여 주고 읽어 줄 한 줄 (TTS 에 그대로)")
+    via: Literal["rule", "repair", "fuzzy", "llm", "answer", "none"] = Field(
+        description="어떻게 알았나 (점검용)"
+    )
+    match: str | None = Field(default=None, description="candidates 중 같은 뜻인 문장 → TVRemote.say(match)")
+    examples: list[str] = Field(default_factory=list, description="guide·retry 일 때 보여 줄 예시")
+    stt_ms: int | None = None
+
+
+def _zones(session: Session, senior_id: str) -> list[voice.ZoneName]:
+    try:
+        refs = service.my_refs(session, senior_id)
+    except SeniorNotFound:
+        raise HTTPException(404, "없는 어르신이에요") from None
+    return [voice.ZoneName(r.ref, r.name, tuple(t.key for t in r.parts)) for r in refs]
+
+
+def _out(a: voice.Action, senior_id: str, zone_ref: str | None, day: str | None) -> VoiceAction:
+    api = None
+    if a.intent == "zone_on" and a.zone:
+        api = f"GET /api/zones/{senior_id}/{a.zone.ref}"
+    elif a.intent in ("more_like", "other_mood") and zone_ref:
+        direction = "deeper" if a.intent == "more_like" else "wider"
+        api = f'POST /api/zones/{senior_id}/{zone_ref}/taste {{"direction": "{direction}"}}'
+    return VoiceAction(
+        intent=a.intent,
+        zone_ref=a.zone.ref if a.zone else None,
+        zone_name=a.zone.name if a.zone else None,
+        value=a.value,
+        screen=SCREEN.get(a.intent),
+        api=api,
+    )
+
+
+def _same(a: voice.Action, b: voice.Action) -> bool:
+    return (a.intent, a.zone.ref if a.zone else None, a.value) == (
+        b.intent,
+        b.zone.ref if b.zone else None,
+        b.value,
+    )
+
+
+def _match(action: voice.Action, candidates: list[str], zones: list[voice.ZoneName]) -> str | None:
+    """화면이 가진 문장 중 같은 뜻인 것. 화면 쪽 목록이 바뀌어도 그대로 맞는다."""
+    for c in candidates[:30]:
+        acts, _ = voice.classify(c, zones)
+        if len(acts) == 1 and _same(acts[0], action):
+            return c
+    return None
+
+
+async def _answer(
+    session: Session, senior_id: str, req: VoiceRequest, stt_ms: int | None = None
+) -> VoiceResponse:
+    zones = _zones(session, senior_id)
+    pending = None
+    if req.pending:
+        zone = next((z for z in zones if z.ref == req.pending.zone_ref), None)
+        pending = voice.Action(req.pending.intent, zone=zone, value=req.pending.value, sure=False)
+    llm = None if settings.profile == "test" or settings.llm_provider == "fake" else make_llm(settings)
+    p = await voice.understand(
+        req.text,
+        zones,
+        pending=pending,
+        screen=req.screen,
+        program=req.program,
+        llm=llm,
+        timeout_s=settings.llm_timeout_s,
+    )
+    return VoiceResponse(
+        heard=req.text,
+        status=p.status,
+        actions=[_out(a, senior_id, req.zone_ref, req.date) for a in p.actions],
+        say=p.say,
+        via=p.via,
+        match=_match(p.actions[0], req.candidates, zones)
+        if p.status == "do" and len(p.actions) == 1
+        else None,
+        examples=list(voice.EXAMPLES) if p.status in ("guide", "retry") else [],
+        stt_ms=stt_ms,
+    )
+
+
+@router.post("/{senior_id}/voice", response_model=VoiceResponse)
+async def voice_text(senior_id: str, req: VoiceRequest, session: DB) -> VoiceResponse:
+    return await _answer(session, senior_id, req)
+
+
+@router.post("/{senior_id}/voice/audio", response_model=VoiceResponse)
+async def voice_audio(
+    senior_id: str,
+    request: Request,
+    session: DB,
+    screen: str | None = None,
+    zone_ref: str | None = None,
+    program: str | None = None,
+    candidates: Annotated[list[str], Query()] = [],  # noqa: B006
+    day: Annotated[date | None, Query(alias="date")] = None,
+) -> VoiceResponse:
+    audio = await request.body()
+    if not audio:
+        raise HTTPException(422, "녹음이 비어 있어요")
+    if len(audio) > stt.MAX_BYTES:
+        raise HTTPException(413, "녹음이 너무 길어요 (한 번에 몇 초만)")
+    zones = _zones(session, senior_id)
+    started = time.monotonic()
+    try:
+        adapter = stt.make_stt(settings)
+        text = await adapter.transcribe(
+            audio, request.headers.get("content-type", "audio/webm"), [z.name for z in zones]
+        )
+    except stt.SttError:
+        text = (
+            ""  # STT 가 안 되면 '못 들었어요'로 (시연 중 오류 화면이 뜨지 않게). 원인은 /voice/check 로 확인
+        )
+    ms = int((time.monotonic() - started) * 1000)
+    req = VoiceRequest(
+        text=text,
+        screen=screen,
+        zone_ref=zone_ref,
+        program=program,
+        candidates=candidates,
+        date=day.isoformat() if day else None,
+    )
+    return await _answer(session, senior_id, req, ms)
+
+
+# ── 시험 화면 (개발용, 명세에 안 실음) ──
+# 같은 주소(localhost:8000)에서 두 화면을 열면 브라우저끼리 바로 이어진다 (BroadcastChannel "tv-remote").
+_PREVIEW = Path(__file__).parents[3] / "frontend" / "preview" / "zone-flow"
+
+
+@router.get("/{senior_id}/voice/test", response_class=HTMLResponse, include_in_schema=False)
+def voice_test_page(senior_id: str) -> HTMLResponse:
+    """눌러서 말하기 시험 화면: 녹음 → /voice/audio → 들은 말·뜻·답 표시 → 같은 브라우저의 TV 확인 화면으로 전달."""
+    page = (_PREVIEW / "voice-test.html").read_text(encoding="utf-8")
+    return HTMLResponse(page.replace("__SENIOR__", senior_id))
+
+
+@router.get("/{senior_id}/voice/tv", response_class=HTMLResponse, include_in_schema=False)
+def voice_tv_page(senior_id: str) -> HTMLResponse:
+    """TV 확인 화면(frontend/preview/zone-flow/index.html)을 같은 주소로 내줌 → 시험 화면의 말이 여기로 감."""
+    return HTMLResponse((_PREVIEW / "index.html").read_text(encoding="utf-8"))

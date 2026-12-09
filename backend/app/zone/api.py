@@ -10,6 +10,7 @@ POST   /api/zones/{senior_id}/{ref}/taste/undo          되돌리기 (08)
 POST   /api/zones/{senior_id}/mix                       조합 ZONE 더하기 (09 '내 ZONE에 추가')
 POST   /api/zones/{senior_id}/mix/reject                조합 ZONE 제안 거절 (09 '나중에')
 DELETE /api/zones/{senior_id}/{ref}?date=               조합 ZONE 지우기 · 기본 테마 숨기기
+POST   /api/zones/{senior_id}/voice · /voice/audio      음성 명령 뜻 파악 (voice_api.py)
 """
 
 from datetime import date, datetime
@@ -122,3 +123,8 @@ def undo_taste(
 def remove_zone(senior_id: str, ref: str, session: DB, day: Day = None) -> Response:
     _run(service.remove, session, senior_id, ref, _day(day))
     return Response(status_code=204)
+
+
+from .voice_api import router as _voice_router
+
+router.include_router(_voice_router)
