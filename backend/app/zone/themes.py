@@ -122,7 +122,7 @@ THEMES: tuple[Theme, ...] = (
     # ── 12/9: 숨겨 두는 ZONE (featured=False). 이름은 사용자 표(운동·응원) + AI 초안(뉴스·드라마·예능) ──
     Theme(
         "news",
-        "오늘 무슨 일 있었지? ZONE",
+        "밤새 별일 없었나? ZONE",
         "뉴스 · 시사 · 세상 소식",
         genres=("뉴스", "시사"),
         keywords=("뉴스", "시사", "토론", "브리핑", "특파원", "news"),
@@ -133,7 +133,7 @@ THEMES: tuple[Theme, ...] = (
     ),
     Theme(
         "drama",
-        "다음 회가 기다려지는 저녁 ZONE",
+        "오늘도 출생의 비밀 ZONE",
         "요즘 드라마 · 연속극 · 사극",
         genres=("드라마", "사극"),
         keywords=("드라마", "연속극", "일일극", "주말극", "사극", "시트콤"),
@@ -145,7 +145,7 @@ THEMES: tuple[Theme, ...] = (
     ),
     Theme(
         "variety",
-        "한바탕 웃고 싶은 날 ZONE",
+        "배꼽 도둑 ZONE",
         "예능 · 토크쇼 · 웃음",
         genres=("예능",),
         keywords=("예능", "토크쇼", "코미디", "개그", "버라이어티"),

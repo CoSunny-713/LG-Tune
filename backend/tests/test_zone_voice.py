@@ -218,7 +218,9 @@ def test_hidden_zones_open_by_voice(client):
         "웃긴 거 좀 틀어 줘": "theme:variety",
         "야구 틀어줘": "theme:sports",
         "체조 같은 거 틀어줘": "theme:exercise",
-        "오늘 무슨 일 있었지 존 틀어줘": "theme:news",
+        "밤새 별일 없었나 존 틀어줘": "theme:news",
+        "출생의 비밀 존 틀어줘": "theme:drama",
+        "배꼽 도둑 틀어줘": "theme:variety",
         "옛날 연속극 생각나서 그러는데 추억 존 틀어봐": "theme:memory",
         "옛 드라마 틀어줘": "theme:memory",
     }.items():
