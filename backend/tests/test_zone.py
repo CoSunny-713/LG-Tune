@@ -479,7 +479,9 @@ def test_copy_table_covers_every_combo_and_matches_themes():
     from app.zone import mix
 
     t = mix.copy_table()
-    assert list(t["themes"]) == [th.key for th in themes.THEMES]  # 10개 주제 (12/9 뉴스·드라마·예능·응원·운동·동물)
+    assert list(t["themes"]) == [
+        th.key for th in themes.THEMES
+    ]  # 10개 주제 (12/9 뉴스·드라마·예능·응원·운동·동물)
     keys = mix.MIX_KEYS  # 조합 재료 9개 (뉴스 빼고)
     assert len(keys) == 9 and "news" not in keys
     combos = {mix.mix_key(c) for n in (2, 3) for c in combinations(keys, n)}
