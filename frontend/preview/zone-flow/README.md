@@ -125,4 +125,4 @@ ANTHROPIC_API_KEY=sk-ant-...
 - `http://localhost:8000/api/zones/demo1/voice/tv` : 이 확인 화면
 - `http://localhost:8000/api/zones/demo1/voice/test` : 눌러서 말하기 (글자로도 시험 가능). 알아들은 말이 TV 탭으로 넘어감
 
-정확도 다시 재기: `cd backend && uv run python -m app.zone.voice_eval --fails` (규칙만). Claude 포함은 `--llm`(키 필요) 또는 `--llm-cache app/zone/voice_llm_cache.json`(12/9 에 받아 둔 Claude 답, 키 없이).
+정확도 다시 재기: `cd backend && uv run python -m app.zone.voice_eval --fails` (규칙만). Claude 포함은 `--llm --save-llm voice_llm_real.json`(키 필요, 끝에 Claude 호출 성공·오류·늦음 수가 나오고 답을 파일로 남김) 또는 `--llm-cache app/zone/voice_llm_cache.json`(12/9 에 받아 둔 Claude 답, 키 없이).

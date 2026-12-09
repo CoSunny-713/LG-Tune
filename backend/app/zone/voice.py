@@ -159,6 +159,12 @@ R_NOT_NOW = (
 # 고쳐 말하기: 이 말 뒤쪽이 진짜 ("요리 존 아니 여행 존 틀어줘", "추억 아니고 교양 존")
 R_FIX = r"(?:^|[\s,])(?:아니\s*아니|아니다|아니야|아니지|아니고|아니라|아니|말고)(?=[\s,.]|$)"
 PLAIN = 8  # 규칙이 Claude 없이 바로 실행해도 되는 말 길이 (띄어쓰기 뺀 글자 수). 새 눈가림 200문장에서 14 면 오작동 3, 8 이면 0
+# 안내문에 적힌 9개 말 그대로면 길어도 Claude 를 안 기다리고 바로 실행 (띄어쓰기·문장부호 뺀 모양)
+CANON = re.compile(
+    r"이런방송더보여줘|다른분위기로추천해줘|이방송은빼줘|아까보던방송으로돌아가줘"
+    r"|이거어떻게하는거야|자막(켜|꺼)줘|여기어디야|이레시피정리해줘"
+)
+CANON_ZONE = re.compile(r"(.+?)(zone|존)틀어줘")  # 앞부분이 ZONE 이름(ALIASES) 그대로일 때만
 LONG = 24  # 이보다 긴 한 마디(쉼표 사이)에서 찾은 뜻은 바로 실행하지 않고 되묻는다 (긴 말 = 이야기일 수 있음)
 SHORT = 6  # 시키는 말 없이 낱말만 있을 때("자막", "레시피 좀") 이 글자 수까지만 되묻기
 FUZZY_MIN = 0.8  # 낱자 기준 닮은 정도. 이 이상이면 "~할까요?" 되묻기 후보
@@ -445,28 +451,55 @@ def yes_no(text: str) -> bool | None:
 
 
 # LLM(Claude) 에게 주는 말. 답은 한 줄 이름표라 출력 토큰이 거의 없다 (입력 약 500토큰).
-LLM_SYSTEM = """어르신용 TV의 음성 명령을 분류한다. 말은 음성 인식 결과라 오타·사투리·띄어쓰기 오류가 있을 수 있다.
-아래 이름표 중에서만 골라 한 줄로 답한다. 설명·따옴표·마침표 금지.
+LLM_SYSTEM = """어르신용 TV의 음성 명령을 분류한다. 입력은 음성 인식 결과라 오타·사투리·띄어쓰기 오류가 흔하다. 소리 나는 대로 읽어 뜻을 짐작한다.
+아래 이름표만 써서 한 줄로 답한다. 설명·따옴표·마침표 금지.
 
 zone_on:<키>  주제 ZONE 을 지금 틀어 달라. 키: {zones}
 more_like  지금 보는 것과 비슷한 방송을 더 보여 달라
 other_mood  다른 분위기·다른 종류로 추천해 달라
-exclude  지금 이 방송을 내 편성에서 빼 달라
+exclude  지금 이 방송(프로그램)을 내 편성에서 빼 달라. 자막·글씨를 없애 달라는 말은 caption:off 다
 go_back  아까(조금 전에) 보던 방송으로 돌아가 달라
-help  이 화면·리모컨을 어떻게 쓰는지 알려 달라
+help  이 화면·리모컨을 어떻게 쓰는지, 뭐라고 말하면 되는지 알려 달라
 caption:on  자막을 켜 달라 (말소리가 안 들려 글자로 보고 싶다는 말 포함)
-caption:off  자막을 꺼 달라
-where  지금 화면에 나오는 곳이 어디인지 알려 달라
-recipe  지금 방송에 나온 요리의 만드는 법을 정리해 달라
+caption:off  자막을 꺼 달라 (글씨를 치워라·내려라·없애라 포함)
+where  지금 화면에 나오는 곳이 어디인지, 이름이 뭔지 알려 달라
+recipe  지금 방송에 나온 음식 만드는 법을 정리해·적어 달라
 none  그 밖 전부
 
-규칙
-- 말한 사람이 지금 TV가 그 동작을 해 주길 바랄 때만 고른다.
-- 지난 일, 남이 한 말을 옮긴 것, 가정("~하면 어떻게 돼?"), 하지 말라는 말, 옆 사람에게 한 말, 그런 기능이 있는지 묻는 말, 낱말 뜻을 묻는 말, 혼잣말·감상·잡담은 none.
-- 음량·채널 번호·전원·밝기, 뉴스·드라마·유튜브 틀기, 날씨·시간, 화면 속 사람이 누구인지, 화면과 상관없는 장소 질문은 none.
-- 고쳐 말하면("A 아니 B") 마지막 뜻을 따른다.
-- 두 가지를 시키면 말한 순서대로 + 로 잇는다. 예: caption:on+zone_on:food
-- 확실하지 않으면 none."""
+판단 순서
+1. 말한 사람이 "지금" TV에게 그 동작을 시키는가? 아니면 none.
+   none 인 말: 지난 일, 앞으로의 계획·생각("내일은 ~해볼까 생각 중"), 추측·가정("~하면 ~하겠지", "~하면 어떻게 돼?"), 남의 말을 옮김("~하라고 하더라"), 하지 말라는 말, 옆 사람에게 한 말, 그런 기능이 있는지만 묻는 말, 낱말 뜻 질문, 감상·잡담.
+   또 none: 음량·채널 번호·전원·밝기, 뉴스·드라마·유튜브 틀기, 날씨·시간, 화면 속 사람이 누구인지, 화면과 상관없는 장소.
+2. 시키는 말이면 말투는 상관없다. 반말·부탁·질문 모양("~해 줄래?", "~할 수 있어? 해 줘")도 명령이다. 사투리 어미(-유, -래유, -드래요, -노, -꼬, -이소, -랑께, -봐라)는 남의 말을 옮긴 것이 아니라 말투다. 앞에 사정·푸념이 길게 붙어도 끝에 시키는 말이 있으면 명령이다.
+3. ZONE 은 이름을 정확히 안 불러도 내용으로 고른다("먹는 존", "배우는 존", "노래 나오는 데"). 소리가 비슷한 오타도 같은 것으로 본다("종"=존, "교향"=교양).
+4. 고쳐 말하면("A 아니 B") 마지막 뜻만 답한다. 두 가지를 분명히 시킬 때만 말한 순서대로 + 로 잇는다(최대 2개). 한 가지를 길게 말한 것을 둘로 나누지 않는다.
+5. 명령 같은데 자신이 없으면 맨 앞에 ? 를 붙인다(TV가 "~할까요?" 하고 되묻는다). 지금 방송이 좋다·지루하다고만 말한 것도 ?more_like · ?other_mood. 명령이 아닌 게 분명하면 none.
+
+예
+배고픈데 요리하는 거 모아둔 존 그거 좀 켜봐라 → zone_on:food
+뭐라도 배우는 존으로 가자 → zone_on:culture
+옛날 노래 나오는 데로 틀어주드래요 → zone_on:memory
+여헹 종 트러 줘 → zone_on:travel
+여행 존, 아니다 요리 존으로 해줘 → zone_on:food
+요리 존 틀고 자막도 켜 → zone_on:food+caption:on
+이거 우째 하는 거래유 → help
+뭐라고 말해야 되는지 좀 알려줄래 → help
+귀가 안 좋아서 그러는데 말하는 거 글로 좀 나오게 해줘요 → caption:on
+글씨가 그림을 다 가려, 저것 좀 치워 → caption:off
+자막 안 봐도 되겠는데? 없애줘 → caption:off
+이 프로는 재미없어, 내 편성에서 지워줄래 → exclude
+저 국 끓이는 법 좀 적어주이소 → recipe
+가보고 싶네, 저 바닷가 이름이 뭐꼬 → where
+이게 아닌데, 원래 보던 걸로 돌려놔라 → go_back
+이런 느낌으로 몇 개 더 깔아줘 봐 → more_like
+너무 가라앉네, 좀 밝은 쪽으로 바꿔서 추천해줄래 → other_mood
+이거 괜찮네 → ?more_like
+내일은 여행 존이나 볼까 싶네 → none
+자막 끄는 것도 되나 → none
+이런 걸 더 틀어주면 사람들이 좋아하겠지 → none
+어떻게 하는 거냐고 옆집에서 자꾸 물어봐 → none
+영감, 자막 좀 켜봐요 → none
+소리 좀 키워줘 → none"""
 ZONE_HINT = {
     "food": "요리·맛집·먹는 방송",
     "travel": "여행·풍경·지역",
@@ -487,10 +520,13 @@ def llm_system(zones: list[ZoneName]) -> str:
 
 
 def from_llm(answer: str, zones: list[ZoneName]) -> list[Action] | None:
-    """LLM 답 → 할 일 (최대 2개). 이름표가 아니거나 없는 ZONE 이면 None(= 못 믿음), none 이면 []."""
+    """LLM 답 → 할 일 (최대 2개). 이름표가 아니거나 없는 ZONE 이면 None(= 못 믿음), none 이면 [].
+    맨 앞 ? 는 자신 없다는 표시 → sure=False (되묻기)."""
     line = (answer or "").strip().lower().split("\n")[0].strip(" .\"'`")
     if line == "none":
         return []
+    unsure = line.startswith("?")  # ?이름표 = 자신 없음 → 되묻기
+    line = line.lstrip("? ")
     by_theme = _by_theme(zones)
     by_ref = {z.ref: z for z in zones}
     out: list[Action] = []
@@ -513,6 +549,8 @@ def from_llm(answer: str, zones: list[ZoneName]) -> list[Action] | None:
             out.append(Action(name))
         else:
             return None
+    for a in out:
+        a.sure = not unsure
     return out or None
 
 
@@ -570,6 +608,13 @@ def done(a: Action, screen: str | None, program: str | None) -> str:
     }[a.intent]
 
 
+def _canon(c: str) -> bool:
+    if CANON.fullmatch(c):
+        return True
+    m = CANON_ZONE.fullmatch(c)
+    return bool(m) and any(re.fullmatch(a, m.group(1)) for names in ALIASES.values() for a in names)
+
+
 async def understand(
     text: str,
     zones: list[ZoneName],
@@ -597,7 +642,7 @@ async def understand(
         bool(actions)
         and via in ("rule", "repair")
         and all(a.sure for a in actions)
-        and len(compact(text)) <= PLAIN
+        and (len(compact(text)) <= PLAIN or _canon(compact(text)))
     )
     if llm is not None and not plain:
         # 또렷하고 짧은 명령만 규칙이 바로 실행. 나머지(꼬아 말함·긴 말·규칙이 모르는 말)는 Claude 가 판단
@@ -610,18 +655,22 @@ async def understand(
                 llm.reply(llm_system(zones), [Message("user", text[:300])]), timeout_s
             )
             judged = from_llm(answer, zones)
-        except Exception:  # noqa: BLE001  늦거나 오류 → 규칙 결과로 (어르신이 기다리지 않게)
+        except Exception:  # noqa: BLE001  늦거나 오류
             judged = None
-        if judged is not None:
-            if not judged:
-                return Parsed("guide", [], "llm", GUIDE)
+        if judged is None:
+            # Claude 판단을 못 받음(늦음·오류·엉뚱한 답) → 규칙이 본 뜻을 바로 실행하지 않고 되묻는다
+            for a in actions:
+                a.sure = False
+        elif not judged:
+            return Parsed("guide", [], "llm", GUIDE)
+        else:
             agree = sorted(map(_key, judged)) == sorted(map(_key, actions))
             if agree:
                 judged = sorted(
                     judged, key=lambda a: [_key(x) for x in actions].index(_key(a))
                 )  # 순서는 규칙이 본 말 순서
             for a in judged:  # 빼기는 되돌리기 어려움 → 규칙과 Claude 가 같은 뜻일 때만 바로 실행
-                a.sure = agree or a.intent != "exclude"
+                a.sure = a.sure and (agree or a.intent != "exclude")
             actions, via = judged, "llm"
     if not actions:
         return Parsed("guide", [], "none", GUIDE)

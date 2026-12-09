@@ -102,15 +102,28 @@ def test_llm_judges_everything_but_short_clear_commands():
     assert p.actions[0].zone.ref == "theme:travel"
     p = run("자막 켜고 여행 존 틀어 줘요", llm=StubLLM("zone_on:travel+caption:on"))
     assert [a.intent for a in p.actions] == ["caption", "zone_on"]
-    # 이름표가 아닌 답 · 없는 ZONE · 오류 → 규칙 결과로
+    # Claude 가 자신 없다고 하면(?이름표) 되묻기
+    p = run("이거 괜찮네 그려", llm=StubLLM("?more_like"))
+    assert (p.status, p.actions[0].intent) == ("confirm", "more_like")
+    # 이름표가 아닌 답 · 없는 ZONE · 오류 = Claude 판단을 못 받음 → 규칙이 본 뜻을 바로 하지 않고 되묻기
     assert run("오늘 날씨 어때", llm=StubLLM("날씨는 맑아요")).status == "guide"
-    assert run("자막 좀 켜 주시겠어요", llm=StubLLM("zone_on:sports")).actions[0].intent == "caption"
+    p = run("자막 좀 켜 주시겠어요", llm=StubLLM("zone_on:sports"))
+    assert (p.status, p.actions[0].intent) == ("confirm", "caption")
 
     class Broken:
         async def reply(self, system, messages):
             raise TimeoutError
 
-    assert run("자막 좀 켜 주시겠어요", llm=Broken()).status == "do"
+    assert run("자막 좀 켜 주시겠어요", llm=Broken()).status == "confirm"
+    assert run("내일은 추억여행 존을 틀어볼까 생각 중이야", llm=Broken()).status != "do"
+    # 안내문에 적힌 9개 말은 길어도 Claude 없이 바로 (Claude 가 고장 나도 시연 명령은 됨)
+    for said in (
+        "아까 보던 방송으로 돌아가 줘",
+        "추억여행 ZONE 틀어줘",
+        "다른 분위기로 추천해줘",
+        "이 레시피 정리해줘",
+    ):
+        assert run(said, llm=Broken()).status == "do", said
 
 
 @pytest.mark.parametrize("split", ["dev", "held", "blind", "fresh"])
