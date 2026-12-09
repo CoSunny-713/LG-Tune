@@ -23,7 +23,7 @@ CASES = Path(__file__).parent / "voice_cases.json"
 LLM_CACHE = Path(__file__).parent / "voice_llm_cache.json"  # Claude Haiku 답을 미리 받아 둔 것 (12/9)
 LLM_REAL = (
     Path(__file__).parent / "voice_llm_real.json"
-)  # 진짜 Claude API(claude-haiku-5-5) 답, 12/9 사용자 PC
+)  # 진짜 Claude API(claude-haiku-5-5) 답, 12/9 사용자 PC (지금 지시문 기준 2차)
 ZONES = [voice.ZoneName(f"theme:{t.key}", t.name, (t.key,)) for t in THEMES]
 
 
