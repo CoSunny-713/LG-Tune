@@ -1014,6 +1014,713 @@
         }
       }
     },
+    "/api/zones/{senior_id}/features/prefs": {
+      "get": {
+        "tags": [
+          "zones",
+          "zone-features"
+        ],
+        "summary": "Get Prefs",
+        "operationId": "get_prefs_api_zones__senior_id__features_prefs_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeaturePrefs"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "zones",
+          "zone-features"
+        ],
+        "summary": "Put Prefs",
+        "operationId": "put_prefs_api_zones__senior_id__features_prefs_put",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeaturePrefs"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeaturePrefs"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zones/{senior_id}/features/where": {
+      "get": {
+        "tags": [
+          "zones",
+          "zone-features"
+        ],
+        "summary": "Where",
+        "operationId": "where_api_zones__senior_id__features_where_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "program_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Program Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureEpisode"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zones/{senior_id}/features/culture-note": {
+      "get": {
+        "tags": [
+          "zones",
+          "zone-features"
+        ],
+        "summary": "Culture Note",
+        "operationId": "culture_note_api_zones__senior_id__features_culture_note_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "program_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Program Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureEpisode"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zones/{senior_id}/features/places": {
+      "get": {
+        "tags": [
+          "zones",
+          "zone-features"
+        ],
+        "summary": "Places",
+        "operationId": "places_api_zones__senior_id__features_places_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacesResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "zones",
+          "zone-features"
+        ],
+        "summary": "Save Place",
+        "operationId": "save_place_api_zones__senior_id__features_places_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceSaveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPlace"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zones/{senior_id}/features/places/{place_id}": {
+      "delete": {
+        "tags": [
+          "zones",
+          "zone-features"
+        ],
+        "summary": "Delete Place",
+        "operationId": "delete_place_api_zones__senior_id__features_places__place_id__delete",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "place_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Place Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zones/{senior_id}/features/recipe": {
+      "post": {
+        "tags": [
+          "zones",
+          "zone-features"
+        ],
+        "summary": "Recipe",
+        "operationId": "recipe_api_zones__senior_id__features_recipe_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zones/{senior_id}/features/hobby": {
+      "post": {
+        "tags": [
+          "zones",
+          "zone-features"
+        ],
+        "summary": "Hobby",
+        "operationId": "hobby_api_zones__senior_id__features_hobby_post",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HobbyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HobbyGuide"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zones/{senior_id}/features/favorites": {
+      "get": {
+        "tags": [
+          "zones",
+          "zone-features"
+        ],
+        "summary": "Favorites",
+        "operationId": "favorites_api_zones__senior_id__features_favorites_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoritesResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zones/{senior_id}/features/concerts": {
+      "get": {
+        "tags": [
+          "zones",
+          "zone-features"
+        ],
+        "summary": "Concerts",
+        "operationId": "concerts_api_zones__senior_id__features_concerts_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 31,
+              "minimum": 1,
+              "default": 31,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConcertsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zones/{senior_id}/features/fan-calendar": {
+      "get": {
+        "tags": [
+          "zones",
+          "zone-features"
+        ],
+        "summary": "Fan Calendar",
+        "operationId": "fan_calendar_api_zones__senior_id__features_fan_calendar_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 14,
+              "minimum": 1,
+              "default": 7,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FanCalendarResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zones/{senior_id}/features/exercise": {
+      "get": {
+        "tags": [
+          "zones",
+          "zone-features"
+        ],
+        "summary": "Exercise",
+        "operationId": "exercise_api_zones__senior_id__features_exercise_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/healthz": {
       "get": {
         "summary": "Healthz",
@@ -1166,6 +1873,572 @@
         ],
         "title": "ChatResponse"
       },
+      "ConcertItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "venue": {
+            "type": "string",
+            "title": "Venue"
+          },
+          "area": {
+            "type": "string",
+            "title": "Area"
+          },
+          "start": {
+            "type": "string",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "title": "End"
+          },
+          "cast": {
+            "type": "string",
+            "title": "Cast",
+            "default": ""
+          },
+          "times": {
+            "type": "string",
+            "title": "Times",
+            "default": ""
+          },
+          "price": {
+            "type": "string",
+            "title": "Price",
+            "default": ""
+          },
+          "sellers": {
+            "items": {
+              "$ref": "#/components/schemas/ConcertSeller"
+            },
+            "type": "array",
+            "title": "Sellers",
+            "description": "예매처 (KOPIS 상세 relates)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "venue",
+          "area",
+          "start",
+          "end"
+        ],
+        "title": "ConcertItem"
+      },
+      "ConcertSeller": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ConcertSeller"
+      },
+      "ConcertsResponse": {
+        "properties": {
+          "artists": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Artists"
+          },
+          "concerts": {
+            "items": {
+              "$ref": "#/components/schemas/ConcertItem"
+            },
+            "type": "array",
+            "title": "Concerts"
+          },
+          "sample": {
+            "type": "boolean",
+            "title": "Sample",
+            "default": false
+          },
+          "share_text": {
+            "type": "string",
+            "title": "Share Text",
+            "description": "공연 일정·예매처 카카오톡으로 보내기 본문"
+          },
+          "say": {
+            "type": "string",
+            "title": "Say"
+          },
+          "credit": {
+            "type": "string",
+            "title": "Credit",
+            "description": "자료 출처 표시 (KOPIS)",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "artists",
+          "concerts",
+          "share_text",
+          "say"
+        ],
+        "title": "ConcertsResponse"
+      },
+      "ExerciseRecord": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days",
+            "description": "최근 7일 중 운동 방송을 따라 본 날"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "titles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Titles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "minutes",
+          "titles"
+        ],
+        "title": "ExerciseRecord"
+      },
+      "ExerciseResponse": {
+        "properties": {
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseSlot"
+            },
+            "type": "array",
+            "title": "Slots"
+          },
+          "record": {
+            "$ref": "#/components/schemas/ExerciseRecord"
+          },
+          "say": {
+            "type": "string",
+            "title": "Say"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slots",
+          "record",
+          "say"
+        ],
+        "title": "ExerciseResponse"
+      },
+      "ExerciseSlot": {
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "title": "Program Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "channel_id": {
+            "type": "string",
+            "title": "Channel Id"
+          },
+          "when": {
+            "type": "string",
+            "enum": [
+              "morning",
+              "evening",
+              "other"
+            ],
+            "title": "When"
+          }
+        },
+        "type": "object",
+        "required": [
+          "program_id",
+          "title",
+          "start",
+          "end",
+          "channel_id",
+          "when"
+        ],
+        "title": "ExerciseSlot"
+      },
+      "FanCalendarResponse": {
+        "properties": {
+          "teams": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Teams"
+          },
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/GameItem"
+            },
+            "type": "array",
+            "title": "Games"
+          },
+          "say": {
+            "type": "string",
+            "title": "Say"
+          }
+        },
+        "type": "object",
+        "required": [
+          "teams",
+          "games",
+          "say"
+        ],
+        "title": "FanCalendarResponse"
+      },
+      "FavoriteAiring": {
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "title": "Program Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "channel_id": {
+            "type": "string",
+            "title": "Channel Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "program_id",
+          "title",
+          "start",
+          "channel_id"
+        ],
+        "title": "FavoriteAiring"
+      },
+      "FavoriteItem": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "series_key": {
+            "type": "string",
+            "title": "Series Key"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "'요즘 자주 보신 방송' · '좋아하는 ○○ 나옴'"
+          },
+          "airings": {
+            "items": {
+              "$ref": "#/components/schemas/FavoriteAiring"
+            },
+            "type": "array",
+            "title": "Airings",
+            "description": "앞으로 7일 방송"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "series_key",
+          "reason"
+        ],
+        "title": "FavoriteItem"
+      },
+      "FavoritesResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FavoriteItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "say": {
+            "type": "string",
+            "title": "Say"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "say"
+        ],
+        "title": "FavoritesResponse"
+      },
+      "FeatureDish": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "recipe_url": {
+            "type": "string",
+            "title": "Recipe Url",
+            "description": "방송사가 공개한 레시피 주소 (출처에 있을 때만)",
+            "default": ""
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "FeatureDish"
+      },
+      "FeatureEpisode": {
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "title": "Program Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "air_date": {
+            "type": "string",
+            "title": "Air Date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "none",
+              "error",
+              "not_topic"
+            ],
+            "title": "Status",
+            "description": "found 찾음 · none 방송 정보에 없음 · error 찾다 실패 · not_topic 요리·여행·배움 방송 아님"
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/FeaturePlace"
+            },
+            "type": "array",
+            "title": "Places"
+          },
+          "dishes": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureDish"
+            },
+            "type": "array",
+            "title": "Dishes"
+          },
+          "sample": {
+            "type": "boolean",
+            "title": "Sample",
+            "description": "시연 샘플 (방송 내용 아님) — 화면 밖에 '샘플' 표시",
+            "default": false
+          },
+          "say": {
+            "type": "string",
+            "title": "Say",
+            "description": "TV 가 읽어 줄 한 줄"
+          }
+        },
+        "type": "object",
+        "required": [
+          "program_id",
+          "title",
+          "air_date",
+          "status",
+          "say"
+        ],
+        "title": "FeatureEpisode"
+      },
+      "FeaturePlace": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region",
+            "default": ""
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "마을·시장·식당·명소·유적·전시",
+            "default": ""
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureSource"
+            },
+            "type": "array",
+            "title": "Sources",
+            "description": "이 이름이 나온 출처 (없으면 저장 안 함)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "FeaturePlace"
+      },
+      "FeaturePrefs": {
+        "properties": {
+          "teams": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Teams",
+            "description": "응원 팀 (팬 캘린더)"
+          },
+          "artists": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Artists",
+            "description": "좋아하는 가수·배우 (최애 모음·공연 일정)"
+          },
+          "servings": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Servings",
+            "description": "식구 수 (레시피 인원수 기본값)",
+            "default": 2
+          }
+        },
+        "type": "object",
+        "title": "FeaturePrefs"
+      },
+      "FeatureSource": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "FeatureSource"
+      },
+      "GameItem": {
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "title": "Program Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "channel_id": {
+            "type": "string",
+            "title": "Channel Id"
+          },
+          "team": {
+            "type": "string",
+            "title": "Team",
+            "description": "맞은 응원 팀 (없으면 빈 글자)",
+            "default": ""
+          },
+          "alert": {
+            "type": "string",
+            "title": "Alert",
+            "description": "시작 알림 문구"
+          }
+        },
+        "type": "object",
+        "required": [
+          "program_id",
+          "title",
+          "start",
+          "channel_id",
+          "alert"
+        ],
+        "title": "GameItem"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1215,6 +2488,142 @@
           "tts"
         ],
         "title": "Health"
+      },
+      "HobbyGuide": {
+        "properties": {
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "prep": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Prep"
+          },
+          "record_tip": {
+            "type": "string",
+            "title": "Record Tip"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "화면 표시용",
+            "default": "AI 정리"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic",
+          "steps",
+          "prep",
+          "record_tip"
+        ],
+        "title": "HobbyGuide"
+      },
+      "HobbyRequest": {
+        "properties": {
+          "topic": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Topic"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic"
+        ],
+        "title": "HobbyRequest"
+      },
+      "Ingredient": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "amount"
+        ],
+        "title": "Ingredient"
+      },
+      "PlaceSaveRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "program_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program Id",
+            "description": "그 방송에서 찾은 장소면 넣음 (좌표·출처를 그대로 씀)"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region",
+            "default": ""
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "PlaceSaveRequest"
+      },
+      "PlacesResponse": {
+        "properties": {
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/SavedPlace"
+            },
+            "type": "array",
+            "title": "Places"
+          },
+          "share_text": {
+            "type": "string",
+            "title": "Share Text",
+            "description": "카카오톡으로 보내기 본문"
+          },
+          "map_credit": {
+            "type": "string",
+            "title": "Map Credit",
+            "description": "지도 자료 출처 표시 (OpenStreetMap 이면 필수)",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "places",
+          "share_text"
+        ],
+        "title": "PlacesResponse"
       },
       "PlanItem": {
         "properties": {
@@ -1296,6 +2705,183 @@
           "items"
         ],
         "title": "PlanResponse"
+      },
+      "RecipeRequest": {
+        "properties": {
+          "dish": {
+            "type": "string",
+            "title": "Dish"
+          },
+          "servings": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Servings",
+            "description": "없으면 식구 수 설정"
+          },
+          "program_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dish"
+        ],
+        "title": "RecipeRequest"
+      },
+      "RecipeResponse": {
+        "properties": {
+          "dish": {
+            "type": "string",
+            "title": "Dish"
+          },
+          "servings": {
+            "type": "integer",
+            "title": "Servings"
+          },
+          "ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/Ingredient"
+            },
+            "type": "array",
+            "title": "Ingredients"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "shopping": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Shopping"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "'일반 요리법' — 방송 레시피 그대로가 아님을 화면에 표시"
+          },
+          "recipe_url": {
+            "type": "string",
+            "title": "Recipe Url",
+            "description": "방송사 공개 레시피가 있으면 그 주소",
+            "default": ""
+          },
+          "share_text": {
+            "type": "string",
+            "title": "Share Text",
+            "description": "장보기 목록 카카오톡으로 보내기 본문"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dish",
+          "servings",
+          "ingredients",
+          "steps",
+          "shopping",
+          "label",
+          "share_text"
+        ],
+        "title": "RecipeResponse"
+      },
+      "SavedPlace": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region",
+            "default": ""
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "마을·시장·식당·명소·유적·전시",
+            "default": ""
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureSource"
+            },
+            "type": "array",
+            "title": "Sources",
+            "description": "이 이름이 나온 출처 (없으면 저장 안 함)"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "program_title": {
+            "type": "string",
+            "title": "Program Title",
+            "default": ""
+          },
+          "air_date": {
+            "type": "string",
+            "title": "Air Date",
+            "default": ""
+          },
+          "sample": {
+            "type": "boolean",
+            "title": "Sample",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "id"
+        ],
+        "title": "SavedPlace"
       },
       "ScheduleItem": {
         "properties": {

@@ -12,6 +12,7 @@ POST   /api/zones/{senior_id}/mix/reject                조합 ZONE 제안 거�
 POST   /api/zones/{senior_id}/{ref}/show?date=          숨긴 ZONE 을 앞에 두기 ('ZONE 더 보기'에서 고름 · 처음 설정 장르)
 DELETE /api/zones/{senior_id}/{ref}?date=               조합 ZONE 지우기 · 테마 숨기기
 POST   /api/zones/{senior_id}/voice · /voice/audio      음성 명령 뜻 파악 (voice_api.py)
+…      /api/zones/{senior_id}/features/…               ZONE 기능 (features_api.py: 지도·레시피·최애·공연·팬 캘린더·운동)
 """
 
 from datetime import date, datetime
@@ -131,6 +132,8 @@ def remove_zone(senior_id: str, ref: str, session: DB, day: Day = None) -> Respo
     return Response(status_code=204)
 
 
+from .features_api import router as _features_router
 from .voice_api import router as _voice_router
 
 router.include_router(_voice_router)
+router.include_router(_features_router)
