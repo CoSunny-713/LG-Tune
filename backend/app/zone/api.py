@@ -16,6 +16,7 @@ GET    /api/zones/{senior_id}/{ref}/other?at=&program_id=&exclude=   이거 말�
 GET    /api/zones/demo-videos?zone=                     시연용 대체 영상 목록 (유튜브 공식 채널, 실제 방송 아님 — demo_video.py)
 GET    /api/zones/demo-videos/match?title=&genre=&date=&seq=&exclude=   칸 하나(하루표)에 틀 대체 영상 (exclude = 이거 말고 딴 거)
 GET    /api/zones/{senior_id}/{ref}/videos?date=&at=    ZONE 편성 칸마다 틀 대체 영상
+…      /api/zones/{senior_id}/features/…               ZONE 기능 (features_api.py: 지도·레시피·최애·공연·팬 캘린더·운동)
 """
 
 from datetime import date, datetime
@@ -176,6 +177,8 @@ def remove_zone(senior_id: str, ref: str, session: DB, day: Day = None) -> Respo
     return Response(status_code=204)
 
 
+from .features_api import router as _features_router
 from .voice_api import router as _voice_router
 
 router.include_router(_voice_router)
+router.include_router(_features_router)

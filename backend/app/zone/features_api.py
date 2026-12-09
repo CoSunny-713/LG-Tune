@@ -1,0 +1,123 @@
+"""ZONE 기능 API (/api/zones/{senior_id}/features/…). 경로를 3칸 이상으로 둬서 /api/zones/{senior_id}/{ref} 와 안 겹침.
+
+GET·PUT  …/features/prefs                       응원 팀·좋아하는 가수·식구 수
+GET      …/features/where?program_id=          여행 '여기 어디야' · 요리 '방송 음식' (회차 정보, 없으면 "방송 정보에 없어요")
+GET      …/features/culture-note?program_id=   배움 문화 탐방 노트 (방송 속 유적·전시)
+GET·POST …/features/places · DELETE …/features/places/{id}   가고 싶은 곳 지도 (+ 카카오톡 본문)
+POST     …/features/recipe                     인원수별 레시피 '일반 요리법' + 장보기 목록
+POST     …/features/hobby                      취미 가이드
+GET      …/features/favorites?date=            추억 최애 모음
+GET      …/features/concerts?date=&days=       좋아하는 가수 공연 일정·예매처 (KOPIS)
+GET      …/features/fan-calendar?date=&days=   응원 팀 경기·시작 알림
+GET      …/features/exercise?date=             아침·저녁 운동 방송 + 따라 본 기록
+"""
+
+from datetime import date
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from sqlalchemy.orm import Session
+
+from ..api.schedules import DEMO_DATE, get_session
+from ..engine.service import SeniorNotFound
+from . import features as f
+from .contracts import (
+    ConcertsResponse,
+    ExerciseResponse,
+    FanCalendarResponse,
+    FavoritesResponse,
+    FeatureEpisode,
+    FeaturePrefs,
+    HobbyGuide,
+    HobbyRequest,
+    PlaceSaveRequest,
+    PlacesResponse,
+    RecipeRequest,
+    RecipeResponse,
+    SavedPlace,
+)
+
+router = APIRouter(prefix="/{senior_id}/features", tags=["zone-features"])
+DB = Annotated[Session, Depends(get_session)]
+Day = Annotated[date | None, Query(alias="date")]
+
+
+def _run(fn, *args):
+    try:
+        return fn(*args)
+    except SeniorNotFound:
+        raise HTTPException(404, "없는 어르신이에요") from None
+    except f.ProgramNotFound as e:
+        raise HTTPException(404, f"없는 방송·장소예요: {e}") from None
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+
+
+@router.get("/prefs", response_model=FeaturePrefs)
+def get_prefs(senior_id: str, session: DB) -> FeaturePrefs:
+    return _run(f.get_prefs, session, senior_id)
+
+
+@router.put("/prefs", response_model=FeaturePrefs)
+def put_prefs(senior_id: str, req: FeaturePrefs, session: DB) -> FeaturePrefs:
+    return _run(f.put_prefs, session, senior_id, req)
+
+
+@router.get("/where", response_model=FeatureEpisode)
+def where(senior_id: str, program_id: str, session: DB) -> FeatureEpisode:
+    return _run(f.episode_of, session, senior_id, program_id)
+
+
+@router.get("/culture-note", response_model=FeatureEpisode)
+def culture_note(senior_id: str, program_id: str, session: DB) -> FeatureEpisode:
+    return _run(f.culture_note, session, senior_id, program_id)
+
+
+@router.get("/places", response_model=PlacesResponse)
+def places(senior_id: str, session: DB) -> PlacesResponse:
+    return _run(f.places, session, senior_id)
+
+
+@router.post("/places", response_model=SavedPlace, status_code=201)
+def save_place(senior_id: str, req: PlaceSaveRequest, session: DB) -> SavedPlace:
+    return _run(f.save_place, session, senior_id, req)
+
+
+@router.delete("/places/{place_id}", status_code=204)
+def delete_place(senior_id: str, place_id: int, session: DB) -> Response:
+    _run(f.delete_place, session, senior_id, place_id)
+    return Response(status_code=204)
+
+
+@router.post("/recipe", response_model=RecipeResponse)
+def recipe(senior_id: str, req: RecipeRequest, session: DB) -> RecipeResponse:
+    return _run(f.recipe, session, senior_id, req)
+
+
+@router.post("/hobby", response_model=HobbyGuide)
+def hobby(senior_id: str, req: HobbyRequest, session: DB) -> HobbyGuide:
+    return _run(f.hobby, session, senior_id, req.topic)
+
+
+@router.get("/favorites", response_model=FavoritesResponse)
+def favorites(senior_id: str, session: DB, day: Day = None) -> FavoritesResponse:
+    return _run(f.favorites, session, senior_id, day or DEMO_DATE)
+
+
+@router.get("/concerts", response_model=ConcertsResponse)
+def concerts(
+    senior_id: str, session: DB, day: Day = None, days: Annotated[int, Query(ge=1, le=31)] = 31
+) -> ConcertsResponse:
+    return _run(f.concerts, session, senior_id, day or DEMO_DATE, days)
+
+
+@router.get("/fan-calendar", response_model=FanCalendarResponse)
+def fan_calendar(
+    senior_id: str, session: DB, day: Day = None, days: Annotated[int, Query(ge=1, le=14)] = 7
+) -> FanCalendarResponse:
+    return _run(f.fan_calendar, session, senior_id, day or DEMO_DATE, days)
+
+
+@router.get("/exercise", response_model=ExerciseResponse)
+def exercise(senior_id: str, session: DB, day: Day = None) -> ExerciseResponse:
+    return _run(f.exercise, session, senior_id, day or DEMO_DATE)
