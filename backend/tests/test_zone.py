@@ -121,7 +121,7 @@ def test_animal_zone_is_hidden_and_takes_animal_shows(client):
     from types import SimpleNamespace as P
 
     a = themes.BY_KEY["animal"]
-    assert a.name == "바둑아, 이리 온! ZONE" and not a.featured and a.mixable
+    assert a.name == "멍 때리기 좋은 멍멍 ZONE" and not a.featured and a.mixable
     for title, genres in (
         ("TV 동물농장", ["교양"]),
         ("개는 훌륭하다", ["교양"]),
@@ -132,7 +132,7 @@ def test_animal_zone_is_hidden_and_takes_animal_shows(client):
         assert "animal" in got and "culture" not in got, (title, got)
     assert themes.themes_of(P(title="어린이 동물티비", genre="어린이", genres=["어린이"])) == []
     j = client.get("/api/zones/s1/theme:animal", params={"date": D}).json()
-    assert j["name"] == "바둑아, 이리 온! ZONE" and j["items"]
+    assert j["name"] == "멍 때리기 좋은 멍멍 ZONE" and j["items"]
     assert all("animal" in i["themes"] for i in j["items"])
 
 

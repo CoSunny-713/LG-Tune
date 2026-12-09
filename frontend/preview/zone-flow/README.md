@@ -67,7 +67,7 @@ new BroadcastChannel("tv-remote").postMessage({ tvRemote: "down" });  // 같은 
 | s10 My Point (`adv` = 가고 싶은 곳 지도 보기 → fx 저장한 곳) | `save` `kakao` `close` · `adv` (미리 보기 중엔 `pclose`) | 장소면 왼쪽에 지도 + 저장하기 · 카카오톡으로 보내기(보낼 문구 미리 보기). 요리 방송이면 `save` = 레시피 정리, `kakao` = 장보기 문구 미리 보기 · 닫기 · 고급 기능 → 11 | 미리 보기 닫기, 아니면 s03 | 들어올 때 `GET …/features/where?title=<보던 방송>&theme=travel` · 저장 `POST …/features/places {name, program_id}` · 카카오톡 `GET …/features/places` 의 `share_text` (실제 전송 없음) |
 | s11~s13 (AI 여행 플래너·이용권·ThinQ) | | **흐름에서 빠짐 (12/9 사용자: 여행 플래너 안 만듦 → '여기 어디야' 지도 + 가고 싶은 곳 저장).** 코드는 남아 있지만 가는 길 없음 | | |
 
-ZONE `ref`: `theme:food`(오늘 뭐 먹지?) · `theme:travel`(훌쩍 떠나고 싶은 오후) · `theme:memory`(그 시절 우리가 사랑한 방송, 트로트 포함) · `theme:culture`(주말에 뭐 배워볼까?) · 숨겨 두는 ZONE `theme:news`·`drama`·`variety`·`sports`·`exercise`·`animal`(바둑아, 이리 온! — 12/9 오후 동물) · 조합 ZONE 은 `zone:<번호>` (이름 예: 주말에 옛 동네로 떠나는 날). '묻지 않기' 설정은 `GET·PUT /api/zones/{senior_id}/settings`.
+ZONE `ref`: `theme:food`(오늘 뭐 먹지?) · `theme:travel`(훌쩍 떠나고 싶은 오후) · `theme:memory`(그 시절 우리가 사랑한 방송, 트로트 포함) · `theme:culture`(주말에 뭐 배워볼까?) · 숨겨 두는 ZONE `theme:news`·`drama`·`variety`·`sports`·`exercise`·`animal`(멍 때리기 좋은 멍멍 — 12/9 오후 동물) · 조합 ZONE 은 `zone:<번호>` (이름 예: 주말에 옛 동네로 떠나는 날). '묻지 않기' 설정은 `GET·PUT /api/zones/{senior_id}/settings`.
 화면 타일 순서 `z2 z0 z1 z3` 는 확인 화면 안 예시 데이터 순서라서 그렇고, 실제 앱은 API 가 준 `zones` 순서대로 그리면 된다.
 
 ### 채널 표 (확인 화면 예시)
