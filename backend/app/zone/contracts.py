@@ -36,12 +36,23 @@ class ZoneCard(BaseModel):
         default="featured",
         description="앞에 나온 까닭: featured 기본 4개 · liked 요즘 즐겨 봄 · pinned 직접 고름(또는 조합 ZONE) · hidden 숨김(더 보기 목록)",
     )
+    main: str = Field(default="", description="주 주제 (테마 ZONE 은 그 테마, 조합 ZONE 은 비중 1위)")
+    features: list[str] = Field(default_factory=list, description="이 ZONE 기능 (copy.json features)")
 
 
 class ZoneMixSuggestion(BaseModel):
     key: str = Field(description="조합 열쇠, 예: food+memory+travel")
     name: str = Field(description="감성 이름, 예: 주말에 옛 동네로 떠나는 날 (copy.json)")
     intro: str = Field(description="ZONE 만들기 화면 소개 한 줄 (copy.json)")
+    main: str = Field(default="", description="주 주제 = 조합 안 최근 14일 무게 1위 (12/9 비중 규칙)")
+    copy_key: str = Field(
+        default="", description="이름표 열쇠 '주>부+부', 예: travel>food+memory (copy.json ordered)"
+    )
+    shares: dict[str, int] = Field(default_factory=dict, description="재료마다 비중 % (합 100)")
+    features: list[str] = Field(
+        default_factory=list,
+        description="이 ZONE 에서 쓸 기능 (주 주제 2개 + 부 주제마다 1개, copy.json features)",
+    )
     parts: list[str]
     part_names: list[str]
     anchor: str | None = Field(default=None, description="이름을 따온 방송")
@@ -114,7 +125,7 @@ class ZoneTasteRequest(BaseModel):
 
 
 class ZoneMixRequest(BaseModel):
-    key: str
+    key: str = Field(description="food+memory+travel 또는 주 주제를 붙인 travel>food+memory")
     name: str | None = Field(default=None, description="비우면 오늘 제안 이름")
     date: str | None = None
 

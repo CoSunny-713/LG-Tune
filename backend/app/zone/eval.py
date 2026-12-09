@@ -41,6 +41,8 @@ PEOPLE: list[tuple[str, dict[str, float], dict[str, float] | None]] = [
     ("배움 애호", {"culture": 0.7, "etc": 0.3}, None),
     ("요리+여행", {"food": 0.4, "travel": 0.4, "etc": 0.2}, None),
     ("요리+여행+추억", {"food": 0.3, "travel": 0.3, "memory": 0.25, "etc": 0.15}, None),
+    ("여행6·요리2·추억2", {"travel": 0.5, "food": 0.17, "memory": 0.17, "etc": 0.16}, None),
+    ("추억6·요리2·여행2", {"memory": 0.5, "food": 0.17, "travel": 0.17, "etc": 0.16}, None),
     ("추억→요리", {"memory": 0.7, "etc": 0.3}, {"food": 0.7, "etc": 0.3}),
     ("여행→배움", {"travel": 0.7, "etc": 0.3}, {"culture": 0.7, "etc": 0.3}),
     # 12/9 숨겨 두는 ZONE (뉴스·드라마·예능·응원·운동) — 앞에 저절로 나오나
@@ -52,7 +54,7 @@ PEOPLE: list[tuple[str, dict[str, float], dict[str, float] | None]] = [
     ("드라마+예능", {"drama": 0.4, "variety": 0.4, "etc": 0.2}, None),
     ("추억→드라마", {"memory": 0.7, "etc": 0.3}, {"drama": 0.7, "etc": 0.3}),
 ]
-MIXERS = {"요리+여행", "요리+여행+추억", "드라마+예능"}
+MIXERS = {"요리+여행", "요리+여행+추억", "드라마+예능", "여행6·요리2·추억2", "추억6·요리2·여행2"}
 
 
 @dataclass
@@ -221,6 +223,8 @@ class Row:
     zone_items: frozenset[str]
     surfaced: frozenset[str] = frozenset()  # 앞에 저절로 나온 숨김 ZONE (liked)
     likes: frozenset[str] = frozenset()  # 그날 진짜 취향 테마
+    mix_main: str | None = None  # 조합 제안의 주 주제 (비중 1위)
+    tops: frozenset[str] = frozenset()
 
 
 def _share(items, fav: set[str], keys: dict[str, str]) -> float | None:
@@ -255,6 +259,8 @@ def measure(s, people: list[Person], n: int) -> list[Row]:
                 frozenset(i.program_id for i in items),
                 frozenset(z.ref[6:] for z in themes if z.shown == "liked"),
                 frozenset(k for k in p.taste(n) if k != "etc"),
+                lst.mix_suggestion.main if lst.mix_suggestion else None,
+                frozenset(p.tops(n)),
             )
         )
     # 기준값: 같은 테마 ZONE 을 '그 테마가 1위가 아닌' 사람들 편성으로 쟀을 때 이 사람의 즐겨 보는 프로그램 비율
@@ -338,6 +344,11 @@ def report(rows: list[Row]) -> str:
             if wrong
             else ""
         )
+    )
+    with_main = [r for r in rows if r.n >= 8 and r.mix_main and r.label in MIXERS]
+    lines.append(
+        f"조합 제안 주 주제 = 그분이 가장 많이 보는 테마 (섞어 보는 사람): "
+        f"{sum(r.mix_main in r.tops for r in with_main)}/{len(with_main)}"
     )
     single = [r for r in rows if r.label not in MIXERS and r.n >= 8]
     mixers = [r for r in rows if r.label in MIXERS and r.n >= 8]

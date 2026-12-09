@@ -42,6 +42,7 @@ class Ref:
     kind: str  # theme | mix
     parts: list[Theme]
     zone: Zone | None = None
+    main: str | None = None  # 조합 ZONE 의 주 주제 (12/9 비중 규칙, 옛 조합 ZONE 은 없음)
 
 
 # ── 찾기 ──
@@ -56,13 +57,15 @@ def resolve(session: Session, senior_id: str, ref: str) -> Ref:
         key = mix.key_of_origin(z.origin) if z else None
         parts = mix.parts_of(key) if key else None
         if z and z.active and z.senior_id == senior_id and parts:
+            main = mix.main_of(key)
             return Ref(
                 ref,
                 z.name,
-                " + ".join(BY_KEY[k].short for k in parts),
+                " + ".join(BY_KEY[k].short for k in sorted(parts, key=lambda k: k != main)),  # 주 주제 먼저
                 "mix",
                 mix.themes(parts),
                 z,
+                main,
             )
     raise ZoneNotFound(ref)
 
@@ -191,7 +194,11 @@ def suggestion_out(s: mix.Suggestion) -> ZoneMixSuggestion:
     return ZoneMixSuggestion(
         key=s.key,
         name=s.name,
-        intro=mix.intro_of(s.parts),
+        intro=mix.intro_of(s.parts, s.main),
+        main=s.main,
+        copy_key=s.copy_key,
+        shares={k: round(v * 100) for k, v in s.shares.items()},
+        features=mix.features_of(s.parts, s.main),
         parts=list(s.parts),
         part_names=names,
         anchor=s.anchor,
@@ -214,6 +221,7 @@ def ordered(refs: list[Ref], view: DayView) -> list[Ref]:
 
 
 def _card(session: Session, view: DayView, r: Ref, at: datetime | None, shown: str) -> ZoneCard:
+    keys = tuple(t.key for t in r.parts)
     slots = plan_of(session, view, r, at)
     now, nxt = _now_next(slots, at)
     return ZoneCard(
@@ -225,10 +233,10 @@ def _card(session: Session, view: DayView, r: Ref, at: datetime | None, shown: s
         count=len(slots),
         now=now,
         next=nxt,
-        intro=mix.intro_of(tuple(t.key for t in r.parts))
-        if r.kind == "mix"
-        else mix.theme_intro(r.parts[0].key),
+        intro=mix.intro_of(keys, r.main) if r.kind == "mix" else mix.theme_intro(keys[0]),
         shown=shown,
+        main=(r.main or "") if r.kind == "mix" else keys[0],
+        features=mix.features_of(keys, r.main) if r.kind == "mix" else mix.theme_features(keys[0]),
     )
 
 
@@ -522,26 +530,20 @@ def add_mix(session: Session, senior_id: str, key: str, name: str | None, day: d
         raise BadRequest(f"조합할 수 없는 열쇠예요: {key}")
     view = read_day(session, senior_id, day)
     refs = my_refs(session, senior_id)
+    main = mix.main_of(key)
     key = mix.mix_key(parts)
     if any(r.kind == "mix" and mix.mix_key(t.key for t in r.parts) == key for r in refs):
         raise BadRequest("이미 있는 ZONE이에요")
+    s = suggestion(session, view, refs, None)
+    if s and s.key == key:
+        main = main or s.main  # 오늘 제안을 그대로 더하면 그 비중의 주 주제
     if not name:
-        s = suggestion(session, view, refs, None)
-        name = s.name if s and s.key == key else mix.default_name(parts)
-    z = Zone(senior_id=senior_id, name=name, origin=mix.ORIGIN + key)
+        name = mix.default_name(parts, main)
+    z = Zone(senior_id=senior_id, name=name, origin=mix.ORIGIN + (mix.copy_key(main, parts) if main else key))
     session.add(z)
     session.commit()
     r = resolve(session, senior_id, f"zone:{z.id}")
-    slots = plan_of(session, view, r, None)
-    return ZoneCard(
-        ref=r.ref,
-        name=r.name,
-        sub=r.sub,
-        kind="mix",
-        parts=list(parts),
-        count=len(slots),
-        next=item(slots[0]) if slots else None,
-    )
+    return _card(session, view, r, None, "pinned")
 
 
 def reject_mix(session: Session, senior_id: str, key: str, day: date) -> None:

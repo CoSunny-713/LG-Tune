@@ -271,7 +271,13 @@ def test_mix_suggestion_named_from_bridge_program(client, session):
     foodie(session)
     s = client.get("/api/zones/s1", params={"date": D}).json()["mix_suggestion"]
     assert s is not None
-    assert s["key"] == "food+memory+travel" and s["name"] == "추억의 맛 찾아 떠나는 날"  # 감성 이름
+    # s1 샘플은 트로트를 가장 많이 봐서 주 주제 = 추억 → '추억>요리+여행' 이름 (copy.json ordered)
+    assert (
+        s["key"] == "food+memory+travel" and s["main"] == "memory" and s["copy_key"] == "memory>food+travel"
+    )
+    assert s["name"] == "고향 장터 가는 완행열차" and sum(s["shares"].values()) in (99, 100, 101)
+    assert s["features"][:2] == ["최애 모음 (즐겨 본 옛 방송·가수 모아 보기)", "같은 시절 방송 이어 보기"]
+    assert len(s["features"]) == 4  # 주 2개 + 부 주제마다 1개
     assert s["anchor"] == "식객 허영만의 백반기행" and s["anchor_from"] == "watched"
     assert s["bridge"] >= 1 and s["count"] >= 3
 
@@ -285,7 +291,10 @@ def test_accept_mix_then_list_schedule_delete(client, session):
     r = client.post("/api/zones/s1/mix", json={"key": "food+memory+travel", "date": D})
     assert r.status_code == 201
     card = r.json()
-    assert card["name"] == "추억의 맛 찾아 떠나는 날" and card["kind"] == "mix"
+    assert card["name"] == "고향 장터 가는 완행열차" and card["kind"] == "mix" and card["main"] == "memory"
+    assert card["sub"] == "추억 + 요리 + 여행" and card["intro"].startswith(
+        "추억의 노래와 옛 방송을 중심으로"
+    )
     j = client.get("/api/zones/s1", params={"date": D}).json()
     assert j["zones"][0]["ref"] == card["ref"]
     s = j[
@@ -461,7 +470,59 @@ def test_copy_table_covers_every_combo_and_matches_themes():
 def test_suggestion_uses_copy_intro(client, session):
     foodie(session)
     s = client.get("/api/zones/s1", params={"date": D}).json()["mix_suggestion"]
-    assert s["intro"] == "그 시절 먹던 음식과 고향 시장을 찾아가는 여행을 모았어요."
+    assert s["intro"] == "추억의 노래와 옛 방송을 중심으로 요리 한 편과 여행 한 편을 곁들였어요."
+
+
+def test_main_topic_by_share_changes_copy():
+    """12/9 사용자: 같은 재료라도 비중 1위(주 주제)가 바뀌면 다른 이름·소개·기능 (여행6·요리2·추억2 ≠ 추억6·요리2·여행2)."""
+    from app.zone import mix
+
+    parts = ("food", "memory", "travel")
+    a, sa = mix.ranked(parts, {"travel": 600, "food": 200, "memory": 200})
+    b, _ = mix.ranked(parts, {"memory": 600, "food": 200, "travel": 200})
+    assert (a, b) == ("travel", "memory") and round(sa["travel"], 2) == 0.6
+    assert mix.default_name(parts, a) == "추억의 맛 찾아 떠나는 날"
+    assert mix.default_name(parts, b) == "고향 장터 가는 완행열차"
+    assert mix.intro_of(parts, a).startswith("여행 방송을 중심으로")
+    assert mix.features_of(parts, a)[0] == "나온 곳 '내 장소'에 저장 (My Point)"
+    assert (
+        mix.default_name(parts) == mix.copy_table()["mixes"]["food+memory+travel"]["name"]
+    )  # 주 주제 없으면 옛 표
+    assert mix.ranked(("food", "travel"), {"food": 300, "travel": 300})[0] == "food"  # 같으면 정한 순서
+    assert (
+        mix.split_key("travel>food+memory") == ("travel", parts)
+        and mix.main_of("travel>food+memory") == "travel"
+    )
+
+
+def test_add_mix_with_main_topic_key(client, session):
+    foodie(session)
+    r = client.post("/api/zones/s1/mix", json={"key": "travel>food+memory", "date": D})
+    assert (
+        r.status_code == 201
+        and r.json()["name"] == "추억의 맛 찾아 떠나는 날"
+        and r.json()["main"] == "travel"
+    )
+    assert r.json()["sub"] == "여행 + 요리 + 추억"
+
+
+def test_ordered_copy_covers_every_main_and_subs():
+    """주 주제 8개 × 부 주제(1개 7가지 + 2개 21가지) = 224가지, 이름 겹침 없음, 기능 표는 재료 8개 다."""
+    from itertools import combinations
+
+    from app.zone import mix
+
+    t = mix.copy_table()
+    want = {
+        mix.copy_key(m, (m, *c))
+        for m in mix.MIX_KEYS
+        for n in (1, 2)
+        for c in combinations([k for k in mix.MIX_KEYS if k != m], n)
+    }
+    assert set(t["ordered"]) == want and len(want) == 224
+    names = [v["name"] for v in t["ordered"].values()]
+    assert len(set(names)) == 224 and all(v["intro"] for v in t["ordered"].values())
+    assert set(mix.MIX_KEYS) <= set(t["features"])
 
 
 _LIVE_COMBOS = ["+".join(sorted(c)) for n in (2, 3) for c in __import__("itertools").combinations(

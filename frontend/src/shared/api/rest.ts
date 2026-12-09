@@ -637,6 +637,17 @@ export interface components {
              * @enum {string}
              */
             shown: "featured" | "liked" | "pinned" | "hidden";
+            /**
+             * Main
+             * @description 주 주제 (테마 ZONE 은 그 테마, 조합 ZONE 은 비중 1위)
+             * @default
+             */
+            main: string;
+            /**
+             * Features
+             * @description 이 ZONE 기능 (copy.json features)
+             */
+            features?: string[];
         };
         /** ZoneChange */
         ZoneChange: {
@@ -740,7 +751,10 @@ export interface components {
         };
         /** ZoneMixRequest */
         ZoneMixRequest: {
-            /** Key */
+            /**
+             * Key
+             * @description food+memory+travel 또는 주 주제를 붙인 travel>food+memory
+             */
             key: string;
             /**
              * Name
@@ -767,6 +781,30 @@ export interface components {
              * @description ZONE 만들기 화면 소개 한 줄 (copy.json)
              */
             intro: string;
+            /**
+             * Main
+             * @description 주 주제 = 조합 안 최근 14일 무게 1위 (12/9 비중 규칙)
+             * @default
+             */
+            main: string;
+            /**
+             * Copy Key
+             * @description 이름표 열쇠 '주>부+부', 예: travel>food+memory (copy.json ordered)
+             * @default
+             */
+            copy_key: string;
+            /**
+             * Shares
+             * @description 재료마다 비중 % (합 100)
+             */
+            shares?: {
+                [key: string]: number;
+            };
+            /**
+             * Features
+             * @description 이 ZONE 에서 쓸 기능 (주 주제 2개 + 부 주제마다 1개, copy.json features)
+             */
+            features?: string[];
             /** Parts */
             parts: string[];
             /** Part Names */
