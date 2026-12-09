@@ -786,11 +786,11 @@ window.DEMO_VIDEOS = {
    "zone": "drama",
    "id": "hrD5LojWzbU",
    "title": "[하이라이트] 질긴 악연의 시작? 새 일일드라마",
-   "channel": "KBS Drama",
+   "channel": "KBS 한국방송",
    "program": "일일드라마",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "variety",
@@ -830,7 +830,7 @@ window.DEMO_VIDEOS = {
    "program": "무한도전",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "variety",
@@ -840,7 +840,7 @@ window.DEMO_VIDEOS = {
    "program": "무한도전",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "variety",
@@ -860,7 +860,7 @@ window.DEMO_VIDEOS = {
    "program": "런닝맨",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "variety",
@@ -870,17 +870,17 @@ window.DEMO_VIDEOS = {
    "program": "런닝맨",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "variety",
    "id": "xJabS7O1T1s",
    "title": "런닝맨 N00회 특집 레전드들 모음",
-   "channel": "SBS Running Man",
+   "channel": "SBS",
    "program": "런닝맨",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "variety",
@@ -896,31 +896,31 @@ window.DEMO_VIDEOS = {
    "zone": "variety",
    "id": "0Fltjn6coRw",
    "title": "[모음zip] 레전드들의 개콘 출격 모아보기 [개그 콘서트/Gag Concert]",
-   "channel": "KBS",
+   "channel": "개그콘서트",
    "program": "개그콘서트",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "variety",
    "id": "gfrICfOu4Fc",
    "title": "개콘 1000회 특집 레전드코너 2탄",
-   "channel": "KBS",
+   "channel": "KBS 한국방송",
    "program": "개그콘서트",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "variety",
    "id": "Q-lhZ3CJyoY",
    "title": "[#개그콘서트] 아는 노래 (KBS 241201 방송)",
-   "channel": "KBS",
+   "channel": "KBS 한국방송",
    "program": "개그콘서트",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "sports",
@@ -940,17 +940,17 @@ window.DEMO_VIDEOS = {
    "program": "야구",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "sports",
    "id": "LHHW-3x8Zkw",
    "title": "[롯데 vs KIA] 4/26 경기 2026 신한 SOL KBO 리그 하이라이트",
-   "channel": "TVING",
+   "channel": "TVING SPORTS",
    "program": "야구",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "sports",
@@ -960,7 +960,7 @@ window.DEMO_VIDEOS = {
    "program": "야구",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "sports",
@@ -986,21 +986,21 @@ window.DEMO_VIDEOS = {
    "zone": "sports",
    "id": "cB7Hc7IJj4o",
    "title": "[2026 K리그1] 21R 전북 VS 서울｜하이라이트",
-   "channel": "K리그",
+   "channel": "JTBC Sports",
    "program": "축구",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "sports",
    "id": "oAQOrtQFkTs",
    "title": "[30분 하이라이트] 하나은행 K리그1 2026 20R 서울 vs 울산",
-   "channel": "K LEAGUE",
+   "channel": "K리그 하이라이트",
    "program": "축구",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "sports",
@@ -1016,51 +1016,31 @@ window.DEMO_VIDEOS = {
    "zone": "sports",
    "id": "vNBFJBN70Sg",
    "title": "[DB vs 정관장] 11/17 경기 2026-27 KCC 프로농구 하이라이트",
-   "channel": "TVING",
+   "channel": "TVING SPORTS",
    "program": "농구",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "sports",
    "id": "d3jFhr9ldIE",
    "title": "[SK vs LG] 11/2 KBL 2ROUND HIGHLIGHT",
-   "channel": "KBL",
+   "channel": "SK knights",
    "program": "농구",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "sports",
    "id": "QME5mK9xIrU",
    "title": "[2026 AVC컵 여자배구대회] 대한민국 우승 - 전 경기 몰아보기",
-   "channel": "KBS",
+   "channel": "ENA SPORTS",
    "program": "배구",
    "start": 0,
    "duration_sec": null,
-   "checked": null
-  },
-  {
-   "zone": "sports",
-   "id": "dOvieaBo8dg",
-   "title": "MATCH HIGHLIGHTS: Busan OK Savingsbank 3 - 0 Hyundai Skywalkers",
-   "channel": "KOVO",
-   "program": "배구",
-   "start": 0,
-   "duration_sec": null,
-   "checked": null
-  },
-  {
-   "zone": "sports",
-   "id": "7CI3NELt7Fo",
-   "title": "도드람 V-리그 여자부 하이라이트 현대건설 대 KGC인삼공사",
-   "channel": "현대건설",
-   "program": "배구",
-   "start": 0,
-   "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "sports",
@@ -1068,16 +1048,6 @@ window.DEMO_VIDEOS = {
    "title": "역사적인 1대 천하장사 명승부 [ㅋㅂㅅ박물관]",
    "channel": "올스",
    "program": "씨름",
-   "start": 0,
-   "duration_sec": null,
-   "checked": null
-  },
-  {
-   "zone": "exercise",
-   "id": "rvVnIZEg0EU",
-   "title": "[국민체육진흥공단] 국민건강체조 - 앉아서 하는 체조 매뉴얼",
-   "channel": "국민체육진흥공단",
-   "program": "체조",
    "start": 0,
    "duration_sec": null,
    "checked": null
@@ -1126,11 +1096,11 @@ window.DEMO_VIDEOS = {
    "zone": "exercise",
    "id": "VYslM4UZUIc",
    "title": "[국민건강보험공단 힘뇌체조] 누워서 따라하기",
-   "channel": "국민건강보험공단",
+   "channel": "국민건강보험",
    "program": "체조",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "exercise",
@@ -1140,7 +1110,7 @@ window.DEMO_VIDEOS = {
    "program": "체조",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "exercise",
@@ -1156,31 +1126,31 @@ window.DEMO_VIDEOS = {
    "zone": "exercise",
    "id": "I4ovzV-BLDU",
    "title": "[국민건강보험] 건이강이 노인운동 따라하기",
-   "channel": "국민건강보험공단",
+   "channel": "국민건강보험",
    "program": "운동",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "exercise",
    "id": "rCwu2aV7evA",
    "title": "[국민건강보험] 건강한 내일, 시니어 홈트",
-   "channel": "국민건강보험공단",
+   "channel": "국민건강보험 대전세종충청지역본부",
    "program": "운동",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "exercise",
    "id": "8D_ADfQnSBM",
    "title": "[어르신 HOME 배움터] 2회. 봉을 이용한 스트레칭 시니어 요가",
-   "channel": null,
+   "channel": "ch B tv 대구",
    "program": "요가",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "exercise",
@@ -1196,11 +1166,11 @@ window.DEMO_VIDEOS = {
    "zone": "exercise",
    "id": "yOUClZqSl2w",
    "title": "헬스 투데이 - 아침을 깨우는 요가",
-   "channel": "EBS",
+   "channel": "EBSCulture (EBS 교양)",
    "program": "요가",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "exercise",
@@ -1210,37 +1180,37 @@ window.DEMO_VIDEOS = {
    "program": "운동",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "exercise",
    "id": "hr25e1wy75k",
    "title": "국민체력100과 함께하는 실내건강운동",
-   "channel": "국민체력100",
+   "channel": "이제는 지방시대 (KTV)",
    "program": "운동",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "exercise",
    "id": "PXqeElHLfHw",
    "title": "건강 100세를 위하여! 실내에서 할 수 있는 근력강화운동",
-   "channel": null,
+   "channel": "경상북도통합건강증진사업지원단",
    "program": "운동",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "exercise",
    "id": "814EfC3urGk",
    "title": "명의 헬스케어 - 어깨 풀어주기 동작 정적 스트레칭",
-   "channel": "EBS",
+   "channel": "EBSCulture (EBS 교양)",
    "program": "스트레칭",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   },
   {
    "zone": "exercise",
@@ -1250,7 +1220,7 @@ window.DEMO_VIDEOS = {
    "program": "스트레칭",
    "start": 0,
    "duration_sec": null,
-   "checked": null
+   "checked": "2026-12-09"
   }
  ]
 };
