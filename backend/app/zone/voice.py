@@ -1,0 +1,559 @@
+"""말 → 뜻 (Zero-labor Voice 9개 명령). 팀 엔진·음성 폴더는 안 고침, 여기서만.
+
+순서: ① 규칙(빠름·무료) → ② 흔한 인식 오류 고쳐 다시 → ③ 그래도 모르면 LLM 이 9개 중 하나로 (설정이 켜져 있을 때만)
+     → ④ 확신이 낮으면 "~할까요?" 되묻기 → ⑤ 범위 밖·잡음·욕설·빈 말은 한 줄 안내 + 예시.
+원칙: 틀리게 실행하느니 되묻는다. '빼기'는 되돌리기 어려워 LLM·흐린 매칭이면 꼭 되묻는다.
+"""
+
+import re
+from dataclasses import dataclass, field
+from difflib import SequenceMatcher
+
+INTENTS = (
+    "zone_on",  # "추억여행 ZONE 틀어줘"        → ZONE 켜고 방송 시작
+    "more_like",  # "이런 방송 더 보여줘"       → 취향 더하기 (deeper)
+    "other_mood",  # "다른 분위기로 추천해줘"   → 취향 넓히기 (wider)
+    "exclude",  # "이 방송은 빼줘"              → 편성에서 빼기
+    "go_back",  # "아까 보던 방송으로 돌아가 줘" → 이전 방송
+    "help",  # "이거 어떻게 하는 거야?"         → 지금 화면 쓰는 법
+    "caption",  # "자막 켜줘"                   → 자막 켜기·끄기
+    "where",  # "여기 어디야?"                  → My Point
+    "recipe",  # "이 레시피 정리해줘"           → 고급 AI 기능 안내
+)
+
+EXAMPLES = ("트로트 ZONE 틀어줘", "다른 분위기로 추천해줘", "자막 켜줘")
+GUIDE = "아직 그건 도와드리기 어려워요. 이렇게 말씀해 보세요: “{}”, “{}”, “{}”".format(*EXAMPLES)
+RETRY = "잘 못 들었어요. 버튼을 누른 채로 한 번 더 말씀해 주세요."
+RUDE = f"불편하셨다면 죄송해요. “{EXAMPLES[0]}”처럼 말씀해 주시면 바로 해 드릴게요."
+
+# 테마 ZONE 을 부르는 말 (정규식, 긴 것부터 맞춤). "추억여행" 은 추억 ZONE 의 감성 이름
+ALIASES: dict[str, tuple[str, ...]] = {
+    "memory": (
+        "추억여행",
+        "그때그시절",
+        "우리가사랑한",
+        "옛날생각",
+        "그시절",
+        "추억",
+        "옛날",
+        "복고",
+        "7080",
+    ),
+    "trot": ("트로트", "트롯", "뽕짝", "가요(?=무대|존|방송|프로|좀|틀)", "노래"),
+    "travel": ("훌쩍떠나", "떠나고싶은", "여행", "관광", "유람", "나들이", "놀러가는"),
+    "food": ("뭐먹지", "요리", "음식", "먹방", "먹는방송", "밥상", "집밥"),
+    "culture": ("배워볼까", "뭐배워", "교양", "다큐멘터리", "다큐", "역사", "취미", "원예"),
+}
+# 그 테마 ZONE 이 따로 없을 때 대신 갈 곳 (12/8 밤: 트로트 ZONE 은 '그 시절 우리가 사랑한 방송 ZONE' 에 합쳐짐)
+FALLBACK = {"trot": "memory"}
+
+# 자주 나는 인식 오류 → 바른 말 (띄어쓰기 없앤 글자에 적용)
+REPAIRS: tuple[tuple[str, str], ...] = (
+    (r"트롯트|트로토|츠로트|도로트", "트로트"),
+    (r"자망|자맥|잠악|자박|자마(?=켜|꺼|좀)", "자막"),
+    (r"레서피|래시피|레시비|내시피|레씨피|래서피", "레시피"),
+    (r"도라가", "돌아가"),
+    (r"어떡해|어떠케|어떻케|어찌케|어떡케", "어떻게"),
+    (r"트러(져|조)$", "틀어줘"),
+    (r"트러(?=줘|주|봐|도|라)", "틀어"),
+    (r"허는(?=것|거|겨|교)", "하는"),
+    (r"오디(?=야|여|고|냐|지|에요|예요)", "어디"),
+    (r"분이기", "분위기"),
+    (r"(?<=[가-힣])(죠|저|조)$", "줘"),
+    (r"부니기", "분위기"),
+    (r"정니", "정리"),
+    (r"어디(애|에)$", "어디야"),
+    (r"배(줘|주)", r"빼\1"),
+    (r"zone|죤", "존"),
+)
+
+# 잡음에서 STT 가 지어내는 문장 (조용한 녹음에서 자주 나옴)
+HALLUCINATIONS = (
+    "시청해주셔서감사",
+    "구독과좋아요",
+    "다음영상에서만나",
+    "뉴스.{0,8}입니다",
+    "자막제공",
+    "한글자막",
+)
+PROFANITY = r"씨발|시발|씨바|ㅅㅂ|개새|병신|좆|꺼져|닥쳐|멍청|바보|미친|지랄|새끼"
+
+YES = r"^(응|어|예|네|넵|그래|그려|그랴|오냐|좋아|좋지|맞아|맞다|해줘|해도|해라|해주세요|부탁|ㅇㅇ|당연)"
+NO = r"^(아니|아냐|아녀|됐어|됐다|싫어|하지마|하지말|놔둬|냅둬|괜찮|말어|말아|취소|그만)"
+
+# 뜻마다 규칙 (띄어쓰기·문장부호 없앤 글자에서 찾음).
+# 낱말 하나만 보고 실행하지 않는다: "빼빼로", "아까워라", "방법이 없네" 같은 말에 움직이면 안 되므로 낱말 + 시키는 말을 같이 본다.
+STRONG_VERB = r"틀|(?<!시)켜|키라|열어|보여|보자|볼래|볼란다|보고싶|보고접|나오게|들려|듣고싶|듣자|(으)?로(가|바꿔|바까|돌려)"
+ZONE_WORD = r"존|전(?=틀|켜|좀|으로|$)|종(?=틀|켜|좀|으로|$)"
+R_MEANING = r"(뜻|의미)(이|가|은|는)?(뭐|뭔|무엇)|뭔뜻|무슨뜻|(자막|레시피|존)(이|가|은|는|이란)(뭐|뭔|무슨)"  # 낱말 뜻을 묻는 말 → 명령 아님
+R_CAPTION = r"자막|(밑에|아래에?|화면에?)(나오는)?(글씨|글자)|(글씨|글자).{0,4}(안나오게|안보이게|없애|치워)"
+R_CAPTION_VERB = r"(?<!시)켜|키라|키도|틀|보여|나오게|넣|달아|띄[워아우]|꺼|끄|없애|치워|내려|빼|오프|off|온$|좀$|줘|주세요|주이소|해도|^자막$"
+R_CAPTION_OFF = r"꺼|끄|없애|치워|안보이게|안나오게|내려|지워|빼|오프|off"
+R_CAPTION_BLUR = r"자막(을|좀)?거(줘|주|$)"  # "꺼"가 "거"로 들린 듯 → 켜지 말고 되묻기
+R_RECIPE_WORD = r"레시피|요리법|조리법|(만드는|맹그는|맹기는)(법|방법)"
+R_RECIPE_VERB = r"정리|알려|갈차|가르쳐|적어|보여|요약|줘|주세요|주이소|부탁|해도|좀$"
+R_RECIPE = (
+    r"(어떻게|우째|우예|어찌)만[드들든]|재료가?뭐|(재료|만드는순서|조리순서).{0,8}(정리|알려|적어|갈차)"
+)
+R_BACK = (
+    r"아까(보던|본|그|거|걸|것|꺼|틀|하던|전|방송)|방금(전|거|걸|보던|그)|좀전|조금전|전에보던|원래보던|"
+    r"보던(거|걸|것|방송|기로|데로)|보고있던|직전(방송|거|걸|프로)|이전(방송|거|걸|프로)|하던거|(돌아가|되돌아가)(줘|주|자|서|랑께|도$|라$|요$|$)"
+)
+R_BACK_NOT = r"사람|누구|뭐라|돌아가(셨|신|시)"  # "아까 그 사람 누구였더라", "돌아가셨어"
+R_EXCLUDE = (
+    r"빼(줘|주|라|뿌|삐|부러|불|버려|도$|요$|$)|뺄수(있|없)|제외|삭제|안볼래|안볼란|안볼랑|안본다|보기싫|치워(줘|라|$)|치아라|"
+    r"없애(줘|라|주)|안나오게|나오지않게|그만나오|지워(줘|라|주|줬으면)|"
+    r"(이거|이건|저거|이방송|이런건?|이런거)(는|은)?(정말|진짜)?싫"
+)
+R_WHERE_HELP = (
+    r"어디(를|에|서|로)?(눌|누르)|어디서(켜|바꿔|끄)|(버튼|편성표|자막|존|메뉴|홈).{0,4}어디(에|서)?있"
+)
+R_WHERE = (
+    r"(어디|어데|어드메)(야|여|고|냐|니|지|예요|에요|입니까|인가|인고|인교|인데|래|임|요|노|당가|다냐)(?=$|요$|아+$|어디$|알려|말해|갈차|좀)|"
+    r"어딘(가|고|데|지|교)|어딥니|어디(인지|일까|우꽈|마씸)|(여기|저기|거기|여가|저가|여긴|저긴|장소|화면)(가|는)?어디$|"
+    r"(무슨|어느)(동네|나라|지역|도시|고장)|촬영지|어디서찍|(나오는|저|이)(곳|장소)(이름|이어디)"
+)
+R_WHERE_NOT = r"사람|손주|손자|아들|딸|영감|할멈|리모컨|안경|전화|우리집|화장실"
+# 화면 속 장소를 묻는 말이려면 가리키는 말이 있어야 ("대한민국 수도가 어디야?" 는 아님). "어디야?" 한마디는 됨
+R_POINT = r"여기|저기|거기|장소|여가|저가|여그|저그|여긴|저긴|저(곳|게|건|동네|바닷가|산|데|집|마을|섬|절|시장)|이(곳|게|데)|화면|지금|나오는|방금|^.{0,3}$"
+R_QUESTION = r"어떤|무슨|몇|뭐가|뭐야|뭐예요|뭔가요|있어요|있나요|나와요|나오나요|인가요|주로"  # ZONE 을 묻는 말 (틀라는 말 아님)
+R_TO_PERSON = r"^(엄마|아빠|여보|당신|교수님|선생님|누나|형|언니|오빠|할머니|할아버지|아들|딸|사장님|팀장님|[가-힣]{2,3}(아|야|씨))$"  # 화면 속 장소를 묻는 말이 아님
+R_OTHER = (
+    r"다른(분위기|거|것|걸|방송|느낌|쪽|프로|종류|데|스타일|장르)|딴(거|걸|데|방송|분위기|느낌|프로|쪽)|색다른|새로운(거|것|걸|방송|프로)|새롭게|"
+    r"(분위기|방송|편성|걸로|거로|좀)바(꿔|까)|분위기전환|지겹|질린|질려|맨날똑같|똑같은(것|거|방송)만|(으)?로돌려|좀돌려"
+)
+R_OTHER_NOT = r"채널|소리|음량|볼륨|번(으로|틀|좀|$)|[0-9]"
+R_MORE = (
+    r"(이런|요런).{0,6}(거|것|걸|게|방송|프로|종류|류).*(더|또|도보여|계속|많이|없나|없어|줘)|같은(프로|방송|거).{0,3}(또|더)|"
+    r"(이거|이것)(같은|랑비슷한|하고비슷한)|(비슷한|유사한?)(거|것|걸|방송|프로)|(더|또|계속)(보여|틀어|찾아|추천)"
+)
+R_HELP = (
+    r"(어떻게|우째|우예|어찌|어떵)(하|해|쓰|써|눌|보|바꾸|가|돌)|뭘눌러|뭐눌러|뭘해야|뭘할수있|사용법|쓰는법|쓰는방법|사용방법|도움말|"
+    r"(어떻게|우째|어찌|뭘|뭐를|어디를?|하는지|쓰는지|누르는지|할지|해야할지).{0,6}모르겠|"
+    r"방법(을|좀)?(알려|갈차|가르)|도와(줘(?!서)|주세요|주이소|도$)|하는(교|기고|거여|거래유)"
+)
+# 돌려 말한 것 → 실행 말고 되묻기
+R_ASK_CAPTION = r"(뭐라|무슨말|말소리|대사).*(안들|모르겠|못알아)|글자로"
+R_ASK_OTHER = r"재미없|재미읎|별로(다|네|야)|지루"
+R_ASK_MORE = r"(이거|이런게|이방송)(참|진짜|정말)?(재밌|재미있|좋)|마음에들|맘에들"
+
+SPLIT = (
+    r"그리고|그다음에?|그담에|하고나서|,|(?<=[켜끄빼])고(?=[^싶])|(?<=[켜끄빼어워해려여])주고|(?<=빼)[뿌삐불]고|"
+    r"(?<=돌아가)서|(?<=틀)고"
+)
+NAME_THEN_SKIP = r"(트로트|노래|여행|요리|음식|교양|다큐|추억|옛날)(존)?(은|는)?빼고(?=다른|딴)"  # "여행 빼고 다른 거" = "여행 말고" (빼 달라는 말 아님)
+
+HANGUL_BASE, CHO, JUNG, JONG = 0xAC00, 19, 21, 28
+_CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
+_JUNG = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ"
+_JONG = " ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ"
+# 지금 해 달라는 말이 아님: 하지 말라는 말 · 지난 일 · 나중 일 · "~하면 어떻게 돼?" → 실행도 되묻기도 안 함
+R_NOT_NOW = (
+    r"지마(라|요|세요|이소)?$|지말(고|아|어|라)|안해도|안켜도|안틀어도|안빼도|필요없|한적없|나중에|이따|"
+    r"(줬|했|봤|갔|왔|었|았|였)(는데|더니|었는데)|더라(고|구)?요?$|던데요?$|(봤|했|였|었|았|갔)어$|(할|볼|틀|켤|끌|뺄)게$|"
+    r"(켜|틀|끄|빼|바꾸|누르|하)면|"
+    # 남이 한 말 · 가정 · 옛 이야기 · 혼잣말
+    r"라는말|달라고(?!$)|달라그러|(?<!뭐)라고(말|했|하더|그랬|그러)|한테(물어|말해|전해)|도(돼|된다|됩니다|되지)|하니까|더래|다던|만약|(었|았|였|했|랬)(었)?지$|지뭐야|"
+    r"시절(이|엔|에는|에)|야겠다|야지$|안했"
+)
+# 고쳐 말하기: 이 말 뒤쪽이 진짜 ("요리 존 아니 여행 존 틀어줘", "추억 아니고 교양 존")
+R_FIX = r"(?:^|[\s,])(?:아니\s*아니|아니다|아니야|아니지|아니고|아니라|아니|말고)(?=[\s,.]|$)"
+LONG = 24  # 이보다 긴 한 마디(쉼표 사이)에서 찾은 뜻은 바로 실행하지 않고 되묻는다 (긴 말 = 이야기일 수 있음)
+SHORT = 6  # 시키는 말 없이 낱말만 있을 때("자막", "레시피 좀") 이 글자 수까지만 되묻기
+FUZZY_MIN = 0.8  # 낱자 기준 닮은 정도. 이 이상이면 "~할까요?" 되묻기 후보
+
+
+@dataclass(frozen=True)
+class ZoneName:
+    ref: str  # theme:trot | zone:3
+    name: str
+    parts: tuple[str, ...]  # 테마 키
+
+
+@dataclass
+class Action:
+    intent: str
+    zone: ZoneName | None = None
+    value: str | None = None  # caption: on | off
+    sure: bool = True  # False → 되묻기
+
+
+@dataclass
+class Parsed:
+    status: str  # do | confirm | guide | retry | cancel
+    actions: list[Action] = field(default_factory=list)
+    via: str = "none"  # rule | repair | fuzzy | llm | answer | none
+    say: str = ""
+
+
+def compact(text: str | None) -> str:
+    return re.sub(r"[^0-9a-z가-힣ㄱ-ㅎ]", "", (text or "").lower())
+
+
+def jamo(text: str) -> str:
+    out = []
+    for ch in text:
+        code = ord(ch) - HANGUL_BASE
+        if 0 <= code < CHO * JUNG * JONG:
+            out += [
+                _CHO[code // (JUNG * JONG)],
+                _JUNG[code % (JUNG * JONG) // JONG],
+                _JONG[code % JONG].strip(),
+            ]
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def repair(c: str) -> str:
+    for pat, to in REPAIRS:
+        c = re.sub(pat, to, c)
+    return c
+
+
+def _has(pat: str, c: str) -> bool:
+    return re.search(pat, c) is not None
+
+
+def _by_theme(zones: list[ZoneName]) -> dict[str, ZoneName]:
+    return {z.parts[0]: z for z in zones if len(z.parts) == 1}
+
+
+def find_zone(c: str, zones: list[ZoneName]) -> ZoneName | None:
+    """말 속 ZONE. ① 그분 ZONE 이름 그대로 ② 테마를 부르는 말 (두 테마면 그 조합 ZONE, 없으면 먼저 말한 쪽)."""
+    named = []
+    for z in zones:
+        n = compact(z.name).removesuffix("zone").removesuffix("존")
+        if len(n) >= 2 and n in c:
+            named.append((c.find(n), -len(n), z))
+    if named:  # 먼저 말한 이름, 같은 자리면 긴 이름 ("추억여행" → 추억 ZONE, "밥상 여행" → 밥상 여행 ZONE)
+        return min(named, key=lambda x: x[:2])[2]
+    hits: list[tuple[int, str]] = []
+    rest = c
+    for key, words in ALIASES.items():
+        for w in words:
+            m = re.search(w, rest)
+            if m:
+                hits.append((m.start(), key))
+                rest = rest[: m.start()] + "·" * len(m.group()) + rest[m.end() :]
+                break
+    if not hits:
+        return None
+    keys = [k for _, k in sorted(hits)]
+    by_theme = _by_theme(zones)
+    keys = list(dict.fromkeys(k if k in by_theme else FALLBACK.get(k, k) for k in keys))
+    if len(keys) > 1:
+        for z in zones:
+            if len(z.parts) > 1 and set(z.parts) == set(keys):
+                return z
+    return by_theme.get(keys[0])
+
+
+def _rule(c: str, zones: list[ZoneName]) -> Action | None:
+    if not c or _has(R_MEANING, c):
+        return None
+    if _has(R_CAPTION, c):  # 시키는 말이 없으면("자막이 …") 되묻기
+        if _has(R_CAPTION_BLUR, c):
+            return Action("caption", value="off", sure=False)
+        if _has(R_CAPTION_VERB, c):
+            return Action("caption", value="off" if _has(R_CAPTION_OFF, c) else "on")
+        return Action("caption", value="on", sure=False) if len(c) <= SHORT else None  # 긴 말은 그냥 이야기
+    if _has(R_RECIPE, c):
+        return Action("recipe")
+    if _has(R_RECIPE_WORD, c):
+        if _has(R_RECIPE_VERB, c):
+            return Action("recipe")
+        return Action("recipe", sure=False) if len(c) <= SHORT else None
+    if _has(R_EXCLUDE, c):
+        return Action("exclude")
+    zone = find_zone(c, zones)
+    negated = _has(r"말고|빼고|그만|누가|누구|중에", c)
+    if zone and zone.parts == ("travel",) and "추억" not in c and _near(c, "추억여행"):
+        memory = next((z for z in zones if z.parts == ("memory",)), None)
+        if memory:  # "추엉 여행 존" — 추억여행이 뭉개진 듯 → 되묻기
+            return Action("zone_on", zone=memory, sure=False)
+    if (
+        zone
+        and not negated
+        and "존" in c
+        and _has(STRONG_VERB, c)
+        and not _has(r"아까|방금|" + R_QUESTION, c)
+    ):
+        return Action("zone_on", zone=zone)  # "○○ 존 틀어" 라고 또렷이 말하면 긴 말 속 다른 낱말보다 먼저
+    if _has(R_BACK, c) and not _has(R_BACK_NOT, c):
+        return Action("go_back")
+    if _has(R_WHERE_HELP, c):
+        return Action("help")
+    if _has(R_WHERE, c) and not _has(R_WHERE_NOT, c) and _has(R_POINT, re.sub(R_WHERE, "", c) or "여기"):
+        return Action("where")
+    if _has(R_MORE, c) and "존" not in c:
+        return Action("more_like")  # "이런 요리 방송 더 보여 줘" 는 ZONE 켜기가 아니라 더 보여 달라는 말
+    if (
+        zone
+        and not negated
+        and not _has(R_QUESTION, c)
+        and (_has(STRONG_VERB, c) or _has(ZONE_WORD + "$", c))
+    ):
+        return Action("zone_on", zone=zone)
+    if _has(R_OTHER, c) and not _has(R_OTHER_NOT, c):
+        return Action("other_mood")
+    if _has(R_MORE, c):
+        return Action("more_like")
+    if _has(R_ASK_CAPTION, c):
+        return Action("caption", value="on", sure=False)
+    if _has(R_HELP, c):
+        return Action("help")
+    if _has(R_ASK_OTHER, c):
+        return Action("other_mood", sure=False)
+    if _has(R_ASK_MORE, c):
+        return Action("more_like", sure=False)
+    return None
+
+
+def _near(c: str, word: str) -> float:
+    """c 안에 word 와 낱자가 거의 같은 곳이 있으면 닮은 정도, 없으면 0."""
+    j, w = jamo(c), jamo(word)
+    best = 0.0
+    for size in (len(w) - 1, len(w), len(w) + 1):
+        for i in range(max(1, len(j) - size + 1)):
+            best = max(best, SequenceMatcher(None, w, j[i : i + size]).ratio())
+    return best if best >= FUZZY_MIN else 0.0
+
+
+def _fuzzy(c: str, zones: list[ZoneName]) -> Action | None:
+    """낱자가 거의 같은 핵심 낱말(자막·레시피·ZONE 이름)을 찾는다. 찾아도 실행 말고 되묻기."""
+
+    def near(word: str) -> float:
+        return _near(c, word)
+
+    if not _has(STRONG_VERB + "|" + R_CAPTION_VERB, c):  # 시키는 말이 없으면 흐린 매칭도 안 함
+        return None
+    if near("자막"):
+        return Action("caption", value="off" if _has(R_CAPTION_OFF, c) else "on", sure=False)
+    if near("레시피"):
+        return Action("recipe", sure=False)
+    by_theme = _by_theme(zones)
+    for old, new in FALLBACK.items():
+        by_theme.setdefault(old, by_theme.get(new))
+    by_theme = {k: z for k, z in by_theme.items() if z}
+    words = {
+        "추억여행": "memory",
+        "추억": "memory",
+        "트로트": "trot",
+        "여행": "travel",
+        "요리": "food",
+        "교양": "culture",
+    }
+    # 낱말이 또렷이 들어 있는데 규칙이 명령이 아니라고 본 말("트로트는 뭐니 뭐니 해도…")은 되살리지 않는다
+    scored = [
+        (len(w), near(w), key) for w, key in words.items() if key in by_theme and w not in c and near(w)
+    ]
+    _, _, key = max(scored, default=(0, 0.0, ""))  # 닮은 낱말이 여럿이면 긴 쪽 ("추엉녀행" → 추억여행)
+    return Action("zone_on", zone=by_theme[key], sure=False) if key else None
+
+
+def _skip(c: str) -> str:
+    return re.sub(NAME_THEN_SKIP, r"\1말고", c)
+
+
+def _classify(c: str, zones: list[ZoneName]) -> tuple[list[Action], str]:
+    """한 마디(쉼표 사이)에서 뜻 찾기."""
+    if _has(R_NOT_NOW, c):
+        return [], "none"
+    acts: list[Action] = []
+    via = "none"
+    for how, s in (("rule", c), ("repair", repair(c))):
+        parts = [p for p in re.split(SPLIT, s) if p]
+        found = [a for a in (_rule(p, zones) for p in parts) if a] if len(parts) > 1 else []
+        if len({a.intent for a in found}) > 1:
+            acts = found
+        else:
+            one = _rule(s, zones)
+            acts = [one] if one else []
+        if acts:
+            via = how
+            break
+    if not acts:
+        one = _fuzzy(repair(c), zones)
+        acts, via = ([one], "fuzzy") if one else ([], "none")
+    if len(c) > LONG:
+        for a in acts:
+            a.sure = False
+    return acts, via
+
+
+def _whole(text: str, zones: list[ZoneName]) -> tuple[list[Action], str]:
+    """쉼표·마침표로 끊어 마디마다 본다 → 긴 이야기 속 명령 한 마디를 찾고, 지난 일·남의 말 마디는 건너뜀."""
+    clauses = [x for x in (_skip(compact(p)) for p in re.split(r"[,.!?…~]+", text)) if x]
+    if len(clauses) > 1 and _has(R_TO_PERSON, clauses[0]):
+        return [], "none"  # "엄마, 이거 어떻게 하는 건지…" — 옆 사람에게 한 말
+    if len(clauses) > 1:
+        acts: list[Action] = []
+        via = "none"
+        for cl in clauses:
+            found, how = _classify(cl, zones)
+            for a in found:
+                if a.intent not in [x.intent for x in acts]:
+                    acts.append(a)
+                    via = how if via in ("none", "rule") else via
+        if acts:
+            return acts[:2], via
+        if any(_has(R_NOT_NOW, cl) for cl in clauses):
+            return [], "none"
+    return _classify(_skip(compact(text)), zones)
+
+
+def not_now(text: str) -> bool:
+    return _has(R_NOT_NOW, compact(text))
+
+
+def classify(text: str, zones: list[ZoneName]) -> tuple[list[Action], str]:
+    """(할 일 목록, 어떻게 알았나). 두 명령이 섞이면 둘 다(최대 2개). 고쳐 말하면 뒤쪽 말을 따름."""
+    pieces = [p for p in re.split(R_FIX, text or "") if p and compact(p)]
+    if not pieces:
+        return [], "none"
+    acts, via = _whole(pieces[-1], zones)
+    if len(pieces) < 2 or acts or not_now(pieces[-1]) or compact(pieces[-2]).endswith("지"):
+        return acts, via  # "~하지 말고 …" 는 하지 말라는 말
+    # 뒤쪽만으론 뜻이 안 잡힘 ("자막 꺼 아니 켜줘") → 앞쪽 뜻을 가져오되, 자막은 뒤쪽 말로 켜기·끄기를 정함
+    c = compact(pieces[-1])
+    head, via = _whole(pieces[-2], zones)
+    if head and head[0].intent == "caption" and _has(R_CAPTION_VERB, c):
+        return [Action("caption", value="off" if _has(R_CAPTION_OFF, c) else "on")], via
+    for a in head:
+        a.sure = False
+    return head[:1], via
+
+
+def is_noise(text: str) -> bool:
+    c = compact(text)
+    return len(c) < 2 or any(_has(h, c) for h in HALLUCINATIONS) or not re.search(r"[가-힣]", c)
+
+
+def is_rude(text: str) -> bool:
+    return _has(PROFANITY, compact(text))
+
+
+def yes_no(text: str) -> bool | None:
+    c = compact(text)
+    if _has(NO, c):
+        return False
+    if _has(YES, c):
+        return True
+    return None
+
+
+LLM_SYSTEM = (
+    "TV 음성 명령을 분류한다. 아래 중 하나의 영어 이름만 답한다. 설명 금지.\n"
+    "zone_on(ZONE·주제 방송 틀기) more_like(이런 방송 더) other_mood(다른 분위기) exclude(이 방송 빼기) "
+    "go_back(아까 보던 방송) help(화면 쓰는 법) caption_on(자막 켜기) caption_off(자막 끄기) "
+    "where(화면 속 장소가 어디인지) recipe(방송 속 요리법 정리) none(그 밖 전부: 날씨·시간·잡담·음량·채널 등)\n"
+    "확실하지 않으면 none."
+)
+
+
+def from_llm(answer: str, text: str, zones: list[ZoneName]) -> Action | None:
+    """LLM 답도 규칙을 통과해야 쓴다: 9개 이름 중 하나여야 하고, ZONE 은 말 속에 이름이 있어야 한다."""
+    word = re.sub(r"[^a-z_]", "", (answer or "").strip().lower().split("\n")[0])
+    if word in ("caption_on", "caption_off"):
+        return Action("caption", value=word[8:], sure=word.endswith("on"))
+    if word not in INTENTS or word == "caption":
+        return None
+    if word == "zone_on":
+        zone = find_zone(repair(compact(text)), zones)
+        return Action("zone_on", zone=zone, sure=False) if zone else None
+    return Action(word, sure=word != "exclude")
+
+
+def question(a: Action) -> str:
+    return {
+        "zone_on": f"{a.zone.name if a.zone else 'ZONE'}을 틀어 드릴까요?",
+        "more_like": "이런 방송을 더 넣어 드릴까요?",
+        "other_mood": "다른 분위기 방송으로 바꿔 드릴까요?",
+        "exclude": "이 방송을 편성에서 뺄까요?",
+        "go_back": "아까 보시던 방송으로 돌아갈까요?",
+        "help": "이 화면 쓰는 법을 알려 드릴까요?",
+        "caption": "자막을 켜 드릴까요?" if a.value != "off" else "자막을 끌까요?",
+        "where": "화면에 나온 곳이 어디인지 알려 드릴까요?",
+        "recipe": "이 요리 만드는 법을 정리해 드릴까요?",
+    }[a.intent]
+
+
+# 화면마다 쓰는 법 한 줄 (확인 화면 README 의 화면 id). LLM 안 씀
+HELP: dict[str, str] = {
+    "s01": "좋아하는 장르를 방향키로 고르고 확인을 누르세요. 다 고르면 ‘다음’을 누르면 돼요.",
+    "s01b": "최근에 본 방송을 고르세요. 잘 모르겠으면 ‘건너뛰기’를 누르셔도 돼요.",
+    "s02": "쓰시는 서비스를 고르고 ‘만들기’를 누르면 편성표가 만들어져요.",
+    "s03": "그냥 보시면 돼요. 확인을 누르면 방송 정보가 나오고, 홈 버튼을 누르면 처음 화면으로 가요.",
+    "s04": "방향키로 보고 싶은 ZONE 으로 가서 확인을 누르세요. 말로 “트로트 ZONE 틀어줘” 하셔도 돼요.",
+    "s05": "방향키로 방송을 고르고 확인을 누르면 바로 틀어 드려요.",
+    "s06": "‘ZONE 방송 시작’에서 확인을 누르면 이 ZONE 방송이 이어서 나와요.",
+    "s07": "‘더 깊게’는 비슷한 방송을 더, ‘새롭게’는 다른 분위기를 넣어 드려요. 그대로 두셔도 돼요.",
+    "s08": "바뀐 편성이 마음에 들면 ‘편성 확인’, 아니면 ‘되돌리기’를 누르세요.",
+    "s09": "마음에 들면 ‘내 ZONE에 추가’, 아니면 ‘나중에’를 누르세요.",
+    "s10": "화면에 나온 곳 정보예요. ‘저장’을 누르면 나중에 다시 볼 수 있어요.",
+    "s11": "‘만들기’를 누르면 AI가 정리해 드려요. 필요 없으면 ‘건너뛰기’를 누르세요.",
+    "s12": "광고를 보고 무료로 쓰시거나, 이용권을 고르실 수 있어요.",
+    "s13": "‘TV로 보기’를 누르면 방송으로 돌아가요.",
+}
+HELP_DEFAULT = "방향키로 고르고 확인을 누르면 돼요. 뒤로 버튼은 앞 화면으로, 홈 버튼은 처음 화면으로 가요."
+
+
+def done(a: Action, screen: str | None, program: str | None) -> str:
+    """실행할 때 어르신께 할 한마디 (화면 글자·TTS 공용)."""
+    this = f"‘{program}’" if program else "이 방송"
+    return {
+        "zone_on": f"{a.zone.name if a.zone else 'ZONE'}을 틀어 드릴게요.",
+        "more_like": "이런 방송을 더 넣어 드릴게요.",
+        "other_mood": "다른 분위기 방송을 찾아 드릴게요.",
+        "exclude": f"{this}을 편성에서 뺄게요.",
+        "go_back": "아까 보시던 방송으로 돌아갈게요.",
+        "help": HELP.get(screen or "", HELP_DEFAULT),
+        "caption": "자막을 켰어요." if a.value != "off" else "자막을 껐어요.",
+        "where": "화면에 나온 곳을 찾아 드릴게요.",
+        "recipe": "요리법은 AI가 정리해 드릴 수 있어요. 안내해 드릴게요.",
+    }[a.intent]
+
+
+async def understand(
+    text: str,
+    zones: list[ZoneName],
+    *,
+    pending: Action | None = None,
+    screen: str | None = None,
+    program: str | None = None,
+    llm=None,
+    timeout_s: float = 3.0,
+) -> Parsed:
+    """말 한마디 → 할 일. pending = 바로 앞에서 되물은 것 (그 답이 "응/아니" 인지 먼저 봄)."""
+    if pending is not None:
+        yn = yes_no(text)
+        if yn is True:
+            pending.sure = True
+            return Parsed("do", [pending], "answer", done(pending, screen, program))
+        if yn is False:
+            return Parsed("cancel", [], "answer", "알겠어요. 그대로 둘게요.")
+    if is_noise(text):
+        return Parsed("retry", [], "none", RETRY)
+    actions, via = classify(text, zones)
+    if not actions and is_rude(text):
+        return Parsed("guide", [], "none", RUDE)
+    if not actions and llm is not None:
+        import asyncio
+
+        from ..llm.base import Message
+
+        try:
+            answer = await asyncio.wait_for(llm.reply(LLM_SYSTEM, [Message("user", text[:200])]), timeout_s)
+            a = from_llm(answer, text, zones)
+        except Exception:  # noqa: BLE001  늦거나 오류 → 안내로 (어르신이 기다리지 않게)
+            a = None
+        if a:
+            a.sure = a.sure and not not_now(text)  # 지난 일·남의 말처럼 보이면 LLM 이 맞다 해도 되묻기
+            actions, via = [a], "llm"
+    if not actions:
+        return Parsed("guide", [], "none", GUIDE)
+    if via == "fuzzy" or not all(a.sure for a in actions):
+        first = next((a for a in actions if not a.sure), actions[0])
+        return Parsed("confirm", [first], via, question(first))
+    return Parsed("do", actions, via, " ".join(done(a, screen, program) for a in actions))

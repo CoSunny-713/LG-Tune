@@ -160,6 +160,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/zones/{senior_id}/voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Voice Text */
+        post: operations["voice_text_api_zones__senior_id__voice_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zones/{senior_id}/voice/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Voice Audio */
+        post: operations["voice_audio_api_zones__senior_id__voice_audio_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -435,6 +469,110 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VoiceAction */
+        VoiceAction: {
+            /**
+             * Intent
+             * @enum {string}
+             */
+            intent: "zone_on" | "more_like" | "other_mood" | "exclude" | "go_back" | "help" | "caption" | "where" | "recipe";
+            /**
+             * Zone Ref
+             * @description zone_on 일 때 틀 ZONE (theme:trot | zone:3)
+             */
+            zone_ref?: string | null;
+            /** Zone Name */
+            zone_name?: string | null;
+            /**
+             * Value
+             * @description caption 일 때 켜기·끄기
+             */
+            value?: ("on" | "off") | null;
+            /**
+             * Screen
+             * @description 확인 화면에서 갈 화면 id (없으면 그대로)
+             */
+            screen?: string | null;
+            /**
+             * Api
+             * @description 화면이 이어서 부를 우리 API (없으면 화면 안에서 처리)
+             */
+            api?: string | null;
+        };
+        /** VoiceRequest */
+        VoiceRequest: {
+            /**
+             * Text
+             * @description 들은 말 (STT 결과)
+             */
+            text: string;
+            /**
+             * Screen
+             * @description 지금 화면 id (s03 등). '어떻게 하는 거야' 답에 씀
+             */
+            screen?: string | null;
+            /**
+             * Zone Ref
+             * @description 지금 보고 있는 ZONE (있으면 '더 보여줘'가 그 ZONE 에 걸림)
+             */
+            zone_ref?: string | null;
+            /**
+             * Program
+             * @description 지금 방송 제목 ('이 방송 빼줘' 답에 넣음)
+             */
+            program?: string | null;
+            /** @description 바로 앞 응답이 confirm 이었으면 그 actions[0] 을 그대로 */
+            pending?: components["schemas"]["VoiceAction"] | null;
+            /**
+             * Candidates
+             * @description 화면이 아는 음성 문장 목록 (TVRemote.state().voice)
+             */
+            candidates?: string[];
+            /** Date */
+            date?: string | null;
+        };
+        /** VoiceResponse */
+        VoiceResponse: {
+            /**
+             * Heard
+             * @description 들은 말
+             */
+            heard: string;
+            /**
+             * Status
+             * @description do 바로 실행 · confirm 되물음(say 를 들려주고 답을 pending 과 함께 다시 보냄) · guide 할 수 없는 말(예시 안내) · retry 못 들음 · cancel 되물음에 '아니'
+             * @enum {string}
+             */
+            status: "do" | "confirm" | "guide" | "retry" | "cancel";
+            /**
+             * Actions
+             * @description 할 일 (두 명령이면 2개, 말한 순서)
+             */
+            actions: components["schemas"]["VoiceAction"][];
+            /**
+             * Say
+             * @description 어르신께 보여 주고 읽어 줄 한 줄 (TTS 에 그대로)
+             */
+            say: string;
+            /**
+             * Via
+             * @description 어떻게 알았나 (점검용)
+             * @enum {string}
+             */
+            via: "rule" | "repair" | "fuzzy" | "llm" | "answer" | "none";
+            /**
+             * Match
+             * @description candidates 중 같은 뜻인 문장 → TVRemote.say(match)
+             */
+            match?: string | null;
+            /**
+             * Examples
+             * @description guide·retry 일 때 보여 줄 예시
+             */
+            examples?: string[];
+            /** Stt Ms */
+            stt_ms?: number | null;
         };
         /** ZoneCard */
         ZoneCard: {
@@ -1130,6 +1268,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ZoneScheduleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    voice_text_api_zones__senior_id__voice_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    voice_audio_api_zones__senior_id__voice_audio_post: {
+        parameters: {
+            query?: {
+                screen?: string | null;
+                zone_ref?: string | null;
+                program?: string | null;
+                candidates?: string[];
+                date?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceResponse"];
                 };
             };
             /** @description Validation Error */
