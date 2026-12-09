@@ -21,6 +21,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/zones/demo-videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Demo Videos */
+        get: operations["demo_videos_api_zones_demo_videos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zones/demo-videos/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Demo Video Match */
+        get: operations["demo_video_match_api_zones_demo_videos_match_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/zones/{senior_id}": {
         parameters: {
             query?: never;
@@ -120,6 +154,23 @@ export interface paths {
         post?: never;
         /** Remove Zone */
         delete: operations["remove_zone_api_zones__senior_id___ref__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zones/{senior_id}/{ref}/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Zone Videos */
+        get: operations["zone_videos_api_zones__senior_id___ref__videos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -306,6 +357,108 @@ export interface components {
              * @description true = AI가 제때 답하지 못해 고정 멘트로 답함
              */
             fallback: boolean;
+        };
+        /** DemoSlot */
+        DemoSlot: {
+            /** Program Id */
+            program_id: string;
+            /** Title */
+            title: string;
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+            /** @description 이 칸에서 틀 대체 영상 (없으면 그림 그대로) */
+            video?: components["schemas"]["DemoVideo"] | null;
+        };
+        /** DemoSlotsResponse */
+        DemoSlotsResponse: {
+            /**
+             * Notice
+             * @default 시연용 대체 영상 · 실제 방송 아님
+             */
+            notice: string;
+            /** Ref */
+            ref: string;
+            /** Name */
+            name: string;
+            /** Date */
+            date: string;
+            /** Items */
+            items: components["schemas"]["DemoSlot"][];
+        };
+        /** DemoVideo */
+        DemoVideo: {
+            /**
+             * Zone
+             * @description 테마 키 (food·travel·memory·culture·news·drama·variety·sports·exercise)
+             */
+            zone: string;
+            /**
+             * Id
+             * @description 유튜브 영상 ID (11글자)
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Channel
+             * @description 올린 채널 (유튜브 oEmbed author_name)
+             */
+            channel: string;
+            /**
+             * Program
+             * @description 프로그램 이름·종목. 칸 제목에 이 말이 있으면 이 영상을 먼저 씀
+             * @default
+             */
+            program: string;
+            /**
+             * Start
+             * @description 시작 초 (딥링크)
+             * @default 0
+             */
+            start: number;
+            /**
+             * Duration Sec
+             * @description 길이(초). 모르면 null — 화면이 재생기에서 읽음
+             */
+            duration_sec?: number | null;
+            /**
+             * Checked
+             * @description 있음·퍼가기 허용을 확인한 날 (유튜브 oEmbed)
+             */
+            checked: string;
+            /**
+             * Embed Url
+             * @description 퍼가기 주소
+             * @default
+             */
+            embed_url: string;
+            /**
+             * Watch Url
+             * @description 유튜브에서 보기 주소 (출처)
+             * @default
+             */
+            watch_url: string;
+        };
+        /** DemoVideoList */
+        DemoVideoList: {
+            /**
+             * Notice
+             * @default 시연용 대체 영상 · 실제 방송 아님
+             */
+            notice: string;
+            /** Count */
+            count: number;
+            /**
+             * Zones
+             * @description 테마마다 영상 수
+             */
+            zones: {
+                [key: string]: number;
+            };
+            /** Videos */
+            videos: components["schemas"]["DemoVideo"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -981,6 +1134,71 @@ export interface operations {
             };
         };
     };
+    demo_videos_api_zones_demo_videos_get: {
+        parameters: {
+            query?: {
+                zone?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoVideoList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    demo_video_match_api_zones_demo_videos_match_get: {
+        parameters: {
+            query: {
+                title: string;
+                genre?: string[] | null;
+                date?: string | null;
+                seq?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoVideo"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_zones_api_zones__senior_id__get: {
         parameters: {
             query?: {
@@ -1240,6 +1458,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zone_videos_api_zones__senior_id___ref__videos_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+                at?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoSlotsResponse"];
+                };
             };
             /** @description Validation Error */
             422: {

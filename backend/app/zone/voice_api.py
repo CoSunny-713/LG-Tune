@@ -213,4 +213,17 @@ def voice_test_page(senior_id: str) -> HTMLResponse:
 @router.get("/{senior_id}/voice/tv", response_class=HTMLResponse, include_in_schema=False)
 def voice_tv_page(senior_id: str) -> HTMLResponse:
     """TV 확인 화면(frontend/preview/zone-flow/index.html)을 같은 주소로 내줌 → 시험 화면의 말이 여기로 감."""
-    return HTMLResponse((_PREVIEW / "index.html").read_text(encoding="utf-8"))
+    return HTMLResponse(_with_videos("index.html"))
+
+
+def _with_videos(name: str) -> str:
+    """확인 화면이 옆 파일(demo-videos.js = 시연용 대체 영상 목록)을 부르는 줄을 파일 내용으로 바꿔 한 장으로 내줌."""
+    page = (_PREVIEW / name).read_text(encoding="utf-8")
+    js = (_PREVIEW / "demo-videos.js").read_text(encoding="utf-8")
+    return page.replace('<script src="demo-videos.js"></script>', f"<script>\n{js}</script>")
+
+
+@router.get("/{senior_id}/voice/video-check", response_class=HTMLResponse, include_in_schema=False)
+def video_check_page(senior_id: str) -> HTMLResponse:
+    """시연용 대체 영상 점검 화면: 목록의 영상을 유튜브에서 하나씩 틀어 보고 막힌 영상을 찾음 (localhost 라 재생됨)."""
+    return HTMLResponse(_with_videos("video-check.html"))

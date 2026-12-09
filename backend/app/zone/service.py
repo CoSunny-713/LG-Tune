@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..engine.service import SeniorNotFound
 from ..models.db import Program, Senior
-from . import config, mix, taste
+from . import config, demo_video, mix, taste
 from .contracts import (
     ZoneCard,
     ZoneChange,
@@ -308,6 +308,30 @@ def zone_schedule(
     view = read_day(session, senior_id, day)
     r = resolve(session, senior_id, ref)
     return with_today_change(session, view, r, at)
+
+
+def zone_videos(
+    session: Session, senior_id: str, ref: str, day: date, at: datetime | None
+) -> demo_video.DemoSlotsResponse:
+    """ZONE 편성 칸마다 시연용 대체 영상 (같은 응답 안에서 안 겹침). 편성 자체는 zone_schedule 과 같음."""
+    out = zone_schedule(session, senior_id, ref, day, at)
+    prefer = [t.key for t in resolve(session, senior_id, ref).parts]
+    picks = demo_video.assign([(i.title, i.themes) for i in out.items], day, prefer)
+    return demo_video.DemoSlotsResponse(
+        ref=out.ref,
+        name=out.name,
+        date=out.date,
+        items=[
+            demo_video.DemoSlot(
+                program_id=i.program_id,
+                title=i.title,
+                start=i.start.isoformat(),
+                end=i.end.isoformat(),
+                video=v,
+            )
+            for i, v in zip(out.items, picks, strict=True)
+        ],
+    )
 
 
 def _today_choice(session: Session, senior_id: str, ref: str, day: date) -> ZoneSignal | None:

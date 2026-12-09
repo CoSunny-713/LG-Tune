@@ -64,6 +64,152 @@
         }
       }
     },
+    "/api/zones/demo-videos": {
+      "get": {
+        "tags": [
+          "zones"
+        ],
+        "summary": "Demo Videos",
+        "operationId": "demo_videos_api_zones_demo_videos_get",
+        "parameters": [
+          {
+            "name": "zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Zone"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoVideoList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zones/demo-videos/match": {
+      "get": {
+        "tags": [
+          "zones"
+        ],
+        "summary": "Demo Video Match",
+        "operationId": "demo_video_match_api_zones_demo_videos_match_get",
+        "parameters": [
+          {
+            "name": "title",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Title"
+            }
+          },
+          {
+            "name": "genre",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Genre"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          },
+          {
+            "name": "seq",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Seq"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DemoVideo"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Demo Video Match Api Zones Demo Videos Match Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/zones/{senior_id}": {
       "get": {
         "tags": [
@@ -546,6 +692,91 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zones/{senior_id}/{ref}/videos": {
+      "get": {
+        "tags": [
+          "zones"
+        ],
+        "summary": "Zone Videos",
+        "operationId": "zone_videos_api_zones__senior_id___ref__videos_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ref"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "At"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoSlotsResponse"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -1165,6 +1396,189 @@
           "fallback"
         ],
         "title": "ChatResponse"
+      },
+      "DemoSlot": {
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "title": "Program Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "start": {
+            "type": "string",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "title": "End"
+          },
+          "video": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DemoVideo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "이 칸에서 틀 대체 영상 (없으면 그림 그대로)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "program_id",
+          "title",
+          "start",
+          "end"
+        ],
+        "title": "DemoSlot"
+      },
+      "DemoSlotsResponse": {
+        "properties": {
+          "notice": {
+            "type": "string",
+            "title": "Notice",
+            "default": "시연용 대체 영상 · 실제 방송 아님"
+          },
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "date": {
+            "type": "string",
+            "title": "Date"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DemoSlot"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "name",
+          "date",
+          "items"
+        ],
+        "title": "DemoSlotsResponse"
+      },
+      "DemoVideo": {
+        "properties": {
+          "zone": {
+            "type": "string",
+            "title": "Zone",
+            "description": "테마 키 (food·travel·memory·culture·news·drama·variety·sports·exercise)"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "유튜브 영상 ID (11글자)"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel",
+            "description": "올린 채널 (유튜브 oEmbed author_name)"
+          },
+          "program": {
+            "type": "string",
+            "title": "Program",
+            "description": "프로그램 이름·종목. 칸 제목에 이 말이 있으면 이 영상을 먼저 씀",
+            "default": ""
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start",
+            "description": "시작 초 (딥링크)",
+            "default": 0
+          },
+          "duration_sec": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Sec",
+            "description": "길이(초). 모르면 null — 화면이 재생기에서 읽음"
+          },
+          "checked": {
+            "type": "string",
+            "title": "Checked",
+            "description": "있음·퍼가기 허용을 확인한 날 (유튜브 oEmbed)"
+          },
+          "embed_url": {
+            "type": "string",
+            "title": "Embed Url",
+            "description": "퍼가기 주소",
+            "default": ""
+          },
+          "watch_url": {
+            "type": "string",
+            "title": "Watch Url",
+            "description": "유튜브에서 보기 주소 (출처)",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "zone",
+          "id",
+          "title",
+          "channel",
+          "checked"
+        ],
+        "title": "DemoVideo"
+      },
+      "DemoVideoList": {
+        "properties": {
+          "notice": {
+            "type": "string",
+            "title": "Notice",
+            "default": "시연용 대체 영상 · 실제 방송 아님"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "zones": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Zones",
+            "description": "테마마다 영상 수"
+          },
+          "videos": {
+            "items": {
+              "$ref": "#/components/schemas/DemoVideo"
+            },
+            "type": "array",
+            "title": "Videos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "zones",
+          "videos"
+        ],
+        "title": "DemoVideoList"
       },
       "HTTPValidationError": {
         "properties": {

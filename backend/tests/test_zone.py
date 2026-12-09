@@ -544,3 +544,19 @@ def test_every_live_combo_gets_copy_name(client, key):
     assert r.status_code == 201, r.text
     assert r.json()["name"] == mix.copy_table()["mixes"][key]["name"]
     assert not r.json()["name"].endswith(" ZONE")
+
+
+# ── 시연용 대체 영상 (demo_video.py) ──
+
+
+def test_api_zone_videos_gives_each_slot_a_distinct_same_genre_video(client):
+    sched = client.get("/api/zones/s1/theme:food", params={"date": "2026-12-01"}).json()
+    r = client.get("/api/zones/s1/theme:food/videos", params={"date": "2026-12-01"}).json()
+    assert r["notice"] == "시연용 대체 영상 · 실제 방송 아님" and r["ref"] == "theme:food"
+    assert [i["program_id"] for i in r["items"]] == [i["program_id"] for i in sched["items"]] and r["items"]
+    vids = [i["video"] for i in r["items"]]
+    assert all(v and v["zone"] == "food" and v["embed_url"] for v in vids)
+    assert len({v["id"] for v in vids}) == min(
+        len(vids), client.get("/api/zones/demo-videos?zone=food").json()["count"]
+    )
+    assert client.get("/api/zones/s1/theme:nope/videos").status_code == 404

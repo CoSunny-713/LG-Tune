@@ -12,6 +12,9 @@ POST   /api/zones/{senior_id}/mix/reject                조합 ZONE 제안 거�
 POST   /api/zones/{senior_id}/{ref}/show?date=          숨긴 ZONE 을 앞에 두기 ('ZONE 더 보기'에서 고름 · 처음 설정 장르)
 DELETE /api/zones/{senior_id}/{ref}?date=               조합 ZONE 지우기 · 테마 숨기기
 POST   /api/zones/{senior_id}/voice · /voice/audio      음성 명령 뜻 파악 (voice_api.py)
+GET    /api/zones/demo-videos?zone=                     시연용 대체 영상 목록 (유튜브 공식 채널, 실제 방송 아님 — demo_video.py)
+GET    /api/zones/demo-videos/match?title=&genre=&date=&seq=   칸 하나(하루표)에 틀 대체 영상
+GET    /api/zones/{senior_id}/{ref}/videos?date=&at=    ZONE 편성 칸마다 틀 대체 영상
 """
 
 from datetime import date, datetime
@@ -22,7 +25,7 @@ from sqlalchemy.orm import Session
 
 from ..api.schedules import DEMO_DATE, get_session  # 팀 하루표 API 의 DB 연결 그대로 (읽기만 가져옴)
 from ..engine.service import SeniorNotFound
-from . import service
+from . import demo_video, service
 from .contracts import (
     ZoneCard,
     ZoneListResponse,
@@ -56,6 +59,22 @@ def _run(fn, *args):
         raise HTTPException(404, f"없는 ZONE이에요: {e}") from None
     except service.BadRequest as e:
         raise HTTPException(422, str(e)) from None
+
+
+# ── 시연용 대체 영상 (고정 경로라 /{senior_id} 보다 먼저 둔다) ──
+@router.get("/demo-videos", response_model=demo_video.DemoVideoList)
+def demo_videos(zone: str | None = None) -> demo_video.DemoVideoList:
+    return demo_video.listing(zone)
+
+
+@router.get("/demo-videos/match", response_model=demo_video.DemoVideo | None)
+def demo_video_match(
+    title: str,
+    genre: Annotated[list[str] | None, Query()] = None,
+    day: Day = None,
+    seq: Annotated[int, Query(ge=0)] = 0,
+) -> demo_video.DemoVideo | None:
+    return demo_video.match(title, genre, _day(day), seq)
 
 
 @router.get("/{senior_id}", response_model=ZoneListResponse)
@@ -101,6 +120,13 @@ def zone_schedule(
     senior_id: str, ref: str, session: DB, day: Day = None, at: datetime | None = None
 ) -> ZoneScheduleResponse:
     return _run(service.zone_schedule, session, senior_id, ref, _day(day), at)
+
+
+@router.get("/{senior_id}/{ref}/videos", response_model=demo_video.DemoSlotsResponse)
+def zone_videos(
+    senior_id: str, ref: str, session: DB, day: Day = None, at: datetime | None = None
+) -> demo_video.DemoSlotsResponse:
+    return _run(service.zone_videos, session, senior_id, ref, _day(day), at)
 
 
 @router.get("/{senior_id}/{ref}/taste", response_model=ZoneTasteResponse)
