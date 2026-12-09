@@ -487,7 +487,7 @@ def test_main_topic_by_share_changes_copy():
     assert mix.default_name(parts, a) == "추억의 맛 찾아 떠나는 날"
     assert mix.default_name(parts, b) == "고향 장터 가는 완행열차"
     assert mix.intro_of(parts, a).startswith("여행 방송을 중심으로")
-    assert mix.features_of(parts, a)[0] == "AI 여행 플래너 (방문 순서·이동 경로·준비물 일정표)"
+    assert mix.features_of(parts, a)[0] == "가고 싶은 곳 지도 (방송 속 장소를 지도에 저장)"
     # 드라마·예능·뉴스는 기능 없음(12/9 사용자) → 주 주제가 드라마면 부 주제 몫만
     assert mix.features_of(("drama", "food"), "drama") == ["방송 음식 이름·기본 재료 안내"]
     assert mix.theme_features("news") == [] and mix.theme_features("variety") == []
