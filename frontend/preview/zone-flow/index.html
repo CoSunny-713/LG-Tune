@@ -551,7 +551,7 @@ function render() {
 // ── 동작 ──
 function go(s, f = 0) { st.hist.push(st.s); st.s = s; st.f = f; st.toast = ""; }
 const say = t => { st.toast = t; };
-function play(name, fromZone = false) { st.demo = null; st.prog = name; st.fromZone = fromZone; st.info = true; go("s03"); }
+function play(name, fromZone = false) { st.demo = null; st.other = null; st.prog = name; st.fromZone = fromZone; st.info = true; go("s03"); }
 function act(id) {
   const s = st.s; st.toast = "";
   if (s === "s01") {
@@ -656,9 +656,16 @@ const VOICE = [
   ["다음 방송 틀어줘", () => { if (SETUP()) return; const i = DAY.findIndex(d => d[1] === st.prog); play(DAY[(i + 1) % DAY.length][1], st.fromZone); render(); }],
   ["다른 분위기 추천해줘", () => { if (SETUP()) return; st.zone = null; st.zi = 0; st.fromZone = true; st.askDone = "wider"; st.applied[0] = "wider"; nextInZone("‘취향 넓히기’를 반영했어요."); st.info = true; render(); }],
   // 이거 말고 딴 거: 같은 시간 같은 장르의 다른 방송으로 (편성은 그대로, 이 칸만 바뀜). 대체 영상도 같은 장르 다른 영상으로
-  ["이거 말고 딴 거 볼래", () => { if (SETUP() || st.s !== "s03") return; const k = curTheme(), v = dvNext(k); if (!v) return;
+  // 엔진 규칙 그대로 흉내: 실시간 후보(여기선 2번) → 떨어지면 LG 채널·VOD 1번 → 더 없으면 보던 방송 유지. 싫어함으로 배우지 않음
+  ["이거 말고 딴 거 볼래", () => { if (SETUP() || st.s !== "s03") return; const k = curTheme();
+    const A = "GET /api/zones/{id}/theme:" + k + "/other?at=<지금>&program_id=<보던 방송>&exclude=<넘긴 방송>";
+    st.other = st.other && st.other.k === k ? st.other : { k, n: 0 }; const n = ++st.other.n;
+    if (n > 3) { st.info = true; say(`지금은 바꿔 드릴 다른 ${ZN[k]} 방송이 없어요. 보시던 방송을 그대로 틀어 둘게요.`); render(); api(A + " → status none"); return; }
+    const v = dvNext(k); if (!v) return;
+    if (n === 3) { st.demo = k; st.prog = `LG 채널 ${ZN[k]} 방송`; dvBy[st.prog + "|" + k] = v; st.info = true;
+      say(`지금 하는 다른 방송이 없어서 LG 채널의 ${ZN[k]} 방송을 틀어 드릴게요.`); render(); api(A + " → status lg (LG 채널·VOD)"); return; }
     const was = st.prog; st.demo = k; st.prog = v.program && !THEME_OF[v.program] ? v.program : `다른 ${ZN[k]} 방송`; dvBy[st.prog + "|" + k] = v; st.info = true;
-    say(`‘${was}’ 대신 지금 하는 다른 ${ZN[k]} 방송으로 바꿨어요.`); render(); api("GET /api/zones/demo-videos/match?title=…&exclude=<지금까지 튼 영상> · 실제 방송은 같은 시간 그 ZONE 의 다음 후보"); }],
+    say(`‘${was}’ 대신 지금 하는 다른 ${ZN[k]} 방송으로 바꿨어요.`); render(); api(A + " → status switch (같은 시각 그 ZONE 의 다음 후보)"); }],
   ["이 방송 빼줘", () => { if (SETUP()) return; say(`‘${st.prog}’을 오늘 편성에서 뺐어요.`); render(); }],
   ["저 장소 어디야?", () => { if (SETUP()) return; st.prog = "걸어서 세계속으로"; st.fromZone = false; go("s10"); render(); api("POST /api/commands {text:'저 장소 어디야?', program_id}"); }],
   ["여행 일정 만들어줘", () => { if (SETUP()) return; go("s11"); render(); api("POST /api/schedules/{id}/zones/my/{ref}/premium"); }],

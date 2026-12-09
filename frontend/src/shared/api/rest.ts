@@ -159,6 +159,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/zones/{senior_id}/{ref}/other": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Zone Other */
+        get: operations["zone_other_api_zones__senior_id___ref__other_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/zones/{senior_id}/{ref}/videos": {
         parameters: {
             query?: never;
@@ -987,6 +1004,32 @@ export interface components {
             /** Preview */
             preview: components["schemas"]["ZoneItem"][];
         };
+        /**
+         * ZoneOtherResponse
+         * @description '이거 말고 딴 거': 편성은 그대로 두고 지금 칸만 바꿀 방송. 아무것도 저장하지 않음 (싫어함으로 배우지 않음).
+         */
+        ZoneOtherResponse: {
+            /**
+             * Status
+             * @description switch 같은 시각 그 ZONE 의 다른 실시간 방송 · lg 실시간 후보가 없어 LG채널·VOD · next 보던 방송이 곧 끝나 다음 ZONE 칸을 기다림 · none 바꿀 방송 없음(보던 방송 유지)
+             * @enum {string}
+             */
+            status: "switch" | "lg" | "next" | "none";
+            /** @description 바꿀 방송 (next 면 곧 시작할 다음 칸, none 이면 없음) */
+            item?: components["schemas"]["ZoneItem"] | null;
+            /**
+             * Say
+             * @description 어르신께 보이고 읽어 줄 한 줄
+             */
+            say: string;
+            /**
+             * Left Min
+             * @description 보던 방송이 끝나기까지 남은 분 (program_id 를 알 때)
+             */
+            left_min?: number | null;
+            /** @description 시연용 대체 영상 (실제 방송 아님) */
+            video?: components["schemas"]["DemoVideo"] | null;
+        };
         /** ZoneRejectRequest */
         ZoneRejectRequest: {
             /** Key */
@@ -1460,6 +1503,47 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zone_other_api_zones__senior_id___ref__other_get: {
+        parameters: {
+            query: {
+                at: string;
+                date?: string | null;
+                /** @description 지금 보던 방송 (없으면 그 시각 ZONE 칸) */
+                program_id?: string | null;
+                /** @description 이미 '딴 거'로 넘긴 방송 id */
+                exclude?: string[] | null;
+                /** @description 이미 튼 대체 영상 ID */
+                exclude_video?: string[] | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneOtherResponse"];
+                };
             };
             /** @description Validation Error */
             422: {

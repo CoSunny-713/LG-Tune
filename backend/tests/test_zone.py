@@ -560,3 +560,90 @@ def test_api_zone_videos_gives_each_slot_a_distinct_same_genre_video(client):
         len(vids), client.get("/api/zones/demo-videos?zone=food").json()["count"]
     )
     assert client.get("/api/zones/s1/theme:nope/videos").status_code == 404
+
+
+# ── 이거 말고 딴 거 (service.other): 같은 시각 그 ZONE 의 다음 후보. 저장·학습 없음 ──
+
+
+def _other(client, ref, at_, **q):
+    r = client.get(f"/api/zones/s1/{ref}/other", params={"date": "2026-12-01", "at": at_.isoformat(), **q})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _airing(client, ref="theme:food"):
+    """그 ZONE 편성에서 30분 넘는 첫 칸과 시작 10분 뒤 시각."""
+    items = client.get(f"/api/zones/s1/{ref}", params={"date": "2026-12-01"}).json()["items"]
+    cur = next(
+        i
+        for i in items
+        if datetime.fromisoformat(i["end"]) - datetime.fromisoformat(i["start"]) > timedelta(minutes=30)
+    )
+    return cur, datetime.fromisoformat(cur["start"]) + timedelta(minutes=10), items
+
+
+def test_other_gives_another_program_airing_now_in_the_zone_or_lg(client):
+    cur, now, _ = _airing(client)
+    seen, r = [cur["program_id"]], _other(client, "theme:food", now, program_id=cur["program_id"])
+    for _ in range(30):  # 계속 "딴 거" → 실시간 후보가 떨어지면 LG 채널·VOD, 그것도 없으면 none
+        assert r["status"] in ("switch", "lg", "none") and r["say"]
+        if r["status"] == "none":
+            assert r["item"] is None
+            break
+        it = r["item"]
+        assert it["program_id"] not in seen and it["title"] != cur["title"]
+        if r["status"] == "switch":
+            assert it["kind"] == "pick" and "food" in it["themes"] and it["channel_number"] is not None
+            assert datetime.fromisoformat(it["start"]) <= now < datetime.fromisoformat(it["end"])
+            assert datetime.fromisoformat(it["end"]) - now >= timedelta(
+                minutes=10
+            )  # 곧 끝나는 방송으론 안 바꿈
+        else:
+            assert (
+                it["kind"] == "lg"
+                and it["channel_number"] is None
+                and datetime.fromisoformat(it["start"]) == now
+            )
+        seen.append(it["program_id"])
+        r = _other(client, "theme:food", now, program_id=cur["program_id"], exclude=seen[1:])
+    else:
+        raise AssertionError("끝이 없음")
+    assert len(set(seen)) == len(seen)
+
+
+def test_other_near_the_end_waits_for_next_zone_slot(client):
+    refs = [f"theme:{k}" for k in ("food", "travel", "memory", "culture", "news", "drama", "variety")]
+    ref, a, b = next(
+        (ref, a, b)
+        for ref in refs
+        for a, b in pairwise(_airing(client, ref)[2])
+        if timedelta(0)
+        <= datetime.fromisoformat(b["start"]) - datetime.fromisoformat(a["end"])
+        <= timedelta(minutes=5)
+    )
+    end = datetime.fromisoformat(a["end"])
+    r = _other(client, ref, end - timedelta(minutes=2), program_id=a["program_id"])
+    assert r["status"] == "next" and r["item"]["program_id"] == b["program_id"] and "곧" in r["say"]
+    assert r["left_min"] == 2
+    early = _other(client, ref, end - timedelta(minutes=6), program_id=a["program_id"])
+    assert early["status"] != "next"  # 아직 넉넉히 남았으면 기다리라 하지 않음
+
+
+def test_other_saves_nothing_and_schedule_stays(client, session):
+    from app.zone.models import ZoneSignal
+
+    cur, now, items = _airing(client)
+    logs = session.scalar(select(func.count()).select_from(WatchLog))
+    _other(client, "theme:food", now, program_id=cur["program_id"])
+    assert client.get("/api/zones/s1/theme:food", params={"date": "2026-12-01"}).json()["items"] == items
+    assert session.scalar(select(func.count()).select_from(ZoneSignal)) == 0  # 싫어함으로 배우지 않음
+    assert session.scalar(select(func.count()).select_from(WatchLog)) == logs
+
+
+def test_other_carries_demo_video_and_bad_input(client):
+    cur, now, _ = _airing(client)
+    r = _other(client, "theme:food", now, program_id=cur["program_id"])
+    if r["item"]:
+        assert r["video"]["zone"] in r["item"]["themes"] or r["item"]["kind"] == "lg"
+    assert client.get("/api/zones/s1/theme:food/other").status_code == 422  # at 필수
+    assert client.get("/api/zones/s1/theme:nope/other", params={"at": now.isoformat()}).status_code == 404

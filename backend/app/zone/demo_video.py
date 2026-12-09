@@ -142,7 +142,13 @@ def match(
 
     exclude = 빼고 고를 영상 ID ("이거 말고 딴 거" — 지금까지 튼 영상을 넘기면 같은 장르의 다른 영상).
     """
-    themes = themes_for(title, genres)
+    return pick(themes_for(title, genres), title, day, seq, exclude)
+
+
+def pick(
+    themes: list[str], title: str, day: date, seq: int = 0, exclude: list[str] | None = None
+) -> DemoVideo | None:
+    """테마를 이미 아는 칸(ZONE 칸)의 영상 하나. 고르는 순서는 match 와 같음."""
     skip = set(exclude or [])
     pool = {k: tuple(v for v in vs if v.id not in skip) or vs for k, vs in by_zone().items()}
     keys = [k for k in themes if k in pool]

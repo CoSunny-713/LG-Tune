@@ -12,6 +12,7 @@ POST   /api/zones/{senior_id}/mix/reject                조합 ZONE 제안 거�
 POST   /api/zones/{senior_id}/{ref}/show?date=          숨긴 ZONE 을 앞에 두기 ('ZONE 더 보기'에서 고름 · 처음 설정 장르)
 DELETE /api/zones/{senior_id}/{ref}?date=               조합 ZONE 지우기 · 테마 숨기기
 POST   /api/zones/{senior_id}/voice · /voice/audio      음성 명령 뜻 파악 (voice_api.py)
+GET    /api/zones/{senior_id}/{ref}/other?at=&program_id=&exclude=   이거 말고 딴 거: 같은 시각 그 ZONE 의 다음 후보 (저장·학습 없음)
 GET    /api/zones/demo-videos?zone=                     시연용 대체 영상 목록 (유튜브 공식 채널, 실제 방송 아님 — demo_video.py)
 GET    /api/zones/demo-videos/match?title=&genre=&date=&seq=&exclude=   칸 하나(하루표)에 틀 대체 영상 (exclude = 이거 말고 딴 거)
 GET    /api/zones/{senior_id}/{ref}/videos?date=&at=    ZONE 편성 칸마다 틀 대체 영상
@@ -30,6 +31,7 @@ from .contracts import (
     ZoneCard,
     ZoneListResponse,
     ZoneMixRequest,
+    ZoneOtherResponse,
     ZoneRejectRequest,
     ZoneScheduleResponse,
     ZoneSettings,
@@ -121,6 +123,22 @@ def zone_schedule(
     senior_id: str, ref: str, session: DB, day: Day = None, at: datetime | None = None
 ) -> ZoneScheduleResponse:
     return _run(service.zone_schedule, session, senior_id, ref, _day(day), at)
+
+
+@router.get("/{senior_id}/{ref}/other", response_model=ZoneOtherResponse)
+def zone_other(
+    senior_id: str,
+    ref: str,
+    session: DB,
+    at: datetime,
+    day: Day = None,
+    program_id: Annotated[str | None, Query(description="지금 보던 방송 (없으면 그 시각 ZONE 칸)")] = None,
+    exclude: Annotated[list[str] | None, Query(description="이미 '딴 거'로 넘긴 방송 id")] = None,
+    exclude_video: Annotated[list[str] | None, Query(description="이미 튼 대체 영상 ID")] = None,
+) -> ZoneOtherResponse:
+    return _run(
+        service.other, session, senior_id, ref, _day(day), at, program_id, exclude or [], exclude_video
+    )
 
 
 @router.get("/{senior_id}/{ref}/videos", response_model=demo_video.DemoSlotsResponse)

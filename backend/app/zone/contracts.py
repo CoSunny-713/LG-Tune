@@ -9,6 +9,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from ..contracts.rest import ScheduleItem
+from .demo_video import DemoVideo
 
 
 class ZoneItem(ScheduleItem):
@@ -91,6 +92,23 @@ class ZoneScheduleResponse(BaseModel):
     items: list[ZoneItem]
     empty_reason: str | None = Field(default=None, description="칸이 없을 때 어르신께 보일 이유")
     change: ZoneChange | None = Field(default=None, description="취향 더하기·넓히기 직후에만")
+
+
+class ZoneOtherResponse(BaseModel):
+    """'이거 말고 딴 거': 편성은 그대로 두고 지금 칸만 바꿀 방송. 아무것도 저장하지 않음 (싫어함으로 배우지 않음)."""
+
+    status: Literal["switch", "lg", "next", "none"] = Field(
+        description="switch 같은 시각 그 ZONE 의 다른 실시간 방송 · lg 실시간 후보가 없어 LG채널·VOD · "
+        "next 보던 방송이 곧 끝나 다음 ZONE 칸을 기다림 · none 바꿀 방송 없음(보던 방송 유지)"
+    )
+    item: ZoneItem | None = Field(
+        default=None, description="바꿀 방송 (next 면 곧 시작할 다음 칸, none 이면 없음)"
+    )
+    say: str = Field(description="어르신께 보이고 읽어 줄 한 줄")
+    left_min: int | None = Field(
+        default=None, description="보던 방송이 끝나기까지 남은 분 (program_id 를 알 때)"
+    )
+    video: DemoVideo | None = Field(default=None, description="시연용 대체 영상 (실제 방송 아님)")
 
 
 class ZoneTasteOption(BaseModel):

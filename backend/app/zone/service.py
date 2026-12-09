@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..engine.service import SeniorNotFound
-from ..models.db import Program, Senior
+from ..models.db import LgContent, Program, Senior
 from . import config, demo_video, mix, taste
 from .contracts import (
     ZoneCard,
@@ -15,13 +15,14 @@ from .contracts import (
     ZoneItem,
     ZoneListResponse,
     ZoneMixSuggestion,
+    ZoneOtherResponse,
     ZoneScheduleResponse,
     ZoneSettings,
     ZoneTasteAsk,
     ZoneTasteOption,
 )
 from .models import Zone, ZoneRejection, ZoneSetting, ZoneSignal
-from .planner import Signal, Slot, build
+from .planner import Signal, Slot, build, rank
 from .reader import DayView, read_day
 from .themes import BY_KEY, FACETS, GENRE_FACETS, THEMES, Theme, facets_of, in_theme
 
@@ -308,6 +309,76 @@ def zone_schedule(
     view = read_day(session, senior_id, day)
     r = resolve(session, senior_id, ref)
     return with_today_change(session, view, r, at)
+
+
+def other(
+    session: Session,
+    senior_id: str,
+    ref: str,
+    day: date,
+    at: datetime,
+    program_id: str | None,
+    exclude: list[str],
+    exclude_video: list[str] | None = None,
+) -> ZoneOtherResponse:
+    """'이거 말고 딴 거': 편성은 그대로, 지금 칸만 바꿀 방송을 고른다. 읽기만 — 싫어함으로 배우지 않음 (12/1·12/9 사용자).
+
+    1. 보던 방송이 곧 끝나면(OTHER_SOON_MIN) 바꾸지 않고 다음 ZONE 칸을 알림 (next)
+    2. 같은 시각 그 ZONE 테마의 다른 실시간 방송 중 점수 1위 (switch). 남은 시간이 OTHER_MIN_LEFT_MIN 미만이면 제외
+    3. 없으면 그 테마의 LG채널·VOD (lg) 4. 그것도 없으면 보던 방송 유지 (none)
+    """
+    view = read_day(session, senior_id, day)
+    r = resolve(session, senior_id, ref)
+    sig = signals(session, senior_id, r.ref, day)
+    plan = build(view, r.parts, sig, at)
+    by_id = {c.program.id: c.program for c in view.cands}
+    cur = by_id.get(program_id or "") or next(
+        (s.program for s in plan if s.program.start <= at < s.program.end), None
+    )
+    skip = {*exclude, *([cur.id] if cur else []), *([program_id] if program_id else [])}
+    left = int((cur.end - at).total_seconds() // 60) if cur and cur.end > at else None
+
+    def out(status: str, it: ZoneItem | None, say: str) -> ZoneOtherResponse:
+        video = None
+        if it is not None:
+            keys = [t.key for t in r.parts if t.key in it.themes] or [t.key for t in r.parts]
+            video = demo_video.pick(keys, it.title, day, len(exclude), exclude_video)
+        return ZoneOtherResponse(status=status, item=it, say=say, left_min=left, video=video)
+
+    if left is not None and left <= config.OTHER_SOON_MIN:
+        nxt = next((s for s in plan if s.program.start >= cur.end and s.program.id not in skip), None)
+        if nxt is not None and (nxt.program.start - cur.end) <= timedelta(minutes=config.OTHER_SOON_MIN):
+            return out("next", item(nxt), f"이 방송은 곧 끝나요. 이어서 ‘{nxt.program.title}’ 틀어 드릴게요.")
+    live = [
+        s
+        for s in rank(view, r.parts, sig, at)
+        if s.program.start <= at
+        and s.program.end - at >= timedelta(minutes=config.OTHER_MIN_LEFT_MIN)
+        and s.program.id not in skip
+        and (cur is None or s.program.series_key != cur.series_key)
+    ]
+    if live:
+        best = max(live, key=lambda s: (s.score, -s.cand.channel_number, s.program.id))
+        return out("switch", item(best), f"지금 하는 ‘{best.program.title}’(으)로 바꿔 드릴게요.")
+    for lg in session.scalars(select(LgContent).order_by(LgContent.id)):
+        hit = [t.key for t in r.parts if in_theme(t, lg)]
+        if hit and lg.id not in skip:
+            it = ZoneItem(
+                program_id=lg.id,
+                channel_id=lg.source,
+                channel_number=None,
+                title=lg.title,
+                start=at,
+                end=at + timedelta(minutes=lg.duration_min),
+                score=0.0,
+                reason="지금 하는 다른 방송이 없어 LG 채널에서 골랐어요",
+                kind="lg",
+                themes=hit,
+            )
+            return out("lg", it, f"지금 하는 다른 방송이 없어서 {lg.source}의 ‘{lg.title}’ 틀어 드릴게요.")
+    return out(
+        "none", None, "지금은 이 ZONE에 바꿔 드릴 다른 방송이 없어요. 보시던 방송을 그대로 틀어 둘게요."
+    )
 
 
 def zone_videos(

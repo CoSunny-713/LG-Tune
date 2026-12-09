@@ -727,6 +727,144 @@
         }
       }
     },
+    "/api/zones/{senior_id}/{ref}/other": {
+      "get": {
+        "tags": [
+          "zones"
+        ],
+        "summary": "Zone Other",
+        "operationId": "zone_other_api_zones__senior_id___ref__other_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ref"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "At"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          },
+          {
+            "name": "program_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "지금 보던 방송 (없으면 그 시각 ZONE 칸)",
+              "title": "Program Id"
+            },
+            "description": "지금 보던 방송 (없으면 그 시각 ZONE 칸)"
+          },
+          {
+            "name": "exclude",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "이미 '딴 거'로 넘긴 방송 id",
+              "title": "Exclude"
+            },
+            "description": "이미 '딴 거'로 넘긴 방송 id"
+          },
+          {
+            "name": "exclude_video",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "이미 튼 대체 영상 ID",
+              "title": "Exclude Video"
+            },
+            "description": "이미 튼 대체 영상 ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneOtherResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/zones/{senior_id}/{ref}/videos": {
       "get": {
         "tags": [
@@ -2630,6 +2768,67 @@
           "preview"
         ],
         "title": "ZoneMixSuggestion"
+      },
+      "ZoneOtherResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "switch",
+              "lg",
+              "next",
+              "none"
+            ],
+            "title": "Status",
+            "description": "switch 같은 시각 그 ZONE 의 다른 실시간 방송 · lg 실시간 후보가 없어 LG채널·VOD · next 보던 방송이 곧 끝나 다음 ZONE 칸을 기다림 · none 바꿀 방송 없음(보던 방송 유지)"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ZoneItem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "바꿀 방송 (next 면 곧 시작할 다음 칸, none 이면 없음)"
+          },
+          "say": {
+            "type": "string",
+            "title": "Say",
+            "description": "어르신께 보이고 읽어 줄 한 줄"
+          },
+          "left_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left Min",
+            "description": "보던 방송이 끝나기까지 남은 분 (program_id 를 알 때)"
+          },
+          "video": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DemoVideo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "시연용 대체 영상 (실제 방송 아님)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "say"
+        ],
+        "title": "ZoneOtherResponse",
+        "description": "'이거 말고 딴 거': 편성은 그대로 두고 지금 칸만 바꿀 방송. 아무것도 저장하지 않음 (싫어함으로 배우지 않음)."
       },
       "ZoneRejectRequest": {
         "properties": {
