@@ -9,7 +9,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 다큐",
    "program": "한국인의 밥상",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 2859,
    "checked": "2026-12-09"
   },
   {
@@ -19,7 +19,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 다큐",
    "program": "한국인의 밥상",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 2817,
    "checked": "2026-12-09"
   },
   {
@@ -29,7 +29,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 다큐",
    "program": "한국인의 밥상",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 2832,
    "checked": "2026-12-09"
   },
   {
@@ -39,7 +39,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 다큐",
    "program": "한국인의 밥상",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 3089,
    "checked": "2026-12-09"
   },
   {
@@ -49,7 +49,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 다큐",
    "program": "한국인의 밥상",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 2668,
    "checked": "2026-12-09"
   },
   {
@@ -59,7 +59,7 @@ window.DEMO_VIDEOS = {
    "channel": "EBSCulture (EBS 교양)",
    "program": "최고의 요리비결",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 596,
    "checked": "2026-12-09"
   },
   {
@@ -69,7 +69,7 @@ window.DEMO_VIDEOS = {
    "channel": "EBSCulture (EBS 교양)",
    "program": "최고의 요리비결",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1153,
    "checked": "2026-12-09"
   },
   {
@@ -79,7 +79,7 @@ window.DEMO_VIDEOS = {
    "channel": "EBSCulture (EBS 교양)",
    "program": "최고의 요리비결",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1211,
    "checked": "2026-12-09"
   },
   {
@@ -89,7 +89,7 @@ window.DEMO_VIDEOS = {
    "channel": "MBN Entertainment",
    "program": "알토란",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 679,
    "checked": "2026-12-09"
   },
   {
@@ -99,7 +99,7 @@ window.DEMO_VIDEOS = {
    "channel": "MBN Entertainment",
    "program": "알토란",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 640,
    "checked": "2026-12-09"
   },
   {
@@ -109,7 +109,7 @@ window.DEMO_VIDEOS = {
    "channel": "MBN Entertainment",
    "program": "알토란",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 715,
    "checked": "2026-12-09"
   },
   {
@@ -119,7 +119,7 @@ window.DEMO_VIDEOS = {
    "channel": "TVCHOSUN - TV조선",
    "program": "백반기행",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 240,
    "checked": "2026-12-09"
   },
   {
@@ -129,7 +129,7 @@ window.DEMO_VIDEOS = {
    "channel": "TVCHOSUN - TV조선",
    "program": "백반기행",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 197,
    "checked": "2026-12-09"
   },
   {
@@ -139,7 +139,7 @@ window.DEMO_VIDEOS = {
    "channel": "TVCHOSUN - TV조선",
    "program": "백반기행",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 188,
    "checked": "2026-12-09"
   },
   {
@@ -149,7 +149,7 @@ window.DEMO_VIDEOS = {
    "channel": "Netflix Korea 넷플릭스 코리아",
    "program": "요리 대결",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 97,
    "checked": "2026-12-09"
   },
   {
@@ -159,7 +159,7 @@ window.DEMO_VIDEOS = {
    "channel": "Netflix Korea 넷플릭스 코리아",
    "program": "요리 대결",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 503,
    "checked": "2026-12-09"
   },
   {
@@ -169,7 +169,7 @@ window.DEMO_VIDEOS = {
    "channel": "Netflix Korea 넷플릭스 코리아",
    "program": "요리 대결",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 343,
    "checked": "2026-12-09"
   },
   {
@@ -179,7 +179,7 @@ window.DEMO_VIDEOS = {
    "channel": "Netflix Korea 넷플릭스 코리아",
    "program": "요리 대결",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 310,
    "checked": "2026-12-09"
   },
   {
@@ -189,7 +189,7 @@ window.DEMO_VIDEOS = {
    "channel": "Netflix Korea 넷플릭스 코리아",
    "program": "요리 대결",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 404,
    "checked": "2026-12-09"
   },
   {
@@ -199,7 +199,7 @@ window.DEMO_VIDEOS = {
    "channel": "Netflix Korea 넷플릭스 코리아",
    "program": "요리 대결",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 177,
    "checked": "2026-12-09"
   },
   {
@@ -209,7 +209,7 @@ window.DEMO_VIDEOS = {
    "channel": "JTBC Voyage",
    "program": "냉장고를 부탁해",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1192,
    "checked": "2026-12-09"
   },
   {
@@ -219,7 +219,7 @@ window.DEMO_VIDEOS = {
    "channel": "JTBC Voyage",
    "program": "냉장고를 부탁해",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1157,
    "checked": "2026-12-09"
   },
   {
@@ -229,7 +229,7 @@ window.DEMO_VIDEOS = {
    "channel": "JTBC Voyage",
    "program": "냉장고를 부탁해",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1191,
    "checked": "2026-12-09"
   },
   {
@@ -239,7 +239,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS Entertain",
    "program": "편스토랑",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 748,
    "checked": "2026-12-09"
   },
   {
@@ -249,7 +249,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS Entertain",
    "program": "편스토랑",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 352,
    "checked": "2026-12-09"
   },
   {
@@ -259,7 +259,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS Entertain",
    "program": "편스토랑",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 446,
    "checked": "2026-12-09"
   },
   {
@@ -279,7 +279,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 트래블-걸어서 세계속으로",
    "program": "걸어서 세계속으로",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 2083,
    "checked": "2026-12-09"
   },
   {
@@ -289,7 +289,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 트래블-걸어서 세계속으로",
    "program": "걸어서 세계속으로",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 2891,
    "checked": "2026-12-09"
   },
   {
@@ -299,7 +299,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 트래블-걸어서 세계속으로",
    "program": "걸어서 세계속으로",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1161,
    "checked": "2026-12-09"
   },
   {
@@ -309,7 +309,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 트래블-걸어서 세계속으로",
    "program": "걸어서 세계속으로",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 2834,
    "checked": "2026-12-09"
   },
   {
@@ -319,7 +319,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 트래블-걸어서 세계속으로",
    "program": "걸어서 세계속으로",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 5801,
    "checked": "2026-12-09"
   },
   {
@@ -329,7 +329,7 @@ window.DEMO_VIDEOS = {
    "channel": "EBSDocumentary (EBS 다큐)",
    "program": "한국기행",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 463,
    "checked": "2026-12-09"
   },
   {
@@ -339,7 +339,7 @@ window.DEMO_VIDEOS = {
    "channel": "EBSDocumentary (EBS 다큐)",
    "program": "한국기행",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 502,
    "checked": "2026-12-09"
   },
   {
@@ -349,7 +349,7 @@ window.DEMO_VIDEOS = {
    "channel": "EBSDocumentary (EBS 다큐)",
    "program": "한국기행",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 370,
    "checked": "2026-12-09"
   },
   {
@@ -359,7 +359,7 @@ window.DEMO_VIDEOS = {
    "channel": "EBSDocumentary (EBS 다큐)",
    "program": "세계테마기행",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 838,
    "checked": "2026-12-09"
   },
   {
@@ -369,7 +369,7 @@ window.DEMO_VIDEOS = {
    "channel": "EBSDocumentary (EBS 다큐)",
    "program": "세계테마기행",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 2098,
    "checked": "2026-12-09"
   },
   {
@@ -379,7 +379,7 @@ window.DEMO_VIDEOS = {
    "channel": "EBSDocumentary (EBS 다큐)",
    "program": "세계테마기행",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 8357,
    "checked": "2026-12-09"
   },
   {
@@ -389,7 +389,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 교양",
    "program": "동네 한 바퀴",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 2916,
    "checked": "2026-12-09"
   },
   {
@@ -399,7 +399,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 교양",
    "program": "동네 한 바퀴",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 3033,
    "checked": "2026-12-09"
   },
   {
@@ -409,7 +409,7 @@ window.DEMO_VIDEOS = {
    "channel": "tvN D ENT",
    "program": "꽃보다 할배",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 207,
    "checked": "2026-12-09"
   },
   {
@@ -419,7 +419,7 @@ window.DEMO_VIDEOS = {
    "channel": "tvN Joy",
    "program": "꽃보다 할배",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 15,
    "checked": "2026-12-09"
   },
   {
@@ -429,7 +429,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 같이삽시다",
    "program": "가요무대",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 3558,
    "checked": "2026-12-09"
   },
   {
@@ -439,7 +439,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 레전드 케이팝",
    "program": "가요무대",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 227,
    "checked": "2026-12-09"
   },
   {
@@ -449,7 +449,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 레전드 케이팝",
    "program": "가요무대",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 253,
    "checked": "2026-12-09"
   },
   {
@@ -459,7 +459,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 레전드 케이팝",
    "program": "가요무대",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 212,
    "checked": "2026-12-09"
   },
   {
@@ -469,7 +469,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 레전드 케이팝",
    "program": "전국노래자랑",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 3695,
    "checked": "2026-12-09"
   },
   {
@@ -479,7 +479,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS StarTV: 인물사전",
    "program": "전국노래자랑",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 5197,
    "checked": "2026-12-09"
   },
   {
@@ -489,7 +489,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 레전드 케이팝",
    "program": "전국노래자랑",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 674,
    "checked": "2026-12-09"
   },
   {
@@ -499,7 +499,7 @@ window.DEMO_VIDEOS = {
    "channel": "옛드 (MBC 옛날 드라마, @MBCdrama_classic)",
    "program": "전원일기",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 4452,
    "checked": "2026-12-09"
   },
   {
@@ -509,7 +509,7 @@ window.DEMO_VIDEOS = {
    "channel": "옛드 (MBC 옛날 드라마, @MBCdrama_classic)",
    "program": "전원일기",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 4354,
    "checked": "2026-12-09"
   },
   {
@@ -519,7 +519,7 @@ window.DEMO_VIDEOS = {
    "channel": "Again 가요톱10 : KBS KPOP Classic",
    "program": "가요톱10",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 2754,
    "checked": "2026-12-09"
   },
   {
@@ -529,7 +529,7 @@ window.DEMO_VIDEOS = {
    "channel": "Again 가요톱10 : KBS KPOP Classic",
    "program": "빅쇼",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 3578,
    "checked": "2026-12-09"
   },
   {
@@ -539,7 +539,7 @@ window.DEMO_VIDEOS = {
    "channel": "Again 가요톱10 : KBS KPOP Classic",
    "program": "빅쇼",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 4210,
    "checked": "2026-12-09"
   },
   {
@@ -549,7 +549,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 레전드 케이팝",
    "program": "불후의 명곡",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 215,
    "checked": "2026-12-09"
   },
   {
@@ -559,7 +559,7 @@ window.DEMO_VIDEOS = {
    "channel": "TVCHOSUN JOY",
    "program": "미스터트롯",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1009,
    "checked": "2026-12-09"
   },
   {
@@ -569,7 +569,7 @@ window.DEMO_VIDEOS = {
    "channel": "TVCHOSUN JOY",
    "program": "미스터트롯",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 951,
    "checked": "2026-12-09"
   },
   {
@@ -579,7 +579,7 @@ window.DEMO_VIDEOS = {
    "channel": "TVCHOSUN JOY",
    "program": "미스터트롯",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 497,
    "checked": "2026-12-09"
   },
   {
@@ -589,7 +589,7 @@ window.DEMO_VIDEOS = {
    "channel": "TVCHOSUN JOY",
    "program": "미스터트롯",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 488,
    "checked": "2026-12-09"
   },
   {
@@ -599,7 +599,7 @@ window.DEMO_VIDEOS = {
    "channel": "MBN Entertainment",
    "program": "현역가왕",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 733,
    "checked": "2026-12-09"
   },
   {
@@ -609,7 +609,7 @@ window.DEMO_VIDEOS = {
    "channel": "MBN Entertainment",
    "program": "현역가왕",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 686,
    "checked": "2026-12-09"
   },
   {
@@ -619,7 +619,7 @@ window.DEMO_VIDEOS = {
    "channel": "MBN Entertainment",
    "program": "현역가왕",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 604,
    "checked": "2026-12-09"
   },
   {
@@ -629,7 +629,7 @@ window.DEMO_VIDEOS = {
    "channel": "MBN Entertainment",
    "program": "현역가왕",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 607,
    "checked": "2026-12-09"
   },
   {
@@ -639,7 +639,7 @@ window.DEMO_VIDEOS = {
    "channel": "미스&미스터트롯",
    "program": "사랑의 콜센타",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 248,
    "checked": "2026-12-09"
   },
   {
@@ -649,7 +649,7 @@ window.DEMO_VIDEOS = {
    "channel": "미스&미스터트롯",
    "program": "사랑의 콜센타",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 183,
    "checked": "2026-12-09"
   },
   {
@@ -659,7 +659,7 @@ window.DEMO_VIDEOS = {
    "channel": "미스&미스터트롯",
    "program": "사랑의 콜센타",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 189,
    "checked": "2026-12-09"
   },
   {
@@ -669,7 +669,7 @@ window.DEMO_VIDEOS = {
    "channel": "SBS 옛날 예능 - 빽능",
    "program": "순풍산부인과",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1494,
    "checked": "2026-12-09"
   },
   {
@@ -679,7 +679,7 @@ window.DEMO_VIDEOS = {
    "channel": "SBS 옛날 예능 - 빽능",
    "program": "순풍산부인과",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1483,
    "checked": "2026-12-09"
   },
   {
@@ -689,7 +689,7 @@ window.DEMO_VIDEOS = {
    "channel": "SBS 옛날 예능 - 빽능",
    "program": "순풍산부인과",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1483,
    "checked": "2026-12-09"
   },
   {
@@ -779,7 +779,7 @@ window.DEMO_VIDEOS = {
    "channel": "EBS",
    "program": "명의",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 198,
    "checked": "2026-12-09"
   },
   {
@@ -789,7 +789,7 @@ window.DEMO_VIDEOS = {
    "channel": "EBSDocumentary (EBS 다큐)",
    "program": "명의",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 203,
    "checked": "2026-12-09"
   },
   {
@@ -799,7 +799,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 생로병사의 비밀",
    "program": "생로병사의 비밀",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 3593,
    "checked": "2026-12-09"
   },
   {
@@ -809,7 +809,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 생로병사의 비밀",
    "program": "생로병사의 비밀",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 2911,
    "checked": "2026-12-09"
   },
   {
@@ -819,7 +819,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 생로병사의 비밀",
    "program": "생로병사의 비밀",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 2335,
    "checked": "2026-12-09"
   },
   {
@@ -829,7 +829,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS전주",
    "program": "국악한마당",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 3221,
    "checked": "2026-12-09"
   },
   {
@@ -839,7 +839,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS전주",
    "program": "국악한마당",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 234,
    "checked": "2026-12-09"
   },
   {
@@ -849,7 +849,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS클래식",
    "program": "클래식",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 2925,
    "checked": "2026-12-09"
   },
   {
@@ -859,7 +859,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS클래식",
    "program": "클래식",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 4020,
    "checked": "2026-12-09"
   },
   {
@@ -869,7 +869,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS교향악단",
    "program": "클래식",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 4807,
    "checked": "2026-12-09"
   },
   {
@@ -879,7 +879,7 @@ window.DEMO_VIDEOS = {
    "channel": "EBSDocumentary (EBS 다큐)",
    "program": "다큐프라임",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 2677,
    "checked": "2026-12-09"
   },
   {
@@ -889,7 +889,7 @@ window.DEMO_VIDEOS = {
    "channel": "농촌진흥청 국립원예특작과학원",
    "program": "텃밭",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 147,
    "checked": "2026-12-09"
   },
   {
@@ -899,7 +899,7 @@ window.DEMO_VIDEOS = {
    "channel": "SBS STORY",
    "program": "동물농장",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 977,
    "checked": "2026-12-09"
   },
   {
@@ -909,7 +909,7 @@ window.DEMO_VIDEOS = {
    "channel": "SBS STORY",
    "program": "동물농장",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 681,
    "checked": "2026-12-09"
   },
   {
@@ -919,7 +919,7 @@ window.DEMO_VIDEOS = {
    "channel": "SBS STORY",
    "program": "동물농장",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1087,
    "checked": "2026-12-09"
   },
   {
@@ -930,7 +930,7 @@ window.DEMO_VIDEOS = {
    "program": "나는 자연인이다",
    "start": 0,
    "duration_sec": null,
-   "checked": "2026-12-09"
+   "checked": null
   },
   {
    "zone": "culture",
@@ -940,7 +940,7 @@ window.DEMO_VIDEOS = {
    "program": "나는 자연인이다",
    "start": 0,
    "duration_sec": null,
-   "checked": "2026-12-09"
+   "checked": null
   },
   {
    "zone": "culture",
@@ -950,7 +950,7 @@ window.DEMO_VIDEOS = {
    "program": "나는 자연인이다",
    "start": 0,
    "duration_sec": null,
-   "checked": "2026-12-09"
+   "checked": null
   },
   {
    "zone": "news",
@@ -959,7 +959,7 @@ window.DEMO_VIDEOS = {
    "channel": "연합뉴스TV (YonhapnewsTV)",
    "program": "뉴스",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 201,
    "checked": "2026-12-09"
   },
   {
@@ -969,7 +969,7 @@ window.DEMO_VIDEOS = {
    "channel": "연합뉴스TV (YonhapnewsTV)",
    "program": "뉴스",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 230,
    "checked": "2026-12-09"
   },
   {
@@ -979,7 +979,7 @@ window.DEMO_VIDEOS = {
    "channel": "연합뉴스TV (YonhapnewsTV)",
    "program": "뉴스",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 99,
    "checked": "2026-12-09"
   },
   {
@@ -989,7 +989,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS News",
    "program": "뉴스 9",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 2914,
    "checked": "2026-12-09"
   },
   {
@@ -999,7 +999,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS News",
    "program": "뉴스 9",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 2987,
    "checked": "2026-12-09"
   },
   {
@@ -1009,7 +1009,7 @@ window.DEMO_VIDEOS = {
    "channel": "MBCNEWS",
    "program": "뉴스데스크",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1984,
    "checked": "2026-12-09"
   },
   {
@@ -1019,7 +1019,7 @@ window.DEMO_VIDEOS = {
    "channel": "JTBC News",
    "program": "뉴스룸",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 76,
    "checked": "2026-12-09"
   },
   {
@@ -1029,7 +1029,7 @@ window.DEMO_VIDEOS = {
    "channel": "JTBC News",
    "program": "뉴스룸",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 69,
    "checked": "2026-12-09"
   },
   {
@@ -1039,7 +1039,7 @@ window.DEMO_VIDEOS = {
    "channel": "JTBC News",
    "program": "뉴스룸",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 15,
    "checked": "2026-12-09"
   },
   {
@@ -1049,7 +1049,7 @@ window.DEMO_VIDEOS = {
    "channel": "JTBC News",
    "program": "뉴스룸",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 137,
    "checked": "2026-12-09"
   },
   {
@@ -1059,7 +1059,7 @@ window.DEMO_VIDEOS = {
    "channel": "JTBC News",
    "program": "뉴스룸",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 3935,
    "checked": "2026-12-09"
   },
   {
@@ -1069,7 +1069,7 @@ window.DEMO_VIDEOS = {
    "channel": "YTN",
    "program": "뉴스",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 136,
    "checked": "2026-12-09"
   },
   {
@@ -1079,7 +1079,7 @@ window.DEMO_VIDEOS = {
    "channel": "YTN",
    "program": "뉴스",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 105,
    "checked": "2026-12-09"
   },
   {
@@ -1089,7 +1089,7 @@ window.DEMO_VIDEOS = {
    "channel": "YTN",
    "program": "뉴스",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 212,
    "checked": "2026-12-09"
   },
   {
@@ -1099,7 +1099,7 @@ window.DEMO_VIDEOS = {
    "channel": "SBS 뉴스",
    "program": "8뉴스",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 142,
    "checked": "2026-12-09"
   },
   {
@@ -1109,7 +1109,7 @@ window.DEMO_VIDEOS = {
    "channel": "옛드 (MBC 옛날 드라마, @MBCdrama_classic)",
    "program": "대장금",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 8993,
    "checked": "2026-12-09"
   },
   {
@@ -1119,7 +1119,7 @@ window.DEMO_VIDEOS = {
    "channel": "옛드 (MBC 옛날 드라마, @MBCdrama_classic)",
    "program": "대장금",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1117,
    "checked": "2026-12-09"
   },
   {
@@ -1129,7 +1129,7 @@ window.DEMO_VIDEOS = {
    "channel": "옛드 (MBC 옛날 드라마, @MBCdrama_classic)",
    "program": "대장금",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1187,
    "checked": "2026-12-09"
   },
   {
@@ -1139,7 +1139,7 @@ window.DEMO_VIDEOS = {
    "channel": "옛드 (MBC 옛날 드라마, @MBCdrama_classic)",
    "program": "대장금",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1153,
    "checked": "2026-12-09"
   },
   {
@@ -1149,7 +1149,7 @@ window.DEMO_VIDEOS = {
    "channel": "옛드 (MBC 옛날 드라마, @MBCdrama_classic)",
    "program": "대장금",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 368,
    "checked": "2026-12-09"
   },
   {
@@ -1159,7 +1159,7 @@ window.DEMO_VIDEOS = {
    "channel": "옛드 (MBC 옛날 드라마, @MBCdrama_classic)",
    "program": "대장금",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 710,
    "checked": "2026-12-09"
   },
   {
@@ -1169,7 +1169,7 @@ window.DEMO_VIDEOS = {
    "channel": "옛드 (MBC 옛날 드라마, @MBCdrama_classic)",
    "program": "대장금",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 642,
    "checked": "2026-12-09"
   },
   {
@@ -1179,7 +1179,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS Drama Classic",
    "program": "태조 왕건",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 3232,
    "checked": "2026-12-09"
   },
   {
@@ -1199,7 +1199,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS Drama Classic",
    "program": "일일드라마",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 312,
    "checked": "2026-12-09"
   },
   {
@@ -1209,7 +1209,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS Drama",
    "program": "은수 좋은 날",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 213,
    "checked": "2026-12-09"
   },
   {
@@ -1219,7 +1219,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 한국방송",
    "program": "일일드라마",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 132,
    "checked": "2026-12-09"
   },
   {
@@ -1229,7 +1229,7 @@ window.DEMO_VIDEOS = {
    "channel": "tvN D STUDIO",
    "program": "응답하라 1988",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 358,
    "checked": "2026-12-09"
   },
   {
@@ -1239,7 +1239,7 @@ window.DEMO_VIDEOS = {
    "channel": "tvN D STUDIO",
    "program": "응답하라 1988",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 298,
    "checked": "2026-12-09"
   },
   {
@@ -1249,7 +1249,7 @@ window.DEMO_VIDEOS = {
    "channel": "tvN D STUDIO",
    "program": "응답하라 1988",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 332,
    "checked": "2026-12-09"
   },
   {
@@ -1259,7 +1259,7 @@ window.DEMO_VIDEOS = {
    "channel": "SBS 옛날 드라마 - 빽드",
    "program": "야인시대",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 896,
    "checked": "2026-12-09"
   },
   {
@@ -1269,7 +1269,7 @@ window.DEMO_VIDEOS = {
    "channel": "SBS Catch",
    "program": "야인시대",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 641,
    "checked": "2026-12-09"
   },
   {
@@ -1279,7 +1279,7 @@ window.DEMO_VIDEOS = {
    "channel": "SBS Catch",
    "program": "야인시대",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1637,
    "checked": "2026-12-09"
   },
   {
@@ -1339,7 +1339,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS Entertain: 깔깔티비",
    "program": "1박 2일",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 3545,
    "checked": "2026-12-09"
   },
   {
@@ -1349,7 +1349,7 @@ window.DEMO_VIDEOS = {
    "channel": "오분순삭",
    "program": "무한도전",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 6750,
    "checked": "2026-12-09"
   },
   {
@@ -1359,7 +1359,7 @@ window.DEMO_VIDEOS = {
    "channel": "오분순삭",
    "program": "무한도전",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 7304,
    "checked": "2026-12-09"
   },
   {
@@ -1369,7 +1369,7 @@ window.DEMO_VIDEOS = {
    "channel": "오분순삭",
    "program": "무한도전",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 859,
    "checked": "2026-12-09"
   },
   {
@@ -1379,7 +1379,7 @@ window.DEMO_VIDEOS = {
    "channel": "오분순삭",
    "program": "무한도전",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1432,
    "checked": "2026-12-09"
   },
   {
@@ -1389,7 +1389,7 @@ window.DEMO_VIDEOS = {
    "channel": "SBS 옛날 예능 - 빽능",
    "program": "런닝맨",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 895,
    "checked": "2026-12-09"
   },
   {
@@ -1399,7 +1399,7 @@ window.DEMO_VIDEOS = {
    "channel": "SBS Entertainment",
    "program": "런닝맨",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 867,
    "checked": "2026-12-09"
   },
   {
@@ -1409,7 +1409,7 @@ window.DEMO_VIDEOS = {
    "channel": "SBS Entertainment",
    "program": "런닝맨",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 988,
    "checked": "2026-12-09"
   },
   {
@@ -1419,7 +1419,7 @@ window.DEMO_VIDEOS = {
    "channel": "SBS",
    "program": "런닝맨",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 888,
    "checked": "2026-12-09"
   },
   {
@@ -1429,7 +1429,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 한국방송",
    "program": "개그콘서트",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 258,
    "checked": "2026-12-09"
   },
   {
@@ -1439,7 +1439,7 @@ window.DEMO_VIDEOS = {
    "channel": "개그콘서트",
    "program": "개그콘서트",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 7631,
    "checked": "2026-12-09"
   },
   {
@@ -1449,7 +1449,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 한국방송",
    "program": "개그콘서트",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 275,
    "checked": "2026-12-09"
   },
   {
@@ -1459,7 +1459,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBS 한국방송",
    "program": "개그콘서트",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 504,
    "checked": "2026-12-09"
   },
   {
@@ -1469,7 +1469,7 @@ window.DEMO_VIDEOS = {
    "channel": "SBS Entertainment",
    "program": "미운 우리 새끼",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 905,
    "checked": "2026-12-09"
   },
   {
@@ -1479,7 +1479,7 @@ window.DEMO_VIDEOS = {
    "channel": "SBS Entertainment",
    "program": "미운 우리 새끼",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 933,
    "checked": "2026-12-09"
   },
   {
@@ -1489,7 +1489,7 @@ window.DEMO_VIDEOS = {
    "channel": "MBC 공식 종합 채널",
    "program": "나 혼자 산다",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 4476,
    "checked": "2026-12-09"
   },
   {
@@ -1499,7 +1499,7 @@ window.DEMO_VIDEOS = {
    "channel": "MBCentertainment",
    "program": "나 혼자 산다",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 179,
    "checked": "2026-12-09"
   },
   {
@@ -1589,7 +1589,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBO",
    "program": "야구",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 815,
    "checked": "2026-12-09"
   },
   {
@@ -1599,7 +1599,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBO",
    "program": "야구",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 998,
    "checked": "2026-12-09"
   },
   {
@@ -1609,7 +1609,7 @@ window.DEMO_VIDEOS = {
    "channel": "TVING SPORTS",
    "program": "야구",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1019,
    "checked": "2026-12-09"
   },
   {
@@ -1619,7 +1619,7 @@ window.DEMO_VIDEOS = {
    "channel": "KBO",
    "program": "야구",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1042,
    "checked": "2026-12-09"
   },
   {
@@ -1629,7 +1629,7 @@ window.DEMO_VIDEOS = {
    "channel": "K리그 하이라이트",
    "program": "축구",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1210,
    "checked": "2026-12-09"
   },
   {
@@ -1639,7 +1639,7 @@ window.DEMO_VIDEOS = {
    "channel": "K리그 하이라이트",
    "program": "축구",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1779,
    "checked": "2026-12-09"
   },
   {
@@ -1649,7 +1649,7 @@ window.DEMO_VIDEOS = {
    "channel": "JTBC Sports",
    "program": "축구",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 537,
    "checked": "2026-12-09"
   },
   {
@@ -1659,7 +1659,7 @@ window.DEMO_VIDEOS = {
    "channel": "K리그 하이라이트",
    "program": "축구",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1360,
    "checked": "2026-12-09"
   },
   {
@@ -1669,7 +1669,7 @@ window.DEMO_VIDEOS = {
    "channel": "TVING SPORTS",
    "program": "농구",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 973,
    "checked": "2026-12-09"
   },
   {
@@ -1679,7 +1679,7 @@ window.DEMO_VIDEOS = {
    "channel": "TVING SPORTS",
    "program": "농구",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 953,
    "checked": "2026-12-09"
   },
   {
@@ -1689,7 +1689,7 @@ window.DEMO_VIDEOS = {
    "channel": "SK knights",
    "program": "농구",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1109,
    "checked": "2026-12-09"
   },
   {
@@ -1699,7 +1699,7 @@ window.DEMO_VIDEOS = {
    "channel": "ENA SPORTS",
    "program": "배구",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 5031,
    "checked": "2026-12-09"
   },
   {
@@ -1709,7 +1709,7 @@ window.DEMO_VIDEOS = {
    "channel": "올스",
    "program": "씨름",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 801,
    "checked": null
   },
   {
@@ -1719,7 +1719,7 @@ window.DEMO_VIDEOS = {
    "channel": "최강야구",
    "program": "최강야구",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1296,
    "checked": "2026-12-09"
   },
   {
@@ -1729,7 +1729,7 @@ window.DEMO_VIDEOS = {
    "channel": "JTBC Entertainment",
    "program": "최강야구",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1477,
    "checked": "2026-12-09"
   },
   {
@@ -1739,7 +1739,7 @@ window.DEMO_VIDEOS = {
    "channel": "최강야구",
    "program": "최강야구",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1208,
    "checked": "2026-12-09"
   },
   {
@@ -1749,7 +1749,7 @@ window.DEMO_VIDEOS = {
    "channel": "백호돌이TV",
    "program": "체조",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 372,
    "checked": "2026-12-09"
   },
   {
@@ -1759,7 +1759,7 @@ window.DEMO_VIDEOS = {
    "channel": "국민체육진흥공단",
    "program": "체조",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 365,
    "checked": null
   },
   {
@@ -1769,7 +1769,7 @@ window.DEMO_VIDEOS = {
    "channel": "국민건강보험공단",
    "program": "체조",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 780,
    "checked": "2026-12-09"
   },
   {
@@ -1779,7 +1779,7 @@ window.DEMO_VIDEOS = {
    "channel": "국민건강보험공단",
    "program": "체조",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1086,
    "checked": "2026-12-09"
   },
   {
@@ -1789,7 +1789,7 @@ window.DEMO_VIDEOS = {
    "channel": "국민건강보험",
    "program": "체조",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 913,
    "checked": "2026-12-09"
   },
   {
@@ -1799,7 +1799,7 @@ window.DEMO_VIDEOS = {
    "channel": "국민건강보험공단",
    "program": "체조",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1388,
    "checked": "2026-12-09"
   },
   {
@@ -1809,7 +1809,7 @@ window.DEMO_VIDEOS = {
    "channel": "국민건강보험공단",
    "program": "운동",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 657,
    "checked": "2026-12-09"
   },
   {
@@ -1819,7 +1819,7 @@ window.DEMO_VIDEOS = {
    "channel": "국민건강보험",
    "program": "운동",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1513,
    "checked": "2026-12-09"
   },
   {
@@ -1829,7 +1829,7 @@ window.DEMO_VIDEOS = {
    "channel": "국민건강보험 대전세종충청지역본부",
    "program": "운동",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1451,
    "checked": "2026-12-09"
   },
   {
@@ -1839,7 +1839,7 @@ window.DEMO_VIDEOS = {
    "channel": "ch B tv 대구",
    "program": "요가",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 2726,
    "checked": "2026-12-09"
   },
   {
@@ -1849,7 +1849,7 @@ window.DEMO_VIDEOS = {
    "channel": "EBSCulture (EBS 교양)",
    "program": "요가",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 797,
    "checked": "2026-12-09"
   },
   {
@@ -1859,7 +1859,7 @@ window.DEMO_VIDEOS = {
    "channel": "EBSCulture (EBS 교양)",
    "program": "요가",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 390,
    "checked": "2026-12-09"
   },
   {
@@ -1869,7 +1869,7 @@ window.DEMO_VIDEOS = {
    "channel": "국민체력100",
    "program": "운동",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 1883,
    "checked": "2026-12-09"
   },
   {
@@ -1879,7 +1879,7 @@ window.DEMO_VIDEOS = {
    "channel": "이제는 지방시대 (KTV)",
    "program": "운동",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 360,
    "checked": "2026-12-09"
   },
   {
@@ -1889,7 +1889,7 @@ window.DEMO_VIDEOS = {
    "channel": "경상북도통합건강증진사업지원단",
    "program": "운동",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 355,
    "checked": "2026-12-09"
   },
   {
@@ -1899,7 +1899,7 @@ window.DEMO_VIDEOS = {
    "channel": "EBSCulture (EBS 교양)",
    "program": "스트레칭",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 128,
    "checked": "2026-12-09"
   },
   {
@@ -1909,7 +1909,7 @@ window.DEMO_VIDEOS = {
    "channel": "EBS",
    "program": "스트레칭",
    "start": 0,
-   "duration_sec": null,
+   "duration_sec": 117,
    "checked": "2026-12-09"
   }
  ]
