@@ -102,7 +102,7 @@ def _run(coro):
 def label(a: voice.Action) -> str:
     if a.intent == "zone_on":
         return f"zone_on:{a.zone.parts[0] if a.zone else '?'}"
-    return f"caption:{a.value}" if a.intent == "caption" else a.intent
+    return f"{a.intent}:{a.value}" if a.value else a.intent
 
 
 def judge(text: str, want: str, llm=None) -> tuple[str, str]:

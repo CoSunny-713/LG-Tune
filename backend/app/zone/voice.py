@@ -19,6 +19,11 @@ INTENTS = (
     "caption",  # "자막 켜줘"                   → 자막 켜기·끄기
     "where",  # "여기 어디야?"                  → My Point
     "recipe",  # "이 레시피 정리해줘"           → 고급 AI 기능 안내
+    # 12/9 사용자 "최대한 되게": 리모컨 버튼으로 되는 건 말로도 (TVRemote.press 와 같은 길)
+    "volume",  # "소리 좀 키워줘"               → 음량 +/− (value up|down)
+    "channel",  # "채널 넘겨"                   → 채널 ▲▼ (value up|down)
+    "home",  # "홈으로 가"                      → 홈 버튼
+    "screen_back",  # "뒤로 가줘"               → 뒤로 버튼 (앞 화면. 아까 보던 '방송'은 go_back)
 )
 
 EXAMPLES = ("트로트 ZONE 틀어줘", "다른 분위기로 추천해줘", "자막 켜줘")
@@ -151,7 +156,7 @@ _JONG = " ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊ�
 R_NOT_NOW = (
     r"지마(라|요|세요|이소)?$|지말(고|아|어|라)|안해도|안켜도|안틀어도|안빼도|필요없|한적없|나중에|이따|"
     r"(줬|했|봤|갔|왔|었|았|였)(는데|더니|었는데)|더라(고|구)?요?$|던데요?$|(봤|했|였|었|았|갔)어$|(할|볼|틀|켤|끌|뺄)게$|"
-    r"(켜|틀|끄|빼|바꾸|누르|하|물어보|말하)면|다(며|면서)요?$|"
+    r"(켜|틀|끄|빼|바꾸|누르|하|물어보|말하|키우|줄이|올리|내리|높이|낮추|넘기)면|다(며|면서)요?$|"
     # 남이 한 말 · 가정 · 옛 이야기 · 혼잣말
     r"라는말|달라고(?!$)|달라그러|(?<!뭐)라고(말|했|하더|그랬|그러)|한테(물어|말해|전해)|도(돼|된다|됩니다|되지)|하니까|더래|다던|만약|(었|았|였|했|랬)(었)?지$|지뭐야|"
     r"시절(이|엔|에는|에)|야겠다|야지$|안했"
@@ -181,8 +186,9 @@ class ZoneName:
 class Action:
     intent: str
     zone: ZoneName | None = None
-    value: str | None = None  # caption: on | off
+    value: str | None = None  # caption: on | off · volume·channel: up | down
     sure: bool = True  # False → 되묻기
+    count: int = 1  # volume: 몇 칸 (리모컨 버튼을 몇 번 누른 셈)
 
 
 @dataclass
@@ -256,9 +262,84 @@ def find_zone(c: str, zones: list[ZoneName]) -> ZoneName | None:
     return by_theme.get(keys[0])
 
 
+R_VOL = r"(?<!목)(소리|볼륨|볼룸|음량|사운드)"
+R_VOL_UP = r"크게|키워|키우|키아|키어|키라|높여|높이|올려|올리"
+R_VOL_DOWN = r"작게|줄여|줄이|낮춰|낮추|내려|내리"
+R_VOL_UP_SOFT = r"안들려|작아|작네|작다|작은데"  # 시키는 말 없이 "소리가 작네" → 되묻기
+R_VOL_DOWN_SOFT = r"시끄러|커서|크네|크다|큰데"
+R_CH = r"채널|체널|채늘"
+R_CH_UP = r"올려|올리|위로|다음|넘겨|넘기|업"
+R_CH_DOWN = r"내려|내리|아래|이전|전으로|앞으로|뒤로"
+R_CH_SOME = r"돌려|바꿔|바까|바꾸"  # 어느 쪽인지 없으면 다음 채널로 되묻기
+R_HOME = r"(?<!쇼)(홈|처음화면|첫화면|메인화면|시작화면)(?!쇼핑|런|트)"
+R_SCREEN_BACK = r"뒤로(가|가줘|가자|가기|돌아|이동|$)|(이전|앞|전)화면(으로|에|$)|뒤로$"
+
+
+VOL_STEP = 2  # 12/9 사용자: 한 번 말하면 2칸
+VOL_MAX = 10
+NUM = {
+    "한": 1,
+    "하나": 1,
+    "두": 2,
+    "둘": 2,
+    "세": 3,
+    "셋": 3,
+    "네": 4,
+    "넷": 4,
+    "다섯": 5,
+    "여섯": 6,
+    "일곱": 7,
+    "여덟": 8,
+    "아홉": 9,
+    "열": 10,
+}
+
+
+def vol_steps(c: str) -> int:
+    """'소리 키워' 2칸 · 조금 1칸 · 많이 5칸 · '3칸 올려' 그 숫자 (최대 10)."""
+    m = re.search(r"([0-9]+|" + "|".join(sorted(NUM, key=len, reverse=True)) + r")(칸|단계|번|만큼|개)", c)
+    if m:
+        n = int(m.group(1)) if m.group(1).isdigit() else NUM[m.group(1)]
+        return max(1, min(VOL_MAX, n))
+    if _has(r"조금|살짝|약간|쪼금|쬐끔|좀만", c):
+        return 1
+    if _has(r"많이|팍|확|훨씬|왕창|엄청|더더", c):
+        return 5
+    return VOL_STEP
+
+
+def _remote(c: str) -> Action | None:
+    """리모컨 버튼으로 되는 것 (음량·채널·홈·뒤로)."""
+    if _has(R_VOL, c):
+        n = vol_steps(c)
+        if _has(R_VOL_UP, c):
+            return Action("volume", value="up", count=n)
+        if _has(R_VOL_DOWN, c):
+            return Action("volume", value="down", count=n)
+        if len(c) <= 10 and _has(R_VOL_UP_SOFT, c):
+            return Action("volume", value="up", sure=False, count=n)
+        if len(c) <= 10 and _has(R_VOL_DOWN_SOFT, c):
+            return Action("volume", value="down", sure=False, count=n)
+    if _has(R_CH, c) and not re.search(r"[0-9]|번", c):  # 번호로 바꾸기는 못 함 → 안내
+        if _has(R_CH_UP, c):
+            return Action("channel", value="up")
+        if _has(R_CH_DOWN, c):
+            return Action("channel", value="down")
+        if _has(R_CH_SOME, c):
+            return Action("channel", value="up", sure=False)
+    if _has(R_HOME, c) and (len(c) <= 6 or _has(r"가|이동|돌아|열어|보여|띄워", c)):
+        return Action("home")
+    if _has(R_SCREEN_BACK, c) and not _has(r"방송|프로|보던|미뤄|미루|돌려", c):
+        return Action("screen_back")
+    return None
+
+
 def _rule(c: str, zones: list[ZoneName]) -> Action | None:
     if not c or _has(R_MEANING, c):
         return None
+    remote = _remote(c)
+    if remote:
+        return remote
     if _has(R_CAPTION, c):  # 시키는 말이 없으면("자막이 …") 되묻기
         if _has(R_CAPTION_BLUR, c):
             return Action("caption", value="off", sure=False)
@@ -464,12 +545,18 @@ caption:on  자막을 켜 달라 (말소리가 안 들려 글자로 보고 싶�
 caption:off  자막을 꺼 달라 (글씨를 치워라·내려라·없애라 포함)
 where  지금 화면에 나오는 곳이 어디인지, 이름이 뭔지 알려 달라
 recipe  지금 방송에 나온 음식 만드는 법을 정리해·적어 달라
+volume:up  소리(음량)를 키워 달라
+volume:down  소리(음량)를 줄여 달라
+channel:up  채널을 다음(위)으로 넘겨 달라
+channel:down  채널을 앞(아래)으로 돌려 달라
+home  홈·처음 화면으로 가 달라
+screen_back  리모컨 뒤로 버튼처럼 바로 앞 화면으로 (아까 보던 '방송'으로 돌아가는 건 go_back)
 none  그 밖 전부
 
 판단 순서
 1. 말한 사람이 "지금" TV에게 그 동작을 시키는가? 아니면 none.
    none 인 말: 지난 일, 앞으로의 계획·생각("내일은 ~해볼까 생각 중"), 추측·가정("~하면 ~하겠지", "~하면 어떻게 돼?"), 남의 말을 옮김("~하라고 하더라"), 하지 말라는 말, 옆 사람에게 한 말, 그런 기능이 있는지만 묻는 말, 낱말 뜻 질문, 감상·잡담.
-   또 none: 음량·채널 번호·전원·밝기, 뉴스·드라마·유튜브 틀기, 날씨·시간, 화면 속 사람이 누구인지, 화면과 상관없는 장소.
+   또 none: 음소거·전원·밝기, 번호·방송국 이름으로 채널 바꾸기, 뉴스·드라마·유튜브 틀기, 날씨·시간, 화면 속 사람이 누구인지, 화면과 상관없는 장소.
 2. 시키는 말이면 말투는 상관없다. 반말·부탁·질문 모양("~해 줄래?", "~할 수 있어? 해 줘")도 명령이다. 사투리 어미(-유, -래유, -드래요, -노, -꼬, -이소, -랑께, -봐라)는 남의 말을 옮긴 것이 아니라 말투다. 앞에 사정·푸념이 길게 붙어도 끝에 시키는 말이 있으면 명령이다.
 3. ZONE 은 이름을 정확히 안 불러도 내용으로 고른다("먹는 존", "배우는 존", "노래 나오는 데"). 소리가 비슷한 오타도 같은 것으로 본다("교향"=교양). 받아쓰기는 "존"을 "좀·종·전·줌"으로 자주 잘못 듣는다: ZONE 이름 바로 뒤에 오면 "존"이다. "추억여행 ZONE"은 여행이 아니라 추억(memory) ZONE 의 다른 이름이다.
 4. 고쳐 말하면("A 아니 B") 마지막 뜻만 답한다. 두 가지를 분명히 시킬 때만 + 로 잇는다(최대 2개). 순서는 반드시 말한 순서 그대로. 한 가지를 길게 말한 것을 둘로 나누지 않는다.
@@ -500,12 +587,19 @@ none  그 밖 전부
 이런 느낌으로 몇 개 더 깔아줘 봐 → more_like
 너무 가라앉네, 좀 밝은 쪽으로 바꿔서 추천해줄래 → other_mood
 이거 괜찮네 → ?more_like
+소리 좀 팍 키워봐라 → volume:up
+시끄러워 죽겠네 소리 좀 줄여 → volume:down
+소리가 좀 작네 → ?volume:up
+채널 좀 넘겨 봐 → channel:up
+처음 화면으로 가줘 → home
+뒤로 가 → screen_back
+7번 틀어줘 → none
 내일은 여행 존이나 볼까 싶네 → none
 자막 끄는 것도 되나 → none
 이런 걸 더 틀어주면 사람들이 좋아하겠지 → none
 어떻게 하는 거냐고 옆집에서 자꾸 물어봐 → none
 영감, 자막 좀 켜봐요 → none
-소리 좀 키워줘 → none"""
+소리 좀 꺼줘 → none"""
 ZONE_HINT = {
     "food": "요리·맛집·먹는 방송",
     "travel": "여행·풍경·지역",
@@ -551,7 +645,9 @@ def from_llm(answer: str, zones: list[ZoneName]) -> list[Action] | None:
             out.append(Action("zone_on", zone=zone))
         elif name == "caption" and arg.strip() in ("on", "off"):
             out.append(Action("caption", value=arg.strip()))
-        elif name in INTENTS and name not in ("zone_on", "caption") and not arg:
+        elif name in ("volume", "channel") and arg.strip() in ("up", "down"):
+            out.append(Action(name, value=arg.strip()))  # 칸 수는 understand 가 말에서 읽음
+        elif name in INTENTS and name not in ("zone_on", "caption", "volume", "channel") and not arg:
             out.append(Action(name))
         else:
             return None
@@ -575,6 +671,10 @@ def question(a: Action) -> str:
         "caption": "자막을 켜 드릴까요?" if a.value != "off" else "자막을 끌까요?",
         "where": "화면에 나온 곳이 어디인지 알려 드릴까요?",
         "recipe": "이 요리 만드는 법을 정리해 드릴까요?",
+        "volume": "소리를 키울까요?" if a.value == "up" else "소리를 줄일까요?",
+        "channel": "다음 채널로 넘길까요?" if a.value == "up" else "앞 채널로 돌릴까요?",
+        "home": "처음 화면으로 갈까요?",
+        "screen_back": "앞 화면으로 돌아갈까요?",
     }[a.intent]
 
 
@@ -611,7 +711,39 @@ def done(a: Action, screen: str | None, program: str | None) -> str:
         "caption": "자막을 켰어요." if a.value != "off" else "자막을 껐어요.",
         "where": "화면에 나온 곳을 찾아 드릴게요.",
         "recipe": "요리법은 AI가 정리해 드릴 수 있어요. 안내해 드릴게요.",
+        "volume": f"소리를 {a.count}칸 " + ("키웠어요." if a.value == "up" else "줄였어요."),
+        "channel": "다음 채널로 넘겼어요." if a.value == "up" else "앞 채널로 돌렸어요.",
+        "home": "처음 화면으로 갈게요.",
+        "screen_back": "앞 화면으로 돌아갈게요.",
     }[a.intent]
+
+
+# 못 하는 말에도 그 말에 맞춰 안내 (뭉뚱그린 "어려워요" 대신). 실행은 안 함
+OUT_OF_SCOPE: tuple[tuple[str, str], ...] = (
+    (
+        r"음소거|무음|소리(를|좀)?(꺼|끄|끌|없애|죽여)|조용히해",
+        "소리를 아예 끄는 건 아직 못 해요. “소리 작게”라고 하시면 줄여 드려요.",
+    ),
+    (
+        r"전원|(티비|tv|테레비|텔레비|텔레비전|테레비전)(좀|를|을)?(꺼|끄|끌)|끄고잘",
+        "TV는 리모컨 전원 버튼으로 꺼 주세요.",
+    ),
+    (
+        r"(채널|체널)[0-9]|[0-9]+번|(kbs|mbc|sbs|ebs|jtbc|tvn|mbn|케이비에스|엠비씨|에스비에스|이비에스)",
+        "번호나 방송국 이름으로 바로 가는 건 아직 못 해요. “채널 넘겨”, “채널 내려”라고 해 보세요.",
+    ),
+    (r"밝기|화면(이|좀)?(어둡|밝|침침|너무밝)", "화면 밝기는 리모컨 설정 버튼에서 바꿀 수 있어요."),
+    (
+        r"유튜브|넷플릭스|티빙|웨이브|쿠팡플레이|디즈니",
+        "그 앱은 아직 말로 열지 못해요. 리모컨 홈 버튼에서 골라 주세요.",
+    ),
+    (r"날씨|기온|미세먼지", "날씨는 아직 알려 드리지 못해요."),
+)
+
+
+def guide(text: str) -> str:
+    c = compact(text)
+    return next((say for pat, say in OUT_OF_SCOPE if _has(pat, c)), GUIDE)
 
 
 def _canon(c: str) -> bool:
@@ -688,9 +820,12 @@ async def understand(
             )  # 규칙은 '지금 시키는 말이 아님'으로 봤는데 Claude 는 명령이라 함
             for a in judged:  # 빼기는 되돌리기 어려움 → 규칙도 빼기로 봤을 때만 바로 실행
                 a.sure = a.sure and not veto and (a.intent != "exclude" or _key(a) in seen)
+            for a in judged:
+                if a.intent == "volume":
+                    a.count = vol_steps(compact(text))
             actions, via = judged, "llm"
     if not actions:
-        return Parsed("guide", [], "none", GUIDE)
+        return Parsed("guide", [], "none", guide(text))
     if via == "fuzzy" or not all(a.sure for a in actions):
         first = next((a for a in actions if not a.sure), actions[0])
         return Parsed("confirm", [first], via, question(first))

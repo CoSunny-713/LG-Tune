@@ -37,7 +37,11 @@ function show(r) {
   $("say").textContent = r.say;
   $("meta").textContent = `${r.status} · ${r.actions.map(a => a.intent + (a.zone_name ? "(" + a.zone_name + ")" : "") + (a.value ? ":" + a.value : "")).join(" + ") || "-"} · ${r.via}` + (r.stt_ms != null ? ` · 받아쓰기 ${r.stt_ms}ms` : "");
   pending = r.status === "confirm" ? r.actions[0] : null;   // 되물음이면 다음 말에 같이 보냄
-  if (r.status === "do" && tv) tv.postMessage(r.match ? {tvSay: r.match} : {tvVoice: r});  // TV 화면으로
+  if (r.status === "do" && tv) {  // TV 화면으로: 리모컨 버튼 일은 버튼을 그 횟수만큼, 나머지는 같은 뜻 문장
+    const keys = r.actions.filter(a => a.press);
+    if (keys.length) keys.forEach(a => { for (let i = 0; i < (a.count || 1); i++) tv.postMessage({tvRemote: a.press}); });
+    else tv.postMessage(r.match ? {tvSay: r.match} : {tvVoice: r});
+  }
   if ("speechSynthesis" in window && r.say) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(r.say); u.lang = "ko-KR"; u.rate = 0.9; speechSynthesis.speak(u); }  // 임시 TTS (브라우저 내장)
 }
 const post = text => fetch(BASE, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text, pending})}).then(x => x.json());
