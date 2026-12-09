@@ -141,7 +141,7 @@ def test_list_has_all_themes(client):
 def test_hidden_zone_opens_on_request_and_can_be_pinned(client):
     """숨긴 ZONE 도 바로 열리고(말·메뉴), '앞에 두기'로 고르면 앞 목록에 고정. 지우면 다시 숨김."""
     j = client.get("/api/zones/s1/theme:news", params={"date": D}).json()
-    assert j["name"] == "오늘 무슨 일 있었지? ZONE" and j["items"]
+    assert j["name"] == "밤새 별일 없었나? ZONE" and j["items"]
     assert all("news" in i["themes"] for i in j["items"])
     card = client.post("/api/zones/s1/theme:news/show", params={"date": D}).json()
     assert card["shown"] == "pinned" and card["count"] > 0
@@ -484,7 +484,7 @@ def test_main_topic_by_share_changes_copy():
     a, sa = mix.ranked(parts, {"travel": 600, "food": 200, "memory": 200})
     b, _ = mix.ranked(parts, {"memory": 600, "food": 200, "travel": 200})
     assert (a, b) == ("travel", "memory") and round(sa["travel"], 2) == 0.6
-    assert mix.default_name(parts, a) == "추억의 맛 찾아 떠나는 날"
+    assert mix.default_name(parts, a) == "추억의 맛 찾아 완행열차 타는 날"
     assert mix.default_name(parts, b) == "고향 장터 가는 완행열차"
     assert mix.intro_of(parts, a).startswith("여행 방송을 중심으로")
     assert mix.features_of(parts, a)[0] == "가고 싶은 곳 지도 (방송 속 장소를 지도에 저장)"
@@ -506,7 +506,7 @@ def test_add_mix_with_main_topic_key(client, session):
     r = client.post("/api/zones/s1/mix", json={"key": "travel>food+memory", "date": D})
     assert (
         r.status_code == 201
-        and r.json()["name"] == "추억의 맛 찾아 떠나는 날"
+        and r.json()["name"] == "추억의 맛 찾아 완행열차 타는 날"
         and r.json()["main"] == "travel"
     )
     assert r.json()["sub"] == "여행 + 요리 + 추억"

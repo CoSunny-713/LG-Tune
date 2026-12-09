@@ -218,7 +218,9 @@ def test_hidden_zones_open_by_voice(client):
         "웃긴 거 좀 틀어 줘": "theme:variety",
         "야구 틀어줘": "theme:sports",
         "체조 같은 거 틀어줘": "theme:exercise",
-        "오늘 무슨 일 있었지 존 틀어줘": "theme:news",
+        "밤새 별일 없었나 존 틀어줘": "theme:news",
+        "출생의 비밀 존 틀어줘": "theme:drama",
+        "배꼽 도둑 틀어줘": "theme:variety",
         "옛날 연속극 생각나서 그러는데 추억 존 틀어봐": "theme:memory",
         "옛 드라마 틀어줘": "theme:memory",
     }.items():
@@ -227,3 +229,36 @@ def test_hidden_zones_open_by_voice(client):
     for said in ("야구 언제 해", "뉴스 몇 시에 해"):  # 묻기만 한 말은 안 틂
         r = client.post("/api/zones/demo1/voice", json={"text": said}).json()
         assert r["status"] != "do", said
+
+
+def test_remote_buttons_by_voice(client):
+    """리모컨 버튼으로 되는 일은 말로도 (12/9 사용자 '최대한 되게'). 소리는 기본 2칸."""
+    cases = {
+        "소리 좀 키워줘": ("volume", "up", "volUp", 2),
+        "소리 조금만 줄여": ("volume", "down", "volDown", 1),
+        "소리 팍 키워": ("volume", "up", "volUp", 5),
+        "볼륨 3칸 올려": ("volume", "up", "volUp", 3),
+        "채널 넘겨": ("channel", "up", "chUp", 1),
+        "채널 내려 줘": ("channel", "down", "chDown", 1),
+        "홈으로 가": ("home", None, "home", 1),
+        "뒤로 가": ("screen_back", None, "back", 1),
+    }
+    for said, (intent, value, press, count) in cases.items():
+        r = client.post("/api/zones/demo1/voice", json={"text": said}).json()
+        a = r["actions"][0]
+        assert (r["status"], a["intent"], a["value"], a["press"], a["count"]) == (
+            "do",
+            intent,
+            value,
+            press,
+            count,
+        ), said
+    # 아까 보던 '방송'은 리모컨 뒤로가 아님
+    assert run("아까 보던 방송으로 돌아가 줘").actions[0].intent == "go_back"
+
+
+def test_out_of_scope_gets_its_own_guide():
+    assert "전원 버튼" in run("티비 꺼줘").say
+    assert "소리 작게" in run("음소거 해줘").say
+    assert "채널 넘겨" in run("7번 틀어줘").say
+    assert run("오늘 기분이 좋네").say == voice.GUIDE

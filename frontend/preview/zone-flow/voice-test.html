@@ -9,6 +9,7 @@
   main { width: min(92vw, 640px); text-align: center; }
   #talk { width: 240px; height: 240px; border-radius: 50%; border: 6px solid #f4f5f7; background: #a50034; color: #fff; font: inherit; font-weight: 700; touch-action: none; user-select: none; }
   #talk.on { background: #ffd43b; color: #101216; }
+  #talk { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   #heard { margin-top: 28px; min-height: 40px; color: #c9ced6; }
   #say { margin-top: 12px; min-height: 80px; font-weight: 700; }
   #meta { margin-top: 16px; font-size: 18px; color: #8b93a1; word-break: break-all; }
@@ -17,9 +18,9 @@
 </head>
 <body>
 <main>
-  <button id="talk">누른 채로<br>말하기</button>
+  <button id="talk">눌러서<br>말하기</button>
   <div id="heard"></div>
-  <div id="say">버튼을 누른 채로 말씀하세요.</div>
+  <div id="say">버튼을 누르고 말씀하세요. 누른 채 말하고 떼도 돼요.</div>
   <div id="meta"></div>
   <input id="type" placeholder="글자로 시험: 여기에 쓰고 Enter (마이크 없이)">
 </main>
@@ -36,12 +37,23 @@ function show(r) {
   $("say").textContent = r.say;
   $("meta").textContent = `${r.status} · ${r.actions.map(a => a.intent + (a.zone_name ? "(" + a.zone_name + ")" : "") + (a.value ? ":" + a.value : "")).join(" + ") || "-"} · ${r.via}` + (r.stt_ms != null ? ` · 받아쓰기 ${r.stt_ms}ms` : "");
   pending = r.status === "confirm" ? r.actions[0] : null;   // 되물음이면 다음 말에 같이 보냄
-  if (r.status === "do" && tv) tv.postMessage(r.match ? {tvSay: r.match} : {tvVoice: r});  // TV 화면으로
+  if (r.status === "do" && tv) {  // TV 화면으로: 리모컨 버튼 일은 버튼을 그 횟수만큼, 나머지는 같은 뜻 문장
+    const keys = r.actions.filter(a => a.press);
+    if (keys.length) keys.forEach(a => { for (let i = 0; i < (a.count || 1); i++) tv.postMessage({tvRemote: a.press}); });
+    else tv.postMessage(r.match ? {tvSay: r.match} : {tvVoice: r});
+  }
   if ("speechSynthesis" in window && r.say) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(r.say); u.lang = "ko-KR"; u.rate = 0.9; speechSynthesis.speak(u); }  // 임시 TTS (브라우저 내장)
 }
-async function sendText(text) {
-  const r = await fetch(BASE, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text, pending})});
-  show(await r.json());
+const post = text => fetch(BASE, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text, pending})}).then(x => x.json());
+// alts = 받아쓰기의 다른 후보. 첫 후보를 못 알아들었을 때만 두 개까지 더 물어본다 ("존"을 "좀"으로 듣는 일이 잦음)
+async function sendText(text, alts = []) {
+  let r = await post(text);
+  if (["guide", "retry"].includes(r.status)) for (const alt of alts.slice(0, 2)) {
+    const again = await post(alt);
+    if (["do", "confirm"].includes(again.status)) { r = again; break; }
+  }
+  show(r);
+  if (alts.length) $("meta").textContent += ` · 다른 후보: ${alts.join(" / ")}`;
 }
 async function sendAudio(blob) {
   $("say").textContent = "듣고 있어요…";
@@ -52,14 +64,41 @@ async function sendAudio(blob) {
 // 받아쓰기 두 가지: ① 브라우저 내장(기본, 키 없음: 크롬·엣지·사파리. https 나 localhost 에서만) ② 서버(?stt=server, OpenAI 키 필요)
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const useBrowser = SR && new URLSearchParams(location.search).get("stt") !== "server";
-let sr = null, heardText = "";
+// 폰 크롬에서도 되게: 계속 듣기(continuous)를 쓰지 않고 말이 끝나면 스스로 멈춘다.
+// 누른 채 말하고 떼도 되고(떼면 끝), 한 번 톡 누르고 말해도 된다(말이 끝나면 끝, 다시 누르면 바로 끝).
+let sr = null, heardText = "", heardAlts = [], downAt = 0, guard = null;
+const HOLD_MS = 500, MAX_MS = 10000;
+const SR_ERRORS = {
+  "not-allowed": "마이크를 쓸 수 없어요. 주소창 옆 자물쇠에서 마이크를 허용해 주세요.",
+  "service-not-allowed": "이 브라우저에서는 받아쓰기를 쓸 수 없어요. 크롬으로 열어 주세요.",
+  "audio-capture": "마이크를 찾지 못했어요.",
+  "network": "받아쓰기 서버에 닿지 못했어요. 인터넷을 확인해 주세요.",
+  "no-speech": "잘 못 들었어요. 버튼을 누르고 한 번 더 말씀해 주세요.",
+};
+function finish(message) {            // 몇 번 불려도 한 번만 일함
+  if (!sr) return;
+  const done = sr; sr = null; clearTimeout(guard);
+  done.onresult = done.onerror = done.onend = null;
+  try { done.abort(); } catch (e) {}
+  $("talk").classList.remove("on");
+  const text = heardText.trim();
+  if (text) sendText(text, heardAlts.filter(a => a && a !== text)); else $("say").textContent = message || SR_ERRORS["no-speech"];
+}
 function startBrowser() {
-  if (sr) return;
-  heardText = ""; sr = new SR(); sr.lang = "ko-KR"; sr.interimResults = true; sr.continuous = true;
-  sr.onresult = e => { heardText = Array.from(e.results).map(r => r[0].transcript).join(" "); $("heard").textContent = `들은 말: “${heardText}”`; };
-  sr.onerror = e => { if (e.error === "not-allowed") $("say").textContent = "마이크를 쓸 수 없어요. 주소가 localhost 나 https 인지 확인해 주세요."; };
-  sr.onend = () => { sr = null; $("talk").classList.remove("on"); sendText(heardText.trim()); };
-  sr.start(); $("talk").classList.add("on"); $("say").textContent = "듣고 있어요…";
+  heardText = ""; heardAlts = []; $("heard").textContent = "";
+  const r = sr = new SR(); r.lang = "ko-KR"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 4;
+  r.onresult = e => { if (sr !== r) return; heardText = Array.from(e.results).map(x => x[0].transcript).join(" "); heardAlts = e.results.length === 1 ? Array.from(e.results[0]).slice(1).map(a => a.transcript.trim()) : []; $("heard").textContent = `들은 말: “${heardText}”`; };
+  r.onerror = e => { if (sr === r && e.error !== "aborted") finish(SR_ERRORS[e.error] || `받아쓰기 오류: ${e.error}`); };
+  r.onend = () => { if (sr === r) finish(); };
+  try { r.start(); } catch (e) { sr = null; $("say").textContent = `받아쓰기를 시작하지 못했어요: ${e.message}`; return; }
+  $("talk").classList.add("on"); $("say").textContent = "듣고 있어요… (말이 끝나면 알아서 멈춰요)";
+  guard = setTimeout(() => finish(), MAX_MS);   // 끝났다는 신호가 안 와도 멈춤
+}
+function stopBrowser() {
+  if (!sr) return;
+  const r = sr;
+  try { r.stop(); } catch (e) {}
+  setTimeout(() => { if (sr === r) finish(); }, 1500);   // 멈추라 했는데 끝 신호가 없으면 직접 끝냄
 }
 async function startServer() {
   if (rec) return;
@@ -71,13 +110,21 @@ async function startServer() {
     rec.start(); $("talk").classList.add("on");
   } catch (e) { $("say").textContent = "마이크를 쓸 수 없어요. 주소가 localhost 나 https 인지 확인해 주세요."; }
 }
-const start = () => (useBrowser ? startBrowser() : startServer());
-function stop() {
-  if (useBrowser) { if (sr) setTimeout(() => sr && sr.stop(), 300); return; }  // 끝말이 잘리지 않게 조금 뒤에 멈춤
-  $("talk").classList.remove("on"); if (rec && rec.state === "recording") rec.stop();
+const talk = $("talk");
+if (useBrowser) {
+  talk.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    if (sr) { stopBrowser(); downAt = 0; return; }   // 듣는 중에 다시 누르면 끝
+    downAt = Date.now(); startBrowser();
+  });
+  const up = () => { if (downAt && Date.now() - downAt >= HOLD_MS) setTimeout(stopBrowser, 300); downAt = 0; };  // 누른 채 말했으면 떼는 순간 끝 (끝말이 잘리지 않게 조금 뒤)
+  ["pointerup", "pointercancel"].forEach(ev => talk.addEventListener(ev, up));
+} else {
+  talk.addEventListener("pointerdown", e => { e.preventDefault(); startServer(); });
+  const stop = () => { talk.classList.remove("on"); if (rec && rec.state === "recording") rec.stop(); };
+  ["pointerup", "pointerleave", "pointercancel"].forEach(ev => talk.addEventListener(ev, stop));
 }
-$("talk").addEventListener("pointerdown", e => { e.preventDefault(); start(); });
-["pointerup", "pointerleave", "pointercancel"].forEach(ev => $("talk").addEventListener(ev, stop));
+talk.addEventListener("contextmenu", e => e.preventDefault());   // 폰에서 길게 누르면 뜨는 메뉴 막기
 $("type").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.value.trim()) { sendText(e.target.value); e.target.value = ""; } });
 </script>
 </body>
