@@ -6,6 +6,7 @@ DB 는 tmp_path 의 빈 파일로 바꿔 끼운다 → 첫 요청 때 샘플이 
 from pathlib import Path
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.api.schedules import get_session, open_session
@@ -161,3 +162,74 @@ def test_view_is_not_in_api_contract():
     # 화면 경로는 약속(openapi)에 안 들어감 → pnpm gen 해도 contracts 변화 없음
     assert not any(path.endswith("/view") for path in app.openapi()["paths"])
     assert json.loads(CONTRACTS_OPENAPI.read_text(encoding="utf-8")) == app.openapi()
+
+
+# ── 팀 DB(먼 서버): 엔진은 한 번만 만들고, 표 검사도 한 번만 ──
+
+
+@pytest.fixture
+def fake_team_db(tmp_path, monkeypatch):
+    """'team:a_dev' 를 tmp SQLite 로 바꿔 끼우고, 엔진을 몇 번 만들었는지·표 검사를 몇 번 했는지 센다."""
+    from app.api import schedules
+    from app.models.db import make_engine as real_make_engine
+
+    made, checked = [], []
+    real_check = schedules.check_db
+
+    def make_engine(target):
+        assert str(target) == "team:a_dev"
+        made.append(target)
+        return real_make_engine(tmp_path / "team.db")
+
+    def check_db(engine):
+        checked.append(engine)
+        real_check(engine)
+
+    monkeypatch.setattr(schedules, "make_engine", make_engine)
+    monkeypatch.setattr(schedules, "check_db", check_db)
+    monkeypatch.setattr(schedules.settings, "engine_db_schema", "a_dev")
+    schedules.close_team_engines()
+    yield made, checked
+    schedules.close_team_engines()
+
+
+def test_team_db_engine_and_check_once(fake_team_db):
+    made, checked = fake_team_db
+    client = TestClient(app)  # with 없이 = 서버 켜기(lifespan) 없이 → 첫 요청 때 한 번
+    for _ in range(3):
+        assert client.get("/api/schedules/s1").status_code == 200
+    assert client.get("/api/schedules/s1/view").status_code == 200
+    assert (len(made), len(checked)) == (1, 1)
+
+
+def test_team_db_opened_at_server_start_and_closed_at_stop(fake_team_db):
+    from app.api import schedules
+
+    made, checked = fake_team_db
+    with TestClient(app) as client:  # 서버 켜기 = 엔진 만들고 표 검사
+        assert (len(made), len(checked)) == (1, 1)
+        assert client.get("/api/schedules/s1").status_code == 200
+        assert (len(made), len(checked)) == (1, 1)
+    assert schedules._team == {}  # 서버 끄면 연결 풀 닫음
+
+
+def test_team_db_failed_check_is_retried(fake_team_db, monkeypatch):
+    """검사가 실패한 엔진은 저장하지 않음 → 고친 뒤 다음 요청에서 다시 검사해 정상."""
+    from app.api import schedules
+
+    made, _ = fake_team_db
+    calls = {"n": 0}
+    check = schedules.check_db
+
+    def flaky(engine):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise HTTPException(500, "DB 구조가 옛날 거예요")
+        check(engine)
+
+    monkeypatch.setattr(schedules, "check_db", flaky)
+    client = TestClient(app)
+    assert client.get("/api/schedules/s1").status_code == 500
+    assert client.get("/api/schedules/s1").status_code == 200
+    assert client.get("/api/schedules/s1").status_code == 200
+    assert (len(made), calls["n"]) == (2, 2)
