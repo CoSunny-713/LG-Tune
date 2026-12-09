@@ -25,6 +25,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,"Ap
 .btn{position:absolute;display:flex;align-items:center;justify-content:center;gap:14px;border-radius:999px;background:#33373f;color:var(--ink);font-size:28px;font-weight:600}
 .btn.pri{background:#f4f5f7;color:#111}
 .btn.off{opacity:.4}
+.mapnote{display:none;position:absolute;left:0;right:0;top:0;background:#20232aee;color:#f4f5f7;font-size:28px;padding:12px 20px}.nomap .mapnote{display:block}
 .f.on{outline:6px solid var(--focus);outline-offset:6px}
 .pill{position:absolute;border-radius:999px;background:var(--acc);color:#fff;font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .chk{position:absolute;width:52px;height:52px;border-radius:50%;background:#f4f5f7;color:#111;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center}
@@ -132,7 +133,7 @@ button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
     <table><thead><tr><th>조합</th><th>감성 이름</th><th>소개 한 줄</th><th>지금 엔진</th><th></th></tr></thead><tbody id="copyrows"></tbody></table>
   </div>
   <div class="note">
-    <p>기준: 팀 피그마 '핵심화면_Screen' 14장(글자·위치·크기 그대로)과 최종 사용자 흐름 문서의 화면 이동표. 피그마와 다르게 바꾼 곳: 06의 '취향 더하기 · 넓히기'를 오른쪽 작은 글자에서 'ZONE 방송 시작' 옆 버튼으로 옮김(찾기 쉽게). 12/8 밤 사용자 기준 반영: ZONE 감성 이름 4개(트로트는 '그 시절…'에 합침), 07 은 ZONE 안 1시간 이상 방송을 끝까지 봤을 때만 저절로 뜨고(하루 한 번 고르기, 무응답 2번·'그대로 보기'·'묻지 않기'면 안 뜸) 건너뛰기 버튼이 30초 동안 차오름, 고른 뒤엔 오프닝 편성 띠에 바뀐 칸을 '바뀜'으로 표시하고 되돌리기 버튼을 둠(되돌리기 자리는 추천안, 사용자 확정 전), 08 화면은 흐름에서 빠짐, 10 장소 답변에 저장하기·카카오톡으로 보내기. 피그마에 없는 이동은 흐름 문서대로 붙였어: 04의 '추천 ZONE' 버튼(04→09), 10의 'AI 여행 플래너 만들기' 줄(10→11), '방송 끝까지 보기'(ZONE 방송이 끝나면 07).</p>
+    <p>기준: 팀 피그마 '핵심화면_Screen' 14장(글자·위치·크기 그대로)과 최종 사용자 흐름 문서의 화면 이동표. 피그마와 다르게 바꾼 곳: 06의 '취향 더하기 · 넓히기'를 오른쪽 작은 글자에서 'ZONE 방송 시작' 옆 버튼으로 옮김(찾기 쉽게). 12/8 밤 사용자 기준 반영: ZONE 감성 이름 4개(트로트는 '그 시절…'에 합침), 07 은 ZONE 안 1시간 이상 방송을 끝까지 봤을 때만 저절로 뜨고(하루 한 번 고르기, 무응답 2번·'그대로 보기'·'묻지 않기'면 안 뜸) 건너뛰기 버튼이 30초 동안 차오름, 고른 뒤엔 오프닝 편성 띠에 바뀐 칸을 '바뀜'으로 표시하고 되돌리기 버튼을 둠(되돌리기 자리는 추천안, 사용자 확정 전), 08 화면은 흐름에서 빠짐, 10 장소 답변에 저장하기·카카오톡으로 보내기. 피그마에 없는 이동은 흐름 문서대로 붙였어: 04의 '추천 ZONE' 버튼(04→09), 10의 '가고 싶은 곳 지도 보기' 줄(12/9: 여행 플래너 11~13 은 안 만들기로 해 흐름에서 뺌), '방송 끝까지 보기'(ZONE 방송이 끝나면 07).</p>
     <p>사진은 팀 와이어프레임에 있던 사진을 잘라 썼고, 무대·거실 그림은 직접 그린 그림이야. 방송 제목·시간은 피그마 예시 그대로라 실제 엔진 응답이 아니야.</p>
   </div>
 </div>
@@ -446,11 +447,12 @@ function mapBox(x, y, w, h, pts) {
   let tiles = "";
   for (let tx = Math.floor(left / 256); tx * 256 < left + w; tx++) for (let ty = Math.floor(top / 256); ty * 256 < top + h; ty++) {
     if (ty < 0 || ty >= n) continue;
-    tiles += `<img alt="" src="${OSM_TILE.replace("{z}", z).replace("{x}", ((tx % n) + n) % n).replace("{y}", ty)}" style="position:absolute;left:${tx * 256 - left}px;top:${ty * 256 - top}px;width:256px;height:256px">`; }
+    tiles += `<img alt="" onerror="this.style.display='none';this.parentNode.classList.add('nomap')" src="${OSM_TILE.replace("{z}", z).replace("{x}", ((tx % n) + n) % n).replace("{y}", ty)}" style="position:absolute;left:${tx * 256 - left}px;top:${ty * 256 - top}px;width:256px;height:256px">`; }
   const seen = {};
   const pins = pts.map((p, i) => { const k = Math.round(xs[i]) + "," + Math.round(ys[i]), d = (seen[k] = (seen[k] || 0) + 1) - 1;   // 같은 자리(같은 시군 대략 좌표)면 옆으로 비켜 꽂음
     return `<div style="position:absolute;left:${xs[i] - left - 26 + d * 58}px;top:${ys[i] - top - 26}px;width:52px;height:52px;border-radius:50%;background:#c8102e;border:4px solid #fff;color:#fff;font:700 28px/44px sans-serif;text-align:center;box-shadow:0 3px 10px #0008">${i + 1}</div>`; }).join("");
   return `<div class="el" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:20px;overflow:hidden;background:#aad3df">${tiles}${pins}` +
+    `<div class="mapnote">지도 그림을 못 불러왔어요 (인터넷 확인). 핀 자리만 보여 드려요.</div>` +
     `<div style="position:absolute;right:0;bottom:0;background:#fffd;color:#222;font-size:20px;padding:4px 12px;border-top-left-radius:10px">© OpenStreetMap contributors</div></div>`;
 }
 
@@ -611,7 +613,7 @@ function render() {
   } else if (s === "s03" || s === "s10" || s === "ad") {
     const pg = PG[st.prog] || {sub: "", img: "coast"};
     const dv = s === "s03" && !yt.dead ? curVideo() : null;   // 시연용 대체 영상이 돌고 있으면 그림 대신 영상(#yt)이 비침
-    h = dv && yt.playing && yt.cur === dv.id ? "" : I(0, 0, 1920, 1080, s === "s03" ? pg.img : "coast2", false, ";border-radius:0");
+    h = dv && yt.playing && yt.cur === dv.id ? "" : I(0, 0, 1920, 1080, s === "ad" ? "coast2" : pg.img, false, ";border-radius:0");
     if (s === "ad") {
       h += `<div class="shade" style="background:#000c"></div>` + T(760, 470, 44, "광고 보는 중", "b") + T(760, 540, 28, `${st.ad}초 뒤 1회 무료 이용권을 받아요`, "d");
     } else if (s === "s03") {
@@ -629,7 +631,7 @@ function render() {
         `<div class="panel" style="left:1050px;top:340px;width:520px;height:80px;background:#33373f"></div>` + `<div class="el" style="left:1086px;top:362px"><svg width="26" height="30" viewBox="0 0 26 30" style="vertical-align:-4px"><rect x="8" y="1" width="10" height="18" rx="5" fill="#f4f5f7"/><path d="M3 14a10 10 0 0 0 20 0" stroke="#f4f5f7" stroke-width="2.5" fill="none"/><line x1="13" y1="24" x2="13" y2="29" stroke="#f4f5f7" stroke-width="2.5"/></svg></div>` + T(1136, 360, 29, mpDish() ? "이 음식은 뭐예요?" : "저 마을은 어디예요?", "m") +
         mpAnswer() +
         (mpDish() ? B("save", 1050, 740, 230, 76, "레시피 정리") : B("save", 1050, 740, 230, 76, st.saved ? "저장했어요" : "저장하기", false, !!(st.mp && st.mp.ep && !mpPlace()))) + B("kakao", 1300, 740, 340, 76, "카카오톡으로 보내기") + B("close", 1660, 740, 150, 76, "닫기") +
-        `<div class="el t d f${foc() === "adv" ? " on" : ""}" data-id="adv" style="left:1050px;top:850px;font-size:24px;padding:4px 10px;border-radius:10px;cursor:pointer">AI 여행 플래너 만들기 ›</div>` +
+        `<div class="el t d f${foc() === "adv" ? " on" : ""}" data-id="adv" style="left:1050px;top:846px;font-size:28px;padding:4px 10px;border-radius:10px;cursor:pointer">${mpDish() ? "레시피·장보기 더 보기 ›" : "가고 싶은 곳 지도 보기 ›"}</div>` +
         T(72, 990, 24, "기본 정보 질문과 간단한 저장은 무료로 이용합니다.", "d");
       FOC.push("adv");
       const mp = mpPlace();
@@ -688,7 +690,7 @@ function render() {
     h = head("나의 ZONE") + I(570, 144, 1278, 471, z.hero, false, ";-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%);mask-image:linear-gradient(90deg,transparent,#000 25%)") +
       T(109, 182, z.name.length > 14 ? 44 : 50, z.name, "b") + T(110, 250, 27, z.theme, "d") + T(110, 302, 24, z.line, "d") +
       T(110, 344, 22, `맞춤 기준: ${z.personal}`, "d") +
-      B("start", 108, 400, 300, 80, "▶ ZONE 방송 시작", true) + B("fork", 430, 400, 380, 80, "✦ 취향 더하기 · 넓히기") + B("more", 832, 400, 260, 80, "이 ZONE 기능") +
+      B("start", 108, 400, 300, 80, "▶ ZONE 방송 시작", true) + B("fork", 430, 400, 380, 80, "✦ 취향 더하기 · 넓히기") + B("more", 832, 400, 320, 80, ({food: "레시피·장보기", travel: "가고 싶은 곳 지도", memory: "최애·공연 일정", culture: "취미 가이드"})[z.key.split("+")[0]] || "이 ZONE 기능") +
       T(75, 655, 37, "이 ZONE의 편성", "b") +
       (ch ? `<div class="el t" style="left:420px;top:664px;font-size:24px">✦ ${esc(CHANGE[ch].label)}를 반영했어요</div>` : "") +
       z.items.map(([n, when], i) => card("c" + i, 72 + i * 602, 725, 572, 247, PG[n].img, n, when, true)).join("") +
@@ -804,7 +806,8 @@ function act(id) {
     else if (id === "save") { mpSave(false); return; }
     else if (id === "kakao") { mpSave(true); return; }
     else if (id === "close") { st.s = "s03"; st.f = 0; }
-    else go("s11");
+    else if (mpDish()) { openFx("food", [st.prog]); return; }
+    else { openFx("travel", [st.prog], () => fxRun(() => fxSaved(""))); return; }   // 12/9: 여행 플래너(옛 11~13) 대신 가고 싶은 곳 지도
   } else if (s === "s11") { if (id === "make") { go("s12"); api("GET /api/schedules/{id}/premium/pass?at=…  → 이용권 0장이면 이 화면"); } else { st.s = "s10"; st.f = 3; } }
   else if (s === "s12") {
     const how = {o0: "ad", o1: "buy", o2: "subscribe"}[id];
@@ -874,7 +877,7 @@ const VOICE = [
   ["이 방송 빼줘", () => { if (SETUP()) return; say(`‘${st.prog}’을 오늘 편성에서 뺐어요.`); render(); }],
   ["이 레시피 정리해줘", () => { if (SETUP()) return; recipeNow(); }],
   ["저 장소 어디야?", () => { if (SETUP()) return; if (st.s !== "s03" || THEME_OF[st.prog] === "food") { st.prog = "걸어서 세계속으로"; st.fromZone = false; } go("s10"); render(); api("POST /api/commands {text:'저 장소 어디야?', program_id}"); }],
-  ["여행 일정 만들어줘", () => { if (SETUP()) return; go("s11"); render(); api("POST /api/schedules/{id}/zones/my/{ref}/premium"); }],
+  ["가고 싶은 곳 보여줘", () => { if (SETUP()) return; openFx("travel", [st.prog], () => fxRun(() => fxSaved(""))); }],
   ["자막 켜줘", () => { say("자막을 켰어요. (지원하는 방송만)"); render(); }],
 ];
 const sheet = $("sheet");
