@@ -140,3 +140,32 @@ def test_channels_by_number_with_program_at_clock(client):
             assert c["now"]["end"] > "2026-12-01T11:10:00" and c["now"]["channel_number"] == c["number"]
     kbs1 = next(c for c in ch if c["channel_id"] == "KBS1")
     assert kbs1["name"] and kbs1["now"]
+
+
+def test_fast_forward_history_is_seeded_and_not_saved(db):
+    s = next(open_session(db))
+    writes = []
+    event.listen(
+        s.get_bind(),
+        "before_cursor_execute",
+        lambda c, cur, sql, *a: (
+            writes.append(sql) if sql.split()[0].upper() in ("INSERT", "UPDATE", "DELETE") else None
+        ),
+    )
+    req = tvplan.TvPlanRequest(genres=["요리·음식"], clock="09:00", days_after=3, watched=["bapsang"])
+    a = tvplan.tv_plan(s, "demo1", req)
+    b = tvplan.tv_plan(s, "demo1", req)
+    s.close()
+    assert writes == []
+    assert a.history and [h.model_dump() for h in a.history] == [
+        h.model_dump() for h in b.history
+    ]  # 같은 입력 = 같은 기록
+    assert {h.date for h in a.history} == {"2026-11-28", "2026-11-29", "2026-11-30"}
+    assert sum(h.title == "한국인의 밥상" for h in a.history) == 3  # 시연 중 본 방송은 매일
+    assert a.themes[0] == "food"
+    assert any(i.title == "한국인의 밥상" for i in a.day)
+
+
+def test_fast_forward_zero_days_has_no_history(client):
+    body = client.post("/api/zones/demo1/tv/plan", json={"genres": ["예능"]}).json()
+    assert body["history"] == []

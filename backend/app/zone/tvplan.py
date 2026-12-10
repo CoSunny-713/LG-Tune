@@ -12,10 +12,15 @@ POST /api/zones/{viewer}/tv/plan           {genres: [처음 설정 장르 이름
 """
 
 import datetime as dt
+import hashlib
+import json
+import random
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from itertools import combinations
+from types import SimpleNamespace
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -26,10 +31,11 @@ from sqlalchemy.orm import Session, make_transient_to_detached
 from ..api.schedules import DEMO_DATE, get_session  # 팀 하루표 API 의 DB 연결 그대로 (읽기만)
 from ..engine.genres import genres_of
 from ..engine_v2.planner import build_plan
+from ..engine_v2.profile import build_profile
 from ..engine_v2.reason import make_reason
 from ..engine_v2.service import load_inputs
-from ..models.db import Channel, Program, Senior
-from . import mix
+from ..models.db import Channel, Program, Senior, WatchLog
+from . import mix, taste
 from .planner import Signal, Slot, build
 from .reader import DayView, view_of
 from .service import Ref, change_of, options_of
@@ -66,6 +72,7 @@ SENIOR_PREFIX = "tvplan:"  # 이 요청 안에서만 있는 어르신 id (DB 에
 class TvItem(BaseModel):
     program_id: str
     title: str
+    series_key: str = ""
     channel_id: str
     channel_number: int | None = None
     start: datetime
@@ -115,6 +122,20 @@ class TvPlanRequest(BaseModel):
     clock: str | None = Field(
         default=None, pattern=r"^\d{2}:\d{2}$", description="지금 시각 (시연일에 맞춰 씀)"
     )
+    days_after: int = Field(
+        default=0, ge=0, le=7, description="시연용 빨리 감기: 이만큼 써 본 뒤의 오늘 (가상 시청 기록)"
+    )
+    watched: list[str] = Field(
+        default=[], description="시연 중 실제로 튼 방송의 series_key (빨리 감기 기록의 씨앗)"
+    )
+
+
+class TvLog(BaseModel):
+    date: str
+    title: str
+    series_key: str
+    minutes: float
+    themes: list[str]
 
 
 class TvPlanResponse(BaseModel):
@@ -128,6 +149,9 @@ class TvPlanResponse(BaseModel):
     mixes: list[TvMix]
     suggest: str | None = Field(description="추천 조합 ZONE 열쇠 (09)")
     channels: list[TvChannel] = Field(description="DB 채널 번호순 + 그 시각 방송 (채널 ▲▼ · 번호로 틀기)")
+    history: list[TvLog] = Field(
+        default=[], description="빨리 감기로 만든 가상 시청 기록 (days_after > 0 일 때)"
+    )
 
 
 class TvSetupProgram(BaseModel):
@@ -257,6 +281,7 @@ def _item(
     return TvItem(
         program_id=getattr(row, "program_id", None) or row.id,
         title=row.title,
+        series_key=getattr(p, "series_key", "") or "",
         channel_id=getattr(row, "channel_id", "") or "",
         channel_number=number,
         start=row.start,
@@ -361,12 +386,96 @@ def _suggest(themes: list[str], zones: list[TvZone]) -> str:
     return "memory+travel"
 
 
+# ── 시연용 빨리 감기 (12/10 사용자): 고른 취향 + 방금 본 방송을 씨앗으로 며칠치 가상 시청 기록 ──
+# LLM·미리 만든 고정 데이터가 아니라 규칙으로 즉석 생성. 같은 입력이면 같은 기록 (씨앗 고정).
+# 그날(시연일) 실제 편성을 하루 전·이틀 전… 으로 옮겨 '그 방송을 그때 봤다'로 만든다 (DB 에 다른 날 편성이 없어도 됨).
+# 기록은 메모리에만 두고 팀 load_inputs 와 같은 식(build_profile)으로 취향을 다시 계산 → DB 에 안 씀.
+FF_TASTE_PER_DAY = 4  # 고른 취향 방송 (25~55분)
+FF_OTHER_PER_DAY = 1  # 다른 장르 맛보기 (8~20분)
+
+
+def _fits(p: Program, seed: dict[str, list[str]], themes: list[str]) -> bool:
+    if p.series_key in seed["series"] or set(genres_of(p)) & set(seed["genres"]):
+        return True
+    return any(in_theme(BY_KEY[k], p) for k in themes if k in BY_KEY)
+
+
+def fake_history(
+    programs: list[Program],
+    senior_id: str,
+    seed: dict[str, list[str]],
+    themes: list[str],
+    watched: list[str],
+    days: int,
+    day: date,
+    rnd: random.Random,
+) -> list[WatchLog]:
+    wake, sleep = datetime.combine(day, time(6)), datetime.combine(day, time(22))
+    pool = [p for p in programs if wake <= p.start < sleep and p.end > p.start]
+    fits = {p.id: _fits(p, seed, themes) for p in pool}
+    taste_pool = [p for p in pool if fits[p.id]]
+    other = [p for p in pool if not fits[p.id]]
+    first: dict[str, Program] = {}
+    for p in pool:
+        first.setdefault(p.series_key, p)
+    logs: list[WatchLog] = []
+    for k in range(days, 0, -1):
+        taken: list[tuple[Program, float]] = []
+
+        def take(p: Program, lo: float, hi: float, taken=taken) -> None:
+            if any(p.start < q.end and q.start < p.end for q, _ in taken):
+                return
+            mins = (p.end - p.start).total_seconds() / 60
+            taken.append((p, round(min(mins, rnd.uniform(lo, hi)), 1)))
+
+        for key in watched:  # 시연 중 직접 튼 방송 = 매일 챙겨 봄
+            if key in first:
+                take(first[key], 40, 60)
+        for key in seed["series"]:  # 처음 설정에서 고른 프로그램 = 사흘 중 이틀꼴
+            if key in first and rnd.random() < 0.7:
+                take(first[key], 30, 55)
+        goal = len(taken) + FF_TASTE_PER_DAY
+        for p in rnd.sample(taste_pool, min(len(taste_pool), FF_TASTE_PER_DAY * 3)):
+            if len(taken) >= goal:
+                break
+            take(p, 25, 55)
+        for p in rnd.sample(other, min(len(other), FF_OTHER_PER_DAY * 3))[:FF_OTHER_PER_DAY]:
+            take(p, 8, 20)
+        for p, mins in sorted(taken, key=lambda t: t[0].start):
+            logs.append(
+                WatchLog(
+                    senior_id=senior_id,
+                    channel_id=p.channel_id,
+                    series_key=p.series_key,
+                    genre=p.genre,
+                    genres=genres_of(p),
+                    cast=list(p.cast or []),
+                    started_at=p.start - timedelta(days=k),
+                    watched_min=mins,
+                    feedback="none",
+                    how_started="chosen",
+                    cancelled=False,
+                )
+            )
+    return logs
+
+
 def tv_plan(session: Session, viewer: str, req: TvPlanRequest) -> TvPlanResponse:
     day = req.date or DEMO_DATE
     at = datetime.combine(day, time.fromisoformat(req.clock)) if req.clock else None
     seed, themes = seed_of(session, req, day)
     with new_senior(session, SENIOR_PREFIX + viewer, seed) as senior:
         x = load_inputs(session, senior.id, day)
+        history: list[WatchLog] = []
+        if req.days_after:
+            key = json.dumps(
+                [sorted(req.genres), req.series, req.watched, req.days_after], ensure_ascii=False
+            )
+            rnd = random.Random(hashlib.sha256(key.encode()).hexdigest())
+            history = fake_history(x.programs, senior.id, seed, themes, req.watched, req.days_after, day, rnd)
+            # 팀 load_inputs 와 같은 식으로 취향만 다시 (기록을 DB 에 넣지 않고)
+            profile = build_profile(history, x.senior, day, x.extra.channels, x.extra.links)
+            x = replace(x, logs=history, profile=profile)
         entries = build_plan(x.programs, x.lg, x.senior, x.profile, x.rules, day, x.extra)
         day_items = [
             _item(e.source, x.numbers.get(e.channel_id), e.kind, make_reason(e, x.profile), row=e)
@@ -375,12 +484,20 @@ def tv_plan(session: Session, viewer: str, req: TvPlanRequest) -> TvPlanResponse
         day_items = _no_overlap(day_items)
         view = view_of(session, x, day)
         order = themes + [t.key for t in THEMES if t.featured and t.key not in themes]
+        if history:  # 써 본 뒤엔 ZONE 순서 = 요즘 본 무게 (service.ordered 와 같은 taste.by_theme)
+            w = taste.by_theme(view.logs, day)
+            order = sorted(order, key=lambda k: (-round(w.get(k, 0.0), 6), order.index(k)))
         zones = [_zone(view, k, at) for k in order]
         channels = channels_at(session, x.programs, at)
         mixes = []
         for parts in combinations(mix.MIX_KEYS, 2):
             slots = build(view, mix.themes(tuple(sorted(parts))), (), at) or build(view, mix.themes(parts))
             mixes.append(TvMix(key=mix.mix_key(parts), items=[_slot_item(s) for s in slots]))
+        suggest = _suggest(themes, zones)
+        if history:
+            got = mix.suggest(view, set(), {}, at)
+            suggest = mix.mix_key(got.parts) if got else suggest
+        titles = {p.series_key: p.title for p in x.programs}  # 세션을 닫기 전에 (닫으면 다시 읽음)
     return TvPlanResponse(
         date=day.isoformat(),
         at=at,
@@ -390,8 +507,20 @@ def tv_plan(session: Session, viewer: str, req: TvPlanRequest) -> TvPlanResponse
         now_index=_now_index(day_items, at),
         zones=zones,
         mixes=mixes,
-        suggest=_suggest(themes, zones),
+        suggest=suggest,
         channels=channels,
+        history=[
+            TvLog(
+                date=lg.started_at.date().isoformat(),
+                title=titles.get(lg.series_key, lg.series_key),
+                series_key=lg.series_key,
+                minutes=lg.watched_min,
+                themes=themes_of(
+                    SimpleNamespace(title=titles.get(lg.series_key, ""), genre=lg.genre, genres=lg.genres)
+                ),
+            )
+            for lg in history
+        ],
     )
 
 

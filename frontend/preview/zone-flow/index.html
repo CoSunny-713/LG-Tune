@@ -986,7 +986,7 @@ function engLearn(x) {   // 엔진 방송 한 칸 → PG(그림·아래 줄) · 
   const n = engShort(x.title), old = PG[n];
   const where = x.kind === "lg" ? "LG 채널" : [x.channel_number ? x.channel_number + "번" : "", (ENG.station || {})[x.channel_id] || x.channel_id].filter(Boolean).join(" ");
   PG[n] = {img: old && !old.eng ? old.img : engImg(x), sub: [where, (x.genres || [])[0]].filter(Boolean).join(" · "), eng: 1};
-  THEME_OF[n] = engKey(x); if (x.channel_number) ENG.chOf[n] = x.channel_number; return n;
+  THEME_OF[n] = engKey(x); if (x.channel_number) ENG.chOf[n] = x.channel_number; if (x.series_key) ENG.sk[n] = x.series_key; return n;
 }
 const engAt = () => ENG.plan && ENG.plan.at ? ENG.plan.at : "";
 const engWhen = (x, i) => `${i ? "이어서" : x.start <= engAt() ? "지금 방송" : "다음 방송"} · ${engHm(x.start)}`;
@@ -1045,6 +1045,7 @@ function engStart(fromSetup) {
   if (!ZAPI) return;
   const req = engReq(), tok = ++engTok, autoProg = st.s === "s03" ? st.prog : null, t0 = Date.now();
   ENG.waiting = true;
+  if (fromSetup) { ENG.seen = []; ENG.watching = null; ENG.ffBase = null; ENG.ffDays = 0; ENG.ffView = null; }
   if (fromSetup) { say("고르신 취향으로 오늘 편성을 만들고 있어요…"); api(`POST /api/zones/${ZAPI}/tv/plan  ${JSON.stringify(req)} → 팀 엔진 하루표 만드는 중…`); }
   engFetch(req).then(p => {
     if (tok !== engTok) return; ENG.waiting = false; engApply(p);
@@ -1069,11 +1070,12 @@ render = function () {
   else if (setup && st.s === "s01b" && ENG.last !== "s01b" && ZAPI) engFetch(engReq()).catch(() => {});
   ENG.wasSetup = setup; ENG.last = st.s;
   if (ENG.plan && !st.fromZone) engWindow(st.prog);
-  engSync(); engDrawBase();
+  engSync(); engSeen(); engDrawBase();
   if (ENG.osd && Date.now() < ENG.osd.until && st.s === "s03") tv.insertAdjacentHTML("beforeend", engOsd(ENG.osd));
+  if (ENG.ffView) tv.insertAdjacentHTML("beforeend", engFfHtml(ENG.ffView));
 };
 const engActBase = act;
-act = function (id) { engSync(); return engActBase(id); };
+act = function (id) { if (ENG.ffView) return engFfClose(true); engSync(); return engActBase(id); };
 // 채널 ▲▼ · 번호로 틀기 = DB 채널표(번호순)와 그 시각 방송. 왼쪽 위 채널 번호, 오른쪽 위 방송사 (12/10 사용자)
 const engChannels = () => ENG.plan ? ENG.plan.channels.filter(c => c.now) : [];
 function engTune(c, how) {
@@ -1098,6 +1100,73 @@ side = function (b) {
 // 음성 "7번 틀어줘" (PR 61 의 tune 이 있으면 같은 DB 채널표로). DB 에 없는 번호는 원래 동작
 if (typeof tune === "function") { const engTuneBase = tune;
   tune = function (num) { const c = engChannels().find(x => x.number === Number(num)); if (!c || SETUP() || st.s === "ad") return engTuneBase(num); engTune(c, "음성 번호"); return true; }; }
+// ── 시연용 빨리 감기 (진행자만: 키보드 Shift+F = 3일 뒤로 · Shift+R = 되돌리기. 리모컨·TV 화면엔 단추 없음) ──
+// 고른 취향 + 시연 중 실제로 튼 방송을 씨앗으로 서버가 가상 시청 기록을 규칙으로 만들고(같은 입력 = 같은 기록, 저장 없음)
+// 팀 엔진·ZONE 취향을 다시 돌림 → 전/후 편성을 나란히 보여 준 뒤 바뀐 편성으로
+ENG.seen = []; ENG.sk = {}; ENG.ffDays = 0;
+// 시연 중 '본 방송' = 8초 넘게 머문 방송 + 빨리 감을 때 보고 있던 방송 (채널을 휙휙 넘긴 건 안 셈)
+const ENG_DWELL_MS = 8000;
+function engSeen() {
+  const cur = st.s === "s03" && !ENG.waiting ? st.prog : null, w = ENG.watching;
+  if (w && w.prog === cur) return;
+  if (w && Date.now() - w.t >= ENG_DWELL_MS && !ENG.seen.includes(w.prog)) ENG.seen.push(w.prog);
+  ENG.watching = cur ? {prog: cur, t: Date.now()} : null;
+}
+function engFastForward() {
+  if (!ZAPI || !ENG.plan) { say("서버로 연 화면에서만 빨리 감을 수 있어요."); render(); return; }
+  if (SETUP()) { say("처음 설정을 마친 뒤에 빨리 감을 수 있어요."); render(); return; }
+  const days = Math.min(7, ENG.ffDays + 3), before = ENG.plan, t0 = Date.now();
+  const now = st.s === "s03" ? [st.prog] : [];
+  const watched = [...new Set([...ENG.seen, ...now].map(n => ENG.sk[n] || ENG.series[n]).filter(Boolean))].slice(-5);
+  const req = {...engReq(), days_after: days, watched};
+  say(`${days}일 뒤로 빨리 감는 중이에요…`); render();
+  jfetch(`/api/zones/${enc(ZAPI)}/tv/plan`, {method: "POST", body: req}).then(p => {
+    ENG.ffBase ??= before; ENG.ffDays = days; ENG.ffView = {before, after: p, days};
+    if (/빨리 감는/.test(st.toast)) st.toast = "";
+    api(`[시연용 빨리 감기] POST …/tv/plan {days_after: ${days}, watched: [${watched.join(", ") || "없음"}]} → 가상 시청 기록 ${p.history.length}개 (저장 없음) → 팀 엔진 다시 (${((Date.now() - t0) / 1000).toFixed(1)}초)`);
+    render();
+  }).catch(e => { say(`빨리 감기 실패: ${e.message}`); render(); });
+}
+function engFfClose(go) {
+  const v = ENG.ffView; ENG.ffView = null; if (!v) return;
+  if (go) { engApply(v.after); st.hist = []; if (ENG.hero) play(ENG.hero.title); say(`${v.days}일 동안 보신 걸 반영한 오늘 편성이에요.`); }
+  render();
+}
+function engFfUndo() {
+  if (!ENG.ffBase) return; ENG.ffView = null; engApply(ENG.ffBase); ENG.ffBase = null; ENG.ffDays = 0;
+  if (!SETUP() && ENG.hero) { st.hist = []; play(ENG.hero.title); }
+  say("빨리 감기 전(처음 설정만 한 편성)으로 되돌렸어요."); api("[시연용 빨리 감기] 되돌리기 → 처음 설정 편성"); render();
+}
+function engFfHtml(v) {   // 불투명 판 위에 전/후 (TV 위 다른 띠가 비치지 않게)
+  return `<div class="shade" style="background:#0b0d12;z-index:5"></div><div class="el" style="left:0;top:0;width:1920px;height:1080px;z-index:6">` + engFfBody(v) + "</div>";
+}
+function engFfBody(v) {
+  const row = (p, n) => p.day.slice(p.now_index ?? 0, (p.now_index ?? 0) + n);
+  const had = new Set(v.before.day.map(x => engShort(x.title)));
+  const zname = p => p.themes.filter(k => ZONES.some(z => z.key === k)).slice(0, 3).map((k, i) => `${i + 1}. ${ZONES.find(z => z.key === k).name.replace(/ ZONE$/, "")}`).join("   ");
+  const top = {}; v.after.history.forEach(h => { const t = top[h.title] ||= {n: 0, m: 0}; t.n++; t.m += h.minutes; });
+  const fav = Object.entries(top).sort((a, b) => b[1].m - a[1].m).slice(0, 3).map(([t, x]) => `${engShort(t)} ${x.n}번`).join(" · ");
+  const col = (x, head, p, mark) => `<div class="panel" style="left:${x}px;top:250px;width:860px;height:520px;background:#262a33"></div>` + T(x + 36, 276, 34, head, "b") +
+    row(p, 5).map((it, i) => { const n = engShort(it.title), y = 350 + i * 80, nu = mark && !had.has(n);
+      return T(x + 36, y, 28, engHm(it.start), "d") + T(x + 150, y, 32, n, nu ? "b" : "") +
+        (nu ? `<div class="pill" style="left:${x + 700}px;top:${y - 2}px;width:110px;height:42px;font-size:24px;background:#f4f5f7;color:#1f4f8f">새로</div>` : ""); }).join("");
+  return T(72, 70, 30, `시연용 빨리 감기 · ${v.days}일 뒤`, "m") +
+    T(72, 120, 46, `${v.days}일 동안 보신 걸 반영해 오늘 편성이 이렇게 바뀌었어요`, "b") +
+    T(72, 190, 28, `자주 보신 방송: ${fav || "-"}`, "d") +
+    col(72, v.before.history.length ? "빨리 감기 전" : "처음 설정만 했을 때", v.before, false) + col(988, `${v.days}일 보신 뒤`, v.after, true) +
+    T(72, 800, 30, `나의 ZONE 순서  전: ${zname(v.before)}`, "d") + T(72, 850, 30, `나의 ZONE 순서  뒤: ${zname(v.after)}`, "b") +
+    T(72, 960, 30, "확인: 바뀐 편성으로 보기 · 뒤로: 닫기 (진행자: Shift+R 되돌리기)", "m");
+}
+const engKeyBase = key;
+key = function (k) {
+  if (!ENG.ffView) return engKeyBase(k);
+  if (k === "Enter") engFfClose(true); else if (k === "Escape" || k === "Home") engFfClose(false);
+};
+addEventListener("keydown", e => {
+  if (!e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === "KeyF") { e.preventDefault(); engFastForward(); } else if (e.code === "KeyR") { e.preventDefault(); engFfUndo(); }
+});
+window.__fastForward = engFastForward; window.__fastForwardUndo = engFfUndo;   // 진행자 콘솔용
 engStart(false);   // 처음 열 때 기본 취향(요리·음식 = 바로가기 장면들과 같음)으로 미리 불러 둠. 처음 설정을 마치면 그 취향으로 다시
 // 조합 이름표
 const COMBOS = Object.entries(COPY.mixes);
