@@ -755,11 +755,13 @@ async function fxSaved(head, theme) {
 }
 const CULTURE = ["유적", "전시", "공연장", "박물관", "미술관"];
 async function fxMemory() {
-  const [fav, con, pref] = await Promise.all([zf("favorites"), zf("concerts"), zf("prefs")]);
+  const [fav, con, pref] = await Promise.all([zf("favorites" + fxAt()), zf("concerts"), zf("prefs")]);
   const v = {kind: "memory", fav, con, pref, ex: true, acts: [],
-    why: pref.artists.length ? `요즘 자주 보신 방송과 좋아하시는 ${pref.artists.slice(0, 2).join(", ")} 소식만 모았어요` : "요즘 자주 보신 방송을 모았어요. 좋아하는 가수를 정하면 공연 소식도 찾아 드려요",
+    why: pref.artists.length ? `좋아하시는 ${pref.artists.slice(0, 2).join(", ")} 나오는 방송부터 모았어요` : fav.items.some(it => it.reason.startsWith("오늘")) ? "오늘 하는 추억 방송이에요. 좋아하는 분을 고르면 그분 나오는 방송부터 모아 드려요" : "요즘 자주 보신 방송을 모았어요",
     note: `GET …/features/favorites · concerts · prefs${sampleOf(con)}${con.credit ? " · " + con.credit : ""}`};
-  if (!pref.artists.length) v.acts.push(["가수 정하기 (시연: 별의 노래)", () => fxRun(async () => { await zf("prefs", {method: "PUT", body: {...pref, artists: ["별의 노래"]}}); return fxMemory(); })]);
+  // 고를 이름 = 편성표 출연자 칸에 실제로 적힌 이름만 (favorites.people). 12/10: 지어낸 가수 '별의 노래' 보기를 뺌
+  if (!pref.artists.length) (fav.people || []).slice(0, 3).forEach(name => v.acts.push([`‘${name}’ 좋아해요`, () => fxRun(async () => { await zf("prefs", {method: "PUT", body: {...pref, artists: [name]}}); return fxMemory(); })]));
+  else v.acts.push(["다른 분 고르기", () => fxRun(async () => { await zf("prefs", {method: "PUT", body: {...pref, artists: []}}); return fxMemory(); })]);
   if (con.share_text) { v.share = con.share_text; v.shareLabel = "LG 버디로 가족에게 예매 부탁"; }
   return v;
 }
@@ -772,6 +774,7 @@ async function fxHobby(t) {
 }
 // 동물·사랑 (12/10): 오늘 편성표에서 그 주제 방송만. 카드 = 그림 + 이름 + 방송 시각·채널(·출연자 칸). 확인 = 지금 하는 방송이면 틀고, 아니면 시각을 말해 줌
 const fxAt = () => ENG.plan && ENG.plan.at ? `?date=${ENG.plan.date}&at=${enc(ENG.plan.at)}` : "";
+const fxNow = () => ENG.plan && ENG.plan.at ? new Date(ENG.plan.at) : null;
 const ampm = t => { const d = new Date(t), h = d.getHours(), m = d.getMinutes(); return `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}시${m ? ` ${m}분` : ""}`; };
 const onAir = a => !!(ENG.plan && ENG.plan.at) && new Date(a.start) <= new Date(ENG.plan.at) && new Date(a.end) > new Date(ENG.plan.at);
 const airLine = a => `${onAir(a) ? "지금" : ampm(a.start)} · ${a.number ? a.number + "번 " : ""}${a.channel}`;
@@ -799,12 +802,12 @@ async function fxLove() {
   return v;
 }
 async function fxFan() {
-  const r = await zf("fan-calendar");
-  return {kind: "fan", r, acts: [], why: r.teams.length ? `응원하시는 ${r.teams.join(", ")} 경기만 골랐어요` : "앞으로 7일 스포츠 중계예요. 응원 팀을 정하면 그 팀 경기만 골라 드려요",
-    lg: r.games.length ? ["My Page 응원 팀 위젯에 담기", {kind: "mypage", game: r.games[0]}] : null, note: "GET …/features/fan-calendar"};
+  const r = await zf("fan-calendar" + fxAt());
+  return {kind: "fan", r, acts: [], why: r.teams.length ? `응원하시는 ${r.teams.join(", ")} 경기 방송만 골랐어요` : r.games.length ? "앞으로 7일 편성표의 경기 방송이에요" : r.say,
+    lg: r.games.length ? ["My Page 응원 팀 위젯에 담기", {kind: "mypage", game: r.games[0]}] : null, note: `GET …/features/fan-calendar${decodeURIComponent(fxAt())} → 경기 ${r.games.length}건 (제목 앞 [팀:팀] 인 방송만, 끝난 것·하이라이트 뺌)`};
 }
 async function fxExercise() {
-  const r = await zf("exercise");
+  const r = await zf("exercise" + fxAt());
   return {kind: "exercise", r, acts: [], why: r.say, note: `GET …/features/exercise (최근 7일 ${r.record.days}일 · ${r.record.minutes}분)`};
 }
 
@@ -888,9 +891,9 @@ function fxMemoryBody(v, Y) {
   if (!items.length) h += BOX(72, Y, 1000, 472) + TX(112, Y + 40, 920, 32, v.fav.say, "b", 4);
   items.forEach((it, i) => { const x = 72 + i * 340, a = it.airings[0];
     h += BOX(x, Y, 320, 472) + PH(x, Y, 320, 240, picOf("", PIX[i]), false) + `<div class="el tag on" style="left:${x + 14}px;top:${Y + 186}px">${esc(it.reason)}</div>` +
-      TX(x + 20, Y + 256, 280, 30, it.title, "b", 2) + TX(x + 20, Y + 346, 280, 28, a ? `다음 방송 ${md(a.start)} ${hm(a.start)}` : "이번 주 방송 없음", "d", 2); });
+      TX(x + 20, Y + 256, 280, 30, it.title, "b", 2) + TX(x + 20, Y + 346, 280, 28, a ? (fxNow() && new Date(a.start) <= fxNow() ? "지금 방송 중" : `다음 방송 ${md(a.start)} ${ampm(a.start)}`) : "이번 주 방송 없음", "d", 2); });
   const c = v.con.concerts[0], X = 1112, W = 736;
-  if (!c) return h + BOX(X, Y, W, 472, "dash") + TX(X + 40, Y + 60, W - 80, 32, v.con.say, "b", 4) + TX(X + 40, Y + 250, W - 80, 28, "공연 일정은 KOPIS(공연예술통합전산망)에서 찾아요", "d", 2);
+  if (!c) return h + BOX(X, Y, W, 472, "dash") + TX(X + 40, Y + 60, W - 80, 32, v.con.say, "b", 4) + TX(X + 40, Y + 250, W - 80, 28, v.con.sample ? "" : "공연 일정은 KOPIS(공연예술통합전산망)에서 찾아요", "d", 2);
   const s = new Date(c.start.replace(/\./g, "-") + "T00:00"), e = new Date(c.end.replace(/\./g, "-") + "T23:59"), now = new Date(), dd = Math.ceil((s - new Date(now.toDateString())) / 864e5);
   const dtag = now >= s && now <= e ? "공연 중" : dd > 0 ? `D-${dd}` : "끝남";
   h += BOX(X, Y, W, 472, "paper") + `<div class="el stub" style="left:${X}px;top:${Y}px;height:472px${c.poster ? `;background-image:linear-gradient(#0008,#0008),url('${c.poster.replace(/'/g, "%27")}')` : ""}"><b>${dtag}</b><span>${s.getMonth() + 1}월 ${s.getDate()}일</span><span>${WD[s.getDay()]}요일</span></div>` +
@@ -902,16 +905,22 @@ function fxMemoryBody(v, Y) {
   return h;
 }
 function fxFanBody(v, Y) {
-  const g = v.r.games, n = g[0], today = new Date((n ? new Date(n.start) : new Date()).toDateString()); let h = "";   // 달력 첫 칸 = 기능 API 의 오늘(첫 경기 날) — 시연 DB 날짜와 맞춤
+  const g = v.r.games, n = g[0], now = fxNow(); let h = "";
+  const today = new Date((ENG.plan && ENG.plan.date ? new Date(ENG.plan.date + "T00:00") : n ? new Date(n.start) : new Date()).toDateString());   // 달력 첫 칸 = 화면의 오늘
+  const vs = x => x.sides && x.sides.length === 2 ? `${x.sides[0]} 대 ${x.sides[1]}` : x.title, on = x => !!now && new Date(x.start) <= now;
   const badge = (x, y, s, t) => `<div class="el emb" style="left:${x}px;top:${y}px;width:${s}px;height:${s}px;font-size:${Math.round(s / 3.6)}px">${esc(t)}</div>`;
-  if (n) h += BOX(72, Y, 1776, 200) + badge(104, Y + 30, 140, (n.team || "경기").slice(0, 3)) + T(280, Y + 28, 28, "다음 경기", "d") + TX(280, Y + 66, 1180, 40, n.title, "b", 1) +
-    T(280, Y + 128, 34, `${md(n.start)} ${WD[new Date(n.start).getDay()]}요일 ${hm(n.start)}`, "m") + `<div class="el tag on big" style="left:1480px;top:${Y + 68}px">시작 10분 전 알림</div>`;
+  if (n) h += BOX(72, Y, 1776, 200) + badge(104, Y + 30, 140, (n.team || "경기").slice(0, 3)) + T(280, Y + 24, 28, on(n) ? "지금 하는 경기 방송" : "다음 경기 방송", "d") + TX(280, Y + 60, 1160, 44, vs(n), "b", 1) +
+    TX(280, Y + 122, 1160, 28, n.league || n.title, "d", 1) + T(280, Y + 160, 28, `${on(n) ? "지금" : `${md(n.start)} ${WD[new Date(n.start).getDay()]}요일 ${ampm(n.start)}`} · ${n.channel_id}${n.live ? " · 생중계" : ""}`, "m") +
+    (on(n) ? "" : `<div class="el tag on big" style="left:1480px;top:${Y + 68}px">시작 10분 전 알림</div>`);
   else h += BOX(72, Y, 1776, 200) + TX(112, Y + 60, 1700, 34, v.r.say, "b", 2);
+  // 날짜 칸의 대표 경기: 생중계 → 아침 6시 뒤 첫 경기 → 그날 첫 경기 (한밤 재방송이 날마다 0:00 으로 대표가 되지 않게)
+  const lead = day => day.find(x => on(x)) || day.find(x => x.live) || day.find(x => new Date(x.start).getHours() >= 6) || day[0];
   for (let i = 0; i < 7; i++) { const d = new Date(today); d.setDate(d.getDate() + i);
     const day = g.filter(x => new Date(x.start).toDateString() === d.toDateString()), x = 72 + i * 254, y = Y + 232;
     h += BOX(x, y, 238, 240, i === 0 ? "today" : "") + T(x + 20, y + 18, 28, `${i === 0 ? "오늘" : WD[d.getDay()] + "요일"} · ${d.getDate()}일`, "b");
-    h += day.length ? badge(x + 20, y + 72, 64, (day[0].team || "경기").slice(0, 2)) + T(x + 98, y + 84, 34, hm(day[0].start), "b") + TX(x + 20, y + 150, 200, 28, day[0].title + (day.length > 1 ? ` 외 ${day.length - 1}` : ""), "", 2)
-      : T(x + 20, y + 100, 28, "경기 없음", "d"); }
+    const top = day.length ? lead(day) : null;
+    h += top ? T(x + 20, y + 62, 36, on(top) ? "지금" : hm(top.start), "b") + TX(x + 20, y + 112, 200, 28, vs(top), "", 2) + (day.length > 1 ? T(x + 20, y + 192, 28, `외 ${day.length - 1}경기`, "d") : "")
+      : T(x + 20, y + 100, 28, "경기 방송 없음", "d"); }
   return h;
 }
 function fxExerciseBody(v, Y) {
@@ -921,10 +930,10 @@ function fxExerciseBody(v, Y) {
     h += T(x + 14, y - 46, 28, WD[dt.getDay()], "d") + `<div class="el dot${d.minutes ? " on" : ""}" style="left:${x}px;top:${y}px">${d.minutes ? "✓" : ""}</div>` + T(x + (d.minutes >= 100 ? 0 : 8), y + 104, 28, d.minutes ? `${d.minutes}분` : "", "m"); });
   const slots = (r.slots.filter(s => s.when !== "other").length ? r.slots.filter(s => s.when !== "other") : r.slots).slice(0, 3);
   h += T(972, Y, 32, "오늘 운동 방송", "b");
-  if (!slots.length) h += BOX(972, Y + 56, 876, 140) + T(1004, Y + 102, 30, "오늘은 운동 방송이 없어요", "m");
+  if (!slots.length) h += BOX(972, Y + 56, 876, 180) + TX(1004, Y + 86, 812, 30, r.say.split(" 이번 주")[0], "m", 3);
   slots.forEach((s, i) => { const y = Y + 56 + i * 140;
     h += BOX(972, y, 876, 124) + `<img alt="" src="${ART[s.when === "evening" ? "moon" : "sun"]}" style="position:absolute;left:996px;top:${y + 16}px;width:92px;height:92px">` +
-      T(1110, y + 20, 40, hm(s.start), "b") + T(1250, y + 30, 28, s.when === "morning" ? "아침" : s.when === "evening" ? "저녁" : "오늘", "d") + TX(1110, y + 72, 710, 30, s.title, "", 1); });
+      T(1110, y + 20, 40, fxNow() && new Date(s.start) <= fxNow() ? "지금 하는 중" : `${s.when === "morning" ? "아침" : s.when === "evening" ? "저녁" : new Date(s.start).getHours() < 12 ? "오전" : "오후"} ${ampm(s.start).replace(/^오. /, "")}`, "b") + TX(1110, y + 72, 710, 30, s.title, "", 1); });
   return h;
 }
 // LG 연동 미리 보기 (실제 연동 전): 버디 = 가족 카카오톡 문구 · Travel+ = 여행 영상 · My Page = 응원 팀 위젯

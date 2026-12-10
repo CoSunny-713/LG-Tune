@@ -148,13 +148,46 @@ def test_concerts_need_artist_and_give_sellers(client):
     assert "카카오톡" in r["say"]
 
 
-def test_fan_calendar_and_exercise(client, session):
+def test_fan_calendar_shows_only_real_matches_from_now(client, session):
+    """팬 캘린더(12/10): 제목 앞 '[팀:팀]' 인 이번 시즌 경기 방송만, 지금(at) 뒤 것만, 같은 경기 재방은 한 번.
+
+    전엔 스포츠 방송 전부를 '경기'로 세고 0시 것부터 보여 줘서 시각이 전부 0:00, 하이라이트가 '다음 경기'로 떴다."""
     g = client.get(url("fan-calendar"), params={"date": D}).json()
-    assert {x["title"] for x in g["games"]} >= {"스포츠 하이라이트", "스포츠 매거진"} and g["say"].startswith(
-        "다음 경기는"
+    assert (
+        g["games"] == [] and "경기" in g["say"]
+    )  # 팀 샘플엔 '스포츠 하이라이트'·'스포츠 매거진'뿐 = 경기 아님
+    live = "[LG:정관장] (생)2026-2027 KCC 프로농구"
+    _add(session, "g-past", "[DB:SK] 2026-2027 KCC 프로농구", 9, genre="스포츠")
+    _add(session, "g-live", live, 19, genre="스포츠")
+    _add(session, "g-high", "[LG:정관장] 26-27 KBL 하이라이트", 23, genre="스포츠")
+    _add(session, "g-old", "[김가영:김민영] 2024-2025 NH농협카드 LPBA 챔피언십", 20, genre="스포츠")
+    _add(session, "g-show", "프로 VS 아마9 SURVIVAL", 20, genre="스포츠")
+    _add(session, "g-wkbl", "[BNK 썸:삼성생명] KB스타뱅킹 2026-2027 여자프로농구", 22, genre="스포츠")
+    _add(session, "g-next", "[KCC:삼성] 2026-2027 KCC 프로농구", 14, genre="스포츠", day=2)
+    _add(session, "g-rerun", "[KCC:삼성] 2026-2027 KCC 프로농구", 9, genre="스포츠", day=3)
+    _add(session, "g-baduk", "[신진서vs강유택] 제49기 SG배 한국일보 명인전", 10, genre="스포츠", day=2)
+    g = client.get(url("fan-calendar"), params={"date": D, "at": f"{D}T13:30:00"}).json()
+    assert [x["program_id"] for x in g["games"]] == ["g-live", "g-wkbl", "g-baduk", "g-next"]
+    first = g["games"][0]
+    assert (
+        first["sides"] == ["LG", "정관장"] and first["live"] and first["league"] == "2026-2027 KCC 프로농구"
     )
+    assert first["start"] == f"{D}T19:00:00" and g["games"][2]["sides"] == ["신진서", "강유택"]
+    assert g["say"].startswith("다음 경기 방송은 12월 1일 19시 00분 ‘LG 대 정관장’")
+    on = client.get(url("fan-calendar"), params={"date": D, "at": f"{D}T19:10:00"}).json()
+    assert on["games"][0]["program_id"] == "g-live" and on["say"].startswith("지금 ‘LG 대 정관장’")
+    client.put(
+        url("prefs"), json={"teams": ["삼성"]}
+    )  # 팀 이름은 대진 칸과 똑같을 때만 — '삼성생명'은 다른 팀
+    g = client.get(url("fan-calendar"), params={"date": D, "at": f"{D}T13:30:00"}).json()
+    assert [(x["program_id"], x["team"]) for x in g["games"]] == [("g-next", "삼성")]
     client.put(url("prefs"), json={"teams": ["없는팀"]})
-    assert client.get(url("fan-calendar"), params={"date": D}).json()["games"] == []
+    g = client.get(url("fan-calendar"), params={"date": D}).json()
+    assert g["games"] == [] and "없는팀" in g["say"]
+
+
+def test_exercise_tells_only_what_is_still_ahead(client, session):
+    """운동(12/10): 지금(at) 뒤 방송만. 전엔 오후에도 '아침 6시에 틀어 드릴게요'라고 했다."""
     session.add(
         WatchLog(
             senior_id="s1",
@@ -170,7 +203,43 @@ def test_fan_calendar_and_exercise(client, session):
     session.commit()
     e = client.get(url("exercise"), params={"date": D}).json()
     assert e["slots"][0]["title"] == "어르신 체조" and e["slots"][0]["when"] == "morning"
-    assert "6시 00분" in e["say"]
+    assert "6시 00분" in e["say"] and "틀어 드릴게요" not in e["say"]  # 자동으로 틀지 않으니 약속하지 않음
+    assert "1일, 20분" in e["say"]
+    first = datetime.fromisoformat(e["slots"][0]["start"])
+    now = client.get(
+        url("exercise"), params={"date": D, "at": (first + timedelta(minutes=5)).isoformat()}
+    ).json()
+    assert now["slots"][0]["program_id"] == e["slots"][0]["program_id"] and now["say"].startswith("지금 ")
+    last = max(datetime.fromisoformat(x["end"]) for x in e["slots"])
+    done = client.get(url("exercise"), params={"date": D, "at": last.isoformat()}).json()
+    assert done["slots"] == [] and done["say"].startswith("오늘 운동 방송은 끝났어요")
+    assert all(datetime.fromisoformat(x["end"]) > datetime(2026, 12, 1, 13, 30) for x in client.get(
+        url("exercise"), params={"date": D, "at": f"{D}T13:30:00"}
+    ).json()["slots"])  # fmt: skip
+
+
+def test_favorites_first_open_and_people_from_schedule(client, session):
+    """최애(12/10): 기록이 없어도 빈 화면이 아니라 오늘 남은 추억 방송. 고를 이름은 편성표 출연자 칸에 있는 이름만."""
+    _add(session, "m-1", "가요무대", 15, cast=["김가수", "Lee Singer"], genre="음악")
+    _add(session, "m-2", "가요무대", 21, cast=["김가수"], genre="음악")
+    _add(session, "m-0", "전원일기", 8, cast=["박배우"], genre="드라마")
+    r = client.get(url("favorites", "s2"), params={"date": D, "at": f"{D}T13:30:00"}).json()
+    assert r["items"] and all(it["reason"] == "오늘 하는 추억 방송" for it in r["items"])
+    assert 1 <= len(r["items"]) <= 3 and "전원일기" not in [it["title"] for it in r["items"]]  # 8시 것은 끝남
+    assert all(a["start"][:10] == D and a["start"] > f"{D}T11:30" for it in r["items"] for a in it["airings"])
+    assert r["say"].startswith("아직 자주 보신 방송이 없어서")
+    assert "김가수" in r["people"] and "Lee Singer" not in r["people"] and "별의 노래" not in r["people"]
+    client.put(url("prefs", "s2"), json={"artists": ["김가수"]})
+    r = client.get(url("favorites", "s2"), params={"date": D, "at": f"{D}T13:30:00"}).json()
+    assert r["items"][0]["title"] == "가요무대" and r["items"][0]["reason"] == "좋아하는 김가수 나옴"
+    assert [a["program_id"] for a in r["items"][0]["airings"]] == ["m-1", "m-2"]
+    assert len(r["items"]) == 3 and {it["reason"] for it in r["items"][1:]} == {
+        "오늘 하는 추억 방송"
+    }  # 빈 칸 채움
+    c = client.get(
+        url("concerts", "s2"), params={"date": D}
+    ).json()  # 시연 샘플엔 없는 이름 — '없다'고 단정하지 않음
+    assert c["concerts"] == [] and "준비 중" in c["say"] and "없어요" not in c["say"]
 
 
 def test_collect_day_skips_done(session):
@@ -420,10 +489,10 @@ def test_claude_answer_dropped_when_a_name_is_not_backed():
 # ── 12/10 동물·사랑 ZONE 기능: 편성표 사실만 (제목·시각·채널·출연자 칸) ──
 
 
-def _add(session, pid, title, hour, cast=(), genre="예능", ch="KBS2"):
+def _add(session, pid, title, hour, cast=(), genre="예능", ch="KBS2", day=1):
     from app.models.db import Program
 
-    start = datetime(2026, 12, 1, hour, 0)
+    start = datetime(2026, 12, day, hour, 0)
     session.add(
         Program(
             id=pid,

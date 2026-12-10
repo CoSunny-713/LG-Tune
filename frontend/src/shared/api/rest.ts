@@ -478,7 +478,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Fan Calendar */
+        /**
+         * Fan Calendar
+         * @description 경기 방송만(제목 앞 '[팀:팀]'), at 뒤 것만.
+         */
         get: operations["fan_calendar_api_zones__senior_id__features_fan_calendar_get"];
         put?: never;
         post?: never;
@@ -961,6 +964,11 @@ export interface components {
         FavoritesResponse: {
             /** Items */
             items: components["schemas"]["FavoriteItem"][];
+            /**
+             * People
+             * @description 좋아하는 분 고르기 보기 — 편성표 출연자 칸에 적힌 이름만 (많이 나오는 순 3)
+             */
+            people?: string[];
             /** Say */
             say: string;
         };
@@ -1162,6 +1170,8 @@ export interface components {
              * Format: date-time
              */
             start: string;
+            /** End */
+            end?: string | null;
             /** Channel Id */
             channel_id: string;
             /**
@@ -1170,6 +1180,23 @@ export interface components {
              * @default
              */
             team: string;
+            /**
+             * Sides
+             * @description 대진 두 쪽 — 제목 앞 '[팀:팀]' 그대로
+             */
+            sides?: string[];
+            /**
+             * League
+             * @description 대회 이름 (제목에서 대진·(생) 표시를 뗀 것)
+             * @default
+             */
+            league: string;
+            /**
+             * Live
+             * @description 제목에 (생) = 생중계
+             * @default false
+             */
+            live: boolean;
             /**
              * Alert
              * @description 시작 알림 문구
@@ -3234,6 +3261,7 @@ export interface operations {
         parameters: {
             query?: {
                 date?: string | null;
+                at?: string | null;
             };
             header?: never;
             path: {
@@ -3302,6 +3330,7 @@ export interface operations {
             query?: {
                 date?: string | null;
                 days?: number;
+                at?: string | null;
             };
             header?: never;
             path: {
@@ -3403,6 +3432,7 @@ export interface operations {
         parameters: {
             query?: {
                 date?: string | null;
+                at?: string | null;
             };
             header?: never;
             path: {

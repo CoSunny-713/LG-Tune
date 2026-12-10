@@ -8,10 +8,10 @@ GET      …/features/culture-note?program_id=   배움 문화 탐방 노트 (�
 GET·POST …/features/places · DELETE …/features/places/{id}   가고 싶은 곳 지도 (+ 카카오톡 본문)
 POST     …/features/recipe                     인원수별 레시피 '일반 요리법' + 장보기 목록
 POST     …/features/hobby                      취미 가이드
-GET      …/features/favorites?date=            추억 최애 모음
+GET      …/features/favorites?date=&at=        추억 최애 모음 (기록 없으면 오늘 남은 추억 방송)
 GET      …/features/concerts?date=&days=       좋아하는 가수 공연 일정·예매처 (KOPIS)
-GET      …/features/fan-calendar?date=&days=   응원 팀 경기·시작 알림
-GET      …/features/exercise?date=             아침·저녁 운동 방송 + 따라 본 기록
+GET      …/features/fan-calendar?date=&days=&at=  경기 방송만('[팀:팀]')·응원 팀·시작 알림
+GET      …/features/exercise?date=&at=         오늘 남은 운동 방송 + 따라 본 기록
 GET      …/features/animals?date=&at=          동물: 오늘 남은 동물 방송을 제목의 동물로 묶어 보기 (12/10)
 GET      …/features/love-cards?date=&at=       사랑: 오늘 남은 인연 방송 카드·편성표 출연자 (12/10)
 """
@@ -161,8 +161,8 @@ def hobby(senior_id: str, req: HobbyRequest, session: DB) -> HobbyGuide:
 
 
 @router.get("/favorites", response_model=FavoritesResponse)
-def favorites(senior_id: str, session: DB, day: Day = None) -> FavoritesResponse:
-    return _run(f.favorites, session, senior_id, day or DEMO_DATE)
+def favorites(senior_id: str, session: DB, day: Day = None, at: datetime | None = None) -> FavoritesResponse:
+    return _run(f.favorites, session, senior_id, day or (at.date() if at else DEMO_DATE), at)
 
 
 @router.get("/concerts", response_model=ConcertsResponse)
@@ -174,9 +174,14 @@ def concerts(
 
 @router.get("/fan-calendar", response_model=FanCalendarResponse)
 def fan_calendar(
-    senior_id: str, session: DB, day: Day = None, days: Annotated[int, Query(ge=1, le=14)] = 7
+    senior_id: str,
+    session: DB,
+    day: Day = None,
+    days: Annotated[int, Query(ge=1, le=14)] = 7,
+    at: datetime | None = None,
 ) -> FanCalendarResponse:
-    return _run(f.fan_calendar, session, senior_id, day or DEMO_DATE, days)
+    """경기 방송만(제목 앞 '[팀:팀]'), at 뒤 것만."""
+    return _run(f.fan_calendar, session, senior_id, day or (at.date() if at else DEMO_DATE), days, at)
 
 
 @router.get("/animals", response_model=AnimalsResponse)
@@ -192,5 +197,5 @@ def love_cards(senior_id: str, session: DB, day: Day = None, at: datetime | None
 
 
 @router.get("/exercise", response_model=ExerciseResponse)
-def exercise(senior_id: str, session: DB, day: Day = None) -> ExerciseResponse:
-    return _run(f.exercise, session, senior_id, day or DEMO_DATE)
+def exercise(senior_id: str, session: DB, day: Day = None, at: datetime | None = None) -> ExerciseResponse:
+    return _run(f.exercise, session, senior_id, day or (at.date() if at else DEMO_DATE), at)

@@ -2152,6 +2152,23 @@
               ],
               "title": "Date"
             }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "At"
+            }
           }
         ],
         "responses": {
@@ -2257,6 +2274,7 @@
           "zone-features"
         ],
         "summary": "Fan Calendar",
+        "description": "경기 방송만(제목 앞 '[팀:팀]'), at 뒤 것만.",
         "operationId": "fan_calendar_api_zones__senior_id__features_fan_calendar_get",
         "parameters": [
           {
@@ -2295,6 +2313,23 @@
               "minimum": 1,
               "default": 7,
               "title": "Days"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "At"
             }
           }
         ],
@@ -2511,6 +2546,23 @@
                 }
               ],
               "title": "Date"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "At"
             }
           }
         ],
@@ -3289,6 +3341,14 @@
             "type": "array",
             "title": "Items"
           },
+          "people": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "People",
+            "description": "좋아하는 분 고르기 보기 — 편성표 출연자 칸에 적힌 이름만 (많이 나오는 순 3)"
+          },
           "say": {
             "type": "string",
             "title": "Say"
@@ -3667,6 +3727,18 @@
             "format": "date-time",
             "title": "Start"
           },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
           "channel_id": {
             "type": "string",
             "title": "Channel Id"
@@ -3676,6 +3748,26 @@
             "title": "Team",
             "description": "맞은 응원 팀 (없으면 빈 글자)",
             "default": ""
+          },
+          "sides": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sides",
+            "description": "대진 두 쪽 — 제목 앞 '[팀:팀]' 그대로"
+          },
+          "league": {
+            "type": "string",
+            "title": "League",
+            "description": "대회 이름 (제목에서 대진·(생) 표시를 뗀 것)",
+            "default": ""
+          },
+          "live": {
+            "type": "boolean",
+            "title": "Live",
+            "description": "제목에 (생) = 생중계",
+            "default": false
           },
           "alert": {
             "type": "string",

@@ -327,6 +327,10 @@ class FavoriteItem(BaseModel):
 
 class FavoritesResponse(BaseModel):
     items: list[FavoriteItem]
+    people: list[str] = Field(
+        default_factory=list,
+        description="좋아하는 분 고르기 보기 — 편성표 출연자 칸에 적힌 이름만 (많이 나오는 순 3)",
+    )
     say: str
 
 
@@ -378,8 +382,12 @@ class GameItem(BaseModel):
     program_id: str
     title: str
     start: datetime
+    end: datetime | None = None
     channel_id: str
     team: str = Field(default="", description="맞은 응원 팀 (없으면 빈 글자)")
+    sides: list[str] = Field(default_factory=list, description="대진 두 쪽 — 제목 앞 '[팀:팀]' 그대로")
+    league: str = Field(default="", description="대회 이름 (제목에서 대진·(생) 표시를 뗀 것)")
+    live: bool = Field(default=False, description="제목에 (생) = 생중계")
     alert: str = Field(description="시작 알림 문구")
 
 

@@ -12,6 +12,7 @@ AI 가 방송 속 음식·장소를 지어내지 않게: 회차 정보는 출처
 카카오톡으로 보내기는 본문(share_text)만 만든다 (실제 전송은 화면·가족 앱 몫).
 """
 
+import re
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta
 
@@ -474,39 +475,73 @@ def _logs(session: Session, sid: str, day: date, days: int):
     return logs_with_titles(session, list(rows))
 
 
-def favorites(session: Session, sid: str, day: date) -> FavoritesResponse:
-    """자주 본 추억 방송(최근 14일 무게) + 좋아하는 가수·배우가 나오는 방송 → 앞으로 7일 방송 시각."""
+HANGUL_NAME = re.compile(r"^[가-힣]{2,5}$")
+
+
+def _people(programs: list[Program], n: int = 3) -> list[str]:
+    """편성표 출연자 칸에 적힌 이름 중 많이 나오는 순 (한글 이름만). 지어낸 이름을 보기로 내놓지 않으려고."""
+    count: dict[str, int] = defaultdict(int)
+    for p in programs:
+        for a in dict.fromkeys(p.cast or []):
+            if HANGUL_NAME.match(a or ""):
+                count[a] += 1
+    return [a for a, _ in sorted(count.items(), key=lambda kv: (-kv[1], kv[0]))[:n]]
+
+
+def favorites(session: Session, sid: str, day: date, at: datetime | None = None) -> FavoritesResponse:
+    """자주 본 추억 방송(최근 14일 무게) + 좋아하는 가수·배우가 나오는 방송 → 앞으로 7일 방송 시각.
+
+    12/10: 끝난 방송은 '다음 방송'에서 뺌(at). 모을 게 없으면 빈 화면 대신 오늘 남은 추억 방송을 보여 줌."""
     prefs = get_prefs(session, sid)
     memory = BY_KEY["memory"]
     logs = [lg for lg in _logs(session, sid, day, 14) if in_theme(memory, lg)]
     weight = taste.by_series(logs, day)
     titles = {lg.series_key: lg.title for lg in logs}
-    ahead = [p for p in _programs(session, _day0(day), _day0(day) + timedelta(days=7)) if in_theme(memory, p)]
+    ahead = [
+        p
+        for p in _programs(session, _day0(day), _day0(day) + timedelta(days=7))
+        if in_theme(memory, p) and (at is None or p.end > at)
+    ]
+    people = [a for a in _people(ahead, 6) if a not in prefs.artists][:3]
     items: dict[str, FavoriteItem] = {}
-    for key, _w in sorted(weight.items(), key=lambda kv: -kv[1])[:5]:
-        items[key] = FavoriteItem(
-            title=episode.base_title(titles[key]), series_key=key, reason="요즘 자주 보신 방송"
-        )
-    for p in ahead:
+    for p in ahead:  # 좋아하는 분이 나오는 방송이 먼저 (직접 고른 것)
         who = next((a for a in prefs.artists if a in (p.title or "") or a in " ".join(p.cast or [])), "")
         if who and p.series_key not in items:
             items[p.series_key] = FavoriteItem(
                 title=episode.base_title(p.title), series_key=p.series_key, reason=f"좋아하는 {who} 나옴"
             )
+    for key, _w in sorted(weight.items(), key=lambda kv: -kv[1])[:5]:
+        if key not in items:
+            items[key] = FavoriteItem(
+                title=episode.base_title(titles[key]), series_key=key, reason="요즘 자주 보신 방송"
+            )
+    fallback = not items
+    for p in ahead:  # 세 칸이 안 차면 오늘 남은 추억 방송으로 채움 (시작 순, 프로그램당 한 칸)
+        if p.start >= _day0(day) + timedelta(days=1) or len(items) >= 3:
+            break
+        if p.series_key not in items:
+            items[p.series_key] = FavoriteItem(
+                title=episode.base_title(p.title), series_key=p.series_key, reason="오늘 하는 추억 방송"
+            )
+    for p in ahead:
         if p.series_key in items and len(items[p.series_key].airings) < 3:
             items[p.series_key].airings.append(
                 FavoriteAiring(program_id=p.id, title=p.title, start=p.start, channel_id=p.channel_id)
             )
     out = list(items.values())
     if not out:
-        return FavoritesResponse(
-            items=[], say="아직 모아 드릴 추억 방송이 없어요. 좋아하는 가수를 알려 주시면 찾아 드릴게요."
-        )
+        return FavoritesResponse(items=[], people=people, say="오늘 남은 추억 방송이 편성표에 없어요.")
     nxt = min((a for it in out for a in it.airings), key=lambda a: a.start, default=None)
-    say = f"최애 방송 {len(out)}개를 모았어요." + (
-        f" 다음은 {_when(nxt.start)} ‘{nxt.title}’예요." if nxt else ""
+    head = (
+        "아직 자주 보신 방송이 없어서, 오늘 하는 추억 방송을 모았어요."
+        if fallback
+        else f"최애 방송 {len(out)}개를 모았어요."
     )
-    return FavoritesResponse(items=out, say=say)
+    if nxt and at is not None and nxt.start <= at:
+        say = head + f" 지금 ‘{nxt.title}’ 하고 있어요."
+    else:
+        say = head + (f" 다음은 {_when(nxt.start)} ‘{nxt.title}’예요." if nxt else "")
+    return FavoritesResponse(items=out, people=people, say=say)
 
 
 def concerts(session: Session, sid: str, day: date, days: int = 31) -> ConcertsResponse:
@@ -535,11 +570,13 @@ def concerts(session: Session, sid: str, day: date, days: int = 31) -> ConcertsR
             lines.append(f"· {c.times}")
         lines += [f"· 예매: {s.name} {s.url}".rstrip() for s in c.sellers]
     sample = isinstance(src, FakeConcerts)
-    say = (
-        f"{', '.join(prefs.artists[:2])} 공연 {len(out)}건을 찾았어요. 카카오톡으로 보내 드릴까요?"
-        if out
-        else f"앞으로 {days}일 안에 {', '.join(prefs.artists[:2])} 공연 소식이 없어요."
-    )
+    names = ", ".join(prefs.artists[:2])
+    if out:
+        say = f"{names} 공연 {len(out)}건을 찾았어요. 카카오톡으로 보내 드릴까요?"
+    elif sample:  # 실제 공연 자료(KOPIS)를 안 물어봤으니 '없다'고 말하지 않음
+        say = f"{names} 공연 소식은 준비 중이에요."
+    else:
+        say = f"앞으로 {days}일 안에 {names} 공연 소식이 없어요."
     return ConcertsResponse(
         artists=prefs.artists,
         concerts=out,
@@ -553,60 +590,120 @@ def concerts(session: Session, sid: str, day: date, days: int = 31) -> ConcertsR
 # ---------------------------------------------------------------- 응원: 팬 캘린더
 
 
-def fan_calendar(session: Session, sid: str, day: date, days: int = 7) -> FanCalendarResponse:
+# 경기 방송 = 제목 맨 앞 '[팀:팀]'·'[선수vs선수]'. U+ 편성표의 스포츠 2,377편 중 경기는 이 꼴뿐 (12/10 확인).
+MATCH = re.compile(r"^\s*\[\s*([^\[\]:：]{1,12}?)\s*(?:[:：]|vs|VS)\s*([^\[\]:：]{1,12}?)\s*\]")
+# 대진이 붙어 있어도 경기 그 자체가 아닌 방송
+NOT_MATCH = (
+    "하이라이트",
+    "다이제스트",
+    "리뷰",
+    "프리뷰",
+    "돌아보기",
+    "다시 보는",
+    "다시보는",
+    "명경기",
+    "타임머신",
+)
+NOT_MATCH += ("리마스터", "클래식", "classic", "rewind", "매거진", "스페셜")
+LEAD_TAG = re.compile(r"^\s*(?:\[[^\]]*\]|\(생\)|\(재\))\s*")
+YEAR = re.compile(r"(?<!\d)(20\d\d)(?!\d)")
+
+
+def match_of(title: str, day: date) -> tuple[list[str], str, bool] | None:
+    """경기 방송이면 (대진 두 쪽, 대회 이름, 생중계) · 아니면 None. 지난 시즌 경기 재방송도 None."""
+    m = MATCH.match(title or "")
+    if not m or any(w in title.lower() for w in NOT_MATCH):
+        return None
+    years = [int(y) for y in YEAR.findall(title)]
+    if years and max(years) < day.year - (1 if day.month <= 2 else 0):
+        return None
+    league = title
+    while (cut := LEAD_TAG.sub("", league, count=1)) != league:
+        league = cut
+    return [m.group(1).strip(), m.group(2).strip()], league.strip(), "(생)" in title
+
+
+def fan_calendar(
+    session: Session, sid: str, day: date, days: int = 7, at: datetime | None = None
+) -> FanCalendarResponse:
+    """앞으로 7일 경기 방송 (시작 순). 응원 팀이 있으면 그 팀이 대진에 있는 경기만.
+
+    12/10: 스포츠 방송 전부가 아니라 경기 방송만 · 끝난 것은 뺌(at) · 같은 경기 재방은 가장 이른 한 번만."""
     prefs = get_prefs(session, sid)
     sports = BY_KEY["sports"]
-    games = []
+    games, seen = [], set()
     for p in _programs(session, _day0(day), _day0(day) + timedelta(days=days)):
-        if not in_theme(sports, p):
+        if (at is not None and p.end <= at) or not in_theme(sports, p):
             continue
-        team = next((t for t in prefs.teams if t in (p.title or "")), "")
-        if prefs.teams and not team:
+        found = match_of(p.title, day)
+        if not found:
             continue
+        sides, league, live = found
+        team = next((t for t in prefs.teams if t in sides), "")
+        if (prefs.teams and not team) or (key := (*sides, norm(league))) in seen:
+            continue
+        seen.add(key)
         games.append(
             GameItem(
                 program_id=p.id,
                 title=p.title,
                 start=p.start,
+                end=p.end,
                 channel_id=p.channel_id,
                 team=team,
-                alert=f"{_when(p.start)} ‘{p.title}’ 시작 10분 전에 알려 드려요.",
+                sides=sides,
+                league=league,
+                live=live,
+                alert=f"{_when(p.start)} ‘{' 대 '.join(sides)}’ 시작 10분 전에 알려 드려요.",
             )
         )
     if not games:
         say = (
-            "앞으로 7일 안에 응원 팀 경기 방송이 없어요."
+            f"앞으로 {days}일 안에 {', '.join(prefs.teams[:2])} 경기 방송이 편성표에 없어요."
             if prefs.teams
-            else "응원하는 팀을 알려 주시면 경기만 골라 드릴게요."
+            else f"앞으로 {days}일 안에 경기 방송이 편성표에 없어요."
         )
     else:
         g = games[0]
-        say = f"다음 경기는 {_when(g.start)} ‘{g.title}’예요. 시작 전에 알려 드릴게요."
+        name = " 대 ".join(g.sides)
+        say = (
+            f"지금 ‘{name}’ 경기 방송을 하고 있어요."
+            if at is not None and g.start <= at
+            else f"다음 경기 방송은 {_when(g.start)} ‘{name}’예요."
+        )
     return FanCalendarResponse(teams=prefs.teams, games=games, say=say)
 
 
 # ---------------------------------------------------------------- 운동: 아침·저녁 운동 방송 · 따라 본 기록
 
 
-def exercise(session: Session, sid: str, day: date) -> ExerciseResponse:
+def exercise(session: Session, sid: str, day: date, at: datetime | None = None) -> ExerciseResponse:
+    """오늘 남은 운동 방송 + 최근 7일 따라 본 기록. 12/10: 끝난 방송은 뺌(at), 자동으로 틀지 않으니 '틀어 드릴게요' 안 함."""
     _senior(session, sid)
     ex = BY_KEY["exercise"]
 
     def when(t: datetime) -> str:
         return "morning" if 5 <= t.hour < 11 else ("evening" if 17 <= t.hour < 22 else "other")
 
-    slots = [
-        ExerciseSlot(
-            program_id=p.id,
-            title=p.title,
-            start=p.start,
-            end=p.end,
-            channel_id=p.channel_id,
-            when=when(p.start),
-        )
-        for p in _programs(session, _day0(day), _day0(day) + timedelta(days=1))
-        if in_theme(ex, p)
-    ]
+    def clock(t: datetime) -> str:  # '아침 6시 00분' · '저녁 5시 30분' · '오후 2시 00분'
+        head = {"morning": "아침", "evening": "저녁"}.get(when(t), "오전" if t.hour < 12 else "오후")
+        return f"{head} {t.hour % 12 or 12}시 {t.minute:02d}분"
+
+    def slots_of(d: date) -> list[ExerciseSlot]:
+        return [
+            ExerciseSlot(
+                program_id=p.id,
+                title=p.title,
+                start=p.start,
+                end=p.end,
+                channel_id=p.channel_id,
+                when=when(p.start),
+            )
+            for p in _programs(session, _day0(d), _day0(d) + timedelta(days=1))
+            if in_theme(ex, p) and (at is None or p.end > at)
+        ]
+
+    slots = slots_of(day)
     logs = [
         lg
         for lg in _logs(session, sid, day, 7)
@@ -627,9 +724,16 @@ def exercise(session: Session, sid: str, day: date) -> ExerciseResponse:
     picks = [s for s in slots if s.when != "other"] or slots
     if picks:
         s = picks[0]
-        say = f"{'아침' if s.when == 'morning' else '저녁' if s.when == 'evening' else '오늘'} {s.start.hour}시 {s.start.minute:02d}분에 ‘{s.title}’ 틀어 드릴게요."
+        say = (
+            f"지금 ‘{s.title}’ 하고 있어요. 같이 따라 해 보세요."
+            if at is not None and s.start <= at
+            else f"{clock(s.start)}에 ‘{s.title}’ 해요."
+        )
+    elif at is not None and (tomorrow := slots_of(day + timedelta(days=1))):
+        s = next((x for x in tomorrow if x.when == "morning"), tomorrow[0])
+        say = f"오늘 운동 방송은 끝났어요. 내일 {clock(s.start)}에 ‘{s.title}’ 해요."
     else:
-        say = "오늘은 운동 방송이 없어요."
+        say = "오늘 운동 방송은 끝났어요." if at is not None else "오늘은 운동 방송이 없어요."
     if rec.days:
         say += f" 이번 주 {rec.days}일, {rec.minutes}분 따라 하셨어요."
     return ExerciseResponse(slots=slots, record=rec, say=say)
