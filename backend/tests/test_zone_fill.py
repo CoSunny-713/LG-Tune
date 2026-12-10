@@ -242,10 +242,7 @@ def test_culture_and_travel_exclusions():
 
 
 def test_video_filter_rules():
-    import sys
-
-    sys.path.insert(0, str(fill.POOL_FILE.parents[2] / "scripts"))
-    from build_video_pool import unfit
+    from app.zone.video_filter import DROP_IDS, unfit
 
     assert unfit("food", "초등학생 요리 대장", "EBS") == "어린이"
     assert (
@@ -256,6 +253,21 @@ def test_video_filter_rules():
         "memory", "미스트롯 무대 모음", "TV"
     )
     assert not unfit("culture", "30년 된 정원의 사계절", "EBS")
+    assert unfit("memory", "누나의 남자친구가 50살 우리 아빠였다", "KBS") == "자극적"
+    assert unfit("food", "가성비 횟감", "EBS") == "광고성"
+    # 프로그램 이름·낱말 일부는 안 걸림
+    assert not unfit("culture", "혈압 관리 | 생로병사의 비밀", "KBS") and not unfit(
+        "food", "담양 죽순 밥상", "KBS"
+    )
+    assert unfit("food", "아무 제목", "x", video_id=next(iter(DROP_IDS))) == "검토 제외"
+
+
+def test_lg_contents_titles_are_marked_sample_but_broadcasts_are_not():
+    out = compose(view([live("a", 12, 0, 60)]), [lg(1, 25)])
+    assert fill.sample_title("[샘플] 이미 있음") == "[샘플] 이미 있음"
+    assert all(v.title.startswith("[샘플] ") for v in fill.lg_videos([lg(1, 25)]))
+    assert all(x.title.startswith("[샘플] ") for x in blocks(out, "lgch"))
+    assert not any(x.program.title.startswith("[샘플]") for x in out if isinstance(x, Slot))
 
 
 def test_past_days_are_recomputed_for_repeats(tmp_path, monkeypatch):

@@ -4,8 +4,8 @@
 
 - 키: 환경 변수 YOUTUBE_API_KEY, 없으면 backend/.env (youtube_api.py). 출력하지 않는다
 - 아래 CHANNELS 의 공식 채널만. search 는 안 쓴다 (playlists · playlistItems · videos = 1단위씩)
-- 제외: 퍼가기 불가 · 비공개 · 연령 제한 · 한국에서 차단 · 어린이용(madeForKids) · 생중계 · 제목 걸러내기(BAD)
-- 주제·세부 주제는 제목·재생목록 이름 규칙이라 틀린 것이 섞일 수 있다. 눈에 띈 것은 DROP 에 적는다
+- 제외: 퍼가기 불가 · 비공개 · 연령 제한 · 한국에서 차단 · 어린이용(madeForKids) · 생중계 · 거름 규칙(app/zone/video_filter.py)
+- 주제·세부 주제는 제목·재생목록 이름 규칙이라 틀린 것이 섞일 수 있다. 눈에 띈 것은 video_filter.py 에 적는다
 - 목록은 유튜브 API 서비스 약관에 따라 주기적으로(30일 안에) 다시 만든다
 """
 
@@ -13,11 +13,15 @@ import argparse
 import json
 import re
 import statistics
+import sys
 from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
 
 import youtube_api as api
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from app.zone.video_filter import unfit
 
 ZONE_DIR = Path(__file__).resolve().parents[1] / "app" / "zone"
 THEMES = ("food", "memory", "culture", "travel")  # 같은 영상은 앞 테마 하나에만
@@ -45,43 +49,6 @@ CHANNELS = {
     "UCp3Vy7dFjIheDLbMekpdMQw": ("KBS 같이삽시다", "소개 'KBS 시니어 공식채널' · 193만", ("food", "memory"), r"밥상|요리|레시피|노래|추억"),
 }  # fmt: skip
 LG = ("UCrIAnDo3VuWex3fywkGpB1g", "LG전자")  # 소개 'LG전자 공식 유튜브 채널' · 49.6만
-
-BAD = re.compile(
-    r"살인|살해|범인|범죄|시신|유괴|납치|폭행|마약|불륜|외도|바람난|19금|섹시|노출|베드신|키스|정치|대통령|탄핵|선거|국회|의원|정당"
-    r"|북한|계엄|독재|전쟁|학살|사망|죽음|죽은|죽여|죽이|자살|사형|고문|귀신|괴담|이혼|폭로|논란|암살|복수|칼|피로 쓴|키즈|어린이|동요|뽀로로"
-    r"|아이돌|예고|선공개|티저|#?[Ss]horts|쇼츠|ASMR|LIVE|Live Streaming|생중계|라이브|광고|협찬|미방분|재벌|감옥|체포|총격|말기|시한부"
-    r"|응급|사고|참사|화재|지진|학대|버려|갑질|뇌졸중|암으로|암치료|파도파도"
-    r"|위기탈출|멤버십|전설의 고향|등골|배째|보이그룹|14세|반란|대군|지옥|정력|취미는 ?과학|힙합|고래 사냥|첫 남편|결혼 공개|강아지|짝짓기|양자역학|노벨 화학상|죽어"
-)
-DROP = (  # 눈으로 보고 주제에 안 맞아 뺀 것 (제목 일부)
-    "골탕", "플란다스", "최불암, 그와", "국민 배우", "전한 온기", "백인종", "꼬마 디자이너", "12살", "10살", "전교생", "취재파일",
-    "닭가슴살", "코로나", "먹방계", "SNS", "수학계", "청년정책", "18살", "목욕 트럭", "산호", "알레르기", "부장님한테", "섬유 공방",
-    "와인투어", "알아두면 좋은", "아이들이 직접 농사", "운동맛집",
-)  # fmt: skip
-
-# 모든 테마에서 제외: 어린이 · 광고성 · 자극적 제목
-KIDS = re.compile(
-    r"어린이|키즈|유치원|초등|꼬마|신동|국악소녀|(?<![0-9,])([1-9]|1[0-4])살|(?<![0-9,])([1-9]|1[0-4])세(?!기)"
-)
-SALESY = re.compile(r"협찬|할인|특가|출시|이벤트|광고|PPL|판매|월정액|구매")
-SENSATIONAL = re.compile(r"충격|경악|대참사|지옥|폭망|난리|결정적 실수|쓰러")
-# 추억에서만 허용: 경연·무대 · 예능·연예인 중심
-STAGE_OR_STAR = re.compile(
-    r"미스터 ?트[롯로]|미스 ?트[롯로]|트[롯로] ?쇼|트롯랭킹|경연|서바이벌|오디션|트롯키친|디너쇼|금요일밤에|금타는 금요일|불후의 ?명곡"
-    r"|사내라면|천만트롯|트롯라디오|현역가왕|가왕전|듀엣|가요제|TVCHOSUN MUSIC|MBN MUSIC"
-    r"|먹방|편스토랑|곽튜브|곽준빈|추성훈|황신혜|같이 ?삽시다|연예인|아이돌|게스트|깜짝 카메라|몰카|MC들|챌린지|밥값은 ?해야|결혼 공개|맛피아|류승룡"
-)
-
-
-def unfit(theme: str, title: str, channel: str) -> str:
-    """거름 규칙에 걸리면 그 이유, 아니면 빈 글자."""
-    for name, rule in (("어린이", KIDS), ("광고성", SALESY), ("자극적", SENSATIONAL)):
-        if rule.search(title):
-            return name
-    if theme != "memory" and STAGE_OR_STAR.search(f"{title} {channel}"):
-        return "무대·연예인"
-    return ""
-
 
 KW = {
     "food": r"밥상|요리|맛집|맛있|음식|레시피|밥|김치|국수|반찬|백반|장터|식당|손맛|별미|한 ?끼|먹거리|먹는|국밥|찌개",
@@ -232,13 +199,7 @@ def collect_videos() -> dict[str, list[dict]]:
             source.setdefault(v, "")
         for v in details(list(source)):
             title, sec = v["snippet"]["title"], seconds(v["contentDetails"].get("duration", ""))
-            if (
-                not MIN_SEC <= sec <= MAX_SEC
-                or not playable(v)
-                or BAD.search(title)
-                or BAD.search(source.get(v["id"], ""))
-                or any(d in title for d in DROP)
-            ):
+            if not MIN_SEC <= sec <= MAX_SEC or not playable(v):
                 continue
             listed = source.get(v["id"], "")
             for theme in themes:
@@ -252,7 +213,9 @@ def collect_videos() -> dict[str, list[dict]]:
                     continue
                 program = program_of(title + " " + listed, cid)
                 facets = facets_of(theme, text + " " + listed, program, cid)
-                if facets and not unfit(theme, title + " " + listed, v["snippet"]["channelTitle"]):
+                if facets and not unfit(
+                    theme, title, v["snippet"]["channelTitle"], source.get(v["id"], ""), v["id"]
+                ):
                     pool[theme][v["id"]] = {
                         "zone": theme, "id": v["id"], "title": title, "channel": v["snippet"]["channelTitle"],
                         "channel_id": cid, "program": program, "facets": facets, "duration_sec": sec, "_list": listed,
