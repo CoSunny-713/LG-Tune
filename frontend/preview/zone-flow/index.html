@@ -93,6 +93,8 @@ button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .dot{width:88px;height:88px;border-radius:50%;border:4px dashed #5a606b;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;color:#fff}.dot.on{border:4px solid #f4f5f7;background:#2e7d32}
 .stub{width:240px;border-radius:20px 0 0 20px;background:#a50034 center/cover;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:30px;font-weight:600}.stub b{font-size:64px;font-weight:800}
 .notch{width:44px;height:44px;border-radius:50%;background:var(--tv)}
+.sidebar{background:rgba(26,28,34,.95);border-radius:40px 0 0 40px;box-shadow:-24px 0 60px #000a}
+.src{min-width:160px;height:44px;padding:0 16px;border-radius:12px;background:#3a3f49;color:#fff;font-size:28px;font-weight:700;display:flex;align-items:center;justify-content:center}
 </style>
 </head>
 <body>
@@ -290,7 +292,7 @@ function GRID() {
       for (let r = 0; r * 3 < n; r++) rows.push([0, 1, 2].map(c => r * 3 + c).filter(i => i < n).map(i => "p" + i));
       return [...rows, ["skip", "next"]]; }
     case "s02": return [PLAT.map((_, i) => "pl" + i), ["make"]];
-    case "s03": return st.info ? [[...(CHANGED() ? ["undo3"] : []), "more3", "mp3"]] : [["noop"]];
+    case "s03": return SIDE() ? sideGrid() : st.info ? [[...(CHANGED() ? ["undo3"] : []), "more3", "mp3"]] : [["noop"]];
     case "s04": return [["nz", "nt", "nmic"], ["watch", "sched"], ["all"], HOME_ORDER().map(k => "z" + k), ["resume"]];
     case "s05": return [["watch"], LIST.map((_, i) => "l" + i)];
     case "s06": return [["start", "fork", "more"], zoneOf().items.map((_, i) => "c" + i)];
@@ -472,12 +474,58 @@ function mapBox(x, y, w, h, pts) {
     `<div style="position:absolute;right:0;bottom:0;background:#fffd;color:#222;font-size:20px;padding:4px 12px;border-top-left-radius:10px">© OpenStreetMap contributors</div></div>`;
 }
 
-// 시청 중 '이 방송 더 보기': 지금 방송 주제의 ZONE 기능 칸으로 (기능이 없는 주제면 첫 칸 + 안내)
+// 시청 중 '이 방송 더 보기' = 오른쪽 사이드바 (12/10 사용자: 방송 보다가 사이드바처럼 나옴, 팀 피그마 04 사이드 드로어 모양).
+// 방송은 왼쪽에서 계속. ① 이 방송에서 바로 = 그 주제 ZONE 기능 카드(사진) ② 지금 같은 주제 방송 = 실시간·LG 채널·유튜브 ③ 그 ZONE 편성표.
+// 기능 카드 확인 → 그 기능 한 화면만(fx solo, 기능 탭 없음) → 뒤로 = 방송으로. 드라마·예능·뉴스·동물은 기능 없음(12/9) → 같은 주제 방송만
+const SIDE_FX = {food: ["food"], travel: ["travel", "note"], memory: ["memory"], culture: ["culture", "note"], sports: ["sports"], exercise: ["exercise"]};
+const SIDE_TXT = {
+  food: ["오늘 방송 음식 레시피", "확인 → 우리 집 인분 레시피 · 장보기", "dish_table"], travel: ["방송 속 그곳", "확인 → 가고 싶은 곳에 담기 · 지도", "place_seaside"],
+  note: ["문화 탐방 수첩", "방송 속 유적·전시 도장 모으기", "place_fortress"], memory: ["나의 최애 모음 · 공연 소식", "확인 → 자주 보신 방송 · 좋아하는 가수 공연", "mem_singing"],
+  culture: ["따라 해 보는 취미 가이드", "확인 → 오늘 10분 따라 하기", "hobby_garden"], sports: ["응원 팀 팬 캘린더", "확인 → 다음 경기 · 시작 10분 전 알림", "sport"],
+  exercise: ["운동 방송 · 이번 주 도장", "확인 → 오늘 아침·저녁 운동 방송", "exercise"]};
 function moreOfThis() {
-  const k = curTheme(), has = FX.some(t => t.key === k);
-  openFx(has ? k : "food", [st.prog]);
-  if (!has) say(`${ZN[k] || "이"} 방송은 따로 기능이 없어 다른 ZONE 기능을 보여 드려요.`);
+  const k = curTheme(), feats = (SIDE_FX[k] || []).map(key => { const [title, sub, pic] = SIDE_TXT[key]; return {key, title, sub, pic: picOf("", pic)}; });
+  const rows = CH.filter(([, t]) => t !== st.prog && THEME_OF[t] === k).slice(0, 2)
+    .map(([n, t]) => ({src: `실시간 ${n}번`, title: t, go: () => { play(t, false); osd({kind: "ch", n, title: t}); }}));
+  const yv = dvPool(k).find(v => v.program !== st.prog && !rows.some(r => r.title === v.program) && !(dvBy[st.prog + "|" + k] && dvBy[st.prog + "|" + k].id === v.id));
+  if (yv) { const name = yv.program && !THEME_OF[yv.program] ? yv.program : `유튜브 ${ZN[k] || ""} 영상`;
+    rows.push({src: "유튜브", title: yv.program || yv.title, sub: yv.channel, go: () => { st.demo = k; st.prog = name; dvBy[name + "|" + k] = yv; dvUsed.add(yv.id); st.info = true; }}); }
+  rows.push({src: "LG 채널", title: `LG 채널 ${ZN[k] || ""} 방송`, go: () => { const v = dvNext(k); st.demo = k; st.prog = `LG 채널 ${ZN[k] || ""} 방송`; if (v) dvBy[st.prog + "|" + k] = v; st.info = true; }});
+  const zi = ZONES.findIndex(z => z.key === k);
+  st.side = {k, feats, rows: rows.slice(0, 3), zi, prog: st.prog}; st.info = false; st.f = 0;
+  api(`확인 = 사이드바 · 같은 주제 방송은 ZONE 편성(실시간 + LG 채널 + 유튜브)에서${feats.length ? ` · 기능 카드 GET …/features/where?title=${st.prog}&theme=${k}` : " · 이 주제는 기능 없음"}`);
+  const sd = st.side, theme = feats[0] && {food: "food", travel: "travel"}[feats[0].key];
+  if (theme && ZAPI) zf(`where?title=${enc(st.prog)}&theme=${theme}`).then(e => { if (st.side !== sd || e.status !== "found") return;
+    const f = feats[0], d = e.dishes[0], p = e.places[0];
+    if (theme === "food" && d) Object.assign(f, {title: `오늘 음식 · ${d.name}${e.dishes.length > 1 ? ` 외 ${e.dishes.length - 1}` : ""}`, pic: picOf(d.image, "dish_table")});
+    if (theme === "travel" && p) Object.assign(f, {title: `방송 속 그곳 · ${p.name}${e.places.length > 1 ? ` 외 ${e.places.length - 1}곳` : ""}`, pic: picOf(p.image, "place_seaside")});
+    render(); }).catch(() => {});
   render();
+}
+// 사이드바는 그 방송(03)에서만 열려 있음. 화면·방송이 바뀌면 저절로 닫힌 셈
+const SIDE = () => st.side && st.s === "s03" && st.side.prog === st.prog ? st.side : null;
+const sideGrid = () => [...st.side.feats.map((_, i) => ["sd" + i]), ...st.side.rows.map((_, i) => ["sl" + i]), ...(st.side.zi >= 0 ? [["sz"]] : [])];
+function sideClose() { st.side = null; st.info = true; st.f = Math.max(0, GRID().flat().indexOf("more3")); render(); }
+function sideAct(id) {
+  const sd = st.side; if (!sd || !id) return;
+  if (id.startsWith("sd")) { const f = sd.feats[+id.slice(2)]; st.side = null; openFx(f.key, [st.prog], null, true); render(); return; }
+  if (id.startsWith("sl")) { const r = sd.rows[+id.slice(2)]; st.side = null; r.go(); if (st.s === "s03") st.f = Math.max(0, GRID().flat().indexOf("more3")); render(); return; }
+  if (id === "sz") { st.side = null; st.zone = null; st.zi = sd.zi; go("s06"); render(); }
+}
+function sideHtml() {
+  const sd = st.side, X = 1100, W = 760, z = ZONES[sd.zi]; let y = 176;
+  let h = `<div class="shade" style="background:linear-gradient(90deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.6))"></div><div class="el sidebar" style="left:1040px;top:0;width:880px;height:1080px"></div>` +
+    T(X, 56, 40, "이 방송 더 보기", "b") + TX(X, 112, W, 28, `‘${st.prog}’ · ${ZN[sd.k] || ""} 주제`, "d", 1);
+  if (sd.feats.length) {
+    h += T(X, y, 30, "이 방송에서 바로", "b"); y += 46; const f = sd.feats[0];
+    h += PH(X, y, W, 290, f.pic, true) + TX(X + 28, y + 168, W - 56, 36, f.title, "b", 1) + TX(X + 28, y + 224, W - 56, 28, f.sub, "", 1) + F("sd0", X, y, W, 290); y += 306;
+    sd.feats.slice(1).forEach((g, i) => { h += BOX(X, y, W, 84) + TX(X + 28, y + 22, W - 56, 30, `${g.title} ›`, "m", 1) + F("sd" + (i + 1), X, y, W, 84); y += 98; });
+  } else { h += BOX(X, y, W, 120) + TX(X + 28, y + 24, W - 56, 28, `${ZN[sd.k] || "이"} 방송은 따로 기능이 없어요. 같은 주제 방송을 골라 보세요.`, "", 2); y += 140; }
+  h += T(X, y + 8, 30, "지금 같은 주제 방송", "b"); y += 56;
+  sd.rows.forEach((r, i) => { h += BOX(X, y, W, 84) + `<div class="el src">${esc(r.src)}</div>`.replace('class="el src"', `class="el src" style="left:${X + 20}px;top:${y + 20}px"`) +
+    TX(X + 210, y + 22, W - 240, 30, r.title, "m", 1) + F("sl" + i, X, y, W, 84); y += 96; });
+  if (sd.zi >= 0 && y + 84 <= 1060) h += BOX(X, y, W, 84) + TX(X + 28, y + 22, W - 56, 30, `${z.name} 편성표 보기 ›`, "m", 1) + F("sz", X, y, W, 84);
+  return h;
 }
 // "이 레시피 정리해줘" · My Point 의 레시피 정리: 지금 방송(요리가 아니면 예시 요리 방송) 음식 레시피가 바로 뜸. share 면 LG 버디(카카오톡) 미리 보기까지
 function recipeNow(share) {
@@ -528,6 +576,10 @@ const ART = (() => {
     hobby_craft: w(sky("#f3dcc6", "#fbf1e6") + `<rect y="300" width="640" height="100" fill="#d7b48f"/><circle cx="250" cy="240" r="110" fill="#d9534f"/>` +
       [0, 1, 2, 3, 4].map(i => `<path d="M${160 + i * 22} 160 Q${250} ${240 + i * 10} ${340 - i * 10} ${200 + i * 20}" fill="none" stroke="#b33a36" stroke-width="6"/>`).join("") +
       `<path d="M360 120 L560 330" stroke="#c9a46a" stroke-width="12" stroke-linecap="round"/><path d="M400 110 L520 340" stroke="#c9a46a" stroke-width="12" stroke-linecap="round"/><rect x="440" y="300" width="150" height="70" rx="12" fill="#7a9e7e"/>`),
+    sport: w(sky("#2b5ea8", "#0e2350") + `<rect y="230" width="640" height="170" fill="#2f8f46"/><path d="M0 230 H640" stroke="#fff" stroke-width="4"/><ellipse cx="320" cy="320" rx="120" ry="44" fill="none" stroke="#fff" stroke-width="4"/>` +
+      [80, 200, 440, 560].map(x => `<rect x="${x - 6}" y="40" width="12" height="190" fill="#ccd"/><circle cx="${x}" cy="40" r="26" fill="#fff8e0"/>`).join("") + `<circle cx="330" cy="300" r="22" fill="#fff"/>`),
+    exercise: w(sky("#ffe3c2", "#fff6ea") + sun + `<rect y="320" width="640" height="80" fill="#e7c9a6"/><rect x="120" y="300" width="400" height="26" rx="13" fill="#6fa8dc"/>` +
+      `<circle cx="320" cy="120" r="30" fill="#8a5a3b"/><path d="M320 150 V240 M320 175 L250 130 M320 175 L390 130 M320 240 L270 300 M320 240 L370 300" stroke="#8a5a3b" stroke-width="18" stroke-linecap="round"/>`),
     sun: svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="22" fill="#ffc83d"/>${Array.from({length: 8}, (_, i) => `<rect x="47" y="6" width="6" height="16" rx="3" fill="#ffc83d" transform="rotate(${i * 45} 50 50)"/>`).join("")}</svg>`),
     moon: svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M64 14 A38 38 0 1 0 86 70 A30 30 0 1 1 64 14z" fill="#f2e6a8"/></svg>`),
   };
@@ -556,9 +608,10 @@ const FX = [
   {key: "sports", short: "팬 캘린더", name: "응원 팀 팬 캘린더", load: () => fxFan()},
   {key: "exercise", short: "운동 기록", name: "운동 방송 · 이번 주 도장", load: () => fxExercise()},
 ];
-function openFx(zoneKey, items, then) {
+// solo = 방송 중 사이드바에서 연 한 기능만 (기능 탭 없음, 뒤로 = 방송)
+function openFx(zoneKey, items, then, solo = false) {
   const k = String(zoneKey || "").split("+")[0], i = FX.findIndex(t => t.key === k);
-  st.fx = {tab: Math.max(0, i), ti: 0, items: items || [], view: null, preview: false, tok: 0, then};
+  st.fx = {tab: Math.max(0, i), ti: 0, items: items || [], view: null, preview: false, tok: 0, then, solo};
   go("fx", Math.max(0, i)); fxLoad();
 }
 function fxTitles(t) { return t.titles ? [...new Set([...st.fx.items.filter(x => THEME_OF[x] === t.zone || t.titles.includes(x)), ...t.titles])] : []; }
@@ -782,12 +835,13 @@ function fxSheet(kind, v) {
 }
 function fxGrid() {
   const f = st.fx, v = f.view || {}; if (f.preview) return [["pclose"]];
-  return [FX.map((_, i) => "t" + i), (v.cards || []).map((_, i) => "c" + i), (v.acts || []).map((_, i) => "a" + i), [...(v.lg ? ["lg"] : []), ...(v.share ? ["share"] : []), "close"]].filter(r => r.length);
+  return [f.solo ? [] : FX.map((_, i) => "t" + i), (v.cards || []).map((_, i) => "c" + i), (v.acts || []).map((_, i) => "a" + i), [...(v.lg ? ["lg"] : []), ...(v.share ? ["share"] : []), "close"]].filter(r => r.length);
 }
 function fxRender() {
   const f = st.fx, t = FX[f.tab], v = f.view || {kind: "msg", lines: [], acts: []};
   let h = head("ZONE 기능 · 리모컨 ◀▶ 로 다른 기능") + T(72, 112, 40, t.name, "b");
-  FX.forEach((x, i) => { h += B("t" + i, 72 + i * 254, 176, 236, 68, x.short, i === f.tab); });
+  if (f.solo) h += T(74, 190, 28, `‘${f.items[0] || ""}’ 보다가 연 기능 · 뒤로를 누르면 방송으로 돌아가요`, "d");
+  else FX.forEach((x, i) => { h += B("t" + i, 72 + i * 254, 176, 236, 68, x.short, i === f.tab); });
   if (v.why) h += `<div class="el why" style="left:72px;top:266px;width:1776px">${esc(v.why)}</div>`;
   h += fxBody(v);
   (v.acts || []).forEach(([label], i) => { h += B("a" + i, 72 + i * 438, 836, 420, 72, esc(label)); });
@@ -964,6 +1018,7 @@ function render() {
       B("thinq", 1302, 624, 504, 76, st.saved13 ? "저장했어요" : "ThinQ에 저장", true) + B("tv", 1302, 712, 504, 76, "방송으로 돌아가기") +
       T(1304, 856, 19, "※ ThinQ 직접 저장은 연동 권한 검증 후 제공", "d") + foot("MVP 시연에서는 자체 모바일 저장함으로 대체 가능합니다.");
   }
+  if (SIDE()) h += sideHtml();
   if (st.toast) h += `<div class="toast">${esc(st.toast)}</div>`;
   h += osdHtml();
   tv.innerHTML = h;
@@ -1072,8 +1127,12 @@ function move(k) {
   st.f = g.slice(0, r).reduce((a, x) => a + x.length, 0) + c; render();
 }
 function key(k) {
+  if (!SIDE()) st.side = null;
+  if (st.side && k === "Escape") return sideClose();   // 사이드바 뒤로 = 닫고 방송 정보로
+  if (st.side && k === "Enter") return sideAct(foc());
+  if (st.side && k !== "Home") return move(k);
   if (k === "Escape") return back();
-  if (k === "Home") return home();
+  if (k === "Home") { st.side = null; return home(); }
   if (k === "Enter") { if (st.s === "s03" && !st.info) { st.info = true; st.f = GRID().flat().indexOf("more3"); render(); return; } return act(foc()); }
   if (st.s === "s03" && !st.info) { st.info = true; st.f = GRID().flat().indexOf("more3"); render(); return; }
   move(k);
@@ -1149,7 +1208,7 @@ addEventListener("keydown", e => {
   else if (e.key === "h" || e.key === "H") home(); else if (e.key === "m" || e.key === "M") sheet.classList.toggle("open");
 });
 tv.addEventListener("click", e => { const el = e.target.closest("[data-id]"); if (!el) { if (st.s === "s03") key("Enter"); return; }
-  const i = GRID().flat().indexOf(el.dataset.id); if (i >= 0) st.f = i; act(el.dataset.id); });
+  const i = GRID().flat().indexOf(el.dataset.id); if (i >= 0) st.f = i; (SIDE() ? sideAct : act)(el.dataset.id); });
 const fitEl = $("fit");
 // 리모컨은 피그마 14번 비율(390×844) 그대로, TV 화면 높이에 맞춰 줄임 (세로로 쌓이는 좁은 화면에선 적당한 크기로)
 const phone = $("phone"), pbox = $("pbox"), wrapEl = document.querySelector(".wrap");
