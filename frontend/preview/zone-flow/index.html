@@ -469,7 +469,11 @@ function mpLoad() {
 }
 const mpHead = e => e && e.about ? `${e.about.number ? e.about.number + "번 " : ""}${e.about.channel} ‘${e.title}’${e.about.rerun ? " 재방송" : e.about.live ? " 생방송" : ""}` : "";
 const mpSpeakText = e => !e ? "" : e.status === "found" ? (e.about ? `${mpHead(e)}${ida(e.about.rerun || e.about.live ? "방송" : e.title)}. ` : "") + e.say : e.say;
-function mpSpeak(mp) { if (mp.voice && st.mp === mp && typeof speakOut === "function") speakOut(mpSpeakText(mp.ep)); }
+// 말로 물었을 때만: 서버의 짧은 대답("찾아 드릴게요")이 먼저 나간 뒤에 진짜 답으로 바꿔 읽음 (setTimeout = 그 대답 다음 차례)
+function mpSpeak(mp) {
+  if (!mp.voice) return;
+  setTimeout(() => { if (st.mp !== mp || !mp.ep) return; if (typeof speakOut === "function") speakOut(mpSpeakText(mp.ep)); if (st.s === "s10") { st.toast = ""; render(); } }, 0);
+}
 const mpPlace = () => st.mp && st.mp.ep && st.mp.ep.places[0];
 const mpDish = () => st.mp && st.mp.ep && !mpPlace() && (st.mp.ep.dishes || [])[0];
 const MP_BARE = () => !!(ZAPI && st.mp && st.mp.ep && !mpPlace() && !mpDish());
