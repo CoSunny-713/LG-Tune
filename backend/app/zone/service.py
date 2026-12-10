@@ -498,23 +498,30 @@ def with_today_change(session: Session, view: DayView, r: Ref, at: datetime | No
         return schedule_out(view.senior.id, view.day, r, timeline(session, view, r, at), at)
     keep = [x for x in signals(session, view.senior.id, r.ref, view.day) if x.day != view.day]
     before = build(view, r.parts, keep, at, fit=True)
+    change, changed = change_of(sig.direction, sig.facet, before, after)
+    return schedule_out(view.senior.id, view.day, r, timeline(session, view, r, at, changed), at, change)
+
+
+def change_of(
+    direction: str, facet: str, before: list[Slot], after: list[Slot]
+) -> tuple[ZoneChange, set[str]]:
+    """고르기 전·뒤 편성 → 바뀐 이유 한 줄 + 새로 들어온 칸 program_id (08 · 오프닝 '바뀜' 표시)."""
     old, new = {x.program.id for x in before}, {x.program.id for x in after}
-    say = FACETS[sig.facet]["say"]
+    say = FACETS[facet]["say"]
     why = (
         f"'{say}'을(를) 좋아하셔서 비슷한 방송을 더 넣었어요."
-        if sig.direction == "deeper"
+        if direction == "deeper"
         else f"'{say}'도 함께 보실 수 있게 넓혔어요."
     )
     change = ZoneChange(
-        direction=sig.direction,
-        facet=sig.facet,
+        direction=direction,
+        facet=facet,
         say=say,
         why=why,
         added=[x.program.title for x in after if x.program.id not in old],
         removed=[x.program.title for x in before if x.program.id not in new],
     )
-    items = timeline(session, view, r, at, new - old)
-    return schedule_out(view.senior.id, view.day, r, items, at, change)
+    return change, new - old
 
 
 # ── 취향 더하기(더 깊게) · 넓히기(새롭게) ──
@@ -533,7 +540,11 @@ def _facet_titles(view: DayView) -> dict[str, list[str]]:
 def taste_options(session: Session, senior_id: str, ref: str, day: date) -> list[ZoneTasteOption]:
     view = read_day(session, senior_id, day)
     r = resolve(session, senior_id, ref)
-    slots = plan_of(session, view, r, None)
+    return options_of(view, r, plan_of(session, view, r, None))
+
+
+def options_of(view: DayView, r: Ref, slots: list[Slot]) -> list[ZoneTasteOption]:
+    """그날 방송·지금 편성(slots)으로 고를 수 있는 더하기(deeper)·넓히기(wider) 세부 주제. DB 를 안 읽음."""
     today = _facet_titles(view)
     enough = {f for f, ts in today.items() if len(ts) >= config.FORK_MIN_ITEMS}
     mins: dict[str, float] = {}

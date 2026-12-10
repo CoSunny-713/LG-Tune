@@ -615,6 +615,12 @@ export interface components {
              * @description 예매처 (KOPIS 상세 relates)
              */
             sellers?: components["schemas"]["ConcertSeller"][];
+            /**
+             * Poster
+             * @description 공연 포스터 주소 (KOPIS 상세 poster, 샘플이면 빈 글자)
+             * @default
+             */
+            poster: string;
         };
         /** ConcertSeller */
         ConcertSeller: {
@@ -753,6 +759,19 @@ export interface components {
             /** Videos */
             videos: components["schemas"]["DemoVideo"][];
         };
+        /** ExerciseDay */
+        ExerciseDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Minutes
+             * @description 그날 따라 본 운동 방송 분 (5분 미만 시청은 뺌, 안 본 날 0)
+             */
+            minutes: number;
+        };
         /** ExerciseRecord */
         ExerciseRecord: {
             /**
@@ -764,6 +783,11 @@ export interface components {
             minutes: number;
             /** Titles */
             titles: string[];
+            /**
+             * Week
+             * @description 최근 7일 날짜순 (도장 줄)
+             */
+            week?: components["schemas"]["ExerciseDay"][];
         };
         /** ExerciseResponse */
         ExerciseResponse: {
@@ -856,6 +880,12 @@ export interface components {
             recipe_url: string;
             /** Sources */
             sources?: components["schemas"]["FeatureSource"][];
+            /**
+             * Image
+             * @description 사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소
+             * @default
+             */
+            image: string;
         };
         /** FeatureEpisode */
         FeatureEpisode: {
@@ -916,6 +946,12 @@ export interface components {
              * @description 이 이름이 나온 출처 (없으면 저장 안 함)
              */
             sources?: components["schemas"]["FeatureSource"][];
+            /**
+             * Image
+             * @description 사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소
+             * @default
+             */
+            image: string;
         };
         /** FeaturePrefs */
         FeaturePrefs: {
@@ -1031,6 +1067,12 @@ export interface components {
              * @default AI 정리
              */
             label: string;
+            /**
+             * Image
+             * @description 사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소
+             * @default
+             */
+            image: string;
         };
         /** HobbyRequest */
         HobbyRequest: {
@@ -1159,6 +1201,12 @@ export interface components {
              * @description 장보기 목록 카카오톡으로 보내기 본문
              */
             share_text: string;
+            /**
+             * Image
+             * @description 사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소
+             * @default
+             */
+            image: string;
         };
         /** SavedPlace */
         SavedPlace: {
@@ -1189,6 +1237,12 @@ export interface components {
              * @description 이 이름이 나온 출처 (없으면 저장 안 함)
              */
             sources?: components["schemas"]["FeatureSource"][];
+            /**
+             * Image
+             * @description 사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소
+             * @default
+             */
+            image: string;
             /** Id */
             id: number;
             /**
@@ -1333,7 +1387,7 @@ export interface components {
              * Intent
              * @enum {string}
              */
-            intent: "zone_on" | "more_like" | "other_mood" | "exclude" | "go_back" | "help" | "caption" | "where" | "recipe" | "volume" | "channel" | "home" | "screen_back";
+            intent: "zone_on" | "more_like" | "other_mood" | "exclude" | "go_back" | "help" | "caption" | "where" | "recipe" | "volume" | "channel" | "home" | "screen_back" | "next_program" | "other_now" | "zone_side" | "save" | "share";
             /**
              * Zone Ref
              * @description zone_on 일 때 틀 ZONE (theme:trot | zone:3)
@@ -1343,9 +1397,14 @@ export interface components {
             zone_name?: string | null;
             /**
              * Value
-             * @description caption 켜기·끄기(on|off), volume·channel 올리기·내리기(up|down)
+             * @description caption 켜기·끄기(on|off), volume·channel 올리기·내리기(up|down), channel 번호로(set)
              */
-            value?: ("on" | "off" | "up" | "down") | null;
+            value?: ("on" | "off" | "up" | "down" | "set") | null;
+            /**
+             * Number
+             * @description channel set 일 때 채널 번호 (app/zone/channels.py 시연 채널표, 확인 화면 tvChannel)
+             */
+            number?: number | null;
             /**
              * Press
              * @description 리모컨 버튼으로 되는 일이면 TVRemote.press 에 넣을 값 (volUp·volDown·chUp·chDown·home·back)
@@ -1367,6 +1426,11 @@ export interface components {
              * @description 화면이 이어서 부를 우리 API (없으면 화면 안에서 처리)
              */
             api?: string | null;
+            /**
+             * Group
+             * @description 목적 5묶음 (틀기·바꾸기 · 이 방송 더 알기 · 내 편성 맞추기 · TV 조작 · 도움). 안내·온보딩용
+             */
+            group?: string | null;
         };
         /** VoiceRequest */
         VoiceRequest: {

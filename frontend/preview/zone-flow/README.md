@@ -16,6 +16,7 @@
 | `TVRemote.press("mic")` | 음성 예시 목록 열기/닫기 (시연용) |
 | `TVRemote.press("end")` | 03 재생 화면에서 '방송 끝까지 보기'. ZONE 방송이면 1시간 넘는 방송을 끝까지 본 셈 → 07 이 저절로 뜸 (그날 이미 고름·'그대로 보기'·무응답 2번·'묻지 않기'면 안 뜨고 다음 ZONE 방송) |
 | `TVRemote.press("volUp" \| "volDown" \| "chUp" \| "chDown")` | 음량 +/− (한 번 = 1칸, 0~100, 오른쪽 음량 표시 + 시연 영상 소리도 같이) · 채널 ▲▼ (아래 채널 표의 다음·이전 방송을 바로 틀고 위에 `CH 번호` 띠, 어느 화면에서 눌러도 03 으로). 음성 "소리 키워줘"(press 를 count 번)도 같은 길. 숫자 채널 버튼은 안 만듦. 진짜 TV 음량·셋톱 채널은 장치 연동 몫 |
+| `TVRemote.channel(7)` | 채널 번호로 바로 (아래 채널 표). 음성 "7번 틀어줘" 응답의 `number`. 표에 없는 번호(1~999)도 그 번호로 틀고 방송은 예시 방송 중 하나(번호마다 같은 방송) |
 | `TVRemote.say("홈 화면 보여줘")` | 음성 명령. 문장은 `TVRemote.state().voice` 목록과 같아야 함 (없으면 `false`) |
 | `TVRemote.state()` | 지금 상태 (아래 2절) |
 | `TVRemote.subscribe(fn)` | 화면이 바뀔 때마다 `fn(state)`. 폰 화면을 TV 와 맞출 때. 돌려받은 함수를 부르면 해제 |
@@ -24,9 +25,11 @@
 ```js
 tvWindow.postMessage({ tvRemote: "ok" }, "*");            // 버튼
 tvWindow.postMessage({ tvSay: "홈 화면 보여줘" }, "*");      // 음성
+tvWindow.postMessage({ tvChannel: 7 }, "*");                 // 채널 번호
 new BroadcastChannel("tv-remote").postMessage({ tvRemote: "down" });  // 같은 브라우저 다른 탭
 ```
-진짜 휴대폰은 다른 기기라서 **폰 → (서버 중계: WebSocket 등) → TV 페이지에서 `TVRemote.press()`** 순서가 필요하다. 중계 서버는 아직 없음(리모컨 담당이 정함).
+진짜 휴대폰은 다른 기기라서 **폰 → (서버 중계: WebSocket 등) → TV 페이지에서 `TVRemote.press()`** 순서가 필요하다. 중계 = **팀 리모컨 저장소 [lgax-team2/remote-controller](https://github.com/lgax-team2/remote-controller)** 의 중계 서버만 씀(12/10 사용자). TV 화면 기본 주소 `wss://d3gg6c84ek76tu.cloudfront.net/relay`(release 와 같음). 로컬에서 그 저장소 `pnpm relay`(8787)를 띄웠으면 TV 주소 끝에 `?relay=ws://localhost:8787`, 폰 리모컨 앱은 `?server=ws://<PC IP>:8787`. 받는 모양은 팀원 앱의 `{"type":"remote.press","data":{"button"}}`. 우리 예비 중계(`/api/zones/relay`, `/voice/remote`)는 서버 코드만 남고 화면이 저절로 붙지 않음. 말하기 시험(`/voice/test`)은 같은 브라우저 TV 로만(BroadcastChannel).
+
 
 키보드: 방향키 · Enter(확인) · Esc(뒤로) · H(홈) · M(마이크). webOS 리모컨 '뒤로'(keyCode 461)도 뒤로.
 
@@ -49,32 +52,37 @@ new BroadcastChannel("tv-remote").postMessage({ tvRemote: "down" });  // 같은 
 
 ## 3. 화면별 키
 
-공통: 방향키 = `grid` 안에서 포커스 이동 (줄 끝에서 멈춤, 위·아래 줄로 가면 같은 칸 번호 근처) · 확인 = 포커스 칸 실행 · 홈 = 04 홈 (01~02 설정 중·광고 중엔 안 됨).
+공통: 방향키 = `grid` 안에서 포커스 이동 (줄 끝에서 멈춤, 위·아래 줄로 가면 같은 칸 번호 근처) · 확인 = 포커스 칸 실행 · 홈 = 04 홈 (광고 중엔 안 됨. 처음 설정 중에 누르면 설정을 건너뛰고 홈). 처음 설정은 페이지를 새로 고칠 때(첫 진입)와 '처음으로' 버튼 때만 나옴 (12/10).
 
 | 화면 | 포커스 칸 (`grid`) | 확인 | 뒤로 | 실제 API (이 브랜치) |
 | --- | --- | --- | --- | --- |
 | s01 장르 고르기 (필수) | `g0`~`g7` (4개씩 2줄) · `next` | 장르 켜기/끄기 · 다음(1개 이상) | 없음 | 관심사 저장 API 아직 없음 |
-| s01b 최근 본 프로그램 | `p0`~ (3개씩) · `skip` `next` | 고르기 · 건너뛰기 · 다음 | s01 | 〃 |
-| s02 플랫폼 | `pl0`~`pl4` · `make` | 켜기/끄기 · 만들기 → 03 | s01b | 〃 |
-| s03 자동 재생 | 정보 띠가 보일 때 `more3` `mp3` (오늘 취향을 고른 ZONE 방송 중이면 앞에 `undo3`) | 정보 띠가 숨어 있으면 아무 키나 → 띠 + `more3` 포커스. `more3` 이 방송 더 보기 → fx(지금 방송 주제 칸, 그 방송 이름으로) · `mp3` My Point → s10 · `undo3` 되돌리기 | 정보 띠 숨기기 | 평소 `GET /api/schedules/{senior_id}` (팀 하루표). ZONE 방송 중이면 띠에 그 ZONE 편성 `GET /api/zones/{senior_id}/{ref}` — `items[].changed` 칸은 색 + '바뀜' 글자, 되돌리기 `POST …/taste/undo` (되돌리기 자리는 추천안, 확정 전) |
+| s01b 최근 본 프로그램 | `p0`~ (3개씩) · `skip` `next` | 고르기 · 건너뛰기 → 03 · 내 방송국 만들기 → 03 | s01 | 〃 |
+| s02 플랫폼 | (흐름에서 빠짐, 12/10 사용자. 코드는 남김) | | | |
+| s03 자동 재생 | 정보 띠가 보일 때 `more3` `mp3` (오늘 취향을 고른 ZONE 방송 중이면 앞에 `undo3`) | 정보 띠가 숨어 있으면 아무 키나 → 띠 + `more3` 포커스. `more3` 이 방송 더 보기 → fx(지금 방송 주제 칸, 그 방송 이름으로) · `mp3` My Point → s10 · `undo3` 되돌리기 | 정보 띠가 보이면 숨기기, 숨어 있으면 온 화면으로: ZONE 방송 → s06 그 ZONE · 편성표에서 튼 방송 → s05 · 그 밖(처음 설정 뒤 자동 재생·홈에서 시청) → s04 (12/10) | 평소 `GET /api/schedules/{senior_id}` (팀 하루표). ZONE 방송 중이면 띠에 그 ZONE 편성 `GET /api/zones/{senior_id}/{ref}` — `items[].changed` 칸은 색 + '바뀜' 글자, 되돌리기 `POST …/taste/undo` (되돌리기 자리는 추천안, 확정 전) |
 | s04 홈 | `nz` `nt` `nmic` · `watch` `sched` · `all` · ZONE 타일 `z2`(오늘 뭐 먹지?) `z1`(훌쩍 떠나고 싶은 오후) `z0`(그 시절 우리가 사랑한 방송) `z3`(주말에 뭐 배워볼까?) (조합 ZONE 더하면 `znew` 맨 앞) · `resume` | ZONE 탐색 · 내 취향 관리 · 지금 시청 · 편성표 · 추천 ZONE · ZONE 열기 · 이어보기 | s03 | `GET /api/zones/{senior_id}?at=` |
 | s05 전체 편성표 | `watch` · `l0`~`l4` | 그 방송 재생 → 03 | s04 | `GET /api/schedules/{senior_id}` |
-| s06 ZONE | `start` `fork` `more` · `c0`~ | ZONE 방송 시작 · 취향 더하기·넓히기 · 이 ZONE 기능 → fx · 그 방송 재생 | s04 | `GET /api/zones/{senior_id}/{ref}?at=` |
-| fx ZONE 기능 | `t0`~`t6` (기능 칸) · `a0`~ (결과에 딸린 동작) · `share` `close` (미리 보기 중엔 `pclose`) | 기능 바꾸기 · 레시피·인원수·장소 저장·지우기·다른 방송 · 카카오톡 문구 미리 보기 · 닫기 | 미리 보기 닫기, 아니면 s06 | 아래 '확인 화면이 부르는 ZONE 기능 API' |
+| s06 ZONE | `start` `fork` `more` · `c0`~ (요리 ZONE 은 `more` 없음, 12/10 사용자) | ZONE 방송 시작 · 취향 더하기·넓히기 · 이 ZONE 기능 → fx · 그 방송 재생 | s04 | `GET /api/zones/{senior_id}/{ref}?at=` |
+| fx ZONE 기능 | `t0`~`t6` (기능 칸) · `c0`~ (장소 카드, 확인 = 담기) · `a0`~ (결과에 딸린 동작) · `lg` `share` `close` (미리 보기 중엔 `pclose`) | 기능 바꾸기 · 장소 담기 · 다음 순서·다른 음식·인원수·지우기·다른 방송 · LG 연동 미리 보기(Travel+·My Page) · LG 버디(가족 카카오톡) 문구 미리 보기 · 닫기 | 미리 보기 닫기, 아니면 s06 | 아래 '확인 화면이 부르는 ZONE 기능 API' |
 | s07 취향 더하기·넓히기 | `deeper` `wider` · `keep` (저절로 떴을 땐 + `skip7`) | 고르기 → 03 (다음 ZONE 방송, 띠에 바뀐 칸) · 그대로 · 건너뛰기 | 저절로 떴으면 건너뛰기와 같음, 아니면 s06 | 띄울지 `GET …/{ref}/taste/ask?program_id=&watched_min=` → `countdown_sec`(30) 동안 건너뛰기 버튼이 차오르고 다 차면 `POST …/taste {direction:"skip"}`. 고르기 `POST …/taste {direction}` |
 | s08 바뀐 편성 확인 | (흐름에서 빠짐, 12/8 밤) | 바뀐 칸은 03 띠에서 보여 줌 | | |
 | s09 추천 ZONE | `add` `later` | 내 ZONE 에 추가 → 06 · 나중에 → 04 | s04 | `POST /api/zones/{senior_id}/mix` · `…/mix/reject` |
-| s10 My Point (`adv` = 가고 싶은 곳 지도 보기 → fx 저장한 곳) | `save` `kakao` `close` · `adv` (미리 보기 중엔 `pclose`) | 장소면 왼쪽에 지도 + 저장하기 · 카카오톡으로 보내기(보낼 문구 미리 보기). 요리 방송이면 `save` = 레시피 정리, `kakao` = 장보기 문구 미리 보기 · 닫기 · 고급 기능 → 11 | 미리 보기 닫기, 아니면 s03 | 들어올 때 `GET …/features/where?title=<보던 방송>&theme=travel` · 저장 `POST …/features/places {name, program_id}` · 카카오톡 `GET …/features/places` 의 `share_text` (실제 전송 없음) |
+| s10 My Point (`adv` = 그 방송의 ZONE 들어가기 → 06. ZONE 없는 방송이면 레시피·가고 싶은 곳 지도 → fx) | `save` `kakao` `close` · `adv` (미리 보기 중엔 `pclose`) | 장소면 왼쪽에 지도 + 저장하기 · 카카오톡으로 보내기(보낼 문구 미리 보기). 요리 방송이면 `save` = 레시피 정리, `kakao` = 장보기 문구 미리 보기 · 닫기 · 고급 기능 → 11 | 미리 보기 닫기, 아니면 s03 | 들어올 때 `GET …/features/where?title=<보던 방송>&theme=travel` · 저장 `POST …/features/places {name, program_id}` · 카카오톡 `GET …/features/places` 의 `share_text` (실제 전송 없음) |
 | s11~s13 (AI 여행 플래너·이용권·ThinQ) | | **흐름에서 빠짐 (12/9 사용자: 여행 플래너 안 만듦 → '여기 어디야' 지도 + 가고 싶은 곳 저장).** 코드는 남아 있지만 가는 길 없음 | | |
 
-ZONE `ref`: `theme:food`(오늘 뭐 먹지?) · `theme:travel`(훌쩍 떠나고 싶은 오후) · `theme:memory`(그 시절 우리가 사랑한 방송, 트로트 포함) · `theme:culture`(주말에 뭐 배워볼까?) · 숨겨 두는 ZONE `theme:news`·`drama`·`variety`·`sports`·`exercise`·`animal`(바둑아, 이리 온! — 12/9 오후 동물) · 조합 ZONE 은 `zone:<번호>` (이름 예: 주말에 옛 동네로 떠나는 날). '묻지 않기' 설정은 `GET·PUT /api/zones/{senior_id}/settings`.
+ZONE `ref`: `theme:food`(오늘 뭐 먹지?) · `theme:travel`(훌쩍 떠나고 싶은 오후) · `theme:memory`(그 시절 우리가 사랑한 방송, 트로트 포함) · `theme:culture`(주말에 뭐 배워볼까?) · 숨겨 두는 ZONE `theme:news`·`drama`·`variety`·`sports`·`exercise`·`animal`(멍 때리기 좋은 멍멍 — 12/9 오후 동물) · 조합 ZONE 은 `zone:<번호>` (이름 예: 주말에 옛 동네로 떠나는 날). '묻지 않기' 설정은 `GET·PUT /api/zones/{senior_id}/settings`.
 화면 타일 순서 `z2 z0 z1 z3` 는 확인 화면 안 예시 데이터 순서라서 그렇고, 실제 앱은 API 가 준 `zones` 순서대로 그리면 된다.
 
-### 채널 표 (확인 화면 예시)
+### 채널 표 (시연용, 12/9)
 
-| CH | 5 | 7 | 9 | 11 | 13 | 15 |
-| --- | --- | --- | --- | --- | --- | --- |
-| 방송 | 동네 한 바퀴 | 한국인의 밥상 | 불후의 명곡 | 걸어서 세계속으로 | 나 혼자 산다 | 동물의 왕국 |
+`backend/app/zone/channels.py` 와 같은 표. 번호는 IPTV 지상파·종편 번호를 본뜬 것이라 실제 셋톱 번호와 다를 수 있다. 바꾸면 두 곳 다 고칠 것.
+
+| CH | 7 | 9 | 11 | 19 | 101 | 102 | 103 | 104 | 105 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 방송국 | KBS2 | KBS1 | MBC | TV조선 | LG Channels | LG Channels | LG Channels | LG Channels | LG Channels |
+| 방송 | 불후의 명곡 | 역사저널 그날 | 나 혼자 산다 | 미스터트롯3 | 추억의 콘서트 | 동물의 왕국 | 주말 텃밭 교실 | 그때 그 거리 | 손으로 만드는 하루 |
+
+번호로 바로 가기는 음성으로만 ("7번 틀어줘", "엠비씨로 돌려", "KBS2 틀어줘"). 음성 API 응답 `actions[0]` 이 `intent:"channel", value:"set", number:7` → `TVRemote.channel(7)`. 12/10 사용자: 어느 번호를 말하든 그 채널로(1~999). 표에 없는 번호는 `CH 23` 띠 + 예시 방송 중 하나, 방송국 이름만 아는 채널(5 SBS·13 EBS·15 JTBC·16 MBN·17 tvN·18 채널A, 시연용 번호)도 같음. 숫자 패드는 안 만듦.
 
 직접 돌린 채널이라 ZONE 방송이 아님(`fromZone=false`) → 12/1 결정대로 그 시간대 자동 편성은 멈추고, 끝날 때쯤 예고 띠로 하루표 복귀.
 
@@ -85,22 +93,70 @@ ZONE `ref`: `theme:food`(오늘 뭐 먹지?) · `theme:travel`(훌쩍 떠나고 
 
 | 기능 칸 | 부르는 API |
 | --- | --- |
-| 레시피·장보기 | `GET …/features/where?title=&theme=food` → 음식 고르면 `POST …/features/recipe {dish, program_id, servings?}` (일반 요리법 + 장보기 `share_text`) |
+| 레시피·장보기 | `GET …/features/where?title=&theme=food` → 첫 음식 레시피를 바로 `POST …/features/recipe {dish, program_id, servings?}` (일반 요리법 + 장보기 `share_text`) |
 | 가고 싶은 곳 | `GET …/features/where?title=&theme=travel` → `POST …/features/places` · `GET …/features/places` · `DELETE …/features/places/{id}` |
 | 최애·공연 | `GET …/features/favorites` · `GET …/features/concerts` · `GET·PUT …/features/prefs` (가수 정하기) |
 | 취미 가이드 | `POST …/features/hobby {topic}` |
 | 문화 탐방 | `GET …/features/culture-note?title=&theme=culture` (+ 장소 저장) |
 | 팬 캘린더 · 운동 기록 | `GET …/features/fan-calendar` · `GET …/features/exercise` |
 
+**12/10 방송 중 ZONE 사이드바 = ZONE 입구만** (사용자 정정: 기능까지 다 띄우면 보기 피곤 → 사이드바엔 ZONE 들어가는 칸만, 레시피 등 기능은 ZONE 안에서). 여는 법: 03 에서 **확인 두 번 빠르게(0.5초 안)** (당장은 이 방식, 바뀔 수 있음) 또는 정보 띠 '✦ 이 방송 더 보기'. 확인 한 번 = 정보 띠(편성)는 원래대로. 위 = 지금 방송의 ZONE 큰 카드(요리 방송 → '오늘 뭐 먹지?', 이름만. 안에 든 기능 줄은 넣지 않음), 아래 = 나의 ZONE 나머지. 포커스 id `sz0`~ (위에서부터). 확인 = 그 ZONE 화면 06 (뒤로 = 방송), 사이드바 뒤로 = 닫기(두 번 눌러 열었으면 방송만, 버튼으로 열었으면 정보 띠). 드라마·예능은 추억 ZONE, 뉴스·동물 등 ZONE 없는 방송은 '아직 나의 ZONE에 없는 방송' 한 줄 + ZONE 목록.
+
+**12/10 음성 "저게 뭐야?" → My Point → ZONE**: 서버 음성 `where` 가 "저게/저거/이게 뭐야(머여)", "저 음식 뭐야", "마이 포인트"도 알아들음(가리키는 말 + 뭐, 짧은 말만. "자막이 뭐야"·"가수 이름이 뭐야"는 아님) → My Point(10). My Point 맨 아래 `adv` = '{그 방송의 ZONE} 들어가기 ›' → 06 (포커스는 ZONE 기능 버튼, 뒤로 = My Point). ZONE 없는 방송이면 전처럼 레시피·지도.
+
+**12/10 음성 목적 5묶음 + 새 뜻 5개** (사용자 결정): 서버 응답 `actions[].group` = 틀기·바꾸기 / 이 방송 더 알기 / 내 편성 맞추기 / TV 조작 / 도움. 새 뜻 → 이 화면의 VOICE 문장(같은 뜻이면 서버 `match` 로 이 문장이 옴):
+
+| 서버 뜻 | 이 화면 문장 | 하는 일 |
+| --- | --- | --- |
+| `next_program` | 다음 방송 틀어줘 | 편성표 다음 방송 (전부터 있던 문장, 이제 서버도 알아들음) |
+| `other_now` | 이거 말고 딴 거 볼래 | 같은 시각 다른 방송, **이번 칸만** (하루표 그대로). "딴 거·다른 거"는 이쪽, "분위기·느낌" 말하면 `other_mood` |
+| `zone_side` | 이거 더 보여줘 | 03 에서 이 방송의 ZONE 사이드바. "이런 거 더"처럼 종류를 말해야 `more_like`(취향 더하기) |
+| `save` | 담아 줘 | 기능 화면 = 고른 카드(없으면 첫 카드) 담기 · My Point = 저장(요리면 레시피 정리) · 03 = My Point 열고 같은 버튼 |
+| `share` | 가족한테 보내 줘 | 기능 화면 = LG 버디 미리 보기 · My Point = 카카오톡 버튼 · 03 = My Point 열고 같은 버튼 |
+| `help` | 뭐라고 말하면 돼? / 지금 뭐 해? | 온보딩 3문장 안내 / 지금 방송 이름 (안내 글만) |
+
+"안 들려"·"크게 해 줘"(소리 낱말 없음)는 `volume:up` 되묻기. 온보딩 3문장 = “요리 틀어줘” · “저게 뭐야?” · “소리 키워줘” (`voice.EXAMPLES`).
+
+**12/10 기능 화면 모양** (글자 목록 → 한눈에): 맨 위 `내 취향` 한 줄(왜 이걸 보여 주는지) + 기능마다 그림.
+
+| 기능 칸 | 화면 | LG 연동 자리 (지금은 미리 보기만) |
+| --- | --- | --- |
+| 레시피·장보기 | 음식 사진 크게 + 재료 칩(그대로 장보기 목록) + 순서 3개씩 | LG 버디로 가족에게 장보기 부탁 |
+| 가고 싶은 곳 | 방송 속 장소 사진 카드(확인 = 담기) + 우리나라 지도 그림에 담은 곳 번호 핀 · 모아 보기 | LG Travel+ (여행 영상·가기 좋은 때) · LG 버디 |
+| 최애·공연 | 최애 방송 포스터 카드 3장 + 공연 티켓(D-day·장소·예매처, KOPIS 포스터 있으면 씀) | LG 버디로 예매 부탁 |
+| 취미 가이드 | 주제 그림 + 준비물 칩 + 순서 + 기록 팁 | — |
+| 문화 탐방 | 종이 수첩 카드 + 종류 도장(유적·전시), 오른쪽 '내 탐방 수첩' 도장 6칸 | LG Travel+ · LG 버디 |
+| 팬 캘린더 | 다음 경기 큰 카드 + 7일 달력 | webOS My Page 응원 팀 위젯 |
+| 운동 기록 | 이번 주 일수·분 + 7일 도장 줄 + 오늘 아침·저녁 운동 방송 | — |
+
+사진: API `image` 가 `sample:<이름>` 이면 이 파일에 든 예시 사진(실제 그곳·그 음식 사진 아님 → TV 밖 API 줄에 적음), 비어 있으면 주제 그림(직접 그린 SVG). 실제 서비스는 이 칸에 식약처 레시피 DB 완성 사진·한국관광공사 TourAPI 사진 주소를 넣으면 화면은 그대로. 지도 그림은 타일·인터넷 없이 그리는 한 장(해안선 대략, 울릉도·독도 포함) → 아래 OpenStreetMap 지도는 이제 My Point(10)만 씀.
+
 음성 "이 레시피 정리해줘" = 지금 방송(요리가 아니면 예시 요리 방송)의 첫 음식 레시피를 바로 연 fx 화면 (`TVRemote.say`).
 
-**지도** (가고 싶은 곳 · 문화 탐방 · My Point): OpenStreetMap 타일 그림(`https://tile.openstreetmap.org/{z}/{x}/{y}.png`, **API 키 필요 없음**)을 칸에 깔고 장소 좌표(`lat`·`lng`)에 번호 핀. 리모컨 화면이라 끌기·확대 없이 장소가 다 들어오는 한 장. 출처 표시 `© OpenStreetMap contributors` 필수, 타일 서버는 많이 쓰면 막히므로 시연용(실제 서비스는 자체·유료 타일 서버). 좌표는 지금 시연 샘플(시군청 근처 대략값)이라 같은 시군 장소는 핀이 옆으로 나란히 꽂힘. 실제 좌표는 `ZONE_GEOCODER=nominatim`(역시 키 없음)으로 켬.
+**지도** (My Point): OpenStreetMap 타일 그림(`https://tile.openstreetmap.org/{z}/{x}/{y}.png`, **API 키 필요 없음**)을 칸에 깔고 장소 좌표(`lat`·`lng`)에 번호 핀. 리모컨 화면이라 끌기·확대 없이 장소가 다 들어오는 한 장. 출처 표시 `© OpenStreetMap contributors` 필수, 타일 서버는 많이 쓰면 막히므로 시연용(실제 서비스는 자체·유료 타일 서버). 좌표는 지금 시연 샘플(시군청 근처 대략값)이라 같은 시군 장소는 핀이 옆으로 나란히 꽂힘. 실제 좌표는 `ZONE_GEOCODER=nominatim`(역시 키 없음)으로 켬.
 
 `title=` 는 편성표 id 대신 방송 이름: 편성표에 있으면 그날 회차, 없으면(확인 화면 예시 방송) 저장 안 하는 임시 방송으로 회차 정보를 찾고 `program_id = title:<주제>:<날짜>:<이름>` 을 돌려준다. 이 id 로 레시피·장소 저장을 그대로 부르면 된다.
 
 ## 4. 백엔드 API 모양
 
 `contracts/openapi.json` (자동 생성) · `frontend/src/shared/api/rest.ts` 의 `Zone*` 타입. 자세한 설명은 `docs/명세.md` 5절, 코드는 `backend/app/zone/api.py`.
+
+### 편성표는 엔진 결과 (12/10, `backend/app/zone/tvplan.py`, 확인 화면 전용이라 openapi 밖)
+
+백엔드가 이 화면을 내줄 때(`/api/zones/{id}/voice/tv`)만. 파일·Vercel 로 열거나 서버가 실패하면 예전 고정 예시 그대로.
+
+| 언제 | 부르는 것 | 화면 |
+| --- | --- | --- |
+| 열 때 | `GET /api/zones/{id}/tv/setup` | 처음 설정 2단계 후보 = 고른 장르의 그날 편성표 프로그램 |
+| 열 때 · 2단계 들어갈 때(미리) · 설정 끝 | `POST /api/zones/{id}/tv/plan` `{genres, series, clock}` | 처음 편성(03)·확인 정보 띠·홈 큰 화면·전체 편성표(05)·ZONE 편성(06)·취향 더하기/넓히기(07·08·'바뀜')·추천 조합(09)·채널 ▲▼ |
+
+- 처음 설정만 마친 새 어르신(기록 0, 고른 장르·프로그램 = 첫날 정보)을 요청 안에서만 만들어 **팀 v2 엔진**(load_inputs → build_plan)에 넣음. DB 에 아무것도 안 씀
+- 시각 = 시연일(12/1) + 지금 시각. 주소에 `?clock=19:30` 을 붙이면 그 시각으로 (리허설용)
+- 채널 ▲▼ · 음성 번호 = DB 채널표(번호순 216개)와 그 시각 방송. 왼쪽 위 `CH 번호`·방송·시간, 오른쪽 위 방송사
+- 사진은 엔진에 없어 주제·장르별 그림. 칸별 고른 이유는 TV 에 안 띄움(관리자용). 긴 제목은 13자로 줄임
+- **채널 띠 · ZONE 출처 (12/10)**: 편성표·ZONE·채널 ▲▼로 방송이 바뀌어 틀릴 때마다 위에 4초 — 왼쪽 위 `CH 번호`(LG 채널·유튜브·광고 칸이면 그 이름)·방송·시각, 오른쪽 위 방송사(LG 채널이면 '무료 · 광고'). ZONE 편성은 팀 ZONE 자동 편성(`service.timeline` 길: 적합한 실시간 → LG채널·유튜브 채우기 → 광고, 팀 PR 58) 그대로. 카드 3칸은 광고를 빼고, LG 채널 칸이 뒤에 있으면 세 번째 칸으로 당겨 보임. 유튜브·광고 칸은 그 영상(`embed_url`)을 그대로 틂. '샘플' 글자는 TV 에 안 띄움. 조합 ZONE 제안(09)은 실시간만.
+- **시연용 빨리 감기 (진행자만, 키보드)**: `Shift+F` = 3일 뒤로(한 번 더 = 6일) · `Shift+R` = 되돌리기. 리모컨·TV 에 단추 없음.
+  고른 취향 + 시연 중 8초 넘게 본 방송(+지금 보는 방송)을 씨앗으로 서버가 가상 시청 기록을 규칙으로 만들어(`days_after`, `watched`) 팀 엔진·ZONE 취향을 다시 돌림 → 전/후 편성을 나란히 보여 주고 확인 = 바뀐 편성. 같은 입력이면 같은 기록, DB 저장 없음
 
 ## 5. 음성 (눌러서 말하기) 연결
 
@@ -158,7 +214,7 @@ ANTHROPIC_API_KEY=sk-ant-...
 
 ## 6. 시연용 대체 영상 (유튜브 · 실제 방송 아님)
 
-방송 신호가 없어서 03 재생 화면은 그림이었다. 이제 편성 칸을 틀면 **같은 장르의 유튜브 공식 채널 영상**이 그 자리에서 재생된다 (딥링크: 영상 ID + 시작 초). 화면 오른쪽 위에 늘 "시연용 대체 영상 · 실제 방송 아님"과 출처 채널이 뜬다.
+방송 신호가 없어서 03 재생 화면은 그림이었다. 이제 편성 칸을 틀면 **같은 장르의 유튜브 공식 채널 영상**이 그 자리에서 재생된다 (딥링크: 영상 ID + 시작 초). TV 화면 위 "시연용 대체 영상 · 실제 방송 아님" 표시는 12/10 사용자 요청으로 뺐다 (영상 제목·출처 채널은 TV 화면 아래 줄에 계속 나옴).
 
 | 무엇 | 어디 |
 | --- | --- |

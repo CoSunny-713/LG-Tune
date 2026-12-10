@@ -1,0 +1,599 @@
+"""확인 화면(frontend/preview/zone-flow) 전용: 처음 설정에서 고른 취향 → 팀 엔진 하루표 + ZONE 편성을 한 번에.
+
+GET  /api/zones/{viewer}/tv/setup?date=    처음 설정 2단계 '최근 재미있게 본 프로그램' 후보 (고른 장르마다, 그날 편성표에 있는 것)
+POST /api/zones/{viewer}/tv/plan           {genres: [처음 설정 장르 이름], series: [series_key], date?, clock?: "HH:MM"}
+                                           → 하루표(팀 v2) · ZONE 편성 · 취향 더하기/넓히기 결과 · 조합 ZONE 편성
+
+- 처음 설정만 마친 새 어르신(시청 기록 0, 첫날 정보 seed_prefs = 고른 장르·프로그램)을 이 요청 안에서만 만들어
+  팀 v2 엔진에 그대로 넣는다. DB 에는 아무것도 안 쓴다: seniors 줄은 세션에만 올렸다가 빼고(INSERT 없음),
+  팀 make_schedule 은 plan_items 를 저장하므로 부르지 않고 같은 계산(load_inputs → build_plan → make_reason)만 부른다.
+- DB 는 한 번만 읽는다 (팀 DB 왕복이 느려서): load_inputs 한 번으로 하루표와 ZONE 후보를 같이 만든다.
+- 확인 화면 전용이라 API 약속(contracts · openapi) 밖 (include_in_schema=False). 실제 앱은 관심사 저장 + /api/schedules · /api/zones.
+"""
+
+import datetime as dt
+import hashlib
+import json
+import random
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import replace
+from datetime import date, datetime, time, timedelta
+from itertools import combinations
+from types import SimpleNamespace
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session, make_transient_to_detached
+
+from ..api.schedules import DEMO_DATE, get_session  # 팀 하루표 API 의 DB 연결 그대로 (읽기만)
+from ..engine.genres import genres_of
+from ..engine_v2.planner import build_plan
+from ..engine_v2.profile import build_profile
+from ..engine_v2.reason import make_reason
+from ..engine_v2.service import load_inputs
+from ..models.db import Channel, LgContent, Program, Senior, WatchLog
+from . import fill, mix, taste
+from .planner import Signal, Slot, build
+from .reader import DayView, view_of
+from .service import Ref, block_item, change_of, options_of, recent_videos
+from .themes import BY_KEY, THEMES, in_theme, themes_of
+
+# 처음 설정 1단계 장르 8개 (확인 화면 GEN 과 같은 이름·순서) → (팀 편성표 장르 칸, ZONE 주제)
+# 장르 칸은 seed_prefs.genres 로 팀 엔진에 들어감. 편성표 장르 칸에 없는 취향(여행·기행 등)은 ZONE 주제로만 잡히므로,
+# 프로그램을 안 고르면 그 장르 후보 맨 위 2개를 첫날 정보 series 에 대신 넣는다 (TOP_FOR_THEME_ONLY).
+SETUP_GENRES: dict[str, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]] = {
+    # 이름: (편성표 장르 칸, ZONE 주제, 2단계 후보를 고를 때 먼저 볼 제목 낱말)
+    "요리·음식": (("요리",), ("food",), ("요리", "밥상", "레시피", "맛")),
+    "여행·기행": ((), ("travel",), ("여행", "기행", "세계")),
+    "트로트·가요": (("트로트", "가요"), ("memory",), ("트로트", "트롯", "가요", "노래", "콘서트", "무대")),
+    "옛 드라마·추억": (
+        ("드라마", "사극"),
+        ("memory", "drama"),
+        ("전원일기", "대장금", "허준", "추억", "명작", "사극"),
+    ),
+    "동네·사람 이야기": (
+        ("다큐",),
+        ("travel",),
+        ("동네", "마을", "고향", "시장", "이웃", "인간극장", "사람"),
+    ),
+    "예능": (("예능",), ("variety",), ()),
+    "자연·풍경": (("다큐",), ("animal", "travel"), ("자연", "동물", "풍경", "숲", "바다", "산")),
+    "전통·민속": (("국악",), ("culture", "travel"), ("국악", "전통", "민속", "역사", "유산", "명인")),
+}
+SETUP_PER_GENRE = 4  # 2단계 후보 (장르마다)
+TOP_FOR_THEME_ONLY = 2
+MERGE_GAP = timedelta(minutes=10)
+SENIOR_PREFIX = "tvplan:"  # 이 요청 안에서만 있는 어르신 id (DB 에 없음)
+
+
+class TvItem(BaseModel):
+    program_id: str
+    title: str
+    series_key: str = ""
+    channel_id: str
+    channel_number: int | None = None
+    start: datetime
+    end: datetime
+    kind: str = Field(description="pick | fill | lg (팀 v2 하루표 · ZONE 은 ZoneItem.kind 그대로)")
+    reason: str = ""
+    genres: list[str] = []
+    themes: list[str] = Field(default=[], description="이 방송이 드는 ZONE 주제 (theme key)")
+    changed: bool = Field(default=False, description="취향 더하기·넓히기로 새로 들어온 칸")
+    # ZONE 칸 = 팀 ZONE 자동 편성(service.timeline · fill · ads) 의 ZoneItem 칸 그대로
+    source: str = Field(default="live", description="live · lgch · youtube · ad")
+    label: str = ""
+    embed_url: str | None = None
+    watch_url: str | None = None
+    sample: bool = False
+
+
+class TvTaste(BaseModel):
+    direction: str
+    facet: str
+    say: str
+    why: str
+    items: list[TvItem]
+
+
+class TvZone(BaseModel):
+    ref: str
+    key: str
+    name: str
+    sub: str
+    items: list[TvItem] = Field(description="clock 부터 남은 편성 (남은 게 없으면 그날 전체)")
+    deeper: TvTaste | None = None
+    wider: TvTaste | None = None
+
+
+class TvMix(BaseModel):
+    key: str = Field(description="조합 열쇠 (copy.json mixes 키와 같음, 예: memory+travel)")
+    items: list[TvItem]
+
+
+class TvChannel(BaseModel):
+    number: int
+    channel_id: str
+    name: str = Field(description="방송사 이름 (channels.name)")
+    now: TvItem | None = Field(description="clock 에 방송 중 (없으면 그 채널의 다음 방송)")
+    next: TvItem | None = None
+
+
+class TvPlanRequest(BaseModel):
+    genres: list[str] = Field(default=[], description="처음 설정 1단계에서 고른 장르 이름 (SETUP_GENRES)")
+    series: list[str] = Field(default=[], description="처음 설정 2단계에서 고른 프로그램 series_key")
+    date: dt.date | None = None
+    clock: str | None = Field(
+        default=None, pattern=r"^\d{2}:\d{2}$", description="지금 시각 (시연일에 맞춰 씀)"
+    )
+    days_after: int = Field(
+        default=0, ge=0, le=7, description="시연용 빨리 감기: 이만큼 써 본 뒤의 오늘 (가상 시청 기록)"
+    )
+    watched: list[str] = Field(
+        default=[], description="시연 중 실제로 튼 방송의 series_key (빨리 감기 기록의 씨앗)"
+    )
+
+
+class TvLog(BaseModel):
+    date: str
+    title: str
+    series_key: str
+    minutes: float
+    themes: list[str]
+
+
+class TvPlanResponse(BaseModel):
+    date: str
+    at: datetime | None
+    seed: dict[str, list[str]] = Field(description="팀 엔진에 넣은 첫날 정보 (seed_prefs)")
+    themes: list[str] = Field(description="고른 장르로 정한 ZONE 주제 순서 (홈 타일 순서)")
+    day: list[TvItem] = Field(description="팀 v2 하루표 그날 전체")
+    now_index: int | None = Field(description="day 에서 clock 에 방송 중인(없으면 다음) 칸")
+    zones: list[TvZone]
+    mixes: list[TvMix]
+    suggest: str | None = Field(description="추천 조합 ZONE 열쇠 (09)")
+    channels: list[TvChannel] = Field(description="DB 채널 번호순 + 그 시각 방송 (채널 ▲▼ · 번호로 틀기)")
+    history: list[TvLog] = Field(
+        default=[], description="빨리 감기로 만든 가상 시청 기록 (days_after > 0 일 때)"
+    )
+
+
+class TvSetupProgram(BaseModel):
+    title: str
+    series_key: str
+    channel_id: str
+    genres: list[str]
+    themes: list[str]
+
+
+class TvSetupGenre(BaseModel):
+    label: str
+    genres: list[str]
+    themes: list[str]
+    programs: list[TvSetupProgram]
+
+
+class TvSetupResponse(BaseModel):
+    date: str
+    genres: list[TvSetupGenre]
+
+
+# ── 처음 설정 후보 ──
+
+
+def _day_programs(session: Session, day: date) -> list[Program]:
+    start = datetime.combine(day, time.min)
+    numbered = {c.id for c in session.scalars(select(Channel)) if c.number is not None}
+    rows = session.scalars(
+        select(Program)
+        .where(Program.start >= start, Program.start < datetime.combine(day, time.max))
+        .order_by(Program.start, Program.id)
+    )
+    return [p for p in rows if p.channel_id in numbered]
+
+
+def _candidates(programs: list[Program], label: str) -> list[TvSetupProgram]:
+    """그 장르의 프로그램: 제목 낱말 > 편성표 장르 > ZONE 주제 순으로 맞는 것 먼저, 같으면 그날 여러 번 하는 것."""
+    genres, keys, words = SETUP_GENRES[label]
+    found: dict[str, list[Any]] = {}  # series_key → [맞은 정도, 횟수, 첫 방송]
+    for p in programs:
+        t = p.title.replace(" ", "")
+        hit = (
+            4 * any(w in t for w in words)
+            + 2 * bool(set(genres_of(p)) & set(genres))
+            + any(in_theme(BY_KEY[k], p) for k in keys)
+        )
+        if not hit:
+            continue
+        row = found.setdefault(p.series_key, [0, 0, p])
+        row[0] = max(row[0], hit)
+        row[1] += 1
+    ranked = sorted(found.values(), key=lambda r: (-r[0], -r[1], r[2].start, r[2].title))
+    out: list[TvSetupProgram] = []
+    for _, _, p in ranked:
+        if any(x.title == p.title for x in out):
+            continue
+        out.append(
+            TvSetupProgram(
+                title=p.title,
+                series_key=p.series_key,
+                channel_id=p.channel_id,
+                genres=genres_of(p),
+                themes=themes_of(p),
+            )
+        )
+        if len(out) == SETUP_PER_GENRE:
+            break
+    return out
+
+
+def setup_candidates(session: Session, day: date) -> TvSetupResponse:
+    programs = _day_programs(session, day)
+    return TvSetupResponse(
+        date=day.isoformat(),
+        genres=[
+            TvSetupGenre(label=label, genres=list(g), themes=list(k), programs=_candidates(programs, label))
+            for label, (g, k, _) in SETUP_GENRES.items()
+        ],
+    )
+
+
+# ── 하루표 + ZONE ──
+
+
+@contextmanager
+def new_senior(session: Session, senior_id: str, seed: dict[str, list[str]]) -> Iterator[Senior]:
+    """처음 설정만 마친 어르신을 세션에만 올린다 (INSERT 없음). 팀 load_inputs 의 session.get 이 이 줄을 찾는다."""
+    s = Senior(
+        id=senior_id,
+        name="처음 설정 어르신",
+        age=75,
+        wake_time="06:00",
+        sleep_time="22:00",
+        pref_source="child",
+        seed_prefs=seed,
+        family_picks=[],
+    )
+    make_transient_to_detached(s)  # '이미 저장된 줄'로 취급 → 바뀐 게 없어 flush 때 아무것도 안 씀
+    session.add(s)
+    try:
+        yield s
+    finally:
+        session.expunge(s)
+        session.rollback()
+
+
+def seed_of(session: Session, req: TvPlanRequest, day: date) -> tuple[dict[str, list[str]], list[str]]:
+    """처음 설정 → (팀 엔진 첫날 정보 seed_prefs, ZONE 주제 순서)."""
+    labels = [g for g in req.genres if g in SETUP_GENRES]
+    genres = list(dict.fromkeys(g for label in labels for g in SETUP_GENRES[label][0]))
+    themes = list(dict.fromkeys(k for label in labels for k in SETUP_GENRES[label][1]))
+    series = list(dict.fromkeys(req.series))
+    theme_only = [label for label in labels if not SETUP_GENRES[label][0]]
+    if theme_only and not series:
+        programs = _day_programs(session, day)
+        for label in theme_only:
+            series += [p.series_key for p in _candidates(programs, label)[:TOP_FOR_THEME_ONLY]]
+    return {"series": list(dict.fromkeys(series)), "cast": [], "genres": genres}, themes
+
+
+def _item(
+    p: Any, number: int | None, kind: str, reason: str, changed: bool = False, row: Any = None
+) -> TvItem:
+    """p = 방송(Program) 또는 LG 콘텐츠(장르·주제를 읽음). row = 시각·채널이 있는 줄 (하루표 Entry, 없으면 p)."""
+    row = row or p
+    return TvItem(
+        program_id=getattr(row, "program_id", None) or row.id,
+        title=row.title,
+        series_key=getattr(p, "series_key", "") or "",
+        channel_id=getattr(row, "channel_id", "") or "",
+        channel_number=number,
+        start=row.start,
+        end=row.end,
+        kind=kind,
+        reason=reason,
+        genres=genres_of(p),
+        themes=themes_of(p),
+        changed=changed,
+    )
+
+
+def _slot_item(s: Slot, changed: bool = False) -> TvItem:
+    return _item(s.program, s.cand.channel_number, "pick", s.why, changed)
+
+
+def _no_overlap(items: list[TvItem]) -> list[TvItem]:
+    """팀 v2 하루표가 같은 시각에 고른 칸(pick)과 '채널 유지'(fill) 칸을 겹쳐 내는 때가 있어(샘플 DB 에서 확인),
+    화면에 한 줄로 그리려고 고른 칸을 남기고 겹친 칸을 뺀다. 엔진 결과는 그대로 두고 이 응답에서만.
+    같은 채널에서 같은 프로그램이 바로 이어지면(고른 칸 뒤 '채널 유지' 칸 등) 한 칸으로 합친다."""
+    out: list[TvItem] = []
+    for x in sorted(items, key=lambda i: (i.start, i.kind != "pick", i.end)):
+        if out and x.start < out[-1].end:
+            continue
+        last = out[-1] if out else None
+        if (
+            last
+            and x.title == last.title
+            and x.channel_id == last.channel_id
+            and x.start - last.end <= MERGE_GAP
+        ):
+            out[-1] = last.model_copy(update={"end": max(last.end, x.end)})
+            continue
+        out.append(x)
+    return out
+
+
+def _zone_items(
+    session: Session,
+    view: DayView,
+    r: Ref,
+    at: datetime | None,
+    lg_rows: list[LgContent],
+    sig: list[Signal] = (),
+    changed: set[str] = frozenset(),
+) -> list[TvItem]:
+    """팀 ZONE 자동 편성 (service.timeline 과 같은 길: 적합한 실시간 → LG채널·유튜브 채우기 → 광고).
+    timeline 은 DB 에 저장된 취향 신호만 읽어서, 더하기·넓히기 미리 보기 신호를 넘기려고 같은 순서를 여기서 부름."""
+    sig = list(sig)
+    live = build(view, r.parts, sig, None, fit=True)
+    out = []
+    for x in fill.compose(view, r.parts, live, lg_rows, sig, recent_videos(session, view, r, lg_rows)):
+        if at is not None and (x.program.end if isinstance(x, Slot) else x.end) <= at:
+            continue
+        if isinstance(x, Slot):
+            out.append(_slot_item(x, x.program.id in changed))
+            continue
+        z = block_item(x)
+        out.append(
+            TvItem(
+                program_id=z.program_id,
+                title=z.title,
+                series_key=f"{z.source}:{z.program_id}",
+                channel_id=z.channel_id,
+                start=z.start,
+                end=z.end,
+                kind=z.kind,
+                reason=z.why or z.reason,
+                themes=z.themes,
+                source=z.source,
+                label=z.label,
+                embed_url=z.embed_url,
+                watch_url=z.watch_url,
+                sample=z.sample,
+            )
+        )
+    return out
+
+
+def _now_index(items: list[TvItem], at: datetime | None) -> int | None:
+    if at is None or not items:
+        return 0 if items else None
+    for i, x in enumerate(items):
+        if x.start <= at < x.end or x.start > at:
+            return i
+    return None
+
+
+def _zone(session: Session, view: DayView, key: str, at: datetime | None, lg_rows: list[LgContent]) -> TvZone:
+    t = BY_KEY[key]
+    r = Ref(f"theme:{key}", t.name, t.sub, "theme", [t])
+    items = _zone_items(session, view, r, at, lg_rows)
+    if not items and at is not None:
+        at = None  # 오늘 남은 게 없으면 그날 전체
+        items = _zone_items(session, view, r, at, lg_rows)
+    out = TvZone(ref=r.ref, key=key, name=t.name, sub=t.sub, items=items)
+    now = build(view, r.parts, (), at, fit=True)
+    for opt in options_of(view, r, build(view, r.parts, fit=True)):
+        sig = [Signal(opt.facet, opt.direction, view.day)]
+        after = build(view, r.parts, sig, at, fit=True)
+        change, changed = change_of(opt.direction, opt.facet, now, after)
+        taste = TvTaste(
+            direction=opt.direction,
+            facet=opt.facet,
+            say=opt.say,
+            why=change.why,
+            items=_zone_items(session, view, r, at, lg_rows, sig, changed),
+        )
+        setattr(out, opt.direction, taste)
+    return out
+
+
+def channels_at(session: Session, programs: list[Program], at: datetime | None) -> list[TvChannel]:
+    """DB 채널(번호 있는 것)마다 그 시각 방송·다음 방송. 시각이 없으면 그날 첫 방송."""
+    by: dict[str, list[Program]] = {}
+    for p in programs:
+        by.setdefault(p.channel_id, []).append(p)
+    out = []
+    for c in session.scalars(
+        select(Channel).where(Channel.number.is_not(None)).order_by(Channel.number, Channel.id)
+    ):
+        ps = sorted(by.get(c.id, []), key=lambda p: p.start)
+        i = next((k for k, p in enumerate(ps) if at is None or p.end > at), None)
+        now = ps[i] if i is not None else None
+        nxt = ps[i + 1] if i is not None and i + 1 < len(ps) else None
+        out.append(
+            TvChannel(
+                number=c.number,
+                channel_id=c.id,
+                name=c.name or c.id,
+                now=_item(now, c.number, "live", "") if now else None,
+                next=_item(nxt, c.number, "live", "") if nxt else None,
+            )
+        )
+    return out
+
+
+def _suggest(themes: list[str], zones: list[TvZone]) -> str:
+    """09 추천 조합: 고른 주제 중 조합 재료 앞 두 개. 하나면 남은 편성이 가장 많은 기본 ZONE 과. 없으면 추억+여행(시안)."""
+    picked = [k for k in themes if k in mix.MIX_KEYS]
+    if len(picked) >= 2:
+        return mix.mix_key(picked[:2])
+    if picked:
+        rest = [z for z in zones if z.key != picked[0] and BY_KEY[z.key].featured]
+        partner = max(rest, key=lambda z: len(z.items)).key if rest else "travel"
+        return mix.mix_key([picked[0], partner])
+    return "memory+travel"
+
+
+# ── 시연용 빨리 감기 (12/10 사용자): 고른 취향 + 방금 본 방송을 씨앗으로 며칠치 가상 시청 기록 ──
+# LLM·미리 만든 고정 데이터가 아니라 규칙으로 즉석 생성. 같은 입력이면 같은 기록 (씨앗 고정).
+# 그날(시연일) 실제 편성을 하루 전·이틀 전… 으로 옮겨 '그 방송을 그때 봤다'로 만든다 (DB 에 다른 날 편성이 없어도 됨).
+# 기록은 메모리에만 두고 팀 load_inputs 와 같은 식(build_profile)으로 취향을 다시 계산 → DB 에 안 씀.
+FF_TASTE_PER_DAY = 4  # 고른 취향 방송 (25~55분)
+FF_OTHER_PER_DAY = 1  # 다른 장르 맛보기 (8~20분)
+
+
+def _fits(p: Program, seed: dict[str, list[str]], themes: list[str]) -> bool:
+    if p.series_key in seed["series"] or set(genres_of(p)) & set(seed["genres"]):
+        return True
+    return any(in_theme(BY_KEY[k], p) for k in themes if k in BY_KEY)
+
+
+def fake_history(
+    programs: list[Program],
+    senior_id: str,
+    seed: dict[str, list[str]],
+    themes: list[str],
+    watched: list[str],
+    days: int,
+    day: date,
+    rnd: random.Random,
+) -> list[WatchLog]:
+    wake, sleep = datetime.combine(day, time(6)), datetime.combine(day, time(22))
+    pool = [p for p in programs if wake <= p.start < sleep and p.end > p.start]
+    fits = {p.id: _fits(p, seed, themes) for p in pool}
+    taste_pool = [p for p in pool if fits[p.id]]
+    other = [p for p in pool if not fits[p.id]]
+    first: dict[str, Program] = {}
+    for p in pool:
+        first.setdefault(p.series_key, p)
+    logs: list[WatchLog] = []
+    for k in range(days, 0, -1):
+        taken: list[tuple[Program, float]] = []
+
+        def take(p: Program, lo: float, hi: float, taken=taken) -> None:
+            if any(p.start < q.end and q.start < p.end for q, _ in taken):
+                return
+            mins = (p.end - p.start).total_seconds() / 60
+            taken.append((p, round(min(mins, rnd.uniform(lo, hi)), 1)))
+
+        for key in watched:  # 시연 중 직접 튼 방송 = 매일 챙겨 봄
+            if key in first:
+                take(first[key], 40, 60)
+        for key in seed["series"]:  # 처음 설정에서 고른 프로그램 = 사흘 중 이틀꼴
+            if key in first and rnd.random() < 0.7:
+                take(first[key], 30, 55)
+        goal = len(taken) + FF_TASTE_PER_DAY
+        for p in rnd.sample(taste_pool, min(len(taste_pool), FF_TASTE_PER_DAY * 3)):
+            if len(taken) >= goal:
+                break
+            take(p, 25, 55)
+        for p in rnd.sample(other, min(len(other), FF_OTHER_PER_DAY * 3))[:FF_OTHER_PER_DAY]:
+            take(p, 8, 20)
+        for p, mins in sorted(taken, key=lambda t: t[0].start):
+            logs.append(
+                WatchLog(
+                    senior_id=senior_id,
+                    channel_id=p.channel_id,
+                    series_key=p.series_key,
+                    genre=p.genre,
+                    genres=genres_of(p),
+                    cast=list(p.cast or []),
+                    started_at=p.start - timedelta(days=k),
+                    watched_min=mins,
+                    feedback="none",
+                    how_started="chosen",
+                    cancelled=False,
+                )
+            )
+    return logs
+
+
+def tv_plan(session: Session, viewer: str, req: TvPlanRequest) -> TvPlanResponse:
+    day = req.date or DEMO_DATE
+    at = datetime.combine(day, time.fromisoformat(req.clock)) if req.clock else None
+    seed, themes = seed_of(session, req, day)
+    with new_senior(session, SENIOR_PREFIX + viewer, seed) as senior:
+        x = load_inputs(session, senior.id, day)
+        history: list[WatchLog] = []
+        if req.days_after:
+            key = json.dumps(
+                [sorted(req.genres), req.series, req.watched, req.days_after], ensure_ascii=False
+            )
+            rnd = random.Random(hashlib.sha256(key.encode()).hexdigest())
+            history = fake_history(x.programs, senior.id, seed, themes, req.watched, req.days_after, day, rnd)
+            # 팀 load_inputs 와 같은 식으로 취향만 다시 (기록을 DB 에 넣지 않고)
+            profile = build_profile(history, x.senior, day, x.extra.channels, x.extra.links)
+            x = replace(x, logs=history, profile=profile)
+        entries = build_plan(x.programs, x.lg, x.senior, x.profile, x.rules, day, x.extra)
+        day_items = [
+            _item(e.source, x.numbers.get(e.channel_id), e.kind, make_reason(e, x.profile), row=e)
+            for e in entries
+        ]
+        day_items = _no_overlap(day_items)
+        view = view_of(session, x, day)
+        order = themes + [t.key for t in THEMES if t.featured and t.key not in themes]
+        if history:  # 써 본 뒤엔 ZONE 순서 = 요즘 본 무게 (service.ordered 와 같은 taste.by_theme)
+            w = taste.by_theme(view.logs, day)
+            order = sorted(order, key=lambda k: (-round(w.get(k, 0.0), 6), order.index(k)))
+        lg_rows = list(
+            session.scalars(select(LgContent).order_by(LgContent.id))
+        )  # service.timeline 과 같은 목록
+        zones = [_zone(session, view, k, at, lg_rows) for k in order]
+        channels = channels_at(session, x.programs, at)
+        mixes = []
+        for parts in combinations(mix.MIX_KEYS, 2):
+            slots = build(view, mix.themes(tuple(sorted(parts))), (), at) or build(view, mix.themes(parts))
+            mixes.append(
+                TvMix(key=mix.mix_key(parts), items=[_slot_item(s) for s in slots])
+            )  # 조합 제안은 실시간만
+        suggest = _suggest(themes, zones)
+        if history:
+            got = mix.suggest(view, set(), {}, at)
+            suggest = mix.mix_key(got.parts) if got else suggest
+        titles = {p.series_key: p.title for p in x.programs}  # 세션을 닫기 전에 (닫으면 다시 읽음)
+    return TvPlanResponse(
+        date=day.isoformat(),
+        at=at,
+        seed=seed,
+        themes=order,
+        day=day_items,
+        now_index=_now_index(day_items, at),
+        zones=zones,
+        mixes=mixes,
+        suggest=suggest,
+        channels=channels,
+        history=[
+            TvLog(
+                date=lg.started_at.date().isoformat(),
+                title=titles.get(lg.series_key, lg.series_key),
+                series_key=lg.series_key,
+                minutes=lg.watched_min,
+                themes=themes_of(
+                    SimpleNamespace(title=titles.get(lg.series_key, ""), genre=lg.genre, genres=lg.genres)
+                ),
+            )
+            for lg in history
+        ],
+    )
+
+
+router = APIRouter()
+DB = Annotated[Session, Depends(get_session)]
+
+
+@router.get("/{viewer}/tv/setup", response_model=TvSetupResponse, include_in_schema=False)
+def get_setup(
+    viewer: str, session: DB, day: Annotated[date | None, Query(alias="date")] = None
+) -> TvSetupResponse:
+    return setup_candidates(session, day or DEMO_DATE)
+
+
+@router.post("/{viewer}/tv/plan", response_model=TvPlanResponse, include_in_schema=False)
+def post_plan(viewer: str, req: TvPlanRequest, session: DB) -> TvPlanResponse:
+    bad = [g for g in req.genres if g not in SETUP_GENRES]
+    if bad:
+        raise HTTPException(422, f"모르는 장르예요: {', '.join(bad)}")
+    return tv_plan(session, viewer, req)

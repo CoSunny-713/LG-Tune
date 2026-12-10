@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#111111">
+<title>폰 리모컨 (예비 중계 시험)</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #111; color: #f4f5f7; font: 28px/1.4 system-ui, "Malgun Gothic", sans-serif; display: grid; place-items: center; min-height: 100vh; user-select: none; -webkit-user-select: none; }
+  main { width: min(94vw, 420px); padding: 16px 0 24px; display: grid; gap: 18px; }
+  #state { text-align: center; font-size: 22px; padding: 8px 12px; border-radius: 999px; background: #222; }
+  #state.ok { color: #7ddc7d; } #state.warn { color: #ffd43b; } #state.bad { color: #ff8a8a; }
+  button, a.btn { font: inherit; font-weight: 700; color: #fff; background: #2a2d33; border: 2px solid #4a4f58; border-radius: 18px; padding: 0; touch-action: manipulation; display: grid; place-items: center; text-decoration: none; }
+  button:active, a.btn:active { background: #a50034; border-color: #a50034; }
+  #talk { height: 96px; background: #a50034; border-color: #a50034; }
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 84px); gap: 10px; }
+  .pad .ok { border-radius: 50%; background: #3a3e46; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row button { height: 72px; }
+  .row.four { grid-template-columns: repeat(4, 1fr); }
+  .row.four button { font-size: 24px; }
+  #room { text-align: center; font-size: 18px; color: #8b93a1; }
+</style>
+</head>
+<body>
+<main>
+  <div id="state" class="bad">중계에 연결하는 중…</div>
+  <a id="talk" class="btn" href="#">🎤 말로 하기</a>
+  <div class="pad">
+    <span></span><button data-b="up" aria-label="위">▲</button><span></span>
+    <button data-b="left" aria-label="왼쪽">◀</button><button data-b="ok" class="ok">확인</button><button data-b="right" aria-label="오른쪽">▶</button>
+    <span></span><button data-b="down" aria-label="아래">▼</button><span></span>
+  </div>
+  <div class="row"><button data-b="back">뒤로</button><button data-b="home">홈</button></div>
+  <div class="row four">
+    <button data-b="volDown" aria-label="음량 작게">음량−</button><button data-b="volUp" aria-label="음량 크게">음량+</button>
+    <button data-b="chDown" aria-label="채널 내리기">채널▼</button><button data-b="chUp" aria-label="채널 올리기">채널▲</button>
+  </div>
+  <div id="room"></div>
+</main>
+<script>
+// 폰 리모컨 시험 화면 (예비 중계). 같은 서버의 /api/zones/relay 방(room)에 붙어 TV 확인 화면(/voice/tv)으로 버튼을 보냄.
+// 팀원 리모컨 앱·중계가 살아 있으면 그걸 쓰고, 이건 대비책. 버튼 이름은 TVRemote.press 와 같음.
+const ROOM = new URLSearchParams(location.search).get("room") || "demo";
+const $ = id => document.getElementById(id);
+$("room").textContent = `방: ${ROOM} · TV 주소에 같은 ?room= 을 붙이면 그 TV 만 움직여요`;
+$("talk").href = `test?room=${encodeURIComponent(ROOM)}&back=1`;
+let ws = null;
+function state(text, cls) { $("state").textContent = text; $("state").className = cls; }
+(function connect() {
+  try { ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/zones/relay?room=${encodeURIComponent(ROOM)}&role=remote`); }
+  catch { setTimeout(connect, 2000); return; }
+  ws.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m && m.type === "relay.peers") {
+      const n = m.data.tv;
+      if (n) state(`● TV 연결됨${n > 1 ? ` (${n}대)` : ""}`, "ok"); else state("● 중계 연결됨 · TV 화면이 아직 없어요", "warn");
+    }
+  };
+  ws.onclose = () => { ws = null; state("○ 중계 끊김 · 다시 연결하는 중…", "bad"); setTimeout(connect, 2000); };
+})();
+document.querySelectorAll("[data-b]").forEach(btn => btn.addEventListener("click", () => {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({tvRemote: btn.dataset.b}));
+  if (navigator.vibrate) navigator.vibrate(15);
+}));
+</script>
+</body>
+</html>

@@ -77,6 +77,24 @@ button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .copy table{width:100%;border-collapse:collapse;font-size:14.5px}.copy th,.copy td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
 .copy th{color:var(--dim);font-weight:600}.copy td.n{font-weight:700;white-space:nowrap}.copy .on{color:#7fd19a}.copy .off{color:var(--dim)}
 .copy button{border:1px solid var(--line);background:#191b20;color:var(--ink);border-radius:8px;padding:5px 10px;font:600 13px Pretendard,sans-serif;cursor:pointer;white-space:nowrap}
+/* ZONE 기능 화면 (12/10): 사진 카드·칩·도장·티켓 */
+.clamp{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}.pre{white-space:pre-line!important}.c{text-align:center}
+.why{font-size:30px;font-weight:600;color:#ffe9a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.why::before{content:"내 취향";display:inline-block;background:#ffd33d;color:#111;border-radius:999px;padding:0 16px;margin-right:16px;font-size:28px;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:12px;align-content:flex-start;white-space:normal;overflow:hidden}
+.chip{background:#30343d;border-radius:999px;padding:6px 22px;font-size:28px;line-height:1.4;color:var(--ink)}.chip b{margin-left:8px}
+.panel.paper{background:#f1e8d4}.ink{color:#2a2418!important;text-shadow:none!important}.ink2{color:#6b5d45!important;text-shadow:none!important}
+.panel.dash{background:transparent;border:3px dashed #4a4f5a}.panel.today{box-shadow:inset 0 0 0 4px #f4f5f7}
+.stamp{display:flex;align-items:center;justify-content:center;border-radius:50%;border:7px double #b3261e;color:#b3261e;font-size:32px;font-weight:800;background:#f6efe0aa}
+.stamp.sm{width:112px;height:112px;font-size:28px;background:#f6efe0e6}.stamp.empty{border:4px dashed #b9ab8c;color:#b9ab8c;background:none;font-size:44px}
+.tag{background:#000c;color:#fff;border-radius:999px;padding:4px 18px;font-size:28px;font-weight:700}.tag.on{background:#f4f5f7;color:#111}.tag.big{font-size:30px;padding:10px 24px}
+.num{width:50px;height:50px;border-radius:50%;background:#f4f5f7;color:#111;font-size:28px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.emb{border-radius:50%;background:#c8102e;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;border:4px solid #fff;text-align:center}
+.dot{width:88px;height:88px;border-radius:50%;border:4px dashed #5a606b;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;color:#fff}.dot.on{border:4px solid #f4f5f7;background:#2e7d32}
+.stub{width:240px;border-radius:20px 0 0 20px;background:#a50034 center/cover;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:30px;font-weight:600}.stub b{font-size:64px;font-weight:800}
+.notch{width:44px;height:44px;border-radius:50%;background:var(--tv)}
+.sidebar{background:rgba(26,28,34,.95);border-radius:40px 0 0 40px;box-shadow:-24px 0 60px #000a}
+.why2{color:#ffe9a8;font-weight:600}
 </style>
 </head>
 <body>
@@ -166,7 +184,8 @@ const PG = {
 };
 // 04 홈 타일 (PDF 1쪽): 색 · 아이콘. 12/8 밤 사용자 기준 표 순서 (요리·여행·추억·배움)
 const TILE = {0: ["#7b3fc6", "#3b136f", "note"], 1: ["#1f7f93", "#0b3c55", "plane"], 2: ["#4f86e8", "#1c3f92", "pot"], 3: ["#f07b3d", "#c2400f", "book"], new: ["#d23c7a", "#7a1446", "spark"]};
-const HOME_ORDER = () => st.added ? ["new", 2, 1, 0] : [2, 1, 0, 3];
+// 홈 ZONE 타일 순서: 엔진을 불러왔으면 처음 설정에서 고른 장르의 ZONE 먼저 (ENG.order), 아니면 표 순서
+const HOME_ORDER = () => { const o = ENG.order || [2, 1, 0, 3]; return st.added ? ["new", ...o.slice(0, 3)] : o; };
 const ICON = {
   pot: '<path d="M14 30h44v10a16 16 0 0 1-16 16H30a16 16 0 0 1-16-16z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M8 30h56M27 18v6M36 15v9M45 18v6" stroke="#fff" stroke-width="5" stroke-linecap="round"/>',
   note: '<path d="M28 50V18l30-6v32" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><circle cx="21" cy="50" r="8" fill="none" stroke="#fff" stroke-width="5"/><circle cx="51" cy="44" r="8" fill="none" stroke="#fff" stroke-width="5"/><path d="M28 26l30-6" stroke="#fff" stroke-width="5"/>',
@@ -195,7 +214,7 @@ const NEWZONE = {name: "주말에 옛 동네로 떠나는 날", tile: "추억 + 
   line: "추억의 노래와 오래된 골목 이야기, 지역 전통시장 방송을 모았어요.", what: "음악 + 지역문화 + 여행", items: [["추억의 음악 여행", "다음 방송 · 11:00"], ["그때 그 거리", "이어서 · 12:00"], ["동네 한 바퀴", "이어서 · 13:00"]], sample: 1};
 const NEWZONE0 = {...NEWZONE};
 // ZONE 이름표 = backend/app/zone/copy.json (빌드 때 그대로 넣음)
-const COPY = {"_설명": "ZONE 이름·소개 문구 (12/8 밤 사용자: 감성 이름 + 시니어가 누르고 싶게). 기본 주제 9개와 조합 재료 8개(요리·여행·추억·배움·운동·응원·드라마·예능)의 2·3개 조합 84가지 전부. AI 초안, memory+travel 만 팀 시안 그대로. 조합 이름은 문장형(ZONE 안 붙임, 시안과 같게), 기본 주제는 'ZONE' 붙임(사용자 표). 12/9: 뉴스·드라마·예능 이름 추가(AI 초안), 운동·응원은 12/8 사용자 표 그대로. 뉴스는 그날그날 바뀌는 방송이라 조합 재료가 아님 | 12/9 사용자: 비중으로 '주 주제 1 + 부 주제 1~2'를 정해 조합마다 이름을 하드코딩 → ordered(224가지, 키 = 주>부+부, 레트로 감성 이름·AI 초안). 주 = 그 조합에서 최근 14일 무게 1위, 부 = 나머지(각 15% 이상, 미만이면 그 조합 안 권함). ordered 가 먼저, 없으면 mixes(순서 없는 84가지). 소개 한 줄은 '주 중심 + 부 곁들임' 규칙으로 만듦 | 12/9 05:37 사용자: 제목을 레트로·재치('허허 풉 ㅋㅋ' 하고 궁금해지게)로 다시 씀 → ordered 224 이름 전부 새로(AI 초안, 20자 안팎), 순서 없는 84가지는 정한 순서(요리>여행>추억>배움>드라마>예능>응원>운동) 첫 주제를 주로 본 ordered 이름을 그대로 씀(memory+travel 팀 시안만 유지), 뉴스·드라마·예능 ZONE 이름 새로. 요리·여행·추억·배움·응원·운동 ZONE 이름은 사용자 표라 그대로 | 12/9 오후 사용자 '동물 관련도 많이 보잖아' → 숨겨 두는 동물 ZONE '바둑아, 이리 온! ZONE'(AI 초안) 추가, 조합 재료 9개 → ordered 324가지(새 100개 이름 AI 초안, 소개는 같은 규칙) · mixes 120가지(새 36개 = 정한 순서 첫 주제를 주로 본 ordered 이름, 소개는 '…방송에 귀여운 동물 이야기를 곁들여 모았어요' 규칙). 동물은 기능 없음(편성만)", "themes": {"food": {"short": "요리", "name": "오늘 뭐 먹지? ZONE", "intro": "오늘 상에 올릴 음식이 고민될 때, 맛있는 방송부터 틀어 드려요."}, "travel": {"short": "여행", "name": "훌쩍 떠나고 싶은 오후 ZONE", "intro": "집에서 편히 앉아 가 보고 싶던 곳을 함께 둘러봐요."}, "memory": {"short": "추억", "name": "그 시절 우리가 사랑한 방송 ZONE", "intro": "그때 그 노래와 드라마를 다시 만나는 시간이에요."}, "culture": {"short": "배움", "name": "주말에 뭐 배워볼까? ZONE", "intro": "텃밭 가꾸기부터 클래식까지, 천천히 따라 배워 보세요."}, "news": {"short": "뉴스", "name": "밤새 별일 없었나? ZONE", "intro": "밤사이 소식부터 오늘 꼭 알아야 할 이야기까지 차분히 전해 드려요."}, "drama": {"short": "드라마", "name": "오늘도 출생의 비밀 ZONE", "intro": "보던 드라마는 이어서, 사극과 연속극도 함께 챙겨 드려요."}, "variety": {"short": "예능", "name": "배꼽 도둑 ZONE", "intro": "보고 나면 기분이 환해지는 웃음 가득한 방송을 모았어요."}, "sports": {"short": "응원", "name": "우리 팀 응원하는 날 ZONE", "intro": "좋아하는 팀 경기를 놓치지 않게 챙겨 드려요."}, "exercise": {"short": "운동", "name": "오늘도 가볍게 움직여볼까? ZONE", "intro": "앉아서도 따라 할 수 있는 쉬운 운동을 모았어요."}, "animal": {"short": "동물", "name": "바둑아, 이리 온! ZONE", "intro": "강아지·고양이부터 들판의 야생 동물까지, 보기만 해도 웃음 나는 동물 방송을 모았어요."}}, "mixes": {"culture+drama": {"name": "사극 보다가 역사 박사 되는 날", "intro": "사극과 드라마에 나온 시대 이야기를 교양 방송으로 함께 알아봐요."}, "culture+exercise": {"name": "배워서 남 주나, 건강 상식 교실", "intro": "생활 운동과 건강 상식을 하나씩 배워 보실 수 있어요."}, "culture+food": {"name": "어깨너머로 훔쳐 배운 손맛 비법", "intro": "따라 하기 쉬운 요리 비법과 살림 지혜를 차근차근 알려 드려요."}, "culture+memory": {"name": "노래 교실 출석부, 오늘도 개근", "intro": "추억의 가요와 노래 교실, 옛 문화 이야기를 모았어요."}, "culture+sports": {"name": "규칙 알면 두 배 재밌는 응원 교실", "intro": "경기 규칙과 선수 이야기부터 우리 팀 경기까지 챙겨 드려요."}, "culture+travel": {"name": "수학여행 다시 가면 이번엔 안 졸아요", "intro": "궁궐과 박물관, 옛길을 따라가며 이야기를 들려 드려요."}, "culture+variety": {"name": "웃다 보면 공부가 끝나 있는 교실", "intro": "재미있게 보다 보면 하나씩 알게 되는 방송을 모았어요."}, "drama+exercise": {"name": "광고 3분, 기지개 한 판", "intro": "따라 하기 쉬운 운동으로 몸을 풀고, 기다리던 드라마를 이어서 봐요."}, "drama+food": {"name": "연속극 보다 밥 태운 저녁", "intro": "보던 드라마와 군침 도는 요리 방송을 함께 모았어요."}, "drama+memory": {"name": "출생의 비밀은 그때도 있었다", "intro": "추억의 드라마와 요즘 드라마를 한자리에서 이어 봐요."}, "drama+sports": {"name": "연속극이냐 야구냐, 리모컨 쟁탈전", "intro": "우리 팀 경기와 기다리던 드라마를 놓치지 않게 챙겨요."}, "drama+travel": {"name": "드라마 그 바닷가, 실물 확인 갑니다", "intro": "보던 드라마와 마음이 탁 트이는 여행 방송을 함께 모았어요."}, "drama+variety": {"name": "울다 웃으면 어디에 털 난다던데", "intro": "웃음 가득한 예능과 마음 울리는 드라마를 이어서 봐요."}, "exercise+food": {"name": "한 숟갈 더 먹고 체조 한 판", "intro": "몸에 좋은 음식과 집에서 하는 쉬운 운동을 함께 모았어요."}, "exercise+memory": {"name": "국민체조 음악 나오면 몸이 먼저 안다", "intro": "흥겨운 옛 노래와 따라 하기 쉬운 체조를 함께 모았어요."}, "exercise+sports": {"name": "응원만 해도 팔 운동 끝", "intro": "가벼운 운동과 신나는 경기를 함께 즐기실 수 있어요."}, "exercise+travel": {"name": "전국 둘레길, 무릎 허락하는 데까지", "intro": "걷기 좋은 둘레길 여행과 가벼운 걷기 운동을 모았어요."}, "exercise+variety": {"name": "웃으면 복근 운동, 오늘도 한 판", "intro": "신나는 예능과 따라 하기 쉬운 운동을 함께 모았어요."}, "food+memory": {"name": "누룽지 긁어 먹던 시절, 밥맛은 꿀맛", "intro": "어머니 손맛 같은 옛 밥상과 추억의 음식 이야기를 모았어요."}, "food+sports": {"name": "통닭 시켜 놓고 목청 터지던 밤", "intro": "경기 보며 즐길 요리 방송과 우리 팀 경기를 함께 챙겨요."}, "food+travel": {"name": "휴게소 호두과자 찾아 삼만리", "intro": "전국의 맛집과 시장을 따라가는 여행 방송을 모았어요."}, "food+variety": {"name": "웃다가 밥알 튀는 저녁상", "intro": "먹는 즐거움과 웃음이 가득한 방송을 모았어요."}, "memory+sports": {"name": "흑백 TV 앞에 온 동네가 모였지", "intro": "온 국민이 함께 웃고 울던 명경기와 오늘의 경기를 모았어요."}, "memory+travel": {"name": "주말에 옛 동네로 떠나는 날", "intro": "추억의 노래와 오래된 골목 이야기, 지역 전통시장 방송을 모았어요."}, "memory+variety": {"name": "배꼽 빠지던 그 시절 코미디 한 판", "intro": "추억의 무대와 오늘의 예능을 함께 즐겨요."}, "sports+travel": {"name": "응원 핑계 대고 떠나는 원정길", "intro": "경기가 열리는 도시 여행과 우리 팀 경기를 함께 보여 드려요."}, "sports+variety": {"name": "응원하다 웃다가 목 쉬는 날", "intro": "우리 팀 경기와 유쾌한 예능을 함께 챙겨요."}, "travel+variety": {"name": "관광버스 춤 나오기 직전 여행", "intro": "즐거운 여행 예능과 여행 방송을 함께 모았어요."}, "culture+drama+exercise": {"name": "사극 보며 배우는 선비 체조", "intro": "드라마와 생활 교양, 쉬운 운동을 하루에 고루 담았어요."}, "culture+drama+food": {"name": "시어머니 손맛, 몰래 배우는 저녁", "intro": "드라마와 요리, 생활 교양을 하루에 고루 담았어요."}, "culture+drama+memory": {"name": "태정태세문단세, 아직 외우시나요?", "intro": "추억의 드라마와 사극, 옛 문화 이야기를 함께 모았어요."}, "culture+drama+sports": {"name": "드라마보다 재밌는 경기 해설 교실", "intro": "드라마와 교양, 우리 팀 경기를 고루 챙겨 드려요."}, "culture+drama+travel": {"name": "사극 속 그 궁궐, 직접 걸어 보기", "intro": "사극과 역사 여행, 문화 이야기를 함께 모았어요."}, "culture+drama+variety": {"name": "울고 웃으며 배우는 안방 교실", "intro": "드라마와 예능, 생활 교양을 고루 담았어요."}, "culture+exercise+food": {"name": "잘 먹고 잘 움직이는 법 수강 중", "intro": "건강 요리법과 생활 운동을 차근차근 알려 드려요."}, "culture+exercise+memory": {"name": "국민학교 조회 시간, 차렷 열중쉬어", "intro": "익숙한 노래에 맞춰 따라 하는 체조와 생활 교양을 모았어요."}, "culture+exercise+sports": {"name": "스트레칭부터 배우는 응원 교실", "intro": "운동 방법을 배우고 경기로 재미를 더해요."}, "culture+exercise+travel": {"name": "박물관 한 바퀴면 만 보 채웁니다", "intro": "박물관과 둘레길, 문화 공간을 걸으며 배워요."}, "culture+exercise+variety": {"name": "배우고 움직이고 웃고, 세 마리 토끼", "intro": "예능과 생활 운동, 건강 상식을 함께 모았어요."}, "culture+food+memory": {"name": "할머니 장독대 비법 대공개", "intro": "옛 밥상 비법을 따라 하며 그 시절 이야기를 나눠요."}, "culture+food+sports": {"name": "응원 간식은 내 손으로", "intro": "경기 보며 즐길 간단한 요리와 경기 뒷이야기를 함께 모았어요."}, "culture+food+travel": {"name": "팔도 장터 손맛 견학단", "intro": "지역 음식의 유래와 만드는 법을 여행하며 알아봐요."}, "culture+food+variety": {"name": "웃다 보면 늘어 있는 요리 솜씨", "intro": "요리와 예능, 생활 교양을 고루 담았어요."}, "culture+memory+sports": {"name": "라디오 중계로 배우던 야구 규칙", "intro": "추억의 경기와 그 뒤에 숨은 선수 이야기를 들려 드려요."}, "culture+memory+travel": {"name": "수학여행 코스 그대로 다시 한 번", "intro": "그 시절 거리와 우리 역사를 이야기로 따라가요."}, "culture+memory+variety": {"name": "웃음 반 공부 반, 그 시절 교실", "intro": "추억의 무대와 예능, 옛 문화 이야기를 함께 모았어요."}, "culture+sports+travel": {"name": "구경도 응원도 배워 가는 원정", "intro": "경기가 열리는 도시의 역사와 문화를 알고 우리 팀을 응원해요."}, "culture+sports+variety": {"name": "응원가 배우다 배꼽 빠지는 날", "intro": "경기 이야기와 예능, 교양을 고루 챙겨요."}, "culture+travel+variety": {"name": "웃다 보니 해설사 다 된 여행", "intro": "여행 방송과 예능, 문화 이야기를 함께 모았어요."}, "drama+exercise+food": {"name": "연속극 한 편, 체조 한 판, 밥 한 공기", "intro": "건강한 한 끼와 쉬운 운동, 기다리던 드라마를 이어서 봐요."}, "drama+exercise+memory": {"name": "연속극 광고 시간이 체조 시간", "intro": "쉬운 운동과 추억의 방송, 드라마를 하루에 담았어요."}, "drama+exercise+sports": {"name": "주인공보다 땀 많이 흘리는 저녁", "intro": "쉬운 운동, 우리 팀 경기, 드라마를 차례로 챙겨요."}, "drama+exercise+travel": {"name": "드라마 그 언덕길, 숨차도 올라가 보기", "intro": "걷기 운동과 여행 방송, 드라마를 고루 담았어요."}, "drama+exercise+variety": {"name": "광고 시간엔 웃고 움직이고", "intro": "예능과 쉬운 운동, 드라마를 이어서 즐겨요."}, "drama+food+memory": {"name": "안방극장 앞 밥상, 그때 그 맛", "intro": "옛 밥상 이야기와 추억의 드라마를 함께 모았어요."}, "drama+food+sports": {"name": "연속극이냐 야구냐, 밥상 앞 전쟁", "intro": "요리 방송과 우리 팀 경기, 드라마를 고루 챙겨요."}, "drama+food+travel": {"name": "주인공 단골 맛집까지 먹방 원정", "intro": "맛집 여행과 요리, 기다리던 드라마를 이어서 봐요."}, "drama+food+variety": {"name": "밥상 앞에서 울다 웃다 바쁜 저녁", "intro": "요리와 예능, 드라마를 저녁 내내 고루 담았어요."}, "drama+memory+sports": {"name": "채널 하나로 온 식구 싸우던 시절", "intro": "추억의 경기와 드라마, 오늘의 경기를 함께 모았어요."}, "drama+memory+travel": {"name": "옛 연속극 그 동네, 아직 있을까?", "intro": "그 시절 드라마와 옛 동네 여행 방송을 함께 모았어요."}, "drama+memory+variety": {"name": "주말 저녁, 온 식구 TV 앞 집합", "intro": "추억의 드라마와 무대, 요즘 예능까지 한자리에 모았어요."}, "drama+sports+travel": {"name": "연속극도 경기도 챙기는 바쁜 여행", "intro": "우리 팀 경기와 여행 방송, 드라마를 고루 챙겨요."}, "drama+sports+variety": {"name": "막장 전개 보다가 역전승까지", "intro": "경기와 예능, 드라마를 하루에 이어서 즐겨요."}, "drama+travel+variety": {"name": "울다 웃다 드라마 같은 여행길", "intro": "여행 예능과 여행 방송, 드라마를 고루 담았어요."}, "exercise+food+memory": {"name": "국민체조 끝나고 먹던 그 아침밥", "intro": "소박한 옛 음식과 가벼운 운동으로 몸을 챙겨요."}, "exercise+food+sports": {"name": "먹고 뛰고 응원하고, 밥심 하나로", "intro": "건강한 한 끼와 몸풀기 운동, 우리 팀 경기를 이어서 보여 드려요."}, "exercise+food+travel": {"name": "맛집까지 걸어가면 칼로리 0", "intro": "걷기 좋은 길 끝에서 만나는 건강한 한 끼를 모았어요."}, "exercise+food+variety": {"name": "배꼽 운동 겸 맛있는 저녁", "intro": "건강한 요리와 예능, 쉬운 운동을 함께 모았어요."}, "exercise+memory+sports": {"name": "청군이었어요, 백군이었어요?", "intro": "추억의 명경기와 따라 하기 쉬운 운동을 함께 모았어요."}, "exercise+memory+travel": {"name": "소풍 가던 뒷산, 아직 오를 수 있나", "intro": "옛 동네 골목과 둘레길을 천천히 걸어 보는 방송을 모았어요."}, "exercise+memory+variety": {"name": "고고장 춤, 지금 추면 운동입니다", "intro": "추억의 무대와 예능, 따라 하기 쉬운 운동을 모았어요."}, "exercise+sports+travel": {"name": "등산화 끈 묶고 응원까지 원정", "intro": "등산·걷기 여행과 신나는 경기를 함께 모았어요."}, "exercise+sports+variety": {"name": "웃다 보면 땀나는 응원 체조", "intro": "경기와 예능, 쉬운 운동으로 하루를 활기차게 채워요."}, "exercise+travel+variety": {"name": "약수터 가다 수다로 빠지는 길", "intro": "걷기 여행과 예능, 가벼운 운동을 함께 모았어요."}, "food+memory+sports": {"name": "고교야구 틀어 놓고 먹던 짜장면", "intro": "추억의 간식과 명경기, 오늘의 경기를 함께 모았어요."}, "food+memory+travel": {"name": "완행열차 삶은 계란, 그 맛 그대로", "intro": "그 시절 먹던 음식과 고향 시장을 찾아가는 여행을 모았어요."}, "food+memory+variety": {"name": "곗날 수다만큼 푸짐한 추억 밥상", "intro": "추억의 음식 이야기와 무대, 예능을 함께 모았어요."}, "food+sports+travel": {"name": "원정 응원 가는 길, 휴게소는 필수", "intro": "경기가 열리는 도시의 맛집과 여행, 우리 팀 경기까지 함께 보여 드려요."}, "food+sports+variety": {"name": "골 들어가면 한 입, 웃으면 두 입", "intro": "요리와 예능, 우리 팀 경기를 하루에 담았어요."}, "food+travel+variety": {"name": "먹으러 갔다가 웃다 온 맛 여행", "intro": "맛집 여행과 요리, 여행 예능을 함께 모았어요."}, "memory+sports+travel": {"name": "고교야구 응원 가던 그 기찻길", "intro": "명경기가 열렸던 도시를 여행하며 추억의 경기를 다시 봐요."}, "memory+sports+variety": {"name": "동네 TV 한 대에 온 마을 응원단", "intro": "추억의 경기와 무대, 요즘 예능을 함께 모았어요."}, "memory+travel+variety": {"name": "관광버스 뽕짝에 들썩이던 그 길", "intro": "옛 동네 여행과 추억의 무대, 예능을 함께 모았어요."}, "sports+travel+variety": {"name": "응원단장 따라 떠나는 신나는 원정", "intro": "우리 팀 경기와 여행, 예능을 고루 챙겨요."}, "animal+culture": {"name": "곤충 채집 숙제하던 여름방학", "intro": "배움 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+culture+drama": {"name": "사극 속 해치 이야기 공부", "intro": "배움·드라마 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+culture+exercise": {"name": "고양이 기지개로 배우는 스트레칭", "intro": "배움·운동 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+culture+food": {"name": "꿀벌한테 배우는 꿀 요리", "intro": "요리·배움 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+culture+memory": {"name": "자연 시간에 올챙이 키우던 시절", "intro": "추억·배움 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+culture+sports": {"name": "치타한테 배우는 달리기 과학", "intro": "배움·응원 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+culture+travel": {"name": "철새 도래지 견학 가는 날", "intro": "여행·배움 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+culture+variety": {"name": "앵무새 말 가르치다 빵 터진 교실", "intro": "배움·예능 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+drama": {"name": "연속극 보다 잠든 고양이", "intro": "드라마 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+drama+exercise": {"name": "개 산책길에 생긴 동네 로맨스", "intro": "드라마·운동 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+drama+food": {"name": "연속극 보며 고양이랑 나눠 먹는 생선", "intro": "요리·드라마 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+drama+memory": {"name": "흑백 TV 속 명견 이야기", "intro": "추억·드라마 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+drama+sports": {"name": "경기 끝나고 연속극, 강아지는 꿈나라", "intro": "드라마·응원 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+drama+travel": {"name": "섬마을 고양이와 순정 연속극", "intro": "여행·드라마 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+drama+variety": {"name": "막장 드라마 보다 고양이가 하품", "intro": "드라마·예능 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+exercise": {"name": "개 짖는 소리에 일어나 맨손 체조", "intro": "운동 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+exercise+food": {"name": "개밥 주고 한 바퀴, 우리 밥도 꿀맛", "intro": "요리·운동 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+exercise+memory": {"name": "닭 울면 일어나 국민체조", "intro": "추억·운동 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+exercise+sports": {"name": "치타처럼 뛰고 응원하는 날", "intro": "응원·운동 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+exercise+travel": {"name": "산양처럼 오르는 둘레길", "intro": "여행·운동 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+exercise+variety": {"name": "오리 궁둥이 체조에 빵 터진 날", "intro": "예능·운동 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+food": {"name": "바둑아, 너도 한 숟갈 줄까?", "intro": "요리 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+food+memory": {"name": "닭장에서 달걀 꺼내 오던 아침상", "intro": "요리·추억 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+food+sports": {"name": "닭다리는 응원하는 사람 몫", "intro": "요리·응원 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+food+travel": {"name": "시골 장터 염소 구경, 국밥 한 그릇", "intro": "요리·여행 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+food+variety": {"name": "먹보 강아지 웃음 밥상", "intro": "요리·예능 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+memory": {"name": "마루 밑 바둑이 생각나는 밤", "intro": "추억 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+memory+sports": {"name": "씨름판 황소 몰고 온 장사님", "intro": "추억·응원 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+memory+travel": {"name": "소달구지 타고 가던 외갓집 길", "intro": "여행·추억 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+memory+variety": {"name": "쇼 무대 원숭이 묘기 보던 시절", "intro": "추억·예능 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+sports": {"name": "곰·사자·호랑이 다 나오는 날", "intro": "응원 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+sports+travel": {"name": "갈매기 응원단 따라 부산 원정", "intro": "여행·응원 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+sports+variety": {"name": "판다도 응원하는 웃음 운동회", "intro": "예능·응원 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+travel": {"name": "제주 조랑말 타고 한 바퀴", "intro": "여행 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+travel+variety": {"name": "아기 돼지 삼형제 여행기", "intro": "여행·예능 방송에 귀여운 동물 이야기를 곁들여 모았어요."}, "animal+variety": {"name": "웃다가 강아지도 놀란 저녁", "intro": "예능 방송에 귀여운 동물 이야기를 곁들여 모았어요."}}, "ordered": {"food>culture": {"name": "어깨너머로 훔쳐 배운 손맛 비법", "intro": "맛있는 요리 방송을 중심으로 교양 한 편을 곁들였어요."}, "food>drama": {"name": "연속극 보다 밥 태운 저녁", "intro": "맛있는 요리 방송을 중심으로 드라마 한 편을 곁들였어요."}, "food>exercise": {"name": "한 숟갈 더 먹고 체조 한 판", "intro": "맛있는 요리 방송을 중심으로 가벼운 운동을 곁들였어요."}, "food>memory": {"name": "누룽지 긁어 먹던 시절, 밥맛은 꿀맛", "intro": "맛있는 요리 방송을 중심으로 추억의 방송을 곁들였어요."}, "food>sports": {"name": "통닭 시켜 놓고 목청 터지던 밤", "intro": "맛있는 요리 방송을 중심으로 경기 소식을 곁들였어요."}, "food>travel": {"name": "휴게소 호두과자 찾아 삼만리", "intro": "맛있는 요리 방송을 중심으로 여행 한 편을 곁들였어요."}, "food>variety": {"name": "웃다가 밥알 튀는 저녁상", "intro": "맛있는 요리 방송을 중심으로 예능 한 편을 곁들였어요."}, "food>culture+drama": {"name": "시어머니 손맛, 몰래 배우는 저녁", "intro": "맛있는 요리 방송을 중심으로 교양 한 편과 드라마 한 편을 곁들였어요."}, "food>culture+exercise": {"name": "잘 먹고 잘 움직이는 법 수강 중", "intro": "맛있는 요리 방송을 중심으로 교양 한 편과 가벼운 운동을 곁들였어요."}, "food>culture+memory": {"name": "할머니 장독대 비법 대공개", "intro": "맛있는 요리 방송을 중심으로 교양 한 편과 추억의 방송을 곁들였어요."}, "food>culture+sports": {"name": "응원 간식은 내 손으로", "intro": "맛있는 요리 방송을 중심으로 교양 한 편과 경기 소식을 곁들였어요."}, "food>culture+travel": {"name": "팔도 장터 손맛 견학단", "intro": "맛있는 요리 방송을 중심으로 교양 한 편과 여행 한 편을 곁들였어요."}, "food>culture+variety": {"name": "웃다 보면 늘어 있는 요리 솜씨", "intro": "맛있는 요리 방송을 중심으로 교양 한 편과 예능 한 편을 곁들였어요."}, "food>drama+exercise": {"name": "연속극 한 편, 체조 한 판, 밥 한 공기", "intro": "맛있는 요리 방송을 중심으로 드라마 한 편과 가벼운 운동을 곁들였어요."}, "food>drama+memory": {"name": "안방극장 앞 밥상, 그때 그 맛", "intro": "맛있는 요리 방송을 중심으로 드라마 한 편과 추억의 방송을 곁들였어요."}, "food>drama+sports": {"name": "연속극이냐 야구냐, 밥상 앞 전쟁", "intro": "맛있는 요리 방송을 중심으로 드라마 한 편과 경기 소식을 곁들였어요."}, "food>drama+travel": {"name": "주인공 단골 맛집까지 먹방 원정", "intro": "맛있는 요리 방송을 중심으로 드라마 한 편과 여행 한 편을 곁들였어요."}, "food>drama+variety": {"name": "밥상 앞에서 울다 웃다 바쁜 저녁", "intro": "맛있는 요리 방송을 중심으로 드라마 한 편과 예능 한 편을 곁들였어요."}, "food>exercise+memory": {"name": "국민체조 끝나고 먹던 그 아침밥", "intro": "맛있는 요리 방송을 중심으로 가벼운 운동과 추억의 방송을 곁들였어요."}, "food>exercise+sports": {"name": "먹고 뛰고 응원하고, 밥심 하나로", "intro": "맛있는 요리 방송을 중심으로 가벼운 운동과 경기 소식을 곁들였어요."}, "food>exercise+travel": {"name": "맛집까지 걸어가면 칼로리 0", "intro": "맛있는 요리 방송을 중심으로 가벼운 운동과 여행 한 편을 곁들였어요."}, "food>exercise+variety": {"name": "배꼽 운동 겸 맛있는 저녁", "intro": "맛있는 요리 방송을 중심으로 가벼운 운동과 예능 한 편을 곁들였어요."}, "food>memory+sports": {"name": "고교야구 틀어 놓고 먹던 짜장면", "intro": "맛있는 요리 방송을 중심으로 추억의 방송과 경기 소식을 곁들였어요."}, "food>memory+travel": {"name": "완행열차 삶은 계란, 그 맛 그대로", "intro": "맛있는 요리 방송을 중심으로 추억의 방송과 여행 한 편을 곁들였어요."}, "food>memory+variety": {"name": "곗날 수다만큼 푸짐한 추억 밥상", "intro": "맛있는 요리 방송을 중심으로 추억의 방송과 예능 한 편을 곁들였어요."}, "food>sports+travel": {"name": "원정 응원 가는 길, 휴게소는 필수", "intro": "맛있는 요리 방송을 중심으로 경기 소식과 여행 한 편을 곁들였어요."}, "food>sports+variety": {"name": "골 들어가면 한 입, 웃으면 두 입", "intro": "맛있는 요리 방송을 중심으로 경기 소식과 예능 한 편을 곁들였어요."}, "food>travel+variety": {"name": "먹으러 갔다가 웃다 온 맛 여행", "intro": "맛있는 요리 방송을 중심으로 여행 한 편과 예능 한 편을 곁들였어요."}, "food>animal": {"name": "바둑아, 너도 한 숟갈 줄까?", "intro": "맛있는 요리 방송을 중심으로 동물 이야기 한 편을 곁들였어요."}, "food>animal+culture": {"name": "꿀벌한테 배우는 꿀 요리", "intro": "맛있는 요리 방송을 중심으로 동물 이야기 한 편과 교양 한 편을 곁들였어요."}, "food>animal+drama": {"name": "연속극 보며 고양이랑 나눠 먹는 생선", "intro": "맛있는 요리 방송을 중심으로 동물 이야기 한 편과 드라마 한 편을 곁들였어요."}, "food>animal+exercise": {"name": "개밥 주고 한 바퀴, 우리 밥도 꿀맛", "intro": "맛있는 요리 방송을 중심으로 동물 이야기 한 편과 가벼운 운동을 곁들였어요."}, "food>animal+memory": {"name": "닭장에서 달걀 꺼내 오던 아침상", "intro": "맛있는 요리 방송을 중심으로 동물 이야기 한 편과 추억의 방송을 곁들였어요."}, "food>animal+sports": {"name": "닭다리는 응원하는 사람 몫", "intro": "맛있는 요리 방송을 중심으로 동물 이야기 한 편과 경기 소식을 곁들였어요."}, "food>animal+travel": {"name": "시골 장터 염소 구경, 국밥 한 그릇", "intro": "맛있는 요리 방송을 중심으로 동물 이야기 한 편과 여행 한 편을 곁들였어요."}, "food>animal+variety": {"name": "먹보 강아지 웃음 밥상", "intro": "맛있는 요리 방송을 중심으로 동물 이야기 한 편과 예능 한 편을 곁들였어요."}, "travel>culture": {"name": "수학여행 다시 가면 이번엔 안 졸아요", "intro": "여행 방송을 중심으로 교양 한 편을 곁들였어요."}, "travel>drama": {"name": "드라마 그 바닷가, 실물 확인 갑니다", "intro": "여행 방송을 중심으로 드라마 한 편을 곁들였어요."}, "travel>exercise": {"name": "전국 둘레길, 무릎 허락하는 데까지", "intro": "여행 방송을 중심으로 가벼운 운동을 곁들였어요."}, "travel>food": {"name": "관광은 핑계, 사실은 먹으러 가는 길", "intro": "여행 방송을 중심으로 요리 한 편을 곁들였어요."}, "travel>memory": {"name": "효도관광 버스, 뒷자리가 명당이었지", "intro": "여행 방송을 중심으로 추억의 방송을 곁들였어요."}, "travel>sports": {"name": "응원 핑계 대고 떠나는 원정길", "intro": "여행 방송을 중심으로 경기 소식을 곁들였어요."}, "travel>variety": {"name": "관광버스 춤 나오기 직전 여행", "intro": "여행 방송을 중심으로 예능 한 편을 곁들였어요."}, "travel>culture+drama": {"name": "사극 속 그 궁궐, 직접 걸어 보기", "intro": "여행 방송을 중심으로 교양 한 편과 드라마 한 편을 곁들였어요."}, "travel>culture+exercise": {"name": "박물관 한 바퀴면 만 보 채웁니다", "intro": "여행 방송을 중심으로 교양 한 편과 가벼운 운동을 곁들였어요."}, "travel>culture+food": {"name": "역사 공부 반, 장터 국밥 반", "intro": "여행 방송을 중심으로 교양 한 편과 요리 한 편을 곁들였어요."}, "travel>culture+memory": {"name": "수학여행 코스 그대로 다시 한 번", "intro": "여행 방송을 중심으로 교양 한 편과 추억의 방송을 곁들였어요."}, "travel>culture+sports": {"name": "구경도 응원도 배워 가는 원정", "intro": "여행 방송을 중심으로 교양 한 편과 경기 소식을 곁들였어요."}, "travel>culture+variety": {"name": "웃다 보니 해설사 다 된 여행", "intro": "여행 방송을 중심으로 교양 한 편과 예능 한 편을 곁들였어요."}, "travel>drama+exercise": {"name": "드라마 그 언덕길, 숨차도 올라가 보기", "intro": "여행 방송을 중심으로 드라마 한 편과 가벼운 운동을 곁들였어요."}, "travel>drama+food": {"name": "주인공이 먹던 그 국수 먹으러 출발", "intro": "여행 방송을 중심으로 드라마 한 편과 요리 한 편을 곁들였어요."}, "travel>drama+memory": {"name": "옛 연속극 그 동네, 아직 있을까?", "intro": "여행 방송을 중심으로 드라마 한 편과 추억의 방송을 곁들였어요."}, "travel>drama+sports": {"name": "연속극도 경기도 챙기는 바쁜 여행", "intro": "여행 방송을 중심으로 드라마 한 편과 경기 소식을 곁들였어요."}, "travel>drama+variety": {"name": "울다 웃다 드라마 같은 여행길", "intro": "여행 방송을 중심으로 드라마 한 편과 예능 한 편을 곁들였어요."}, "travel>exercise+food": {"name": "많이 걸었으니 많이 먹어도 되는 여행", "intro": "여행 방송을 중심으로 가벼운 운동과 요리 한 편을 곁들였어요."}, "travel>exercise+memory": {"name": "소풍 가던 뒷산, 아직 오를 수 있나", "intro": "여행 방송을 중심으로 가벼운 운동과 추억의 방송을 곁들였어요."}, "travel>exercise+sports": {"name": "등산화 끈 묶고 응원까지 원정", "intro": "여행 방송을 중심으로 가벼운 운동과 경기 소식을 곁들였어요."}, "travel>exercise+variety": {"name": "약수터 가다 수다로 빠지는 길", "intro": "여행 방송을 중심으로 가벼운 운동과 예능 한 편을 곁들였어요."}, "travel>food+memory": {"name": "추억의 맛 찾아 완행열차 타는 날", "intro": "여행 방송을 중심으로 요리 한 편과 추억의 방송을 곁들였어요."}, "travel>food+sports": {"name": "원정 응원 핑계로 맛집 도장 깨기", "intro": "여행 방송을 중심으로 요리 한 편과 경기 소식을 곁들였어요."}, "travel>food+variety": {"name": "먹고 웃고 또 먹는 효도관광", "intro": "여행 방송을 중심으로 요리 한 편과 예능 한 편을 곁들였어요."}, "travel>memory+sports": {"name": "고교야구 응원 가던 그 기찻길", "intro": "여행 방송을 중심으로 추억의 방송과 경기 소식을 곁들였어요."}, "travel>memory+variety": {"name": "관광버스 뽕짝에 들썩이던 그 길", "intro": "여행 방송을 중심으로 추억의 방송과 예능 한 편을 곁들였어요."}, "travel>sports+variety": {"name": "응원단장 따라 떠나는 신나는 원정", "intro": "여행 방송을 중심으로 경기 소식과 예능 한 편을 곁들였어요."}, "travel>animal": {"name": "제주 조랑말 타고 한 바퀴", "intro": "여행 방송을 중심으로 동물 이야기 한 편을 곁들였어요."}, "travel>animal+culture": {"name": "철새 도래지 견학 가는 날", "intro": "여행 방송을 중심으로 동물 이야기 한 편과 교양 한 편을 곁들였어요."}, "travel>animal+drama": {"name": "섬마을 고양이와 순정 연속극", "intro": "여행 방송을 중심으로 동물 이야기 한 편과 드라마 한 편을 곁들였어요."}, "travel>animal+exercise": {"name": "산양처럼 오르는 둘레길", "intro": "여행 방송을 중심으로 동물 이야기 한 편과 가벼운 운동을 곁들였어요."}, "travel>animal+food": {"name": "조랑말 보고 흑돼지 먹으러", "intro": "여행 방송을 중심으로 동물 이야기 한 편과 요리 한 편을 곁들였어요."}, "travel>animal+memory": {"name": "소달구지 타고 가던 외갓집 길", "intro": "여행 방송을 중심으로 동물 이야기 한 편과 추억의 방송을 곁들였어요."}, "travel>animal+sports": {"name": "갈매기 응원단 따라 부산 원정", "intro": "여행 방송을 중심으로 동물 이야기 한 편과 경기 소식을 곁들였어요."}, "travel>animal+variety": {"name": "아기 돼지 삼형제 여행기", "intro": "여행 방송을 중심으로 동물 이야기 한 편과 예능 한 편을 곁들였어요."}, "memory>culture": {"name": "노래 교실 출석부, 오늘도 개근", "intro": "추억의 노래와 옛 방송을 중심으로 교양 한 편을 곁들였어요."}, "memory>drama": {"name": "출생의 비밀은 그때도 있었다", "intro": "추억의 노래와 옛 방송을 중심으로 드라마 한 편을 곁들였어요."}, "memory>exercise": {"name": "국민체조 음악 나오면 몸이 먼저 안다", "intro": "추억의 노래와 옛 방송을 중심으로 가벼운 운동을 곁들였어요."}, "memory>food": {"name": "양은 도시락 흔들어 먹던 그 맛", "intro": "추억의 노래와 옛 방송을 중심으로 요리 한 편을 곁들였어요."}, "memory>sports": {"name": "흑백 TV 앞에 온 동네가 모였지", "intro": "추억의 노래와 옛 방송을 중심으로 경기 소식을 곁들였어요."}, "memory>travel": {"name": "신혼여행 그 바다, 아직 파랄까", "intro": "추억의 노래와 옛 방송을 중심으로 여행 한 편을 곁들였어요."}, "memory>variety": {"name": "배꼽 빠지던 그 시절 코미디 한 판", "intro": "추억의 노래와 옛 방송을 중심으로 예능 한 편을 곁들였어요."}, "memory>culture+drama": {"name": "태정태세문단세, 아직 외우시나요?", "intro": "추억의 노래와 옛 방송을 중심으로 교양 한 편과 드라마 한 편을 곁들였어요."}, "memory>culture+exercise": {"name": "국민학교 조회 시간, 차렷 열중쉬어", "intro": "추억의 노래와 옛 방송을 중심으로 교양 한 편과 가벼운 운동을 곁들였어요."}, "memory>culture+food": {"name": "할머니 레시피는 계량이 '적당히'", "intro": "추억의 노래와 옛 방송을 중심으로 교양 한 편과 요리 한 편을 곁들였어요."}, "memory>culture+sports": {"name": "라디오 중계로 배우던 야구 규칙", "intro": "추억의 노래와 옛 방송을 중심으로 교양 한 편과 경기 소식을 곁들였어요."}, "memory>culture+travel": {"name": "교과서에 나오던 그곳, 진짜 가 보기", "intro": "추억의 노래와 옛 방송을 중심으로 교양 한 편과 여행 한 편을 곁들였어요."}, "memory>culture+variety": {"name": "웃음 반 공부 반, 그 시절 교실", "intro": "추억의 노래와 옛 방송을 중심으로 교양 한 편과 예능 한 편을 곁들였어요."}, "memory>drama+exercise": {"name": "연속극 광고 시간이 체조 시간", "intro": "추억의 노래와 옛 방송을 중심으로 드라마 한 편과 가벼운 운동을 곁들였어요."}, "memory>drama+food": {"name": "연속극 끝나야 밥상 치우던 시절", "intro": "추억의 노래와 옛 방송을 중심으로 드라마 한 편과 요리 한 편을 곁들였어요."}, "memory>drama+sports": {"name": "채널 하나로 온 식구 싸우던 시절", "intro": "추억의 노래와 옛 방송을 중심으로 드라마 한 편과 경기 소식을 곁들였어요."}, "memory>drama+travel": {"name": "옛 드라마 속 그 기차역 찾아가기", "intro": "추억의 노래와 옛 방송을 중심으로 드라마 한 편과 여행 한 편을 곁들였어요."}, "memory>drama+variety": {"name": "주말 저녁, 온 식구 TV 앞 집합", "intro": "추억의 노래와 옛 방송을 중심으로 드라마 한 편과 예능 한 편을 곁들였어요."}, "memory>exercise+food": {"name": "아침 체조 하고 먹던 보리밥 한 공기", "intro": "추억의 노래와 옛 방송을 중심으로 가벼운 운동과 요리 한 편을 곁들였어요."}, "memory>exercise+sports": {"name": "청군이었어요, 백군이었어요?", "intro": "추억의 노래와 옛 방송을 중심으로 가벼운 운동과 경기 소식을 곁들였어요."}, "memory>exercise+travel": {"name": "소풍 가던 길 그대로 걸어 보기", "intro": "추억의 노래와 옛 방송을 중심으로 가벼운 운동과 여행 한 편을 곁들였어요."}, "memory>exercise+variety": {"name": "고고장 춤, 지금 추면 운동입니다", "intro": "추억의 노래와 옛 방송을 중심으로 가벼운 운동과 예능 한 편을 곁들였어요."}, "memory>food+sports": {"name": "중계 보며 뜯던 통닭 한 봉지", "intro": "추억의 노래와 옛 방송을 중심으로 요리 한 편과 경기 소식을 곁들였어요."}, "memory>food+travel": {"name": "고향 장터 가는 완행열차", "intro": "추억의 노래와 옛 방송을 중심으로 요리 한 편과 여행 한 편을 곁들였어요."}, "memory>food+variety": {"name": "곗날 수다에 밥상 식던 시절", "intro": "추억의 노래와 옛 방송을 중심으로 요리 한 편과 예능 한 편을 곁들였어요."}, "memory>sports+travel": {"name": "온 동네가 버스 빌려 응원 가던 날", "intro": "추억의 노래와 옛 방송을 중심으로 경기 소식과 여행 한 편을 곁들였어요."}, "memory>sports+variety": {"name": "동네 TV 한 대에 온 마을 응원단", "intro": "추억의 노래와 옛 방송을 중심으로 경기 소식과 예능 한 편을 곁들였어요."}, "memory>travel+variety": {"name": "관광버스 노래자랑 1등은 누구였나", "intro": "추억의 노래와 옛 방송을 중심으로 여행 한 편과 예능 한 편을 곁들였어요."}, "memory>animal": {"name": "마루 밑 바둑이 생각나는 밤", "intro": "추억의 노래와 옛 방송을 중심으로 동물 이야기 한 편을 곁들였어요."}, "memory>animal+culture": {"name": "자연 시간에 올챙이 키우던 시절", "intro": "추억의 노래와 옛 방송을 중심으로 동물 이야기 한 편과 교양 한 편을 곁들였어요."}, "memory>animal+drama": {"name": "흑백 TV 속 명견 이야기", "intro": "추억의 노래와 옛 방송을 중심으로 동물 이야기 한 편과 드라마 한 편을 곁들였어요."}, "memory>animal+exercise": {"name": "닭 울면 일어나 국민체조", "intro": "추억의 노래와 옛 방송을 중심으로 동물 이야기 한 편과 가벼운 운동을 곁들였어요."}, "memory>animal+food": {"name": "엿장수 가위에 멍멍 짖던 골목", "intro": "추억의 노래와 옛 방송을 중심으로 동물 이야기 한 편과 요리 한 편을 곁들였어요."}, "memory>animal+sports": {"name": "씨름판 황소 몰고 온 장사님", "intro": "추억의 노래와 옛 방송을 중심으로 동물 이야기 한 편과 경기 소식을 곁들였어요."}, "memory>animal+travel": {"name": "외갓집 소 울음 들리던 여름", "intro": "추억의 노래와 옛 방송을 중심으로 동물 이야기 한 편과 여행 한 편을 곁들였어요."}, "memory>animal+variety": {"name": "쇼 무대 원숭이 묘기 보던 시절", "intro": "추억의 노래와 옛 방송을 중심으로 동물 이야기 한 편과 예능 한 편을 곁들였어요."}, "culture>drama": {"name": "사극 보다가 역사 박사 되는 날", "intro": "생활 교양 방송을 중심으로 드라마 한 편을 곁들였어요."}, "culture>exercise": {"name": "배워서 남 주나, 건강 상식 교실", "intro": "생활 교양 방송을 중심으로 가벼운 운동을 곁들였어요."}, "culture>food": {"name": "주말 반찬 학원, 수강료는 무료", "intro": "생활 교양 방송을 중심으로 요리 한 편을 곁들였어요."}, "culture>memory": {"name": "가요 교실 출석 도장 쾅", "intro": "생활 교양 방송을 중심으로 추억의 방송을 곁들였어요."}, "culture>sports": {"name": "규칙 알면 두 배 재밌는 응원 교실", "intro": "생활 교양 방송을 중심으로 경기 소식을 곁들였어요."}, "culture>travel": {"name": "걸어서 배우는 우리 동네 역사", "intro": "생활 교양 방송을 중심으로 여행 한 편을 곁들였어요."}, "culture>variety": {"name": "웃다 보면 공부가 끝나 있는 교실", "intro": "생활 교양 방송을 중심으로 예능 한 편을 곁들였어요."}, "culture>drama+exercise": {"name": "사극 보며 배우는 선비 체조", "intro": "생활 교양 방송을 중심으로 드라마 한 편과 가벼운 운동을 곁들였어요."}, "culture>drama+food": {"name": "드라마 속 수라상, 집에서도 될까?", "intro": "생활 교양 방송을 중심으로 드라마 한 편과 요리 한 편을 곁들였어요."}, "culture>drama+memory": {"name": "옛 연속극으로 배우는 그 시절 말투", "intro": "생활 교양 방송을 중심으로 드라마 한 편과 추억의 방송을 곁들였어요."}, "culture>drama+sports": {"name": "드라마보다 재밌는 경기 해설 교실", "intro": "생활 교양 방송을 중심으로 드라마 한 편과 경기 소식을 곁들였어요."}, "culture>drama+travel": {"name": "사극 속 그 성곽, 공부하고 가 보기", "intro": "생활 교양 방송을 중심으로 드라마 한 편과 여행 한 편을 곁들였어요."}, "culture>drama+variety": {"name": "울고 웃으며 배우는 안방 교실", "intro": "생활 교양 방송을 중심으로 드라마 한 편과 예능 한 편을 곁들였어요."}, "culture>exercise+food": {"name": "몸에 좋다는 건 다 배워 보는 날", "intro": "생활 교양 방송을 중심으로 가벼운 운동과 요리 한 편을 곁들였어요."}, "culture>exercise+memory": {"name": "늦깎이 학생, 체육 시간도 개근", "intro": "생활 교양 방송을 중심으로 가벼운 운동과 추억의 방송을 곁들였어요."}, "culture>exercise+sports": {"name": "스트레칭부터 배우는 응원 교실", "intro": "생활 교양 방송을 중심으로 가벼운 운동과 경기 소식을 곁들였어요."}, "culture>exercise+travel": {"name": "둘레길 걸으며 듣는 역사 수업", "intro": "생활 교양 방송을 중심으로 가벼운 운동과 여행 한 편을 곁들였어요."}, "culture>exercise+variety": {"name": "배우고 움직이고 웃고, 세 마리 토끼", "intro": "생활 교양 방송을 중심으로 가벼운 운동과 예능 한 편을 곁들였어요."}, "culture>food+memory": {"name": "어머니 손맛, 이번엔 받아 적는다", "intro": "생활 교양 방송을 중심으로 요리 한 편과 추억의 방송을 곁들였어요."}, "culture>food+sports": {"name": "응원 간식 만들기 특강", "intro": "생활 교양 방송을 중심으로 요리 한 편과 경기 소식을 곁들였어요."}, "culture>food+travel": {"name": "팔도 음식 지리 시간", "intro": "생활 교양 방송을 중심으로 요리 한 편과 여행 한 편을 곁들였어요."}, "culture>food+variety": {"name": "요리 교실인데 왜 웃음이 나죠?", "intro": "생활 교양 방송을 중심으로 요리 한 편과 예능 한 편을 곁들였어요."}, "culture>memory+sports": {"name": "그 시절 야구 영웅 이야기 교실", "intro": "생활 교양 방송을 중심으로 추억의 방송과 경기 소식을 곁들였어요."}, "culture>memory+travel": {"name": "추억의 수학여행, 이번엔 공부도 해요", "intro": "생활 교양 방송을 중심으로 추억의 방송과 여행 한 편을 곁들였어요."}, "culture>memory+variety": {"name": "노래 교실 반장 선거 하는 날", "intro": "생활 교양 방송을 중심으로 추억의 방송과 예능 한 편을 곁들였어요."}, "culture>sports+travel": {"name": "경기장 가는 길에 배우는 동네 이야기", "intro": "생활 교양 방송을 중심으로 경기 소식과 여행 한 편을 곁들였어요."}, "culture>sports+variety": {"name": "응원가 배우다 배꼽 빠지는 날", "intro": "생활 교양 방송을 중심으로 경기 소식과 예능 한 편을 곁들였어요."}, "culture>travel+variety": {"name": "해설사보다 재밌는 여행 수업", "intro": "생활 교양 방송을 중심으로 여행 한 편과 예능 한 편을 곁들였어요."}, "culture>animal": {"name": "곤충 채집 숙제하던 여름방학", "intro": "생활 교양 방송을 중심으로 동물 이야기 한 편을 곁들였어요."}, "culture>animal+drama": {"name": "사극 속 해치 이야기 공부", "intro": "생활 교양 방송을 중심으로 동물 이야기 한 편과 드라마 한 편을 곁들였어요."}, "culture>animal+exercise": {"name": "고양이 기지개로 배우는 스트레칭", "intro": "생활 교양 방송을 중심으로 동물 이야기 한 편과 가벼운 운동을 곁들였어요."}, "culture>animal+food": {"name": "양봉 교실 다녀와서 꿀차 한 잔", "intro": "생활 교양 방송을 중심으로 동물 이야기 한 편과 요리 한 편을 곁들였어요."}, "culture>animal+memory": {"name": "곤충 도감 넘기던 국민학교 시절", "intro": "생활 교양 방송을 중심으로 동물 이야기 한 편과 추억의 방송을 곁들였어요."}, "culture>animal+sports": {"name": "치타한테 배우는 달리기 과학", "intro": "생활 교양 방송을 중심으로 동물 이야기 한 편과 경기 소식을 곁들였어요."}, "culture>animal+travel": {"name": "동물 박사와 떠나는 자연 견학", "intro": "생활 교양 방송을 중심으로 동물 이야기 한 편과 여행 한 편을 곁들였어요."}, "culture>animal+variety": {"name": "앵무새 말 가르치다 빵 터진 교실", "intro": "생활 교양 방송을 중심으로 동물 이야기 한 편과 예능 한 편을 곁들였어요."}, "drama>culture": {"name": "사극 보고 나면 국사 시험 백 점", "intro": "드라마를 중심으로 교양 한 편을 곁들였어요."}, "drama>exercise": {"name": "광고 3분, 기지개 한 판", "intro": "드라마를 중심으로 가벼운 운동을 곁들였어요."}, "drama>food": {"name": "김치 싸대기 날아오기 전에 밥부터", "intro": "드라마를 중심으로 요리 한 편을 곁들였어요."}, "drama>memory": {"name": "아침 연속극, 출생의 비밀 또 터졌대", "intro": "드라마를 중심으로 추억의 방송을 곁들였어요."}, "drama>sports": {"name": "연속극이냐 야구냐, 리모컨 쟁탈전", "intro": "드라마를 중심으로 경기 소식을 곁들였어요."}, "drama>travel": {"name": "주인공 따라 바닷가까지 가 볼까", "intro": "드라마를 중심으로 여행 한 편을 곁들였어요."}, "drama>variety": {"name": "울다 웃으면 어디에 털 난다던데", "intro": "드라마를 중심으로 예능 한 편을 곁들였어요."}, "drama>culture+exercise": {"name": "사극 한 편에 선비 걸음 따라 하기", "intro": "드라마를 중심으로 교양 한 편과 가벼운 운동을 곁들였어요."}, "drama>culture+food": {"name": "궁중 수라상 보다가 침 꼴깍", "intro": "드라마를 중심으로 교양 한 편과 요리 한 편을 곁들였어요."}, "drama>culture+memory": {"name": "그 시절 사극 임금님, 누구였더라?", "intro": "드라마를 중심으로 교양 한 편과 추억의 방송을 곁들였어요."}, "drama>culture+sports": {"name": "드라마도 경기도 해설이 필요해", "intro": "드라마를 중심으로 교양 한 편과 경기 소식을 곁들였어요."}, "drama>culture+travel": {"name": "사극 촬영지로 역사 소풍", "intro": "드라마를 중심으로 교양 한 편과 여행 한 편을 곁들였어요."}, "drama>culture+variety": {"name": "울고 웃고 배우는 안방극장", "intro": "드라마를 중심으로 교양 한 편과 예능 한 편을 곁들였어요."}, "drama>exercise+food": {"name": "본방 사수 전에 밥 먹고 한 바퀴", "intro": "드라마를 중심으로 가벼운 운동과 요리 한 편을 곁들였어요."}, "drama>exercise+memory": {"name": "옛날 연속극 주제가에 맞춰 체조", "intro": "드라마를 중심으로 가벼운 운동과 추억의 방송을 곁들였어요."}, "drama>exercise+sports": {"name": "주인공보다 땀 많이 흘리는 저녁", "intro": "드라마를 중심으로 가벼운 운동과 경기 소식을 곁들였어요."}, "drama>exercise+travel": {"name": "드라마 속 그 언덕길, 걸어 오를까", "intro": "드라마를 중심으로 가벼운 운동과 여행 한 편을 곁들였어요."}, "drama>exercise+variety": {"name": "광고 시간엔 웃고 움직이고", "intro": "드라마를 중심으로 가벼운 운동과 예능 한 편을 곁들였어요."}, "drama>food+memory": {"name": "연속극 보며 먹던 고구마 한 솥", "intro": "드라마를 중심으로 요리 한 편과 추억의 방송을 곁들였어요."}, "drama>food+sports": {"name": "고구마 전개엔 사이다 역전승", "intro": "드라마를 중심으로 요리 한 편과 경기 소식을 곁들였어요."}, "drama>food+travel": {"name": "주인공 단골집, 진짜 있을까?", "intro": "드라마를 중심으로 요리 한 편과 여행 한 편을 곁들였어요."}, "drama>food+variety": {"name": "밥상 엎는 장면에 웃음 터진 저녁", "intro": "드라마를 중심으로 요리 한 편과 예능 한 편을 곁들였어요."}, "drama>memory+sports": {"name": "주말 연속극과 고교야구 사이", "intro": "드라마를 중심으로 추억의 방송과 경기 소식을 곁들였어요."}, "drama>memory+travel": {"name": "옛 연속극 마을, 지금은 어떨까", "intro": "드라마를 중심으로 추억의 방송과 여행 한 편을 곁들였어요."}, "drama>memory+variety": {"name": "시어머니 등장 음악만 나와도 웃겨", "intro": "드라마를 중심으로 추억의 방송과 예능 한 편을 곁들였어요."}, "drama>sports+travel": {"name": "주인공도 우리 팀도 원정 중", "intro": "드라마를 중심으로 경기 소식과 여행 한 편을 곁들였어요."}, "drama>sports+variety": {"name": "막장 전개 보다가 역전승까지", "intro": "드라마를 중심으로 경기 소식과 예능 한 편을 곁들였어요."}, "drama>travel+variety": {"name": "사랑의 도피 여행, 웃음 주의", "intro": "드라마를 중심으로 여행 한 편과 예능 한 편을 곁들였어요."}, "drama>animal": {"name": "연속극 보다 잠든 고양이", "intro": "드라마를 중심으로 동물 이야기 한 편을 곁들였어요."}, "drama>animal+culture": {"name": "사극 속 명마 이야기", "intro": "드라마를 중심으로 동물 이야기 한 편과 교양 한 편을 곁들였어요."}, "drama>animal+exercise": {"name": "개 산책길에 생긴 동네 로맨스", "intro": "드라마를 중심으로 동물 이야기 한 편과 가벼운 운동을 곁들였어요."}, "drama>animal+food": {"name": "부엌 생선 노리는 고양이와 시집살이", "intro": "드라마를 중심으로 동물 이야기 한 편과 요리 한 편을 곁들였어요."}, "drama>animal+memory": {"name": "주인 기다리던 백구 그 드라마", "intro": "드라마를 중심으로 동물 이야기 한 편과 추억의 방송을 곁들였어요."}, "drama>animal+sports": {"name": "경기 끝나고 연속극, 강아지는 꿈나라", "intro": "드라마를 중심으로 동물 이야기 한 편과 경기 소식을 곁들였어요."}, "drama>animal+travel": {"name": "기러기 아빠 떠나는 연속극", "intro": "드라마를 중심으로 동물 이야기 한 편과 여행 한 편을 곁들였어요."}, "drama>animal+variety": {"name": "막장 드라마 보다 고양이가 하품", "intro": "드라마를 중심으로 동물 이야기 한 편과 예능 한 편을 곁들였어요."}, "variety>culture": {"name": "웃다 보면 똑똑해지는 이상한 교실", "intro": "웃음 가득한 예능을 중심으로 교양 한 편을 곁들였어요."}, "variety>drama": {"name": "웃기다 울리다 정신없는 저녁", "intro": "웃음 가득한 예능을 중심으로 드라마 한 편을 곁들였어요."}, "variety>exercise": {"name": "웃으면 복근 운동, 오늘도 한 판", "intro": "웃음 가득한 예능을 중심으로 가벼운 운동을 곁들였어요."}, "variety>food": {"name": "먹다가 웃다가 사레들리는 밤", "intro": "웃음 가득한 예능을 중심으로 요리 한 편을 곁들였어요."}, "variety>memory": {"name": "그 시절 개그, 지금 봐도 웃길까?", "intro": "웃음 가득한 예능을 중심으로 추억의 방송을 곁들였어요."}, "variety>sports": {"name": "응원하다 웃다가 목 쉬는 날", "intro": "웃음 가득한 예능을 중심으로 경기 소식을 곁들였어요."}, "variety>travel": {"name": "웃음보 싣고 떠나는 관광버스", "intro": "웃음 가득한 예능을 중심으로 여행 한 편을 곁들였어요."}, "variety>culture+drama": {"name": "웃다 울다 배우는 종합선물세트", "intro": "웃음 가득한 예능을 중심으로 교양 한 편과 드라마 한 편을 곁들였어요."}, "variety>culture+exercise": {"name": "웃음 체조 교실, 강사는 TV", "intro": "웃음 가득한 예능을 중심으로 교양 한 편과 가벼운 운동을 곁들였어요."}, "variety>culture+food": {"name": "요리 교실 아니고 웃음 교실", "intro": "웃음 가득한 예능을 중심으로 교양 한 편과 요리 한 편을 곁들였어요."}, "variety>culture+memory": {"name": "추억의 유행어 받아쓰기 시험", "intro": "웃음 가득한 예능을 중심으로 교양 한 편과 추억의 방송을 곁들였어요."}, "variety>culture+sports": {"name": "알고 보면 더 웃긴 경기 규칙", "intro": "웃음 가득한 예능을 중심으로 교양 한 편과 경기 소식을 곁들였어요."}, "variety>culture+travel": {"name": "웃다 보니 지리 공부 끝", "intro": "웃음 가득한 예능을 중심으로 교양 한 편과 여행 한 편을 곁들였어요."}, "variety>drama+exercise": {"name": "웃고 울고 기지개 켜는 저녁", "intro": "웃음 가득한 예능을 중심으로 드라마 한 편과 가벼운 운동을 곁들였어요."}, "variety>drama+food": {"name": "밥상 앞 웃음보, 연속극까지 한 상", "intro": "웃음 가득한 예능을 중심으로 드라마 한 편과 요리 한 편을 곁들였어요."}, "variety>drama+memory": {"name": "주말 밤 온 식구 배꼽 집합", "intro": "웃음 가득한 예능을 중심으로 드라마 한 편과 추억의 방송을 곁들였어요."}, "variety>drama+sports": {"name": "웃음, 눈물, 역전승 삼종 세트", "intro": "웃음 가득한 예능을 중심으로 드라마 한 편과 경기 소식을 곁들였어요."}, "variety>drama+travel": {"name": "웃음 가득 신혼여행 소동", "intro": "웃음 가득한 예능을 중심으로 드라마 한 편과 여행 한 편을 곁들였어요."}, "variety>exercise+food": {"name": "웃고 먹고 움직이니 이게 보약", "intro": "웃음 가득한 예능을 중심으로 가벼운 운동과 요리 한 편을 곁들였어요."}, "variety>exercise+memory": {"name": "고고장 막춤 대잔치", "intro": "웃음 가득한 예능을 중심으로 가벼운 운동과 추억의 방송을 곁들였어요."}, "variety>exercise+sports": {"name": "웃다 보면 땀나는 응원 체조", "intro": "웃음 가득한 예능을 중심으로 가벼운 운동과 경기 소식을 곁들였어요."}, "variety>exercise+travel": {"name": "웃으며 걷다 보니 동네 한 바퀴", "intro": "웃음 가득한 예능을 중심으로 가벼운 운동과 여행 한 편을 곁들였어요."}, "variety>food+memory": {"name": "곗날 수다 같은 웃음 밥상", "intro": "웃음 가득한 예능을 중심으로 요리 한 편과 추억의 방송을 곁들였어요."}, "variety>food+sports": {"name": "치킨 한 입에 웃음 한 바가지", "intro": "웃음 가득한 예능을 중심으로 요리 한 편과 경기 소식을 곁들였어요."}, "variety>food+travel": {"name": "먹방 원정대, 웃음은 덤", "intro": "웃음 가득한 예능을 중심으로 요리 한 편과 여행 한 편을 곁들였어요."}, "variety>memory+sports": {"name": "그 시절 운동회, 꼴찌가 제일 웃겼지", "intro": "웃음 가득한 예능을 중심으로 추억의 방송과 경기 소식을 곁들였어요."}, "variety>memory+travel": {"name": "관광버스 노래자랑 앙코르 무대", "intro": "웃음 가득한 예능을 중심으로 추억의 방송과 여행 한 편을 곁들였어요."}, "variety>sports+travel": {"name": "웃음 응원단 원정 출발", "intro": "웃음 가득한 예능을 중심으로 경기 소식과 여행 한 편을 곁들였어요."}, "variety>animal": {"name": "웃다가 강아지도 놀란 저녁", "intro": "웃음 가득한 예능을 중심으로 동물 이야기 한 편을 곁들였어요."}, "variety>animal+culture": {"name": "웃다 보니 동물 박사 된 날", "intro": "웃음 가득한 예능을 중심으로 동물 이야기 한 편과 교양 한 편을 곁들였어요."}, "variety>animal+drama": {"name": "강아지가 주연상 받는 날", "intro": "웃음 가득한 예능을 중심으로 동물 이야기 한 편과 드라마 한 편을 곁들였어요."}, "variety>animal+exercise": {"name": "오리 궁둥이 체조에 빵 터진 날", "intro": "웃음 가득한 예능을 중심으로 동물 이야기 한 편과 가벼운 운동을 곁들였어요."}, "variety>animal+food": {"name": "먹방 강아지에 배꼽 잡는 저녁", "intro": "웃음 가득한 예능을 중심으로 동물 이야기 한 편과 요리 한 편을 곁들였어요."}, "variety>animal+memory": {"name": "동물 흉내 내던 그 시절 개그", "intro": "웃음 가득한 예능을 중심으로 동물 이야기 한 편과 추억의 방송을 곁들였어요."}, "variety>animal+sports": {"name": "판다도 응원하는 웃음 운동회", "intro": "웃음 가득한 예능을 중심으로 동물 이야기 한 편과 경기 소식을 곁들였어요."}, "variety>animal+travel": {"name": "말 타다 떨어질 뻔한 웃음 여행", "intro": "웃음 가득한 예능을 중심으로 동물 이야기 한 편과 여행 한 편을 곁들였어요."}, "sports>culture": {"name": "규칙 알고 보면 두 배 짜릿한 날", "intro": "우리 팀 경기를 중심으로 교양 한 편을 곁들였어요."}, "sports>drama": {"name": "드라마보다 극적인 9회 말", "intro": "우리 팀 경기를 중심으로 드라마 한 편을 곁들였어요."}, "sports>exercise": {"name": "응원만 해도 팔 운동 끝", "intro": "우리 팀 경기를 중심으로 가벼운 운동을 곁들였어요."}, "sports>food": {"name": "치킨 오기 전에 골 들어가면 반칙", "intro": "우리 팀 경기를 중심으로 요리 한 편을 곁들였어요."}, "sports>memory": {"name": "라디오에 귀 대고 듣던 그 중계", "intro": "우리 팀 경기를 중심으로 추억의 방송을 곁들였어요."}, "sports>travel": {"name": "원정 응원단 버스 출발합니다", "intro": "우리 팀 경기를 중심으로 여행 한 편을 곁들였어요."}, "sports>variety": {"name": "목청 터지게 응원하고 배꼽 잡고", "intro": "우리 팀 경기를 중심으로 예능 한 편을 곁들였어요."}, "sports>culture+drama": {"name": "드라마보다 극적인 선수 이야기", "intro": "우리 팀 경기를 중심으로 교양 한 편과 드라마 한 편을 곁들였어요."}, "sports>culture+exercise": {"name": "선수처럼 몸 풀고 응원 시작", "intro": "우리 팀 경기를 중심으로 교양 한 편과 가벼운 운동을 곁들였어요."}, "sports>culture+food": {"name": "경기 규칙 배우며 간식 타임", "intro": "우리 팀 경기를 중심으로 교양 한 편과 요리 한 편을 곁들였어요."}, "sports>culture+memory": {"name": "그 시절 운동장 영웅들 이야기", "intro": "우리 팀 경기를 중심으로 교양 한 편과 추억의 방송을 곁들였어요."}, "sports>culture+travel": {"name": "경기장 가는 김에 동네 구경", "intro": "우리 팀 경기를 중심으로 교양 한 편과 여행 한 편을 곁들였어요."}, "sports>culture+variety": {"name": "해설보다 재밌는 응원 강의", "intro": "우리 팀 경기를 중심으로 교양 한 편과 예능 한 편을 곁들였어요."}, "sports>drama+exercise": {"name": "9회 말 역전에 벌떡 일어나기 운동", "intro": "우리 팀 경기를 중심으로 드라마 한 편과 가벼운 운동을 곁들였어요."}, "sports>drama+food": {"name": "역전 드라마엔 치킨이 필요해", "intro": "우리 팀 경기를 중심으로 드라마 한 편과 요리 한 편을 곁들였어요."}, "sports>drama+memory": {"name": "그 시절 명승부, 다시 봐도 손에 땀", "intro": "우리 팀 경기를 중심으로 드라마 한 편과 추억의 방송을 곁들였어요."}, "sports>drama+travel": {"name": "원정 경기도 드라마처럼", "intro": "우리 팀 경기를 중심으로 드라마 한 편과 여행 한 편을 곁들였어요."}, "sports>drama+variety": {"name": "울고 웃는 역전승 극장", "intro": "우리 팀 경기를 중심으로 드라마 한 편과 예능 한 편을 곁들였어요."}, "sports>exercise+food": {"name": "응원도 운동이니 한 입 더", "intro": "우리 팀 경기를 중심으로 가벼운 운동과 요리 한 편을 곁들였어요."}, "sports>exercise+memory": {"name": "운동회 계주 마지막 주자처럼", "intro": "우리 팀 경기를 중심으로 가벼운 운동과 추억의 방송을 곁들였어요."}, "sports>exercise+travel": {"name": "응원 가는 길도 운동입니다", "intro": "우리 팀 경기를 중심으로 가벼운 운동과 여행 한 편을 곁들였어요."}, "sports>exercise+variety": {"name": "박수 백 번이면 운동 끝", "intro": "우리 팀 경기를 중심으로 가벼운 운동과 예능 한 편을 곁들였어요."}, "sports>food+memory": {"name": "통닭 봉지 들고 응원하던 그 밤", "intro": "우리 팀 경기를 중심으로 요리 한 편과 추억의 방송을 곁들였어요."}, "sports>food+travel": {"name": "원정 응원, 휴게소 간식은 덤", "intro": "우리 팀 경기를 중심으로 요리 한 편과 여행 한 편을 곁들였어요."}, "sports>food+variety": {"name": "골 들어가면 치킨 다리 하나 더", "intro": "우리 팀 경기를 중심으로 요리 한 편과 예능 한 편을 곁들였어요."}, "sports>memory+travel": {"name": "온 마을 버스 타고 응원 가던 날", "intro": "우리 팀 경기를 중심으로 추억의 방송과 여행 한 편을 곁들였어요."}, "sports>memory+variety": {"name": "흑백 TV 앞 동네 응원단 재결성", "intro": "우리 팀 경기를 중심으로 추억의 방송과 예능 한 편을 곁들였어요."}, "sports>travel+variety": {"name": "원정 응원 버스, 노래자랑 겸용", "intro": "우리 팀 경기를 중심으로 여행 한 편과 예능 한 편을 곁들였어요."}, "sports>animal": {"name": "곰·사자·호랑이 다 나오는 날", "intro": "우리 팀 경기를 중심으로 동물 이야기 한 편을 곁들였어요."}, "sports>animal+culture": {"name": "경주마 달리기의 과학", "intro": "우리 팀 경기를 중심으로 동물 이야기 한 편과 교양 한 편을 곁들였어요."}, "sports>animal+drama": {"name": "역전승에 우는 곰 팀 팬 순정", "intro": "우리 팀 경기를 중심으로 동물 이야기 한 편과 드라마 한 편을 곁들였어요."}, "sports>animal+exercise": {"name": "치타처럼 뛰고 응원하는 날", "intro": "우리 팀 경기를 중심으로 동물 이야기 한 편과 가벼운 운동을 곁들였어요."}, "sports>animal+food": {"name": "치맥 앞에 독수리 응원단", "intro": "우리 팀 경기를 중심으로 동물 이야기 한 편과 요리 한 편을 곁들였어요."}, "sports>animal+memory": {"name": "모래판 황소 장사 그 시절 함성", "intro": "우리 팀 경기를 중심으로 동물 이야기 한 편과 추억의 방송을 곁들였어요."}, "sports>animal+travel": {"name": "호랑이 보러 광주 원정 가는 날", "intro": "우리 팀 경기를 중심으로 동물 이야기 한 편과 여행 한 편을 곁들였어요."}, "sports>animal+variety": {"name": "마스코트 춤에 웃음 터진 응원석", "intro": "우리 팀 경기를 중심으로 동물 이야기 한 편과 예능 한 편을 곁들였어요."}, "exercise>culture": {"name": "무릎도 공부가 필요해요", "intro": "따라 하기 쉬운 운동을 중심으로 교양 한 편을 곁들였어요."}, "exercise>drama": {"name": "연속극 기다리며 팔 운동 한 판", "intro": "따라 하기 쉬운 운동을 중심으로 드라마 한 편을 곁들였어요."}, "exercise>food": {"name": "운동했으니 한 공기 더 괜찮아요", "intro": "따라 하기 쉬운 운동을 중심으로 요리 한 편을 곁들였어요."}, "exercise>memory": {"name": "국민체조 시작! 몸이 먼저 기억해요", "intro": "따라 하기 쉬운 운동을 중심으로 추억의 방송을 곁들였어요."}, "exercise>sports": {"name": "우리 팀 선수처럼 몸 풀기", "intro": "따라 하기 쉬운 운동을 중심으로 경기 소식을 곁들였어요."}, "exercise>travel": {"name": "약수터까지 한 바퀴, 오늘도 출석", "intro": "따라 하기 쉬운 운동을 중심으로 여행 한 편을 곁들였어요."}, "exercise>variety": {"name": "웃으면서 하면 덜 힘든 체조", "intro": "따라 하기 쉬운 운동을 중심으로 예능 한 편을 곁들였어요."}, "exercise>culture+drama": {"name": "선비처럼 뒷짐 지고 천천히 걷기", "intro": "따라 하기 쉬운 운동을 중심으로 교양 한 편과 드라마 한 편을 곁들였어요."}, "exercise>culture+food": {"name": "몸에 좋은 밥상과 체조 교실", "intro": "따라 하기 쉬운 운동을 중심으로 교양 한 편과 요리 한 편을 곁들였어요."}, "exercise>culture+memory": {"name": "국민학교 체육 시간 다시 출석", "intro": "따라 하기 쉬운 운동을 중심으로 교양 한 편과 추억의 방송을 곁들였어요."}, "exercise>culture+sports": {"name": "선수 따라 배우는 몸풀기", "intro": "따라 하기 쉬운 운동을 중심으로 교양 한 편과 경기 소식을 곁들였어요."}, "exercise>culture+travel": {"name": "걸으며 듣는 동네 역사", "intro": "따라 하기 쉬운 운동을 중심으로 교양 한 편과 여행 한 편을 곁들였어요."}, "exercise>culture+variety": {"name": "웃음 체조 교실, 오늘도 개근", "intro": "따라 하기 쉬운 운동을 중심으로 교양 한 편과 예능 한 편을 곁들였어요."}, "exercise>drama+food": {"name": "연속극 시작 전 밥 먹고 한 바퀴", "intro": "따라 하기 쉬운 운동을 중심으로 드라마 한 편과 요리 한 편을 곁들였어요."}, "exercise>drama+memory": {"name": "옛 연속극 주제가로 맨손 체조", "intro": "따라 하기 쉬운 운동을 중심으로 드라마 한 편과 추억의 방송을 곁들였어요."}, "exercise>drama+sports": {"name": "광고 시간엔 체조, 경기엔 박수", "intro": "따라 하기 쉬운 운동을 중심으로 드라마 한 편과 경기 소식을 곁들였어요."}, "exercise>drama+travel": {"name": "드라마 속 그 산책길 따라 걷기", "intro": "따라 하기 쉬운 운동을 중심으로 드라마 한 편과 여행 한 편을 곁들였어요."}, "exercise>drama+variety": {"name": "웃고 울고 기지개 펴는 저녁", "intro": "따라 하기 쉬운 운동을 중심으로 드라마 한 편과 예능 한 편을 곁들였어요."}, "exercise>food+memory": {"name": "아침 체조 끝, 보리밥 한 그릇", "intro": "따라 하기 쉬운 운동을 중심으로 요리 한 편과 추억의 방송을 곁들였어요."}, "exercise>food+sports": {"name": "땀 흘리고 응원하고 밥 먹고", "intro": "따라 하기 쉬운 운동을 중심으로 요리 한 편과 경기 소식을 곁들였어요."}, "exercise>food+travel": {"name": "많이 걸었으니 맛집은 당연", "intro": "따라 하기 쉬운 운동을 중심으로 요리 한 편과 여행 한 편을 곁들였어요."}, "exercise>food+variety": {"name": "웃고 먹고 움직이면 보약이 따로 없지", "intro": "따라 하기 쉬운 운동을 중심으로 요리 한 편과 예능 한 편을 곁들였어요."}, "exercise>memory+sports": {"name": "운동회 줄다리기 그 힘으로", "intro": "따라 하기 쉬운 운동을 중심으로 추억의 방송과 경기 소식을 곁들였어요."}, "exercise>memory+travel": {"name": "소풍 가던 뒷산 다시 오르기", "intro": "따라 하기 쉬운 운동을 중심으로 추억의 방송과 여행 한 편을 곁들였어요."}, "exercise>memory+variety": {"name": "고고장 스텝으로 운동 한 판", "intro": "따라 하기 쉬운 운동을 중심으로 추억의 방송과 예능 한 편을 곁들였어요."}, "exercise>sports+travel": {"name": "원정 응원 가기 전 몸풀기", "intro": "따라 하기 쉬운 운동을 중심으로 경기 소식과 여행 한 편을 곁들였어요."}, "exercise>sports+variety": {"name": "박수 치고 웃고, 이게 운동이지", "intro": "따라 하기 쉬운 운동을 중심으로 경기 소식과 예능 한 편을 곁들였어요."}, "exercise>travel+variety": {"name": "동네 한 바퀴, 수다는 열 바퀴", "intro": "따라 하기 쉬운 운동을 중심으로 여행 한 편과 예능 한 편을 곁들였어요."}, "exercise>animal": {"name": "개 짖는 소리에 일어나 맨손 체조", "intro": "따라 하기 쉬운 운동을 중심으로 동물 이야기 한 편을 곁들였어요."}, "exercise>animal+culture": {"name": "곰 체조로 배우는 허리 건강", "intro": "따라 하기 쉬운 운동을 중심으로 동물 이야기 한 편과 교양 한 편을 곁들였어요."}, "exercise>animal+drama": {"name": "연속극 기다리며 강아지랑 스트레칭", "intro": "따라 하기 쉬운 운동을 중심으로 동물 이야기 한 편과 드라마 한 편을 곁들였어요."}, "exercise>animal+food": {"name": "강아지랑 걷고 와서 꿀맛 국수", "intro": "따라 하기 쉬운 운동을 중심으로 동물 이야기 한 편과 요리 한 편을 곁들였어요."}, "exercise>animal+memory": {"name": "닭 울음에 깨던 시절 국민체조", "intro": "따라 하기 쉬운 운동을 중심으로 동물 이야기 한 편과 추억의 방송을 곁들였어요."}, "exercise>animal+sports": {"name": "캥거루처럼 뛰어 보는 응원 체조", "intro": "따라 하기 쉬운 운동을 중심으로 동물 이야기 한 편과 경기 소식을 곁들였어요."}, "exercise>animal+travel": {"name": "철새 보며 걷는 강변 산책", "intro": "따라 하기 쉬운 운동을 중심으로 동물 이야기 한 편과 여행 한 편을 곁들였어요."}, "exercise>animal+variety": {"name": "꽥꽥 오리걸음 웃음 체조", "intro": "따라 하기 쉬운 운동을 중심으로 동물 이야기 한 편과 예능 한 편을 곁들였어요."}, "animal>culture": {"name": "황소 박사님의 동물 교실", "intro": "귀여운 동물 방송을 중심으로 교양 한 편을 곁들였어요."}, "animal>culture+drama": {"name": "사극 속 말 타는 법 배우는 날", "intro": "귀여운 동물 방송을 중심으로 교양 한 편과 드라마 한 편을 곁들였어요."}, "animal>culture+exercise": {"name": "나무늘보에게 배우는 느긋한 체조", "intro": "귀여운 동물 방송을 중심으로 교양 한 편과 가벼운 운동을 곁들였어요."}, "animal>culture+food": {"name": "닭이 먼저냐 달걀말이가 먼저냐", "intro": "귀여운 동물 방송을 중심으로 교양 한 편과 요리 한 편을 곁들였어요."}, "animal>culture+memory": {"name": "창경원 코끼리 보러 가던 소풍날", "intro": "귀여운 동물 방송을 중심으로 교양 한 편과 추억의 방송을 곁들였어요."}, "animal>culture+sports": {"name": "동물 박사의 경기장 관찰 일기", "intro": "귀여운 동물 방송을 중심으로 교양 한 편과 경기 소식을 곁들였어요."}, "animal>culture+travel": {"name": "펭귄 만나러 가는 지구 끝 교실", "intro": "귀여운 동물 방송을 중심으로 교양 한 편과 여행 한 편을 곁들였어요."}, "animal>culture+variety": {"name": "앵무새가 가르치는 웃음 교실", "intro": "귀여운 동물 방송을 중심으로 교양 한 편과 예능 한 편을 곁들였어요."}, "animal>drama": {"name": "주인공보다 강아지가 연기 잘하는 날", "intro": "귀여운 동물 방송을 중심으로 드라마 한 편을 곁들였어요."}, "animal>drama+exercise": {"name": "산책길에 만난 멍멍이 인연", "intro": "귀여운 동물 방송을 중심으로 드라마 한 편과 가벼운 운동을 곁들였어요."}, "animal>drama+food": {"name": "닭 쫓던 개 지붕 쳐다보는 저녁", "intro": "귀여운 동물 방송을 중심으로 드라마 한 편과 요리 한 편을 곁들였어요."}, "animal>drama+memory": {"name": "누렁이가 대문 지키던 그 집 이야기", "intro": "귀여운 동물 방송을 중심으로 드라마 한 편과 추억의 방송을 곁들였어요."}, "animal>drama+sports": {"name": "곰 팀 이기면 연속극도 해피엔딩", "intro": "귀여운 동물 방송을 중심으로 드라마 한 편과 경기 소식을 곁들였어요."}, "animal>drama+travel": {"name": "강남 갔던 제비 돌아오는 날", "intro": "귀여운 동물 방송을 중심으로 드라마 한 편과 여행 한 편을 곁들였어요."}, "animal>drama+variety": {"name": "고양이가 주인공 해도 되겠네", "intro": "귀여운 동물 방송을 중심으로 드라마 한 편과 예능 한 편을 곁들였어요."}, "animal>exercise": {"name": "강아지 산책 핑계로 만보 걷기", "intro": "귀여운 동물 방송을 중심으로 가벼운 운동을 곁들였어요."}, "animal>exercise+food": {"name": "강아지랑 한 바퀴, 밥맛이 꿀맛", "intro": "귀여운 동물 방송을 중심으로 가벼운 운동과 요리 한 편을 곁들였어요."}, "animal>exercise+memory": {"name": "새벽 닭 울음에 나서던 논두렁 산책", "intro": "귀여운 동물 방송을 중심으로 가벼운 운동과 추억의 방송을 곁들였어요."}, "animal>exercise+sports": {"name": "토끼처럼 뛰고 거북이처럼 쉬는 날", "intro": "귀여운 동물 방송을 중심으로 가벼운 운동과 경기 소식을 곁들였어요."}, "animal>exercise+travel": {"name": "염소 따라 오르는 뒷동산", "intro": "귀여운 동물 방송을 중심으로 가벼운 운동과 여행 한 편을 곁들였어요."}, "animal>exercise+variety": {"name": "오리걸음 하다 배꼽 빠진 날", "intro": "귀여운 동물 방송을 중심으로 가벼운 운동과 예능 한 편을 곁들였어요."}, "animal>food": {"name": "누렁이도 침 흘리는 밥상", "intro": "귀여운 동물 방송을 중심으로 요리 한 편을 곁들였어요."}, "animal>food+memory": {"name": "외양간 송아지 보며 먹던 군고구마", "intro": "귀여운 동물 방송을 중심으로 요리 한 편과 추억의 방송을 곁들였어요."}, "animal>food+sports": {"name": "치킨 한 마리에 꼬리 흔드는 응원석", "intro": "귀여운 동물 방송을 중심으로 요리 한 편과 경기 소식을 곁들였어요."}, "animal>food+travel": {"name": "누렁이 데리고 장터 구경 가는 날", "intro": "귀여운 동물 방송을 중심으로 요리 한 편과 여행 한 편을 곁들였어요."}, "animal>food+variety": {"name": "먹보 고양이 웃음 대잔치", "intro": "귀여운 동물 방송을 중심으로 요리 한 편과 예능 한 편을 곁들였어요."}, "animal>memory": {"name": "마당 개 누렁이 생각나는 밤", "intro": "귀여운 동물 방송을 중심으로 추억의 방송을 곁들였어요."}, "animal>memory+sports": {"name": "황소 한 마리 걸린 씨름판", "intro": "귀여운 동물 방송을 중심으로 추억의 방송과 경기 소식을 곁들였어요."}, "animal>memory+travel": {"name": "바둑이랑 걷던 고향 둑길", "intro": "귀여운 동물 방송을 중심으로 추억의 방송과 여행 한 편을 곁들였어요."}, "animal>memory+variety": {"name": "검둥이 재롱에 온 동네가 웃던 시절", "intro": "귀여운 동물 방송을 중심으로 추억의 방송과 예능 한 편을 곁들였어요."}, "animal>sports": {"name": "호랑이·곰·사자 다 모인 응원석", "intro": "귀여운 동물 방송을 중심으로 경기 소식을 곁들였어요."}, "animal>sports+travel": {"name": "얼룩말 응원단 원정 가는 날", "intro": "귀여운 동물 방송을 중심으로 경기 소식과 여행 한 편을 곁들였어요."}, "animal>sports+variety": {"name": "물개 박수 터지는 응원석", "intro": "귀여운 동물 방송을 중심으로 경기 소식과 예능 한 편을 곁들였어요."}, "animal>travel": {"name": "철새 따라 떠나는 방랑길", "intro": "귀여운 동물 방송을 중심으로 여행 한 편을 곁들였어요."}, "animal>travel+variety": {"name": "원숭이 엉덩이는 빨개, 빨가면 떠나자", "intro": "귀여운 동물 방송을 중심으로 여행 한 편과 예능 한 편을 곁들였어요."}, "animal>variety": {"name": "고양이 앞에서 재롱잔치", "intro": "귀여운 동물 방송을 중심으로 예능 한 편을 곁들였어요."}}, "features": {"_설명": "조합 ZONE 기능 = 주 주제의 main 2개 + 부 주제마다 sub 1개 (조합마다 따로 만들지 않음). 기능 이름은 기획서 11-3(여행만 12/9 사용자: 플래너 대신 지도 저장, 제휴 시 예약 연동) '콘텐츠별 고급 AI 기능'에 맞춤. 드라마·예능·뉴스는 기능 없음(12/9 사용자: 편성만). status: 있음 = 확인 화면·이전 작업에 있던 것, 제안 = 새로(사용자 확인 전). 외부 기기 연동 없음", "food": {"main": [["AI 레시피 정리 (인원수별 재료 양·조리 순서)", "있음"], ["장보기 목록 카카오톡으로 보내기", "제안"]], "sub": ["방송 음식 이름·기본 재료 안내", "제안"]}, "travel": {"main": [["가고 싶은 곳 지도 (방송 속 장소를 지도에 저장)", "있음"], ["저장한 장소 카카오톡으로 보내기 (예약은 제휴처 연결, 후속)", "제안"]], "sub": ["“여기 어디야?” 나온 곳 지도로 보여 주기", "있음"]}, "memory": {"main": [["AI 최애 모음 (좋아하는 가수·배우의 옛 방송 모아 보기)", "있음"], ["좋아하는 가수 공연 일정·예매처 안내 카카오톡으로 보내기", "제안"]], "sub": ["추억 방송 한 편 끼워 넣기", "제안"]}, "culture": {"main": [["AI 취미 가이드 (단계별 계획·준비물·활동 기록)", "제안"], ["AI 문화 탐방 노트 (방송 속 유적·전시 정리)", "제안"]], "sub": ["방송 속 활동 방법·준비물 안내", "제안"]}, "sports": {"main": [["AI 팬 캘린더 (응원 팀 경기 일정·시작 알림)", "있음"], ["경기 결과 한 줄 알림", "제안"]], "sub": ["응원 팀 경기 시작 알림", "있음"]}, "exercise": {"main": [["아침·저녁 운동 방송 시간 맞춰 틀어 주기", "제안"], ["따라 한 운동 방송 기록 (TV 시청 기록 기준)", "제안"]], "sub": ["방송 사이 5분 몸풀기 방송 넣기", "제안"]}}};
+const COPY = {"_설명":"ZONE 이름·소개 문구 (12/8 밤 사용자: 감성 이름 + 시니어가 누르고 싶게). 기본 주제 9개와 조합 재료 8개(요리·여행·추억·배움·운동·응원·드라마·예능)의 2·3개 조합 84가지 전부. AI 초안, memory+travel 만 팀 시안 그대로. 조합 이름은 문장형(ZONE 안 붙임, 시안과 같게), 기본 주제는 'ZONE' 붙임(사용자 표). 12/9: 뉴스·드라마·예능 이름 추가(AI 초안), 운동·응원은 12/8 사용자 표 그대로. 뉴스는 그날그날 바뀌는 방송이라 조합 재료가 아님 | 12/9 사용자: 비중으로 '주 주제 1 + 부 주제 1~2'를 정해 조합마다 이름을 하드코딩 → ordered(224가지, 키 = 주>부+부, 레트로 감성 이름·AI 초안). 주 = 그 조합에서 최근 14일 무게 1위, 부 = 나머지(각 15% 이상, 미만이면 그 조합 안 권함). ordered 가 먼저, 없으면 mixes(순서 없는 84가지). 소개 한 줄은 '주 중심 + 부 곁들임' 규칙으로 만듦 | 12/9 05:37 사용자: 제목을 레트로·재치('허허 풉 ㅋㅋ' 하고 궁금해지게)로 다시 씀 → ordered 224 이름 전부 새로(AI 초안, 20자 안팎), 순서 없는 84가지는 정한 순서(요리>여행>추억>배움>드라마>예능>응원>운동) 첫 주제를 주로 본 ordered 이름을 그대로 씀(memory+travel 팀 시안만 유지), 뉴스·드라마·예능 ZONE 이름 새로. 요리·여행·추억·배움·응원·운동 ZONE 이름은 사용자 표라 그대로 | 12/9 오후 사용자 '동물 관련도 많이 보잖아' → 숨겨 두는 동물 ZONE '바둑아, 이리 온! ZONE'(AI 초안) 추가(같은 날 사용자가 '멍 때리기 좋은 멍멍 ZONE'으로 바꿈), 조합 재료 9개 → ordered 324가지(새 100개 이름 AI 초안, 소개는 같은 규칙) · mixes 120가지(새 36개 = 정한 순서 첫 주제를 주로 본 ordered 이름, 소개는 '…방송에 귀여운 동물 이야기를 곁들여 모았어요' 규칙). 동물은 기능 없음(편성만)","themes":{"food":{"short":"요리","name":"오늘 뭐 먹지? ZONE","intro":"오늘 상에 올릴 음식이 고민될 때, 맛있는 방송부터 틀어 드려요."},"travel":{"short":"여행","name":"훌쩍 떠나고 싶은 오후 ZONE","intro":"집에서 편히 앉아 가 보고 싶던 곳을 함께 둘러봐요."},"memory":{"short":"추억","name":"그 시절 우리가 사랑한 방송 ZONE","intro":"그때 그 노래와 드라마를 다시 만나는 시간이에요."},"culture":{"short":"배움","name":"주말에 뭐 배워볼까? ZONE","intro":"텃밭 가꾸기부터 클래식까지, 천천히 따라 배워 보세요."},"news":{"short":"뉴스","name":"밤새 별일 없었나? ZONE","intro":"밤사이 소식부터 오늘 꼭 알아야 할 이야기까지 차분히 전해 드려요."},"drama":{"short":"드라마","name":"오늘도 출생의 비밀 ZONE","intro":"보던 드라마는 이어서, 사극과 연속극도 함께 챙겨 드려요."},"variety":{"short":"예능","name":"배꼽 도둑 ZONE","intro":"보고 나면 기분이 환해지는 웃음 가득한 방송을 모았어요."},"sports":{"short":"응원","name":"우리 팀 응원하는 날 ZONE","intro":"좋아하는 팀 경기를 놓치지 않게 챙겨 드려요."},"exercise":{"short":"운동","name":"오늘도 가볍게 움직여볼까? ZONE","intro":"앉아서도 따라 할 수 있는 쉬운 운동을 모았어요."},"animal":{"short":"동물","name":"멍 때리기 좋은 멍멍 ZONE","intro":"강아지·고양이부터 들판의 야생 동물까지, 보기만 해도 웃음 나는 동물 방송을 모았어요."}},"mixes":{"culture+drama":{"name":"사극 보다가 역사 박사 되는 날","intro":"사극과 드라마에 나온 시대 이야기를 교양 방송으로 함께 알아봐요."},"culture+exercise":{"name":"배워서 남 주나, 건강 상식 교실","intro":"생활 운동과 건강 상식을 하나씩 배워 보실 수 있어요."},"culture+food":{"name":"어깨너머로 훔쳐 배운 손맛 비법","intro":"따라 하기 쉬운 요리 비법과 살림 지혜를 차근차근 알려 드려요."},"culture+memory":{"name":"노래 교실 출석부, 오늘도 개근","intro":"추억의 가요와 노래 교실, 옛 문화 이야기를 모았어요."},"culture+sports":{"name":"규칙 알면 두 배 재밌는 응원 교실","intro":"경기 규칙과 선수 이야기부터 우리 팀 경기까지 챙겨 드려요."},"culture+travel":{"name":"수학여행 다시 가면 이번엔 안 졸아요","intro":"궁궐과 박물관, 옛길을 따라가며 이야기를 들려 드려요."},"culture+variety":{"name":"웃다 보면 공부가 끝나 있는 교실","intro":"재미있게 보다 보면 하나씩 알게 되는 방송을 모았어요."},"drama+exercise":{"name":"광고 3분, 기지개 한 판","intro":"따라 하기 쉬운 운동으로 몸을 풀고, 기다리던 드라마를 이어서 봐요."},"drama+food":{"name":"연속극 보다 밥 태운 저녁","intro":"보던 드라마와 군침 도는 요리 방송을 함께 모았어요."},"drama+memory":{"name":"출생의 비밀은 그때도 있었다","intro":"추억의 드라마와 요즘 드라마를 한자리에서 이어 봐요."},"drama+sports":{"name":"연속극이냐 야구냐, 리모컨 쟁탈전","intro":"우리 팀 경기와 기다리던 드라마를 놓치지 않게 챙겨요."},"drama+travel":{"name":"드라마 그 바닷가, 실물 확인 갑니다","intro":"보던 드라마와 마음이 탁 트이는 여행 방송을 함께 모았어요."},"drama+variety":{"name":"울다 웃으면 어디에 털 난다던데","intro":"웃음 가득한 예능과 마음 울리는 드라마를 이어서 봐요."},"exercise+food":{"name":"한 숟갈 더 먹고 체조 한 판","intro":"몸에 좋은 음식과 집에서 하는 쉬운 운동을 함께 모았어요."},"exercise+memory":{"name":"국민체조 음악 나오면 몸이 먼저 안다","intro":"흥겨운 옛 노래와 따라 하기 쉬운 체조를 함께 모았어요."},"exercise+sports":{"name":"응원만 해도 팔 운동 끝","intro":"가벼운 운동과 신나는 경기를 함께 즐기실 수 있어요."},"exercise+travel":{"name":"전국 둘레길, 무릎 허락하는 데까지","intro":"걷기 좋은 둘레길 여행과 가벼운 걷기 운동을 모았어요."},"exercise+variety":{"name":"웃으면 복근 운동, 오늘도 한 판","intro":"신나는 예능과 따라 하기 쉬운 운동을 함께 모았어요."},"food+memory":{"name":"누룽지 긁어 먹던 시절, 밥맛은 꿀맛","intro":"어머니 손맛 같은 옛 밥상과 추억의 음식 이야기를 모았어요."},"food+sports":{"name":"통닭 시켜 놓고 목청 터지던 밤","intro":"경기 보며 즐길 요리 방송과 우리 팀 경기를 함께 챙겨요."},"food+travel":{"name":"휴게소 호두과자 찾아 삼만리","intro":"전국의 맛집과 시장을 따라가는 여행 방송을 모았어요."},"food+variety":{"name":"웃다가 밥알 튀는 저녁상","intro":"먹는 즐거움과 웃음이 가득한 방송을 모았어요."},"memory+sports":{"name":"흑백 TV 앞에 온 동네가 모였지","intro":"온 국민이 함께 웃고 울던 명경기와 오늘의 경기를 모았어요."},"memory+travel":{"name":"주말에 옛 동네로 떠나는 날","intro":"추억의 노래와 오래된 골목 이야기, 지역 전통시장 방송을 모았어요."},"memory+variety":{"name":"배꼽 빠지던 그 시절 코미디 한 판","intro":"추억의 무대와 오늘의 예능을 함께 즐겨요."},"sports+travel":{"name":"응원 핑계 대고 떠나는 원정길","intro":"경기가 열리는 도시 여행과 우리 팀 경기를 함께 보여 드려요."},"sports+variety":{"name":"응원하다 웃다가 목 쉬는 날","intro":"우리 팀 경기와 유쾌한 예능을 함께 챙겨요."},"travel+variety":{"name":"관광버스 춤 나오기 직전 여행","intro":"즐거운 여행 예능과 여행 방송을 함께 모았어요."},"culture+drama+exercise":{"name":"사극 보며 배우는 선비 체조","intro":"드라마와 생활 교양, 쉬운 운동을 하루에 고루 담았어요."},"culture+drama+food":{"name":"시어머니 손맛, 몰래 배우는 저녁","intro":"드라마와 요리, 생활 교양을 하루에 고루 담았어요."},"culture+drama+memory":{"name":"태정태세문단세, 아직 외우시나요?","intro":"추억의 드라마와 사극, 옛 문화 이야기를 함께 모았어요."},"culture+drama+sports":{"name":"드라마보다 재밌는 경기 해설 교실","intro":"드라마와 교양, 우리 팀 경기를 고루 챙겨 드려요."},"culture+drama+travel":{"name":"사극 속 그 궁궐, 직접 걸어 보기","intro":"사극과 역사 여행, 문화 이야기를 함께 모았어요."},"culture+drama+variety":{"name":"울고 웃으며 배우는 안방 교실","intro":"드라마와 예능, 생활 교양을 고루 담았어요."},"culture+exercise+food":{"name":"잘 먹고 잘 움직이는 법 수강 중","intro":"건강 요리법과 생활 운동을 차근차근 알려 드려요."},"culture+exercise+memory":{"name":"국민학교 조회 시간, 차렷 열중쉬어","intro":"익숙한 노래에 맞춰 따라 하는 체조와 생활 교양을 모았어요."},"culture+exercise+sports":{"name":"스트레칭부터 배우는 응원 교실","intro":"운동 방법을 배우고 경기로 재미를 더해요."},"culture+exercise+travel":{"name":"박물관 한 바퀴면 만 보 채웁니다","intro":"박물관과 둘레길, 문화 공간을 걸으며 배워요."},"culture+exercise+variety":{"name":"배우고 움직이고 웃고, 세 마리 토끼","intro":"예능과 생활 운동, 건강 상식을 함께 모았어요."},"culture+food+memory":{"name":"할머니 장독대 비법 대공개","intro":"옛 밥상 비법을 따라 하며 그 시절 이야기를 나눠요."},"culture+food+sports":{"name":"응원 간식은 내 손으로","intro":"경기 보며 즐길 간단한 요리와 경기 뒷이야기를 함께 모았어요."},"culture+food+travel":{"name":"팔도 장터 손맛 견학단","intro":"지역 음식의 유래와 만드는 법을 여행하며 알아봐요."},"culture+food+variety":{"name":"웃다 보면 늘어 있는 요리 솜씨","intro":"요리와 예능, 생활 교양을 고루 담았어요."},"culture+memory+sports":{"name":"라디오 중계로 배우던 야구 규칙","intro":"추억의 경기와 그 뒤에 숨은 선수 이야기를 들려 드려요."},"culture+memory+travel":{"name":"수학여행 코스 그대로 다시 한 번","intro":"그 시절 거리와 우리 역사를 이야기로 따라가요."},"culture+memory+variety":{"name":"웃음 반 공부 반, 그 시절 교실","intro":"추억의 무대와 예능, 옛 문화 이야기를 함께 모았어요."},"culture+sports+travel":{"name":"구경도 응원도 배워 가는 원정","intro":"경기가 열리는 도시의 역사와 문화를 알고 우리 팀을 응원해요."},"culture+sports+variety":{"name":"응원가 배우다 배꼽 빠지는 날","intro":"경기 이야기와 예능, 교양을 고루 챙겨요."},"culture+travel+variety":{"name":"웃다 보니 해설사 다 된 여행","intro":"여행 방송과 예능, 문화 이야기를 함께 모았어요."},"drama+exercise+food":{"name":"연속극 한 편, 체조 한 판, 밥 한 공기","intro":"건강한 한 끼와 쉬운 운동, 기다리던 드라마를 이어서 봐요."},"drama+exercise+memory":{"name":"연속극 광고 시간이 체조 시간","intro":"쉬운 운동과 추억의 방송, 드라마를 하루에 담았어요."},"drama+exercise+sports":{"name":"주인공보다 땀 많이 흘리는 저녁","intro":"쉬운 운동, 우리 팀 경기, 드라마를 차례로 챙겨요."},"drama+exercise+travel":{"name":"드라마 그 언덕길, 숨차도 올라가 보기","intro":"걷기 운동과 여행 방송, 드라마를 고루 담았어요."},"drama+exercise+variety":{"name":"광고 시간엔 웃고 움직이고","intro":"예능과 쉬운 운동, 드라마를 이어서 즐겨요."},"drama+food+memory":{"name":"안방극장 앞 밥상, 그때 그 맛","intro":"옛 밥상 이야기와 추억의 드라마를 함께 모았어요."},"drama+food+sports":{"name":"연속극이냐 야구냐, 밥상 앞 전쟁","intro":"요리 방송과 우리 팀 경기, 드라마를 고루 챙겨요."},"drama+food+travel":{"name":"주인공 단골 맛집까지 먹방 원정","intro":"맛집 여행과 요리, 기다리던 드라마를 이어서 봐요."},"drama+food+variety":{"name":"밥상 앞에서 울다 웃다 바쁜 저녁","intro":"요리와 예능, 드라마를 저녁 내내 고루 담았어요."},"drama+memory+sports":{"name":"채널 하나로 온 식구 싸우던 시절","intro":"추억의 경기와 드라마, 오늘의 경기를 함께 모았어요."},"drama+memory+travel":{"name":"옛 연속극 그 동네, 아직 있을까?","intro":"그 시절 드라마와 옛 동네 여행 방송을 함께 모았어요."},"drama+memory+variety":{"name":"주말 저녁, 온 식구 TV 앞 집합","intro":"추억의 드라마와 무대, 요즘 예능까지 한자리에 모았어요."},"drama+sports+travel":{"name":"연속극도 경기도 챙기는 바쁜 여행","intro":"우리 팀 경기와 여행 방송, 드라마를 고루 챙겨요."},"drama+sports+variety":{"name":"막장 전개 보다가 역전승까지","intro":"경기와 예능, 드라마를 하루에 이어서 즐겨요."},"drama+travel+variety":{"name":"울다 웃다 드라마 같은 여행길","intro":"여행 예능과 여행 방송, 드라마를 고루 담았어요."},"exercise+food+memory":{"name":"국민체조 끝나고 먹던 그 아침밥","intro":"소박한 옛 음식과 가벼운 운동으로 몸을 챙겨요."},"exercise+food+sports":{"name":"먹고 뛰고 응원하고, 밥심 하나로","intro":"건강한 한 끼와 몸풀기 운동, 우리 팀 경기를 이어서 보여 드려요."},"exercise+food+travel":{"name":"맛집까지 걸어가면 칼로리 0","intro":"걷기 좋은 길 끝에서 만나는 건강한 한 끼를 모았어요."},"exercise+food+variety":{"name":"배꼽 운동 겸 맛있는 저녁","intro":"건강한 요리와 예능, 쉬운 운동을 함께 모았어요."},"exercise+memory+sports":{"name":"청군이었어요, 백군이었어요?","intro":"추억의 명경기와 따라 하기 쉬운 운동을 함께 모았어요."},"exercise+memory+travel":{"name":"소풍 가던 뒷산, 아직 오를 수 있나","intro":"옛 동네 골목과 둘레길을 천천히 걸어 보는 방송을 모았어요."},"exercise+memory+variety":{"name":"고고장 춤, 지금 추면 운동입니다","intro":"추억의 무대와 예능, 따라 하기 쉬운 운동을 모았어요."},"exercise+sports+travel":{"name":"등산화 끈 묶고 응원까지 원정","intro":"등산·걷기 여행과 신나는 경기를 함께 모았어요."},"exercise+sports+variety":{"name":"웃다 보면 땀나는 응원 체조","intro":"경기와 예능, 쉬운 운동으로 하루를 활기차게 채워요."},"exercise+travel+variety":{"name":"약수터 가다 수다로 빠지는 길","intro":"걷기 여행과 예능, 가벼운 운동을 함께 모았어요."},"food+memory+sports":{"name":"고교야구 틀어 놓고 먹던 짜장면","intro":"추억의 간식과 명경기, 오늘의 경기를 함께 모았어요."},"food+memory+travel":{"name":"완행열차 삶은 계란, 그 맛 그대로","intro":"그 시절 먹던 음식과 고향 시장을 찾아가는 여행을 모았어요."},"food+memory+variety":{"name":"곗날 수다만큼 푸짐한 추억 밥상","intro":"추억의 음식 이야기와 무대, 예능을 함께 모았어요."},"food+sports+travel":{"name":"원정 응원 가는 길, 휴게소는 필수","intro":"경기가 열리는 도시의 맛집과 여행, 우리 팀 경기까지 함께 보여 드려요."},"food+sports+variety":{"name":"골 들어가면 한 입, 웃으면 두 입","intro":"요리와 예능, 우리 팀 경기를 하루에 담았어요."},"food+travel+variety":{"name":"먹으러 갔다가 웃다 온 맛 여행","intro":"맛집 여행과 요리, 여행 예능을 함께 모았어요."},"memory+sports+travel":{"name":"고교야구 응원 가던 그 기찻길","intro":"명경기가 열렸던 도시를 여행하며 추억의 경기를 다시 봐요."},"memory+sports+variety":{"name":"동네 TV 한 대에 온 마을 응원단","intro":"추억의 경기와 무대, 요즘 예능을 함께 모았어요."},"memory+travel+variety":{"name":"관광버스 뽕짝에 들썩이던 그 길","intro":"옛 동네 여행과 추억의 무대, 예능을 함께 모았어요."},"sports+travel+variety":{"name":"응원단장 따라 떠나는 신나는 원정","intro":"우리 팀 경기와 여행, 예능을 고루 챙겨요."},"animal+culture":{"name":"곤충 채집 숙제하던 여름방학","intro":"배움 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+culture+drama":{"name":"사극 속 해치 이야기 공부","intro":"배움·드라마 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+culture+exercise":{"name":"고양이 기지개로 배우는 스트레칭","intro":"배움·운동 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+culture+food":{"name":"꿀벌한테 배우는 꿀 요리","intro":"요리·배움 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+culture+memory":{"name":"자연 시간에 올챙이 키우던 시절","intro":"추억·배움 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+culture+sports":{"name":"치타한테 배우는 달리기 과학","intro":"배움·응원 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+culture+travel":{"name":"철새 도래지 견학 가는 날","intro":"여행·배움 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+culture+variety":{"name":"앵무새 말 가르치다 빵 터진 교실","intro":"배움·예능 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+drama":{"name":"연속극 보다 잠든 고양이","intro":"드라마 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+drama+exercise":{"name":"개 산책길에 생긴 동네 로맨스","intro":"드라마·운동 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+drama+food":{"name":"연속극 보며 고양이랑 나눠 먹는 생선","intro":"요리·드라마 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+drama+memory":{"name":"흑백 TV 속 명견 이야기","intro":"추억·드라마 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+drama+sports":{"name":"경기 끝나고 연속극, 강아지는 꿈나라","intro":"드라마·응원 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+drama+travel":{"name":"섬마을 고양이와 순정 연속극","intro":"여행·드라마 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+drama+variety":{"name":"막장 드라마 보다 고양이가 하품","intro":"드라마·예능 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+exercise":{"name":"개 짖는 소리에 일어나 맨손 체조","intro":"운동 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+exercise+food":{"name":"개밥 주고 한 바퀴, 우리 밥도 꿀맛","intro":"요리·운동 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+exercise+memory":{"name":"닭 울면 일어나 국민체조","intro":"추억·운동 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+exercise+sports":{"name":"치타처럼 뛰고 응원하는 날","intro":"응원·운동 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+exercise+travel":{"name":"산양처럼 오르는 둘레길","intro":"여행·운동 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+exercise+variety":{"name":"오리 궁둥이 체조에 빵 터진 날","intro":"예능·운동 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+food":{"name":"바둑아, 너도 한 숟갈 줄까?","intro":"요리 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+food+memory":{"name":"닭장에서 달걀 꺼내 오던 아침상","intro":"요리·추억 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+food+sports":{"name":"닭다리는 응원하는 사람 몫","intro":"요리·응원 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+food+travel":{"name":"시골 장터 염소 구경, 국밥 한 그릇","intro":"요리·여행 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+food+variety":{"name":"먹보 강아지 웃음 밥상","intro":"요리·예능 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+memory":{"name":"마루 밑 바둑이 생각나는 밤","intro":"추억 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+memory+sports":{"name":"씨름판 황소 몰고 온 장사님","intro":"추억·응원 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+memory+travel":{"name":"소달구지 타고 가던 외갓집 길","intro":"여행·추억 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+memory+variety":{"name":"쇼 무대 원숭이 묘기 보던 시절","intro":"추억·예능 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+sports":{"name":"곰·사자·호랑이 다 나오는 날","intro":"응원 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+sports+travel":{"name":"갈매기 응원단 따라 부산 원정","intro":"여행·응원 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+sports+variety":{"name":"판다도 응원하는 웃음 운동회","intro":"예능·응원 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+travel":{"name":"제주 조랑말 타고 한 바퀴","intro":"여행 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+travel+variety":{"name":"아기 돼지 삼형제 여행기","intro":"여행·예능 방송에 귀여운 동물 이야기를 곁들여 모았어요."},"animal+variety":{"name":"웃다가 강아지도 놀란 저녁","intro":"예능 방송에 귀여운 동물 이야기를 곁들여 모았어요."}},"ordered":{"food>culture":{"name":"어깨너머로 훔쳐 배운 손맛 비법","intro":"맛있는 요리 방송을 중심으로 교양 한 편을 곁들였어요."},"food>drama":{"name":"연속극 보다 밥 태운 저녁","intro":"맛있는 요리 방송을 중심으로 드라마 한 편을 곁들였어요."},"food>exercise":{"name":"한 숟갈 더 먹고 체조 한 판","intro":"맛있는 요리 방송을 중심으로 가벼운 운동을 곁들였어요."},"food>memory":{"name":"누룽지 긁어 먹던 시절, 밥맛은 꿀맛","intro":"맛있는 요리 방송을 중심으로 추억의 방송을 곁들였어요."},"food>sports":{"name":"통닭 시켜 놓고 목청 터지던 밤","intro":"맛있는 요리 방송을 중심으로 경기 소식을 곁들였어요."},"food>travel":{"name":"휴게소 호두과자 찾아 삼만리","intro":"맛있는 요리 방송을 중심으로 여행 한 편을 곁들였어요."},"food>variety":{"name":"웃다가 밥알 튀는 저녁상","intro":"맛있는 요리 방송을 중심으로 예능 한 편을 곁들였어요."},"food>culture+drama":{"name":"시어머니 손맛, 몰래 배우는 저녁","intro":"맛있는 요리 방송을 중심으로 교양 한 편과 드라마 한 편을 곁들였어요."},"food>culture+exercise":{"name":"잘 먹고 잘 움직이는 법 수강 중","intro":"맛있는 요리 방송을 중심으로 교양 한 편과 가벼운 운동을 곁들였어요."},"food>culture+memory":{"name":"할머니 장독대 비법 대공개","intro":"맛있는 요리 방송을 중심으로 교양 한 편과 추억의 방송을 곁들였어요."},"food>culture+sports":{"name":"응원 간식은 내 손으로","intro":"맛있는 요리 방송을 중심으로 교양 한 편과 경기 소식을 곁들였어요."},"food>culture+travel":{"name":"팔도 장터 손맛 견학단","intro":"맛있는 요리 방송을 중심으로 교양 한 편과 여행 한 편을 곁들였어요."},"food>culture+variety":{"name":"웃다 보면 늘어 있는 요리 솜씨","intro":"맛있는 요리 방송을 중심으로 교양 한 편과 예능 한 편을 곁들였어요."},"food>drama+exercise":{"name":"연속극 한 편, 체조 한 판, 밥 한 공기","intro":"맛있는 요리 방송을 중심으로 드라마 한 편과 가벼운 운동을 곁들였어요."},"food>drama+memory":{"name":"안방극장 앞 밥상, 그때 그 맛","intro":"맛있는 요리 방송을 중심으로 드라마 한 편과 추억의 방송을 곁들였어요."},"food>drama+sports":{"name":"연속극이냐 야구냐, 밥상 앞 전쟁","intro":"맛있는 요리 방송을 중심으로 드라마 한 편과 경기 소식을 곁들였어요."},"food>drama+travel":{"name":"주인공 단골 맛집까지 먹방 원정","intro":"맛있는 요리 방송을 중심으로 드라마 한 편과 여행 한 편을 곁들였어요."},"food>drama+variety":{"name":"밥상 앞에서 울다 웃다 바쁜 저녁","intro":"맛있는 요리 방송을 중심으로 드라마 한 편과 예능 한 편을 곁들였어요."},"food>exercise+memory":{"name":"국민체조 끝나고 먹던 그 아침밥","intro":"맛있는 요리 방송을 중심으로 가벼운 운동과 추억의 방송을 곁들였어요."},"food>exercise+sports":{"name":"먹고 뛰고 응원하고, 밥심 하나로","intro":"맛있는 요리 방송을 중심으로 가벼운 운동과 경기 소식을 곁들였어요."},"food>exercise+travel":{"name":"맛집까지 걸어가면 칼로리 0","intro":"맛있는 요리 방송을 중심으로 가벼운 운동과 여행 한 편을 곁들였어요."},"food>exercise+variety":{"name":"배꼽 운동 겸 맛있는 저녁","intro":"맛있는 요리 방송을 중심으로 가벼운 운동과 예능 한 편을 곁들였어요."},"food>memory+sports":{"name":"고교야구 틀어 놓고 먹던 짜장면","intro":"맛있는 요리 방송을 중심으로 추억의 방송과 경기 소식을 곁들였어요."},"food>memory+travel":{"name":"완행열차 삶은 계란, 그 맛 그대로","intro":"맛있는 요리 방송을 중심으로 추억의 방송과 여행 한 편을 곁들였어요."},"food>memory+variety":{"name":"곗날 수다만큼 푸짐한 추억 밥상","intro":"맛있는 요리 방송을 중심으로 추억의 방송과 예능 한 편을 곁들였어요."},"food>sports+travel":{"name":"원정 응원 가는 길, 휴게소는 필수","intro":"맛있는 요리 방송을 중심으로 경기 소식과 여행 한 편을 곁들였어요."},"food>sports+variety":{"name":"골 들어가면 한 입, 웃으면 두 입","intro":"맛있는 요리 방송을 중심으로 경기 소식과 예능 한 편을 곁들였어요."},"food>travel+variety":{"name":"먹으러 갔다가 웃다 온 맛 여행","intro":"맛있는 요리 방송을 중심으로 여행 한 편과 예능 한 편을 곁들였어요."},"food>animal":{"name":"바둑아, 너도 한 숟갈 줄까?","intro":"맛있는 요리 방송을 중심으로 동물 이야기 한 편을 곁들였어요."},"food>animal+culture":{"name":"꿀벌한테 배우는 꿀 요리","intro":"맛있는 요리 방송을 중심으로 동물 이야기 한 편과 교양 한 편을 곁들였어요."},"food>animal+drama":{"name":"연속극 보며 고양이랑 나눠 먹는 생선","intro":"맛있는 요리 방송을 중심으로 동물 이야기 한 편과 드라마 한 편을 곁들였어요."},"food>animal+exercise":{"name":"개밥 주고 한 바퀴, 우리 밥도 꿀맛","intro":"맛있는 요리 방송을 중심으로 동물 이야기 한 편과 가벼운 운동을 곁들였어요."},"food>animal+memory":{"name":"닭장에서 달걀 꺼내 오던 아침상","intro":"맛있는 요리 방송을 중심으로 동물 이야기 한 편과 추억의 방송을 곁들였어요."},"food>animal+sports":{"name":"닭다리는 응원하는 사람 몫","intro":"맛있는 요리 방송을 중심으로 동물 이야기 한 편과 경기 소식을 곁들였어요."},"food>animal+travel":{"name":"시골 장터 염소 구경, 국밥 한 그릇","intro":"맛있는 요리 방송을 중심으로 동물 이야기 한 편과 여행 한 편을 곁들였어요."},"food>animal+variety":{"name":"먹보 강아지 웃음 밥상","intro":"맛있는 요리 방송을 중심으로 동물 이야기 한 편과 예능 한 편을 곁들였어요."},"travel>culture":{"name":"수학여행 다시 가면 이번엔 안 졸아요","intro":"여행 방송을 중심으로 교양 한 편을 곁들였어요."},"travel>drama":{"name":"드라마 그 바닷가, 실물 확인 갑니다","intro":"여행 방송을 중심으로 드라마 한 편을 곁들였어요."},"travel>exercise":{"name":"전국 둘레길, 무릎 허락하는 데까지","intro":"여행 방송을 중심으로 가벼운 운동을 곁들였어요."},"travel>food":{"name":"관광은 핑계, 사실은 먹으러 가는 길","intro":"여행 방송을 중심으로 요리 한 편을 곁들였어요."},"travel>memory":{"name":"효도관광 버스, 뒷자리가 명당이었지","intro":"여행 방송을 중심으로 추억의 방송을 곁들였어요."},"travel>sports":{"name":"응원 핑계 대고 떠나는 원정길","intro":"여행 방송을 중심으로 경기 소식을 곁들였어요."},"travel>variety":{"name":"관광버스 춤 나오기 직전 여행","intro":"여행 방송을 중심으로 예능 한 편을 곁들였어요."},"travel>culture+drama":{"name":"사극 속 그 궁궐, 직접 걸어 보기","intro":"여행 방송을 중심으로 교양 한 편과 드라마 한 편을 곁들였어요."},"travel>culture+exercise":{"name":"박물관 한 바퀴면 만 보 채웁니다","intro":"여행 방송을 중심으로 교양 한 편과 가벼운 운동을 곁들였어요."},"travel>culture+food":{"name":"역사 공부 반, 장터 국밥 반","intro":"여행 방송을 중심으로 교양 한 편과 요리 한 편을 곁들였어요."},"travel>culture+memory":{"name":"수학여행 코스 그대로 다시 한 번","intro":"여행 방송을 중심으로 교양 한 편과 추억의 방송을 곁들였어요."},"travel>culture+sports":{"name":"구경도 응원도 배워 가는 원정","intro":"여행 방송을 중심으로 교양 한 편과 경기 소식을 곁들였어요."},"travel>culture+variety":{"name":"웃다 보니 해설사 다 된 여행","intro":"여행 방송을 중심으로 교양 한 편과 예능 한 편을 곁들였어요."},"travel>drama+exercise":{"name":"드라마 그 언덕길, 숨차도 올라가 보기","intro":"여행 방송을 중심으로 드라마 한 편과 가벼운 운동을 곁들였어요."},"travel>drama+food":{"name":"주인공이 먹던 그 국수 먹으러 출발","intro":"여행 방송을 중심으로 드라마 한 편과 요리 한 편을 곁들였어요."},"travel>drama+memory":{"name":"옛 연속극 그 동네, 아직 있을까?","intro":"여행 방송을 중심으로 드라마 한 편과 추억의 방송을 곁들였어요."},"travel>drama+sports":{"name":"연속극도 경기도 챙기는 바쁜 여행","intro":"여행 방송을 중심으로 드라마 한 편과 경기 소식을 곁들였어요."},"travel>drama+variety":{"name":"울다 웃다 드라마 같은 여행길","intro":"여행 방송을 중심으로 드라마 한 편과 예능 한 편을 곁들였어요."},"travel>exercise+food":{"name":"많이 걸었으니 많이 먹어도 되는 여행","intro":"여행 방송을 중심으로 가벼운 운동과 요리 한 편을 곁들였어요."},"travel>exercise+memory":{"name":"소풍 가던 뒷산, 아직 오를 수 있나","intro":"여행 방송을 중심으로 가벼운 운동과 추억의 방송을 곁들였어요."},"travel>exercise+sports":{"name":"등산화 끈 묶고 응원까지 원정","intro":"여행 방송을 중심으로 가벼운 운동과 경기 소식을 곁들였어요."},"travel>exercise+variety":{"name":"약수터 가다 수다로 빠지는 길","intro":"여행 방송을 중심으로 가벼운 운동과 예능 한 편을 곁들였어요."},"travel>food+memory":{"name":"추억의 맛 찾아 완행열차 타는 날","intro":"여행 방송을 중심으로 요리 한 편과 추억의 방송을 곁들였어요."},"travel>food+sports":{"name":"원정 응원 핑계로 맛집 도장 깨기","intro":"여행 방송을 중심으로 요리 한 편과 경기 소식을 곁들였어요."},"travel>food+variety":{"name":"먹고 웃고 또 먹는 효도관광","intro":"여행 방송을 중심으로 요리 한 편과 예능 한 편을 곁들였어요."},"travel>memory+sports":{"name":"고교야구 응원 가던 그 기찻길","intro":"여행 방송을 중심으로 추억의 방송과 경기 소식을 곁들였어요."},"travel>memory+variety":{"name":"관광버스 뽕짝에 들썩이던 그 길","intro":"여행 방송을 중심으로 추억의 방송과 예능 한 편을 곁들였어요."},"travel>sports+variety":{"name":"응원단장 따라 떠나는 신나는 원정","intro":"여행 방송을 중심으로 경기 소식과 예능 한 편을 곁들였어요."},"travel>animal":{"name":"제주 조랑말 타고 한 바퀴","intro":"여행 방송을 중심으로 동물 이야기 한 편을 곁들였어요."},"travel>animal+culture":{"name":"철새 도래지 견학 가는 날","intro":"여행 방송을 중심으로 동물 이야기 한 편과 교양 한 편을 곁들였어요."},"travel>animal+drama":{"name":"섬마을 고양이와 순정 연속극","intro":"여행 방송을 중심으로 동물 이야기 한 편과 드라마 한 편을 곁들였어요."},"travel>animal+exercise":{"name":"산양처럼 오르는 둘레길","intro":"여행 방송을 중심으로 동물 이야기 한 편과 가벼운 운동을 곁들였어요."},"travel>animal+food":{"name":"조랑말 보고 흑돼지 먹으러","intro":"여행 방송을 중심으로 동물 이야기 한 편과 요리 한 편을 곁들였어요."},"travel>animal+memory":{"name":"소달구지 타고 가던 외갓집 길","intro":"여행 방송을 중심으로 동물 이야기 한 편과 추억의 방송을 곁들였어요."},"travel>animal+sports":{"name":"갈매기 응원단 따라 부산 원정","intro":"여행 방송을 중심으로 동물 이야기 한 편과 경기 소식을 곁들였어요."},"travel>animal+variety":{"name":"아기 돼지 삼형제 여행기","intro":"여행 방송을 중심으로 동물 이야기 한 편과 예능 한 편을 곁들였어요."},"memory>culture":{"name":"노래 교실 출석부, 오늘도 개근","intro":"추억의 노래와 옛 방송을 중심으로 교양 한 편을 곁들였어요."},"memory>drama":{"name":"출생의 비밀은 그때도 있었다","intro":"추억의 노래와 옛 방송을 중심으로 드라마 한 편을 곁들였어요."},"memory>exercise":{"name":"국민체조 음악 나오면 몸이 먼저 안다","intro":"추억의 노래와 옛 방송을 중심으로 가벼운 운동을 곁들였어요."},"memory>food":{"name":"양은 도시락 흔들어 먹던 그 맛","intro":"추억의 노래와 옛 방송을 중심으로 요리 한 편을 곁들였어요."},"memory>sports":{"name":"흑백 TV 앞에 온 동네가 모였지","intro":"추억의 노래와 옛 방송을 중심으로 경기 소식을 곁들였어요."},"memory>travel":{"name":"신혼여행 그 바다, 아직 파랄까","intro":"추억의 노래와 옛 방송을 중심으로 여행 한 편을 곁들였어요."},"memory>variety":{"name":"배꼽 빠지던 그 시절 코미디 한 판","intro":"추억의 노래와 옛 방송을 중심으로 예능 한 편을 곁들였어요."},"memory>culture+drama":{"name":"태정태세문단세, 아직 외우시나요?","intro":"추억의 노래와 옛 방송을 중심으로 교양 한 편과 드라마 한 편을 곁들였어요."},"memory>culture+exercise":{"name":"국민학교 조회 시간, 차렷 열중쉬어","intro":"추억의 노래와 옛 방송을 중심으로 교양 한 편과 가벼운 운동을 곁들였어요."},"memory>culture+food":{"name":"할머니 레시피는 계량이 '적당히'","intro":"추억의 노래와 옛 방송을 중심으로 교양 한 편과 요리 한 편을 곁들였어요."},"memory>culture+sports":{"name":"라디오 중계로 배우던 야구 규칙","intro":"추억의 노래와 옛 방송을 중심으로 교양 한 편과 경기 소식을 곁들였어요."},"memory>culture+travel":{"name":"교과서에 나오던 그곳, 진짜 가 보기","intro":"추억의 노래와 옛 방송을 중심으로 교양 한 편과 여행 한 편을 곁들였어요."},"memory>culture+variety":{"name":"웃음 반 공부 반, 그 시절 교실","intro":"추억의 노래와 옛 방송을 중심으로 교양 한 편과 예능 한 편을 곁들였어요."},"memory>drama+exercise":{"name":"연속극 광고 시간이 체조 시간","intro":"추억의 노래와 옛 방송을 중심으로 드라마 한 편과 가벼운 운동을 곁들였어요."},"memory>drama+food":{"name":"연속극 끝나야 밥상 치우던 시절","intro":"추억의 노래와 옛 방송을 중심으로 드라마 한 편과 요리 한 편을 곁들였어요."},"memory>drama+sports":{"name":"채널 하나로 온 식구 싸우던 시절","intro":"추억의 노래와 옛 방송을 중심으로 드라마 한 편과 경기 소식을 곁들였어요."},"memory>drama+travel":{"name":"옛 드라마 속 그 기차역 찾아가기","intro":"추억의 노래와 옛 방송을 중심으로 드라마 한 편과 여행 한 편을 곁들였어요."},"memory>drama+variety":{"name":"주말 저녁, 온 식구 TV 앞 집합","intro":"추억의 노래와 옛 방송을 중심으로 드라마 한 편과 예능 한 편을 곁들였어요."},"memory>exercise+food":{"name":"아침 체조 하고 먹던 보리밥 한 공기","intro":"추억의 노래와 옛 방송을 중심으로 가벼운 운동과 요리 한 편을 곁들였어요."},"memory>exercise+sports":{"name":"청군이었어요, 백군이었어요?","intro":"추억의 노래와 옛 방송을 중심으로 가벼운 운동과 경기 소식을 곁들였어요."},"memory>exercise+travel":{"name":"소풍 가던 길 그대로 걸어 보기","intro":"추억의 노래와 옛 방송을 중심으로 가벼운 운동과 여행 한 편을 곁들였어요."},"memory>exercise+variety":{"name":"고고장 춤, 지금 추면 운동입니다","intro":"추억의 노래와 옛 방송을 중심으로 가벼운 운동과 예능 한 편을 곁들였어요."},"memory>food+sports":{"name":"중계 보며 뜯던 통닭 한 봉지","intro":"추억의 노래와 옛 방송을 중심으로 요리 한 편과 경기 소식을 곁들였어요."},"memory>food+travel":{"name":"고향 장터 가는 완행열차","intro":"추억의 노래와 옛 방송을 중심으로 요리 한 편과 여행 한 편을 곁들였어요."},"memory>food+variety":{"name":"곗날 수다에 밥상 식던 시절","intro":"추억의 노래와 옛 방송을 중심으로 요리 한 편과 예능 한 편을 곁들였어요."},"memory>sports+travel":{"name":"온 동네가 버스 빌려 응원 가던 날","intro":"추억의 노래와 옛 방송을 중심으로 경기 소식과 여행 한 편을 곁들였어요."},"memory>sports+variety":{"name":"동네 TV 한 대에 온 마을 응원단","intro":"추억의 노래와 옛 방송을 중심으로 경기 소식과 예능 한 편을 곁들였어요."},"memory>travel+variety":{"name":"관광버스 노래자랑 1등은 누구였나","intro":"추억의 노래와 옛 방송을 중심으로 여행 한 편과 예능 한 편을 곁들였어요."},"memory>animal":{"name":"마루 밑 바둑이 생각나는 밤","intro":"추억의 노래와 옛 방송을 중심으로 동물 이야기 한 편을 곁들였어요."},"memory>animal+culture":{"name":"자연 시간에 올챙이 키우던 시절","intro":"추억의 노래와 옛 방송을 중심으로 동물 이야기 한 편과 교양 한 편을 곁들였어요."},"memory>animal+drama":{"name":"흑백 TV 속 명견 이야기","intro":"추억의 노래와 옛 방송을 중심으로 동물 이야기 한 편과 드라마 한 편을 곁들였어요."},"memory>animal+exercise":{"name":"닭 울면 일어나 국민체조","intro":"추억의 노래와 옛 방송을 중심으로 동물 이야기 한 편과 가벼운 운동을 곁들였어요."},"memory>animal+food":{"name":"엿장수 가위에 멍멍 짖던 골목","intro":"추억의 노래와 옛 방송을 중심으로 동물 이야기 한 편과 요리 한 편을 곁들였어요."},"memory>animal+sports":{"name":"씨름판 황소 몰고 온 장사님","intro":"추억의 노래와 옛 방송을 중심으로 동물 이야기 한 편과 경기 소식을 곁들였어요."},"memory>animal+travel":{"name":"외갓집 소 울음 들리던 여름","intro":"추억의 노래와 옛 방송을 중심으로 동물 이야기 한 편과 여행 한 편을 곁들였어요."},"memory>animal+variety":{"name":"쇼 무대 원숭이 묘기 보던 시절","intro":"추억의 노래와 옛 방송을 중심으로 동물 이야기 한 편과 예능 한 편을 곁들였어요."},"culture>drama":{"name":"사극 보다가 역사 박사 되는 날","intro":"생활 교양 방송을 중심으로 드라마 한 편을 곁들였어요."},"culture>exercise":{"name":"배워서 남 주나, 건강 상식 교실","intro":"생활 교양 방송을 중심으로 가벼운 운동을 곁들였어요."},"culture>food":{"name":"주말 반찬 학원, 수강료는 무료","intro":"생활 교양 방송을 중심으로 요리 한 편을 곁들였어요."},"culture>memory":{"name":"가요 교실 출석 도장 쾅","intro":"생활 교양 방송을 중심으로 추억의 방송을 곁들였어요."},"culture>sports":{"name":"규칙 알면 두 배 재밌는 응원 교실","intro":"생활 교양 방송을 중심으로 경기 소식을 곁들였어요."},"culture>travel":{"name":"걸어서 배우는 우리 동네 역사","intro":"생활 교양 방송을 중심으로 여행 한 편을 곁들였어요."},"culture>variety":{"name":"웃다 보면 공부가 끝나 있는 교실","intro":"생활 교양 방송을 중심으로 예능 한 편을 곁들였어요."},"culture>drama+exercise":{"name":"사극 보며 배우는 선비 체조","intro":"생활 교양 방송을 중심으로 드라마 한 편과 가벼운 운동을 곁들였어요."},"culture>drama+food":{"name":"드라마 속 수라상, 집에서도 될까?","intro":"생활 교양 방송을 중심으로 드라마 한 편과 요리 한 편을 곁들였어요."},"culture>drama+memory":{"name":"옛 연속극으로 배우는 그 시절 말투","intro":"생활 교양 방송을 중심으로 드라마 한 편과 추억의 방송을 곁들였어요."},"culture>drama+sports":{"name":"드라마보다 재밌는 경기 해설 교실","intro":"생활 교양 방송을 중심으로 드라마 한 편과 경기 소식을 곁들였어요."},"culture>drama+travel":{"name":"사극 속 그 성곽, 공부하고 가 보기","intro":"생활 교양 방송을 중심으로 드라마 한 편과 여행 한 편을 곁들였어요."},"culture>drama+variety":{"name":"울고 웃으며 배우는 안방 교실","intro":"생활 교양 방송을 중심으로 드라마 한 편과 예능 한 편을 곁들였어요."},"culture>exercise+food":{"name":"몸에 좋다는 건 다 배워 보는 날","intro":"생활 교양 방송을 중심으로 가벼운 운동과 요리 한 편을 곁들였어요."},"culture>exercise+memory":{"name":"늦깎이 학생, 체육 시간도 개근","intro":"생활 교양 방송을 중심으로 가벼운 운동과 추억의 방송을 곁들였어요."},"culture>exercise+sports":{"name":"스트레칭부터 배우는 응원 교실","intro":"생활 교양 방송을 중심으로 가벼운 운동과 경기 소식을 곁들였어요."},"culture>exercise+travel":{"name":"둘레길 걸으며 듣는 역사 수업","intro":"생활 교양 방송을 중심으로 가벼운 운동과 여행 한 편을 곁들였어요."},"culture>exercise+variety":{"name":"배우고 움직이고 웃고, 세 마리 토끼","intro":"생활 교양 방송을 중심으로 가벼운 운동과 예능 한 편을 곁들였어요."},"culture>food+memory":{"name":"어머니 손맛, 이번엔 받아 적는다","intro":"생활 교양 방송을 중심으로 요리 한 편과 추억의 방송을 곁들였어요."},"culture>food+sports":{"name":"응원 간식 만들기 특강","intro":"생활 교양 방송을 중심으로 요리 한 편과 경기 소식을 곁들였어요."},"culture>food+travel":{"name":"팔도 음식 지리 시간","intro":"생활 교양 방송을 중심으로 요리 한 편과 여행 한 편을 곁들였어요."},"culture>food+variety":{"name":"요리 교실인데 왜 웃음이 나죠?","intro":"생활 교양 방송을 중심으로 요리 한 편과 예능 한 편을 곁들였어요."},"culture>memory+sports":{"name":"그 시절 야구 영웅 이야기 교실","intro":"생활 교양 방송을 중심으로 추억의 방송과 경기 소식을 곁들였어요."},"culture>memory+travel":{"name":"추억의 수학여행, 이번엔 공부도 해요","intro":"생활 교양 방송을 중심으로 추억의 방송과 여행 한 편을 곁들였어요."},"culture>memory+variety":{"name":"노래 교실 반장 선거 하는 날","intro":"생활 교양 방송을 중심으로 추억의 방송과 예능 한 편을 곁들였어요."},"culture>sports+travel":{"name":"경기장 가는 길에 배우는 동네 이야기","intro":"생활 교양 방송을 중심으로 경기 소식과 여행 한 편을 곁들였어요."},"culture>sports+variety":{"name":"응원가 배우다 배꼽 빠지는 날","intro":"생활 교양 방송을 중심으로 경기 소식과 예능 한 편을 곁들였어요."},"culture>travel+variety":{"name":"해설사보다 재밌는 여행 수업","intro":"생활 교양 방송을 중심으로 여행 한 편과 예능 한 편을 곁들였어요."},"culture>animal":{"name":"곤충 채집 숙제하던 여름방학","intro":"생활 교양 방송을 중심으로 동물 이야기 한 편을 곁들였어요."},"culture>animal+drama":{"name":"사극 속 해치 이야기 공부","intro":"생활 교양 방송을 중심으로 동물 이야기 한 편과 드라마 한 편을 곁들였어요."},"culture>animal+exercise":{"name":"고양이 기지개로 배우는 스트레칭","intro":"생활 교양 방송을 중심으로 동물 이야기 한 편과 가벼운 운동을 곁들였어요."},"culture>animal+food":{"name":"양봉 교실 다녀와서 꿀차 한 잔","intro":"생활 교양 방송을 중심으로 동물 이야기 한 편과 요리 한 편을 곁들였어요."},"culture>animal+memory":{"name":"곤충 도감 넘기던 국민학교 시절","intro":"생활 교양 방송을 중심으로 동물 이야기 한 편과 추억의 방송을 곁들였어요."},"culture>animal+sports":{"name":"치타한테 배우는 달리기 과학","intro":"생활 교양 방송을 중심으로 동물 이야기 한 편과 경기 소식을 곁들였어요."},"culture>animal+travel":{"name":"동물 박사와 떠나는 자연 견학","intro":"생활 교양 방송을 중심으로 동물 이야기 한 편과 여행 한 편을 곁들였어요."},"culture>animal+variety":{"name":"앵무새 말 가르치다 빵 터진 교실","intro":"생활 교양 방송을 중심으로 동물 이야기 한 편과 예능 한 편을 곁들였어요."},"drama>culture":{"name":"사극 보고 나면 국사 시험 백 점","intro":"드라마를 중심으로 교양 한 편을 곁들였어요."},"drama>exercise":{"name":"광고 3분, 기지개 한 판","intro":"드라마를 중심으로 가벼운 운동을 곁들였어요."},"drama>food":{"name":"김치 싸대기 날아오기 전에 밥부터","intro":"드라마를 중심으로 요리 한 편을 곁들였어요."},"drama>memory":{"name":"아침 연속극, 출생의 비밀 또 터졌대","intro":"드라마를 중심으로 추억의 방송을 곁들였어요."},"drama>sports":{"name":"연속극이냐 야구냐, 리모컨 쟁탈전","intro":"드라마를 중심으로 경기 소식을 곁들였어요."},"drama>travel":{"name":"주인공 따라 바닷가까지 가 볼까","intro":"드라마를 중심으로 여행 한 편을 곁들였어요."},"drama>variety":{"name":"울다 웃으면 어디에 털 난다던데","intro":"드라마를 중심으로 예능 한 편을 곁들였어요."},"drama>culture+exercise":{"name":"사극 한 편에 선비 걸음 따라 하기","intro":"드라마를 중심으로 교양 한 편과 가벼운 운동을 곁들였어요."},"drama>culture+food":{"name":"궁중 수라상 보다가 침 꼴깍","intro":"드라마를 중심으로 교양 한 편과 요리 한 편을 곁들였어요."},"drama>culture+memory":{"name":"그 시절 사극 임금님, 누구였더라?","intro":"드라마를 중심으로 교양 한 편과 추억의 방송을 곁들였어요."},"drama>culture+sports":{"name":"드라마도 경기도 해설이 필요해","intro":"드라마를 중심으로 교양 한 편과 경기 소식을 곁들였어요."},"drama>culture+travel":{"name":"사극 촬영지로 역사 소풍","intro":"드라마를 중심으로 교양 한 편과 여행 한 편을 곁들였어요."},"drama>culture+variety":{"name":"울고 웃고 배우는 안방극장","intro":"드라마를 중심으로 교양 한 편과 예능 한 편을 곁들였어요."},"drama>exercise+food":{"name":"본방 사수 전에 밥 먹고 한 바퀴","intro":"드라마를 중심으로 가벼운 운동과 요리 한 편을 곁들였어요."},"drama>exercise+memory":{"name":"옛날 연속극 주제가에 맞춰 체조","intro":"드라마를 중심으로 가벼운 운동과 추억의 방송을 곁들였어요."},"drama>exercise+sports":{"name":"주인공보다 땀 많이 흘리는 저녁","intro":"드라마를 중심으로 가벼운 운동과 경기 소식을 곁들였어요."},"drama>exercise+travel":{"name":"드라마 속 그 언덕길, 걸어 오를까","intro":"드라마를 중심으로 가벼운 운동과 여행 한 편을 곁들였어요."},"drama>exercise+variety":{"name":"광고 시간엔 웃고 움직이고","intro":"드라마를 중심으로 가벼운 운동과 예능 한 편을 곁들였어요."},"drama>food+memory":{"name":"연속극 보며 먹던 고구마 한 솥","intro":"드라마를 중심으로 요리 한 편과 추억의 방송을 곁들였어요."},"drama>food+sports":{"name":"고구마 전개엔 사이다 역전승","intro":"드라마를 중심으로 요리 한 편과 경기 소식을 곁들였어요."},"drama>food+travel":{"name":"주인공 단골집, 진짜 있을까?","intro":"드라마를 중심으로 요리 한 편과 여행 한 편을 곁들였어요."},"drama>food+variety":{"name":"밥상 엎는 장면에 웃음 터진 저녁","intro":"드라마를 중심으로 요리 한 편과 예능 한 편을 곁들였어요."},"drama>memory+sports":{"name":"주말 연속극과 고교야구 사이","intro":"드라마를 중심으로 추억의 방송과 경기 소식을 곁들였어요."},"drama>memory+travel":{"name":"옛 연속극 마을, 지금은 어떨까","intro":"드라마를 중심으로 추억의 방송과 여행 한 편을 곁들였어요."},"drama>memory+variety":{"name":"시어머니 등장 음악만 나와도 웃겨","intro":"드라마를 중심으로 추억의 방송과 예능 한 편을 곁들였어요."},"drama>sports+travel":{"name":"주인공도 우리 팀도 원정 중","intro":"드라마를 중심으로 경기 소식과 여행 한 편을 곁들였어요."},"drama>sports+variety":{"name":"막장 전개 보다가 역전승까지","intro":"드라마를 중심으로 경기 소식과 예능 한 편을 곁들였어요."},"drama>travel+variety":{"name":"사랑의 도피 여행, 웃음 주의","intro":"드라마를 중심으로 여행 한 편과 예능 한 편을 곁들였어요."},"drama>animal":{"name":"연속극 보다 잠든 고양이","intro":"드라마를 중심으로 동물 이야기 한 편을 곁들였어요."},"drama>animal+culture":{"name":"사극 속 명마 이야기","intro":"드라마를 중심으로 동물 이야기 한 편과 교양 한 편을 곁들였어요."},"drama>animal+exercise":{"name":"개 산책길에 생긴 동네 로맨스","intro":"드라마를 중심으로 동물 이야기 한 편과 가벼운 운동을 곁들였어요."},"drama>animal+food":{"name":"부엌 생선 노리는 고양이와 시집살이","intro":"드라마를 중심으로 동물 이야기 한 편과 요리 한 편을 곁들였어요."},"drama>animal+memory":{"name":"주인 기다리던 백구 그 드라마","intro":"드라마를 중심으로 동물 이야기 한 편과 추억의 방송을 곁들였어요."},"drama>animal+sports":{"name":"경기 끝나고 연속극, 강아지는 꿈나라","intro":"드라마를 중심으로 동물 이야기 한 편과 경기 소식을 곁들였어요."},"drama>animal+travel":{"name":"기러기 아빠 떠나는 연속극","intro":"드라마를 중심으로 동물 이야기 한 편과 여행 한 편을 곁들였어요."},"drama>animal+variety":{"name":"막장 드라마 보다 고양이가 하품","intro":"드라마를 중심으로 동물 이야기 한 편과 예능 한 편을 곁들였어요."},"variety>culture":{"name":"웃다 보면 똑똑해지는 이상한 교실","intro":"웃음 가득한 예능을 중심으로 교양 한 편을 곁들였어요."},"variety>drama":{"name":"웃기다 울리다 정신없는 저녁","intro":"웃음 가득한 예능을 중심으로 드라마 한 편을 곁들였어요."},"variety>exercise":{"name":"웃으면 복근 운동, 오늘도 한 판","intro":"웃음 가득한 예능을 중심으로 가벼운 운동을 곁들였어요."},"variety>food":{"name":"먹다가 웃다가 사레들리는 밤","intro":"웃음 가득한 예능을 중심으로 요리 한 편을 곁들였어요."},"variety>memory":{"name":"그 시절 개그, 지금 봐도 웃길까?","intro":"웃음 가득한 예능을 중심으로 추억의 방송을 곁들였어요."},"variety>sports":{"name":"응원하다 웃다가 목 쉬는 날","intro":"웃음 가득한 예능을 중심으로 경기 소식을 곁들였어요."},"variety>travel":{"name":"웃음보 싣고 떠나는 관광버스","intro":"웃음 가득한 예능을 중심으로 여행 한 편을 곁들였어요."},"variety>culture+drama":{"name":"웃다 울다 배우는 종합선물세트","intro":"웃음 가득한 예능을 중심으로 교양 한 편과 드라마 한 편을 곁들였어요."},"variety>culture+exercise":{"name":"웃음 체조 교실, 강사는 TV","intro":"웃음 가득한 예능을 중심으로 교양 한 편과 가벼운 운동을 곁들였어요."},"variety>culture+food":{"name":"요리 교실 아니고 웃음 교실","intro":"웃음 가득한 예능을 중심으로 교양 한 편과 요리 한 편을 곁들였어요."},"variety>culture+memory":{"name":"추억의 유행어 받아쓰기 시험","intro":"웃음 가득한 예능을 중심으로 교양 한 편과 추억의 방송을 곁들였어요."},"variety>culture+sports":{"name":"알고 보면 더 웃긴 경기 규칙","intro":"웃음 가득한 예능을 중심으로 교양 한 편과 경기 소식을 곁들였어요."},"variety>culture+travel":{"name":"웃다 보니 지리 공부 끝","intro":"웃음 가득한 예능을 중심으로 교양 한 편과 여행 한 편을 곁들였어요."},"variety>drama+exercise":{"name":"웃고 울고 기지개 켜는 저녁","intro":"웃음 가득한 예능을 중심으로 드라마 한 편과 가벼운 운동을 곁들였어요."},"variety>drama+food":{"name":"밥상 앞 웃음보, 연속극까지 한 상","intro":"웃음 가득한 예능을 중심으로 드라마 한 편과 요리 한 편을 곁들였어요."},"variety>drama+memory":{"name":"주말 밤 온 식구 배꼽 집합","intro":"웃음 가득한 예능을 중심으로 드라마 한 편과 추억의 방송을 곁들였어요."},"variety>drama+sports":{"name":"웃음, 눈물, 역전승 삼종 세트","intro":"웃음 가득한 예능을 중심으로 드라마 한 편과 경기 소식을 곁들였어요."},"variety>drama+travel":{"name":"웃음 가득 신혼여행 소동","intro":"웃음 가득한 예능을 중심으로 드라마 한 편과 여행 한 편을 곁들였어요."},"variety>exercise+food":{"name":"웃고 먹고 움직이니 이게 보약","intro":"웃음 가득한 예능을 중심으로 가벼운 운동과 요리 한 편을 곁들였어요."},"variety>exercise+memory":{"name":"고고장 막춤 대잔치","intro":"웃음 가득한 예능을 중심으로 가벼운 운동과 추억의 방송을 곁들였어요."},"variety>exercise+sports":{"name":"웃다 보면 땀나는 응원 체조","intro":"웃음 가득한 예능을 중심으로 가벼운 운동과 경기 소식을 곁들였어요."},"variety>exercise+travel":{"name":"웃으며 걷다 보니 동네 한 바퀴","intro":"웃음 가득한 예능을 중심으로 가벼운 운동과 여행 한 편을 곁들였어요."},"variety>food+memory":{"name":"곗날 수다 같은 웃음 밥상","intro":"웃음 가득한 예능을 중심으로 요리 한 편과 추억의 방송을 곁들였어요."},"variety>food+sports":{"name":"치킨 한 입에 웃음 한 바가지","intro":"웃음 가득한 예능을 중심으로 요리 한 편과 경기 소식을 곁들였어요."},"variety>food+travel":{"name":"먹방 원정대, 웃음은 덤","intro":"웃음 가득한 예능을 중심으로 요리 한 편과 여행 한 편을 곁들였어요."},"variety>memory+sports":{"name":"그 시절 운동회, 꼴찌가 제일 웃겼지","intro":"웃음 가득한 예능을 중심으로 추억의 방송과 경기 소식을 곁들였어요."},"variety>memory+travel":{"name":"관광버스 노래자랑 앙코르 무대","intro":"웃음 가득한 예능을 중심으로 추억의 방송과 여행 한 편을 곁들였어요."},"variety>sports+travel":{"name":"웃음 응원단 원정 출발","intro":"웃음 가득한 예능을 중심으로 경기 소식과 여행 한 편을 곁들였어요."},"variety>animal":{"name":"웃다가 강아지도 놀란 저녁","intro":"웃음 가득한 예능을 중심으로 동물 이야기 한 편을 곁들였어요."},"variety>animal+culture":{"name":"웃다 보니 동물 박사 된 날","intro":"웃음 가득한 예능을 중심으로 동물 이야기 한 편과 교양 한 편을 곁들였어요."},"variety>animal+drama":{"name":"강아지가 주연상 받는 날","intro":"웃음 가득한 예능을 중심으로 동물 이야기 한 편과 드라마 한 편을 곁들였어요."},"variety>animal+exercise":{"name":"오리 궁둥이 체조에 빵 터진 날","intro":"웃음 가득한 예능을 중심으로 동물 이야기 한 편과 가벼운 운동을 곁들였어요."},"variety>animal+food":{"name":"먹방 강아지에 배꼽 잡는 저녁","intro":"웃음 가득한 예능을 중심으로 동물 이야기 한 편과 요리 한 편을 곁들였어요."},"variety>animal+memory":{"name":"동물 흉내 내던 그 시절 개그","intro":"웃음 가득한 예능을 중심으로 동물 이야기 한 편과 추억의 방송을 곁들였어요."},"variety>animal+sports":{"name":"판다도 응원하는 웃음 운동회","intro":"웃음 가득한 예능을 중심으로 동물 이야기 한 편과 경기 소식을 곁들였어요."},"variety>animal+travel":{"name":"말 타다 떨어질 뻔한 웃음 여행","intro":"웃음 가득한 예능을 중심으로 동물 이야기 한 편과 여행 한 편을 곁들였어요."},"sports>culture":{"name":"규칙 알고 보면 두 배 짜릿한 날","intro":"우리 팀 경기를 중심으로 교양 한 편을 곁들였어요."},"sports>drama":{"name":"드라마보다 극적인 9회 말","intro":"우리 팀 경기를 중심으로 드라마 한 편을 곁들였어요."},"sports>exercise":{"name":"응원만 해도 팔 운동 끝","intro":"우리 팀 경기를 중심으로 가벼운 운동을 곁들였어요."},"sports>food":{"name":"치킨 오기 전에 골 들어가면 반칙","intro":"우리 팀 경기를 중심으로 요리 한 편을 곁들였어요."},"sports>memory":{"name":"라디오에 귀 대고 듣던 그 중계","intro":"우리 팀 경기를 중심으로 추억의 방송을 곁들였어요."},"sports>travel":{"name":"원정 응원단 버스 출발합니다","intro":"우리 팀 경기를 중심으로 여행 한 편을 곁들였어요."},"sports>variety":{"name":"목청 터지게 응원하고 배꼽 잡고","intro":"우리 팀 경기를 중심으로 예능 한 편을 곁들였어요."},"sports>culture+drama":{"name":"드라마보다 극적인 선수 이야기","intro":"우리 팀 경기를 중심으로 교양 한 편과 드라마 한 편을 곁들였어요."},"sports>culture+exercise":{"name":"선수처럼 몸 풀고 응원 시작","intro":"우리 팀 경기를 중심으로 교양 한 편과 가벼운 운동을 곁들였어요."},"sports>culture+food":{"name":"경기 규칙 배우며 간식 타임","intro":"우리 팀 경기를 중심으로 교양 한 편과 요리 한 편을 곁들였어요."},"sports>culture+memory":{"name":"그 시절 운동장 영웅들 이야기","intro":"우리 팀 경기를 중심으로 교양 한 편과 추억의 방송을 곁들였어요."},"sports>culture+travel":{"name":"경기장 가는 김에 동네 구경","intro":"우리 팀 경기를 중심으로 교양 한 편과 여행 한 편을 곁들였어요."},"sports>culture+variety":{"name":"해설보다 재밌는 응원 강의","intro":"우리 팀 경기를 중심으로 교양 한 편과 예능 한 편을 곁들였어요."},"sports>drama+exercise":{"name":"9회 말 역전에 벌떡 일어나기 운동","intro":"우리 팀 경기를 중심으로 드라마 한 편과 가벼운 운동을 곁들였어요."},"sports>drama+food":{"name":"역전 드라마엔 치킨이 필요해","intro":"우리 팀 경기를 중심으로 드라마 한 편과 요리 한 편을 곁들였어요."},"sports>drama+memory":{"name":"그 시절 명승부, 다시 봐도 손에 땀","intro":"우리 팀 경기를 중심으로 드라마 한 편과 추억의 방송을 곁들였어요."},"sports>drama+travel":{"name":"원정 경기도 드라마처럼","intro":"우리 팀 경기를 중심으로 드라마 한 편과 여행 한 편을 곁들였어요."},"sports>drama+variety":{"name":"울고 웃는 역전승 극장","intro":"우리 팀 경기를 중심으로 드라마 한 편과 예능 한 편을 곁들였어요."},"sports>exercise+food":{"name":"응원도 운동이니 한 입 더","intro":"우리 팀 경기를 중심으로 가벼운 운동과 요리 한 편을 곁들였어요."},"sports>exercise+memory":{"name":"운동회 계주 마지막 주자처럼","intro":"우리 팀 경기를 중심으로 가벼운 운동과 추억의 방송을 곁들였어요."},"sports>exercise+travel":{"name":"응원 가는 길도 운동입니다","intro":"우리 팀 경기를 중심으로 가벼운 운동과 여행 한 편을 곁들였어요."},"sports>exercise+variety":{"name":"박수 백 번이면 운동 끝","intro":"우리 팀 경기를 중심으로 가벼운 운동과 예능 한 편을 곁들였어요."},"sports>food+memory":{"name":"통닭 봉지 들고 응원하던 그 밤","intro":"우리 팀 경기를 중심으로 요리 한 편과 추억의 방송을 곁들였어요."},"sports>food+travel":{"name":"원정 응원, 휴게소 간식은 덤","intro":"우리 팀 경기를 중심으로 요리 한 편과 여행 한 편을 곁들였어요."},"sports>food+variety":{"name":"골 들어가면 치킨 다리 하나 더","intro":"우리 팀 경기를 중심으로 요리 한 편과 예능 한 편을 곁들였어요."},"sports>memory+travel":{"name":"온 마을 버스 타고 응원 가던 날","intro":"우리 팀 경기를 중심으로 추억의 방송과 여행 한 편을 곁들였어요."},"sports>memory+variety":{"name":"흑백 TV 앞 동네 응원단 재결성","intro":"우리 팀 경기를 중심으로 추억의 방송과 예능 한 편을 곁들였어요."},"sports>travel+variety":{"name":"원정 응원 버스, 노래자랑 겸용","intro":"우리 팀 경기를 중심으로 여행 한 편과 예능 한 편을 곁들였어요."},"sports>animal":{"name":"곰·사자·호랑이 다 나오는 날","intro":"우리 팀 경기를 중심으로 동물 이야기 한 편을 곁들였어요."},"sports>animal+culture":{"name":"경주마 달리기의 과학","intro":"우리 팀 경기를 중심으로 동물 이야기 한 편과 교양 한 편을 곁들였어요."},"sports>animal+drama":{"name":"역전승에 우는 곰 팀 팬 순정","intro":"우리 팀 경기를 중심으로 동물 이야기 한 편과 드라마 한 편을 곁들였어요."},"sports>animal+exercise":{"name":"치타처럼 뛰고 응원하는 날","intro":"우리 팀 경기를 중심으로 동물 이야기 한 편과 가벼운 운동을 곁들였어요."},"sports>animal+food":{"name":"치맥 앞에 독수리 응원단","intro":"우리 팀 경기를 중심으로 동물 이야기 한 편과 요리 한 편을 곁들였어요."},"sports>animal+memory":{"name":"모래판 황소 장사 그 시절 함성","intro":"우리 팀 경기를 중심으로 동물 이야기 한 편과 추억의 방송을 곁들였어요."},"sports>animal+travel":{"name":"호랑이 보러 광주 원정 가는 날","intro":"우리 팀 경기를 중심으로 동물 이야기 한 편과 여행 한 편을 곁들였어요."},"sports>animal+variety":{"name":"마스코트 춤에 웃음 터진 응원석","intro":"우리 팀 경기를 중심으로 동물 이야기 한 편과 예능 한 편을 곁들였어요."},"exercise>culture":{"name":"무릎도 공부가 필요해요","intro":"따라 하기 쉬운 운동을 중심으로 교양 한 편을 곁들였어요."},"exercise>drama":{"name":"연속극 기다리며 팔 운동 한 판","intro":"따라 하기 쉬운 운동을 중심으로 드라마 한 편을 곁들였어요."},"exercise>food":{"name":"운동했으니 한 공기 더 괜찮아요","intro":"따라 하기 쉬운 운동을 중심으로 요리 한 편을 곁들였어요."},"exercise>memory":{"name":"국민체조 시작! 몸이 먼저 기억해요","intro":"따라 하기 쉬운 운동을 중심으로 추억의 방송을 곁들였어요."},"exercise>sports":{"name":"우리 팀 선수처럼 몸 풀기","intro":"따라 하기 쉬운 운동을 중심으로 경기 소식을 곁들였어요."},"exercise>travel":{"name":"약수터까지 한 바퀴, 오늘도 출석","intro":"따라 하기 쉬운 운동을 중심으로 여행 한 편을 곁들였어요."},"exercise>variety":{"name":"웃으면서 하면 덜 힘든 체조","intro":"따라 하기 쉬운 운동을 중심으로 예능 한 편을 곁들였어요."},"exercise>culture+drama":{"name":"선비처럼 뒷짐 지고 천천히 걷기","intro":"따라 하기 쉬운 운동을 중심으로 교양 한 편과 드라마 한 편을 곁들였어요."},"exercise>culture+food":{"name":"몸에 좋은 밥상과 체조 교실","intro":"따라 하기 쉬운 운동을 중심으로 교양 한 편과 요리 한 편을 곁들였어요."},"exercise>culture+memory":{"name":"국민학교 체육 시간 다시 출석","intro":"따라 하기 쉬운 운동을 중심으로 교양 한 편과 추억의 방송을 곁들였어요."},"exercise>culture+sports":{"name":"선수 따라 배우는 몸풀기","intro":"따라 하기 쉬운 운동을 중심으로 교양 한 편과 경기 소식을 곁들였어요."},"exercise>culture+travel":{"name":"걸으며 듣는 동네 역사","intro":"따라 하기 쉬운 운동을 중심으로 교양 한 편과 여행 한 편을 곁들였어요."},"exercise>culture+variety":{"name":"웃음 체조 교실, 오늘도 개근","intro":"따라 하기 쉬운 운동을 중심으로 교양 한 편과 예능 한 편을 곁들였어요."},"exercise>drama+food":{"name":"연속극 시작 전 밥 먹고 한 바퀴","intro":"따라 하기 쉬운 운동을 중심으로 드라마 한 편과 요리 한 편을 곁들였어요."},"exercise>drama+memory":{"name":"옛 연속극 주제가로 맨손 체조","intro":"따라 하기 쉬운 운동을 중심으로 드라마 한 편과 추억의 방송을 곁들였어요."},"exercise>drama+sports":{"name":"광고 시간엔 체조, 경기엔 박수","intro":"따라 하기 쉬운 운동을 중심으로 드라마 한 편과 경기 소식을 곁들였어요."},"exercise>drama+travel":{"name":"드라마 속 그 산책길 따라 걷기","intro":"따라 하기 쉬운 운동을 중심으로 드라마 한 편과 여행 한 편을 곁들였어요."},"exercise>drama+variety":{"name":"웃고 울고 기지개 펴는 저녁","intro":"따라 하기 쉬운 운동을 중심으로 드라마 한 편과 예능 한 편을 곁들였어요."},"exercise>food+memory":{"name":"아침 체조 끝, 보리밥 한 그릇","intro":"따라 하기 쉬운 운동을 중심으로 요리 한 편과 추억의 방송을 곁들였어요."},"exercise>food+sports":{"name":"땀 흘리고 응원하고 밥 먹고","intro":"따라 하기 쉬운 운동을 중심으로 요리 한 편과 경기 소식을 곁들였어요."},"exercise>food+travel":{"name":"많이 걸었으니 맛집은 당연","intro":"따라 하기 쉬운 운동을 중심으로 요리 한 편과 여행 한 편을 곁들였어요."},"exercise>food+variety":{"name":"웃고 먹고 움직이면 보약이 따로 없지","intro":"따라 하기 쉬운 운동을 중심으로 요리 한 편과 예능 한 편을 곁들였어요."},"exercise>memory+sports":{"name":"운동회 줄다리기 그 힘으로","intro":"따라 하기 쉬운 운동을 중심으로 추억의 방송과 경기 소식을 곁들였어요."},"exercise>memory+travel":{"name":"소풍 가던 뒷산 다시 오르기","intro":"따라 하기 쉬운 운동을 중심으로 추억의 방송과 여행 한 편을 곁들였어요."},"exercise>memory+variety":{"name":"고고장 스텝으로 운동 한 판","intro":"따라 하기 쉬운 운동을 중심으로 추억의 방송과 예능 한 편을 곁들였어요."},"exercise>sports+travel":{"name":"원정 응원 가기 전 몸풀기","intro":"따라 하기 쉬운 운동을 중심으로 경기 소식과 여행 한 편을 곁들였어요."},"exercise>sports+variety":{"name":"박수 치고 웃고, 이게 운동이지","intro":"따라 하기 쉬운 운동을 중심으로 경기 소식과 예능 한 편을 곁들였어요."},"exercise>travel+variety":{"name":"동네 한 바퀴, 수다는 열 바퀴","intro":"따라 하기 쉬운 운동을 중심으로 여행 한 편과 예능 한 편을 곁들였어요."},"exercise>animal":{"name":"개 짖는 소리에 일어나 맨손 체조","intro":"따라 하기 쉬운 운동을 중심으로 동물 이야기 한 편을 곁들였어요."},"exercise>animal+culture":{"name":"곰 체조로 배우는 허리 건강","intro":"따라 하기 쉬운 운동을 중심으로 동물 이야기 한 편과 교양 한 편을 곁들였어요."},"exercise>animal+drama":{"name":"연속극 기다리며 강아지랑 스트레칭","intro":"따라 하기 쉬운 운동을 중심으로 동물 이야기 한 편과 드라마 한 편을 곁들였어요."},"exercise>animal+food":{"name":"강아지랑 걷고 와서 꿀맛 국수","intro":"따라 하기 쉬운 운동을 중심으로 동물 이야기 한 편과 요리 한 편을 곁들였어요."},"exercise>animal+memory":{"name":"닭 울음에 깨던 시절 국민체조","intro":"따라 하기 쉬운 운동을 중심으로 동물 이야기 한 편과 추억의 방송을 곁들였어요."},"exercise>animal+sports":{"name":"캥거루처럼 뛰어 보는 응원 체조","intro":"따라 하기 쉬운 운동을 중심으로 동물 이야기 한 편과 경기 소식을 곁들였어요."},"exercise>animal+travel":{"name":"철새 보며 걷는 강변 산책","intro":"따라 하기 쉬운 운동을 중심으로 동물 이야기 한 편과 여행 한 편을 곁들였어요."},"exercise>animal+variety":{"name":"꽥꽥 오리걸음 웃음 체조","intro":"따라 하기 쉬운 운동을 중심으로 동물 이야기 한 편과 예능 한 편을 곁들였어요."},"animal>culture":{"name":"황소 박사님의 동물 교실","intro":"귀여운 동물 방송을 중심으로 교양 한 편을 곁들였어요."},"animal>culture+drama":{"name":"사극 속 말 타는 법 배우는 날","intro":"귀여운 동물 방송을 중심으로 교양 한 편과 드라마 한 편을 곁들였어요."},"animal>culture+exercise":{"name":"나무늘보에게 배우는 느긋한 체조","intro":"귀여운 동물 방송을 중심으로 교양 한 편과 가벼운 운동을 곁들였어요."},"animal>culture+food":{"name":"닭이 먼저냐 달걀말이가 먼저냐","intro":"귀여운 동물 방송을 중심으로 교양 한 편과 요리 한 편을 곁들였어요."},"animal>culture+memory":{"name":"창경원 코끼리 보러 가던 소풍날","intro":"귀여운 동물 방송을 중심으로 교양 한 편과 추억의 방송을 곁들였어요."},"animal>culture+sports":{"name":"동물 박사의 경기장 관찰 일기","intro":"귀여운 동물 방송을 중심으로 교양 한 편과 경기 소식을 곁들였어요."},"animal>culture+travel":{"name":"펭귄 만나러 가는 지구 끝 교실","intro":"귀여운 동물 방송을 중심으로 교양 한 편과 여행 한 편을 곁들였어요."},"animal>culture+variety":{"name":"앵무새가 가르치는 웃음 교실","intro":"귀여운 동물 방송을 중심으로 교양 한 편과 예능 한 편을 곁들였어요."},"animal>drama":{"name":"주인공보다 강아지가 연기 잘하는 날","intro":"귀여운 동물 방송을 중심으로 드라마 한 편을 곁들였어요."},"animal>drama+exercise":{"name":"산책길에 만난 멍멍이 인연","intro":"귀여운 동물 방송을 중심으로 드라마 한 편과 가벼운 운동을 곁들였어요."},"animal>drama+food":{"name":"닭 쫓던 개 지붕 쳐다보는 저녁","intro":"귀여운 동물 방송을 중심으로 드라마 한 편과 요리 한 편을 곁들였어요."},"animal>drama+memory":{"name":"누렁이가 대문 지키던 그 집 이야기","intro":"귀여운 동물 방송을 중심으로 드라마 한 편과 추억의 방송을 곁들였어요."},"animal>drama+sports":{"name":"곰 팀 이기면 연속극도 해피엔딩","intro":"귀여운 동물 방송을 중심으로 드라마 한 편과 경기 소식을 곁들였어요."},"animal>drama+travel":{"name":"강남 갔던 제비 돌아오는 날","intro":"귀여운 동물 방송을 중심으로 드라마 한 편과 여행 한 편을 곁들였어요."},"animal>drama+variety":{"name":"고양이가 주인공 해도 되겠네","intro":"귀여운 동물 방송을 중심으로 드라마 한 편과 예능 한 편을 곁들였어요."},"animal>exercise":{"name":"강아지 산책 핑계로 만보 걷기","intro":"귀여운 동물 방송을 중심으로 가벼운 운동을 곁들였어요."},"animal>exercise+food":{"name":"강아지랑 한 바퀴, 밥맛이 꿀맛","intro":"귀여운 동물 방송을 중심으로 가벼운 운동과 요리 한 편을 곁들였어요."},"animal>exercise+memory":{"name":"새벽 닭 울음에 나서던 논두렁 산책","intro":"귀여운 동물 방송을 중심으로 가벼운 운동과 추억의 방송을 곁들였어요."},"animal>exercise+sports":{"name":"토끼처럼 뛰고 거북이처럼 쉬는 날","intro":"귀여운 동물 방송을 중심으로 가벼운 운동과 경기 소식을 곁들였어요."},"animal>exercise+travel":{"name":"염소 따라 오르는 뒷동산","intro":"귀여운 동물 방송을 중심으로 가벼운 운동과 여행 한 편을 곁들였어요."},"animal>exercise+variety":{"name":"오리걸음 하다 배꼽 빠진 날","intro":"귀여운 동물 방송을 중심으로 가벼운 운동과 예능 한 편을 곁들였어요."},"animal>food":{"name":"누렁이도 침 흘리는 밥상","intro":"귀여운 동물 방송을 중심으로 요리 한 편을 곁들였어요."},"animal>food+memory":{"name":"외양간 송아지 보며 먹던 군고구마","intro":"귀여운 동물 방송을 중심으로 요리 한 편과 추억의 방송을 곁들였어요."},"animal>food+sports":{"name":"치킨 한 마리에 꼬리 흔드는 응원석","intro":"귀여운 동물 방송을 중심으로 요리 한 편과 경기 소식을 곁들였어요."},"animal>food+travel":{"name":"누렁이 데리고 장터 구경 가는 날","intro":"귀여운 동물 방송을 중심으로 요리 한 편과 여행 한 편을 곁들였어요."},"animal>food+variety":{"name":"먹보 고양이 웃음 대잔치","intro":"귀여운 동물 방송을 중심으로 요리 한 편과 예능 한 편을 곁들였어요."},"animal>memory":{"name":"마당 개 누렁이 생각나는 밤","intro":"귀여운 동물 방송을 중심으로 추억의 방송을 곁들였어요."},"animal>memory+sports":{"name":"황소 한 마리 걸린 씨름판","intro":"귀여운 동물 방송을 중심으로 추억의 방송과 경기 소식을 곁들였어요."},"animal>memory+travel":{"name":"바둑이랑 걷던 고향 둑길","intro":"귀여운 동물 방송을 중심으로 추억의 방송과 여행 한 편을 곁들였어요."},"animal>memory+variety":{"name":"검둥이 재롱에 온 동네가 웃던 시절","intro":"귀여운 동물 방송을 중심으로 추억의 방송과 예능 한 편을 곁들였어요."},"animal>sports":{"name":"호랑이·곰·사자 다 모인 응원석","intro":"귀여운 동물 방송을 중심으로 경기 소식을 곁들였어요."},"animal>sports+travel":{"name":"얼룩말 응원단 원정 가는 날","intro":"귀여운 동물 방송을 중심으로 경기 소식과 여행 한 편을 곁들였어요."},"animal>sports+variety":{"name":"물개 박수 터지는 응원석","intro":"귀여운 동물 방송을 중심으로 경기 소식과 예능 한 편을 곁들였어요."},"animal>travel":{"name":"철새 따라 떠나는 방랑길","intro":"귀여운 동물 방송을 중심으로 여행 한 편을 곁들였어요."},"animal>travel+variety":{"name":"원숭이 엉덩이는 빨개, 빨가면 떠나자","intro":"귀여운 동물 방송을 중심으로 여행 한 편과 예능 한 편을 곁들였어요."},"animal>variety":{"name":"고양이 앞에서 재롱잔치","intro":"귀여운 동물 방송을 중심으로 예능 한 편을 곁들였어요."}},"features":{"_설명":"조합 ZONE 기능 = 주 주제의 main 2개 + 부 주제마다 sub 1개 (조합마다 따로 만들지 않음). 기능 이름은 기획서 11-3(여행만 12/9 사용자: 플래너 대신 지도 저장, 제휴 시 예약 연동) '콘텐츠별 고급 AI 기능'에 맞춤. 드라마·예능·뉴스는 기능 없음(12/9 사용자: 편성만). status: 있음 = 확인 화면·이전 작업에 있던 것, 제안 = 새로(사용자 확인 전). 외부 기기 연동 없음","food":{"main":[["AI 레시피 정리 (인원수별 재료 양·조리 순서)","있음"],["장보기 목록 카카오톡으로 보내기","제안"]],"sub":["방송 음식 이름·기본 재료 안내","제안"]},"travel":{"main":[["가고 싶은 곳 지도 (방송 속 장소를 지도에 저장)","있음"],["저장한 장소 카카오톡으로 보내기 (예약은 제휴처 연결, 후속)","제안"]],"sub":["“여기 어디야?” 나온 곳 지도로 보여 주기","있음"]},"memory":{"main":[["AI 최애 모음 (좋아하는 가수·배우의 옛 방송 모아 보기)","있음"],["좋아하는 가수 공연 일정·예매처 안내 카카오톡으로 보내기","제안"]],"sub":["추억 방송 한 편 끼워 넣기","제안"]},"culture":{"main":[["AI 취미 가이드 (단계별 계획·준비물·활동 기록)","제안"],["AI 문화 탐방 노트 (방송 속 유적·전시 정리)","제안"]],"sub":["방송 속 활동 방법·준비물 안내","제안"]},"sports":{"main":[["AI 팬 캘린더 (응원 팀 경기 일정·시작 알림)","있음"],["경기 결과 한 줄 알림","제안"]],"sub":["응원 팀 경기 시작 알림","있음"]},"exercise":{"main":[["아침·저녁 운동 방송 시간 맞춰 틀어 주기","제안"],["따라 한 운동 방송 기록 (TV 시청 기록 기준)","제안"]],"sub":["방송 사이 5분 몸풀기 방송 넣기","제안"]}}};
 const LIVE = ["food", "travel", "memory", "culture"];  // 지금 엔진이 만드는 주제
 const PART_IMG = {food: "food2", travel: "coast", memory: "vinyl", culture: "village", exercise: "mountain", sports: "show", drama: "vinyl", variety: "solo", animal: "seaside"};
 const PART_ITEMS = {food: [["한국인의 밥상", ""], ["백반기행", ""]], travel: [["동네 한 바퀴", ""], ["걸어서 세계속으로", ""]],
@@ -241,6 +260,8 @@ const ONB_LIST = () => {
 const PLAT = [["LG Channels", "base"], ["IPTV", 1], ["YouTube", 1], ["Netflix", 0], ["TVING", 0]];
 const DAY = [["10:00", "걸어서 세계속으로"], ["11:00", "한국인의 밥상"], ["12:00", "불후의 명곡"], ["13:00", "동네 한 바퀴"]];
 const LIST = [["10:00", "동네 한 바퀴"], ["11:00", "한국인의 밥상"], ["12:00", "불후의 명곡"], ["13:00", "걸어서 세계속으로"], ["14:00", "나 혼자 산다"]];
+// 엔진 결과 (아래 '엔진 연결'). 위 DAY·LIST·ZONES 등은 서버 없이 열 때 쓰는 고정 예시이고, 엔진을 불러오면 제자리에서 바뀜
+const ENG = {item: {}, plan: null, day: null, now: 0, order: null, hero: null, series: {}, chOf: {}, waiting: false, ch: null, osd: null};
 const NAMES = {s01: "01 좋아하는 장르 선택 (필수)", s01b: "01-2 최근 재미있게 본 프로그램 (건너뛰기 가능)", s02: "02 이용 플랫폼 설정", s03: "03 개인 전체 편성 자동 재생", s04: "04 서비스 메인 홈", s05: "05 전체 편성표 상세",
   s06: "06 ZONE 상세", s07: "07 취향 더하기·넓히기", s08: "08 변경된 편성 확인", s09: "09 AI 추천 ZONE 승인", s10: "10 My Point 무료 질문·답변",
   s11: "11 고급 AI 기능 제안", s12: "12 이용방식(이용권) 선택", s13: "13 AI 결과물·ThinQ 저장", ad: "12 → 광고 보는 중", fx: "06-2 ZONE 기능 (기능 API)"};
@@ -274,10 +295,10 @@ function GRID() {
       for (let r = 0; r * 3 < n; r++) rows.push([0, 1, 2].map(c => r * 3 + c).filter(i => i < n).map(i => "p" + i));
       return [...rows, ["skip", "next"]]; }
     case "s02": return [PLAT.map((_, i) => "pl" + i), ["make"]];
-    case "s03": return st.info ? [[...(CHANGED() ? ["undo3"] : []), "more3", "mp3"]] : [["noop"]];
+    case "s03": return SIDE() ? sideGrid() : st.info ? [[...(CHANGED() ? ["undo3"] : []), "more3", "mp3"]] : [["noop"]];
     case "s04": return [["nz", "nt", "nmic"], ["watch", "sched"], ["all"], HOME_ORDER().map(k => "z" + k), ["resume"]];
     case "s05": return [["watch"], LIST.map((_, i) => "l" + i)];
-    case "s06": return [["start", "fork", "more"], zoneOf().items.map((_, i) => "c" + i)];
+    case "s06": return [["start", "fork", ...(ZMORE() ? ["more"] : [])], zoneOf().items.map((_, i) => "c" + i)];
     case "s07": return [["deeper", "wider"], st.auto ? ["keep", "skip7"] : ["keep"]];
     case "s08": return [["undo", "apply"]];
     case "s09": return [["add", "later"]];
@@ -294,7 +315,7 @@ const CHANGED = () => st.fromZone && st.zone !== "new" && st.applied[st.zi];
 const zoneOf = () => {
   const z = st.zone === "new" ? NEWZONE : ZONES[st.zi];
   const ch = st.zone !== "new" && st.applied[st.zi];
-  return ch ? {...z, items: CHANGE[ch].items.map(([t, tag], i) => [t, ["지금 방송 · 10:00", "다음 방송 · 11:00", "이어서 · 12:00"][i], tag === "새롭게 추가"])} : z;
+  return ch ? {...z, items: CHANGE[ch].items.map(([t, tag, w], i) => [t, w || ["지금 방송 · 10:00", "다음 방송 · 11:00", "이어서 · 12:00"][i], tag === "새롭게 추가"])} : z;
 };
 
 // 오프닝(03) 아래 편성 띠: 하루표, ZONE 방송 중이면 그 ZONE 편성. 바뀐 칸 = 다른 색 + '바뀜' 글자 (색만으로 안 알림)
@@ -456,18 +477,49 @@ function mapBox(x, y, w, h, pts) {
     `<div style="position:absolute;right:0;bottom:0;background:#fffd;color:#222;font-size:20px;padding:4px 12px;border-top-left-radius:10px">© OpenStreetMap contributors</div></div>`;
 }
 
-// 시청 중 '이 방송 더 보기': 지금 방송 주제의 ZONE 기능 칸으로 (기능이 없는 주제면 첫 칸 + 안내)
-function moreOfThis() {
-  const k = curTheme(), has = FX.some(t => t.key === k);
-  openFx(has ? k : "food", [st.prog]);
-  if (!has) say(`${ZN[k] || "이"} 방송은 따로 기능이 없어 다른 ZONE 기능을 보여 드려요.`);
-  render();
+// 방송 중 ZONE 사이드바 (12/10 사용자 정정): 사이드바엔 'ZONE 들어가는 입구'만. 기능(레시피 등)은 띄우지도 적지도 않음(보기 피곤) → 기능은 ZONE 안에서.
+// 여는 법: 방송 중 확인 두 번 빠르게(당장은 이 방식, 바뀔 수 있음) 또는 정보 띠의 '이 방송 더 보기'. 확인 한 번 = 정보 띠(편성)는 원래대로.
+// 위 = 지금 방송의 ZONE 큰 카드, 아래 = 나의 ZONE 나머지. 확인 = 그 ZONE 화면(06, 뒤로 = 방송), 뒤로 = 닫기(연 곳으로)
+const SIDE_ZONE = {food: "food", travel: "travel", memory: "memory", culture: "culture", drama: "memory", variety: "memory"};
+const zname = z => z.name.replace(/\s*ZONE$/, "");
+// 12/10 사용자: 요리 ZONE 화면엔 '레시피·장보기' 버튼 없음 (레시피·장보기는 My Point '레시피 정리'·'카카오톡으로 보내기'와 음성 "이 레시피 정리해줘"로)
+const ZMORE = () => zoneOf().key.split("+")[0] !== "food";
+const progZone = () => { const k = curTheme(); return ZONES.findIndex(z => z.key === (SIDE_ZONE[k] || k)); };
+function moreOfThis(from = "btn") {
+  const k = curTheme(), zi = progZone(), all = [...ZONES.map((z, i) => ({z, i})), ...(st.added ? [{z: NEWZONE, i: "new"}] : [])];
+  st.side = {k, zi, prog: st.prog, from, at: Date.now(), list: [...all.filter(x => x.i === zi), ...all.filter(x => x.i !== zi)]};
+  st.info = false; st.f = 0; render();
+  api(`방송 중 ZONE 사이드바 (${from === "ok2" ? "확인 두 번" : "이 방송 더 보기"}) · 이 방송의 ZONE = ${zi >= 0 ? ZONES[zi].name : "없음"} · 목록 = GET /api/zones/{senior_id}`);
 }
-// "이 레시피 정리해줘" · My Point 의 레시피 정리: 지금 방송(요리가 아니면 예시 요리 방송) 음식 → 바로 레시피. share 면 카카오톡 문구까지
+// 사이드바는 그 방송(03)에서만 열려 있음. 화면·방송이 바뀌면 저절로 닫힌 셈
+const SIDE = () => st.side && st.s === "s03" && st.side.prog === st.prog ? st.side : null;
+const sideGrid = () => st.side.list.map((_, i) => ["sz" + i]);
+function sideClose() { const from = st.side.from; st.side = null; st.info = from !== "ok2"; st.f = st.info ? Math.max(0, GRID().flat().indexOf("more3")) : 0; render(); }
+function sideAct(id) {
+  const sd = st.side, x = sd && id && id.startsWith("sz") ? sd.list[+id.slice(2)] : null; if (!x) return;
+  st.side = null; if (x.i === "new") st.zone = "new"; else { st.zone = null; st.zi = x.i; } go("s06"); render();
+  api(`GET /api/zones/{senior_id}/${x.i === "new" ? "mix" : "theme:" + x.z.key}?at=… → ZONE 화면 (방송 중 사이드바에서 들어옴, 뒤로 = 방송)`);
+}
+function sideHtml() {
+  const sd = st.side, X = 1236, W = 636, cur = sd.zi >= 0 ? sd.list[0] : null;
+  let h = `<div class="shade" style="background:linear-gradient(90deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.6))"></div><div class="el sidebar" style="left:1188px;top:0;width:732px;height:1080px"></div>`, y;
+  if (cur) {
+    h += T(X, 52, 28, "지금 보는 방송의 ZONE", "d") + I(X, 100, W, 300, cur.z.img, true) +
+      TX(X + 28, 290, W - 56, 36, zname(cur.z), "b", 2, 1.2) + F("sz0", X, 100, W, 300);   // 이름만 (12/10 사용자: 안에 든 기능 줄은 넣지 않음)
+    y = 436;
+  } else {
+    h += BOX(X, 52, W, 170) + TX(X + 28, 78, W - 56, 30, `‘${st.prog}’은 아직 나의 ZONE에 없는 방송이에요. 이런 ZONE은 어떠세요?`, "", 3);
+    y = 252;
+  }
+  h += T(X, y, 28, cur ? "나의 ZONE" : "나의 ZONE 전체", "d");
+  sd.list.forEach((x, i) => { if (cur && !i) return; const ry = y + 48 + (i - (cur ? 1 : 0)) * 138;
+    h += I(X, ry, 186, 124, x.z.img, false) + TX(X + 210, ry + 18, W - 230, 30, zname(x.z), "b", 1) + TX(X + 210, ry + 68, W - 230, 28, x.z.tile, "d", 1) + F("sz" + i, X, ry, W, 124); });
+  return h;
+}
+// "이 레시피 정리해줘" · My Point 의 레시피 정리: 지금 방송(요리가 아니면 예시 요리 방송) 음식 레시피가 바로 뜸. share 면 LG 버디(카카오톡) 미리 보기까지
 function recipeNow(share) {
   const t = THEME_OF[st.prog] === "food" ? st.prog : "한국인의 밥상";
-  openFx("food", [t], v => { const a = (v.acts || []).find(x => / 레시피$/.test(x[0]));
-    if (a) fxRun(() => fxRecipe(a[0].replace(/ 레시피$/, ""), v.pid), share ? w => { if (w.share) st.fx.preview = true; } : null); });
+  openFx("food", [t], share ? v => { if (v.share) { st.fx.preview = "buddy"; st.f = 0; render(); } } : null);
 }
 function mpAnswer() {
   const p = mpPlace(), e = st.mp && st.mp.ep;
@@ -491,97 +543,311 @@ async function mpSave(share) {
 }
 
 // ZONE 기능 화면(06-2): ZONE 상세의 '이 ZONE 기능' → 그 ZONE 칸부터. 위 칸으로 다른 ZONE 기능도 다 열어 볼 수 있음
+// 12/10: 글자 목록 대신 한눈에 — 사진 카드 · 우리나라 지도 그림 · 탐방 도장 · 공연 티켓 · 경기 주간 달력 · 운동 도장 줄.
+// 사진 = API 의 image ('sample:<이름>' = 이 파일에 든 예시 사진, 실제 그곳·그 음식 사진 아님 → TV 밖 API 줄에 적음). 없으면 주제 그림.
+// LG 연동 자리(지금은 미리 보기만): LG 버디(가족 카카오톡) · LG Travel+(여행 영상·가기 좋은 때) · webOS My Page(응원 팀 위젯)
+const ART = (() => {
+  const w = b => svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">${b}</svg>`);
+  const sky = (a, b) => `<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="640" height="400" fill="url(#s)"/>`;
+  const sun = `<circle cx="520" cy="80" r="44" fill="#ffd36b"/>`;
+  return {
+    place_fortress: w(sky("#8ec5ef", "#dcefff") + sun + `<path d="M0 300 Q160 200 330 250 T640 230 V400 H0z" fill="#6fa86a"/><path d="M40 330 L40 230 L600 190 L600 300 Z" fill="#b9a688"/>` +
+      Array.from({length: 14}, (_, i) => `<rect x="${44 + i * 40}" y="${222 - i * 2.9}" width="22" height="24" fill="#b9a688"/>`).join("") +
+      `<path d="M270 320 V262 a40 40 0 0 1 80 0 V316z" fill="#5b4a36"/><path d="M40 260 L600 222" stroke="#9c8a6e" stroke-width="3"/><path d="M40 295 L600 260" stroke="#9c8a6e" stroke-width="3"/><rect x="300" y="150" width="4" height="70" fill="#5b4a36"/><path d="M304 150 h46 l-10 14 10 14 h-46z" fill="#c8102e"/><path d="M0 345 Q320 315 640 345 V400 H0z" fill="#4f8a4c"/>`),
+    place_museum: w(sky("#a7cdea", "#eef6fc") + sun + `<rect y="330" width="640" height="70" fill="#9bb48f"/><path d="M150 150 L320 80 L490 150z" fill="#e8e1d2" stroke="#b7ad98" stroke-width="4"/><rect x="150" y="150" width="340" height="18" fill="#d8cfbc"/>` +
+      [0, 1, 2, 3, 4].map(i => `<rect x="${172 + i * 66}" y="172" width="28" height="128" fill="#f3eee3" stroke="#c9bfa9" stroke-width="3"/>`).join("") +
+      `<rect x="140" y="300" width="360" height="14" fill="#d8cfbc"/><rect x="125" y="314" width="390" height="16" fill="#c9bfa9"/><rect x="304" y="232" width="34" height="68" fill="#7d6b52"/>`),
+    hobby_garden: w(sky("#bfe3c4", "#f4fbef") + sun + `<rect x="110" y="250" width="420" height="110" rx="14" fill="#8a5a3b"/><rect x="110" y="250" width="420" height="26" rx="10" fill="#6b4329"/>` +
+      [170, 270, 370, 470].map(x => `<g transform="translate(${x} 240)"><ellipse cx="-22" cy="-10" rx="26" ry="40" fill="#6dbb4f" transform="rotate(-30)"/><ellipse cx="22" cy="-10" rx="26" ry="40" fill="#5aa83e" transform="rotate(30)"/><ellipse cx="0" cy="-24" rx="24" ry="44" fill="#7fcf5f"/></g>`).join("") +
+      `<path d="M520 300 h70 l-8 70 h-54z" fill="#4c87c9"/><path d="M590 312 l40 -30" stroke="#4c87c9" stroke-width="10" stroke-linecap="round"/>`),
+    hobby_music: w(sky("#3b2a5a", "#1a1430") + `<circle cx="200" cy="210" r="140" fill="#111"/><circle cx="200" cy="210" r="130" fill="none" stroke="#2c2c2c" stroke-width="3"/><circle cx="200" cy="210" r="100" fill="none" stroke="#2c2c2c" stroke-width="3"/><circle cx="200" cy="210" r="44" fill="#e0a43a"/><circle cx="200" cy="210" r="6" fill="#111"/>` +
+      `<g fill="#f2d48a"><ellipse cx="420" cy="250" rx="22" ry="16"/><rect x="438" y="140" width="6" height="110"/><ellipse cx="520" cy="220" rx="22" ry="16"/><rect x="538" y="110" width="6" height="110"/><path d="M438 140 L544 110 V130 L438 160z"/></g>`),
+    hobby_craft: w(sky("#f3dcc6", "#fbf1e6") + `<rect y="300" width="640" height="100" fill="#d7b48f"/><circle cx="250" cy="240" r="110" fill="#d9534f"/>` +
+      [0, 1, 2, 3, 4].map(i => `<path d="M${160 + i * 22} 160 Q${250} ${240 + i * 10} ${340 - i * 10} ${200 + i * 20}" fill="none" stroke="#b33a36" stroke-width="6"/>`).join("") +
+      `<path d="M360 120 L560 330" stroke="#c9a46a" stroke-width="12" stroke-linecap="round"/><path d="M400 110 L520 340" stroke="#c9a46a" stroke-width="12" stroke-linecap="round"/><rect x="440" y="300" width="150" height="70" rx="12" fill="#7a9e7e"/>`),
+    sport: w(sky("#2b5ea8", "#0e2350") + `<rect y="230" width="640" height="170" fill="#2f8f46"/><path d="M0 230 H640" stroke="#fff" stroke-width="4"/><ellipse cx="320" cy="320" rx="120" ry="44" fill="none" stroke="#fff" stroke-width="4"/>` +
+      [80, 200, 440, 560].map(x => `<rect x="${x - 6}" y="40" width="12" height="190" fill="#ccd"/><circle cx="${x}" cy="40" r="26" fill="#fff8e0"/>`).join("") + `<circle cx="330" cy="300" r="22" fill="#fff"/>`),
+    exercise: w(sky("#ffe3c2", "#fff6ea") + sun + `<rect y="320" width="640" height="80" fill="#e7c9a6"/><rect x="120" y="300" width="400" height="26" rx="13" fill="#6fa8dc"/>` +
+      `<circle cx="320" cy="120" r="30" fill="#8a5a3b"/><path d="M320 150 V240 M320 175 L250 130 M320 175 L390 130 M320 240 L270 300 M320 240 L370 300" stroke="#8a5a3b" stroke-width="18" stroke-linecap="round"/>`),
+    sun: svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="22" fill="#ffc83d"/>${Array.from({length: 8}, (_, i) => `<rect x="47" y="6" width="6" height="16" rx="3" fill="#ffc83d" transform="rotate(${i * 45} 50 50)"/>`).join("")}</svg>`),
+    moon: svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M64 14 A38 38 0 1 0 86 70 A30 30 0 1 1 64 14z" fill="#f2e6a8"/></svg>`),
+  };
+})();
+const PIC = {dish_stew: NEW.food2, dish_fish: IMG.food, dish_table: IMG.food2, dish_kimchi: NEW.stew,
+  place_alley: IMG.alley, place_lighthouse: IMG.lighthouse, place_market: IMG.market, place_market_old: IMG.market_old, place_coast: NEW.coast_card,
+  place_village: NEW.village, place_folk: IMG.folk, place_seaside: NEW.seaside, mem_singing: NEW.singing, mem_vinyl: NEW.vinylcard, mem_show: NEW.show, mem_radio: IMG.radio, ...ART};
+// ref = API image → {src, ex(예시 사진인지)}. 없거나 모르는 이름이면 주제 그림(fall)
+const picOf = (ref, fall) => { ref = String(ref || ""); const k = ref.startsWith("sample:") ? ref.slice(7) : "";
+  return k && PIC[k] ? {src: PIC[k], ex: true} : ref && !k ? {src: ref, ex: false} : {src: PIC[fall], ex: true}; };
+const PH = (x, y, w, h, p, ov = false, r = 20) => `<div class="img${ov ? " ov" : ""}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${r}px;background-image:url('${String(p.src).replace(/'/g, "%27")}')"></div>`;
+const TX = (x, y, w, px, txt, cls = "", lines = 0, lh = 1.3) => `<div class="el t ${cls}${lines ? " clamp" : ""}" style="left:${x}px;top:${y}px;width:${w}px;font-size:${px}px;line-height:${lh};white-space:normal${lines ? `;-webkit-line-clamp:${lines}` : ""}">${esc(txt)}</div>`;
+const BOX = (x, y, w, h, cls = "", extra = "") => `<div class="panel ${cls}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px${extra}"></div>`;
+const chips = (x, y, w, h, items) => `<div class="el chips" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">${items.map(t => `<span class="chip">${t}</span>`).join("")}</div>`;
+const exNote = v => v.ex ? " · 사진은 예시 사진(실제 그곳·그 음식 사진 아님)" : "";
+const md = s => { const d = new Date(s); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
+const hm = s => { const d = new Date(s); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
+const WD = "일월화수목금토";
+
 const FX = [
-  {key: "food", short: "레시피·장보기", name: "레시피 정리 · 장보기", zone: "food", titles: ["한국인의 밥상", "백반기행", "요리 대결 서바이벌"], load: t => fxFood(t)},
-  {key: "travel", short: "가고 싶은 곳", name: "여기 어디야 · 가고 싶은 곳 지도", zone: "travel", titles: ["동네 한 바퀴", "걸어서 세계속으로"], load: t => fxPlaces(t, "travel")},
-  {key: "memory", short: "최애·공연", name: "최애 모음 · 공연 일정", load: () => fxMemory()},
-  {key: "culture", short: "취미 가이드", name: "취미 가이드", zone: "culture", titles: ["주말 텃밭 교실", "클래식 산책", "손으로 만드는 하루"], load: t => fxHobby(t)},
-  {key: "note", short: "문화 탐방", name: "문화 탐방 노트 (방송 속 유적·전시)", titles: ["역사저널 그날", "동네 한 바퀴"], load: t => fxPlaces(t, "culture")},
-  {key: "sports", short: "팬 캘린더", name: "팬 캘린더 (응원 팀 경기)", load: () => fxGet("fan-calendar", r => [r.say, ...r.games.slice(0, 6).map(g => `· ${when(g.start)} ${g.title}${g.team ? " — " + g.team : ""}`)])},
-  {key: "exercise", short: "운동 기록", name: "운동 방송 · 따라 본 기록", load: () => fxGet("exercise", r => [r.say, `최근 7일 중 ${r.record.days}일 · ${r.record.minutes}분 따라 보셨어요`, ...r.slots.slice(0, 5).map(x => `· ${when(x.start)} ${x.title}`)])},
+  {key: "food", short: "레시피·장보기", name: "오늘 방송 음식 · 우리 집 레시피", zone: "food", titles: ["한국인의 밥상", "백반기행", "요리 대결 서바이벌"], load: t => fxFood(t)},
+  {key: "travel", short: "가고 싶은 곳", name: "방송 속 그곳 · 가고 싶은 곳 지도", zone: "travel", titles: ["동네 한 바퀴", "걸어서 세계속으로"], load: t => fxPlaces(t, "travel")},
+  {key: "memory", short: "최애·공연", name: "나의 최애 모음 · 공연 소식", load: () => fxMemory()},
+  {key: "culture", short: "취미 가이드", name: "따라 해 보는 취미 가이드", zone: "culture", titles: ["주말 텃밭 교실", "클래식 산책", "손으로 만드는 하루"], load: t => fxHobby(t)},
+  {key: "note", short: "문화 탐방", name: "문화 탐방 수첩 · 방송 속 유적·전시", titles: ["역사저널 그날", "동네 한 바퀴"], load: t => fxPlaces(t, "culture")},
+  {key: "sports", short: "팬 캘린더", name: "응원 팀 팬 캘린더", load: () => fxFan()},
+  {key: "exercise", short: "운동 기록", name: "운동 방송 · 이번 주 도장", load: () => fxExercise()},
 ];
-function openFx(zoneKey, items, then) {
+// solo = 한 기능만 (기능 탭 없음)
+function openFx(zoneKey, items, then, solo = false) {
   const k = String(zoneKey || "").split("+")[0], i = FX.findIndex(t => t.key === k);
-  st.fx = {tab: Math.max(0, i), ti: 0, items: items || [], view: null, preview: false, tok: 0, then};
+  st.fx = {tab: Math.max(0, i), ti: 0, items: items || [], view: null, preview: false, tok: 0, then, solo};
   go("fx", Math.max(0, i)); fxLoad();
 }
 function fxTitles(t) { return t.titles ? [...new Set([...st.fx.items.filter(x => THEME_OF[x] === t.zone || t.titles.includes(x)), ...t.titles])] : []; }
+const fxTitle = () => { const f = st.fx, list = fxTitles(FX[f.tab]); return list.length ? list[f.ti % list.length] : ""; };
+const watching = t => st.fx.items.includes(t);   // 지금(방금) 보던 방송에서 열었는지 → '지금 보신'
+// 방송이 여러 개인 기능은 늘 '다른 방송 보기' 를 맨 끝에
+function fxMore(v) { const f = st.fx;
+  if (fxTitles(FX[f.tab]).length > 1 && !(v.acts || []).some(a => a[0] === "다른 방송 보기 ›")) v.acts = [...(v.acts || []), ["다른 방송 보기 ›", () => { f.ti++; fxLoad(); }]];
+  return v; }
 function fxLoad() {
-  const f = st.fx, t = FX[f.tab], list = fxTitles(t), title = list.length ? list[f.ti % list.length] : "", tok = ++f.tok;
-  f.view = {lines: ["불러오는 중이에요…"], acts: []}; f.preview = false;
+  const f = st.fx, t = FX[f.tab], title = fxTitle(), tok = ++f.tok;
+  f.view = {kind: "msg", lines: ["불러오는 중이에요…"], acts: []}; f.preview = false;
   Promise.resolve().then(() => t.load(title)).then(v => {
     if (st.fx !== f || f.tok !== tok) return;
-    if (list.length > 1) v.acts = [...(v.acts || []), ["다른 방송 보기 ›", () => { f.ti++; fxLoad(); }]];
-    f.view = v; if (v.note) api(v.note); fxFix(); render();
+    f.view = fxMore(v); if (v.note) api(v.note + exNote(v)); fxFix(); render();
     if (f.then) { const fn = f.then; f.then = null; fn(v); }
-  }).catch(e => { if (st.fx === f && f.tok === tok) { f.view = {lines: [e.message], acts: []}; fxFix(); render(); } });
+  }).catch(e => { if (st.fx === f && f.tok === tok) { f.view = fxMore({kind: "msg", lines: [e.message], acts: []}); fxFix(); render(); } });
   render();
 }
 const fxFix = () => { if (st.f >= GRID().flat().length) st.f = 0; };
-function fxRun(fn, after) { const f = st.fx, tok = ++f.tok; f.view = {lines: ["불러오는 중이에요…"], acts: []}; render();
-  fn().then(v => { if (st.fx === f && f.tok === tok) { f.view = v; if (v.note) api(v.note); if (after) after(v); fxFix(); render(); } })
-    .catch(e => { if (st.fx === f && f.tok === tok) { f.view = {lines: [e.message], acts: []}; render(); } }); }
-async function fxGet(path, lines) { const r = await zf(path); return {lines: lines(r), acts: [], note: `GET …/features/${path}`}; }
+function fxRun(fn, after) { const f = st.fx, tok = ++f.tok; f.view = {kind: "msg", lines: ["불러오는 중이에요…"], acts: []}; render();
+  fn().then(v => { if (st.fx === f && f.tok === tok) { f.view = fxMore(v); if (v.note) api(v.note + exNote(v)); if (after) after(v); fxFix(); render(); } })
+    .catch(e => { if (st.fx === f && f.tok === tok) { f.view = fxMore({kind: "msg", lines: [e.message], acts: []}); render(); } }); }
+
+// 요리: 방송 음식을 고르게 하지 않고 첫 음식 레시피를 바로 (식구 수 인분). 다른 음식·인분은 아래 버튼
 async function fxFood(t) {
-  const u = `where?title=${enc(t)}&theme=food`, e = await zf(u);
-  return {lines: [`‘${e.title}’ 방송 음식`, e.say, ...e.dishes.map(d => `· ${d.name}`)],
-    acts: e.dishes.slice(0, 2).map(d => [`${d.name} 레시피`, () => fxRun(() => fxRecipe(d.name, e.program_id))]), pid: e.program_id,
-    note: `GET …/features/${decodeURIComponent(u)} → ${e.status}${sampleOf(e)}`};
+  const u = `where?title=${enc(t)}&theme=food`, e = await zf(u), note = `GET …/features/${decodeURIComponent(u)} → ${e.status}${sampleOf(e)}`;
+  if (!e.dishes.length) return {kind: "msg", lines: [`‘${e.title}’`, e.say], acts: [], note};
+  return fxRecipe(e.dishes[0].name, e.program_id, 0, {e, title: t, note});
 }
-async function fxRecipe(dish, pid, n) {
+async function fxRecipe(dish, pid, n, ctx) {
   const r = await zf("recipe", {method: "POST", body: {dish, program_id: pid, ...(n ? {servings: n} : {})}});
-  return {lines: [`${r.dish} ${r.servings}인분 · ${r.label}`, "재료: " + r.ingredients.map(i => `${i.name} ${i.amount}`).join(", "), ...r.steps.map((x, i) => `${i + 1}. ${x}`)],
-    acts: [1, 2, 4].filter(k => k !== r.servings).map(k => [`${k}인분으로`, () => fxRun(() => fxRecipe(dish, pid, k))]),
-    share: r.share_text, note: `POST …/features/recipe {dish: ${dish}${n ? ", servings: " + n : ""}} → 일반 요리법 + 장보기 문구`};
+  const p = picOf(r.image, "dish_table"), next = {1: 2, 2: 4}[r.servings] || 1, v = {kind: "recipe", r, pic: p, ex: p.ex, page: 0, acts: []};
+  const t = ctx && ctx.title, others = ctx ? ctx.e.dishes.filter(d => d.name !== dish).slice(0, 1) : [];
+  v.why = t ? `${watching(t) ? "지금 보신" : "요즘 방송"} ‘${t}’ 음식을 ${n ? "" : "우리 집 식구 수에 맞춰 "}${r.servings}인분으로 정리했어요` : `${r.servings}인분으로 정리했어요`;
+  if (r.steps.length > 3) v.acts.push(["다음 순서 ›", () => { v.page = (v.page + 1) % Math.ceil(r.steps.length / 3); render(); }]);
+  others.forEach(d => v.acts.push([`${d.name} 보기`, () => fxRun(() => fxRecipe(d.name, pid, n, ctx))]));
+  v.acts.push([`${next}인분으로 바꾸기`, () => fxRun(() => fxRecipe(dish, pid, next, ctx))]);
+  v.share = r.share_text; v.shareLabel = "LG 버디로 장보기 부탁";
+  v.note = `${ctx ? ctx.note + " → " : ""}POST …/features/recipe {dish: ${dish}${n ? ", servings: " + n : ""}} → 일반 요리법 + 장보기 문구`;
+  return v;
 }
+// 여행·문화 탐방: 방송 속 장소 카드(확인 = 담기) + 오른쪽에 내가 모은 곳(여행 = 우리나라 지도 그림, 문화 = 탐방 도장)
 async function fxPlaces(t, theme) {
-  const u = `${theme === "culture" ? "culture-note" : "where"}?title=${enc(t)}&theme=${theme}`, e = await zf(u);
-  return {lines: [`‘${e.title}’ ${e.air_date}`, e.say, ...e.places.map((p, i) => `${i + 1}. ${p.name}${p.region ? ` (${p.region}${p.kind ? " · " + p.kind : ""})` : ""}${p.note ? " — " + p.note : ""}`)],
-    acts: [...e.places.slice(0, 2).map(p => [`${p.name} 저장`, () => fxRun(async () => {
-      await zf("places", {method: "POST", body: {name: p.name, program_id: e.program_id}}); return fxSaved(`‘${p.name}’을 저장했어요.`); })]),
-      ["저장한 곳 보기", () => fxRun(() => fxSaved(""))]], map: e.places,
-    note: `GET …/features/${decodeURIComponent(u)} → ${e.status}${sampleOf(e)}`};
+  const u = `${theme === "culture" ? "culture-note" : "where"}?title=${enc(t)}&theme=${theme}`;
+  const [e, mine] = await Promise.all([zf(u), zf("places")]);
+  const have = new Set(mine.places.map(p => p.name)), fall = theme === "culture" ? "place_fortress" : "place_seaside";
+  const cards = e.places.slice(0, 2).map(p => ({p, pic: picOf(p.image, fall), saved: have.has(p.name)}));
+  const v = {kind: "places", theme, e, cards, mine: mine.places, ex: cards.some(c => c.pic.ex), acts: [],
+    why: cards.length ? `${watching(t) ? "지금 보신" : ""} ‘${e.title}’ ${md(e.air_date)} 방송에 나온 곳이에요. 확인을 누르면 ${theme === "culture" ? "탐방 수첩에" : "가고 싶은 곳에"} 담겨요`.trim() : e.say,
+    note: `GET …/features/${decodeURIComponent(u)} → ${e.status}${sampleOf(e)} · GET …/features/places (${mine.places.length}곳)`};
+  v.pick = cards.map(c => () => fxRun(async () => {
+    if (!c.saved) await zf("places", {method: "POST", body: {name: c.p.name, program_id: e.program_id}});
+    say(c.saved ? `‘${c.p.name}’은 이미 담아 두셨어요.` : `‘${c.p.name}’을 ${theme === "culture" ? "탐방 수첩에" : "가고 싶은 곳에"} 담았어요.`);
+    return fxPlaces(t, theme); }));
+  v.acts.push([theme === "culture" ? "내 탐방 수첩 보기 ›" : "내가 담은 곳 모아 보기 ›", () => fxRun(() => fxSaved("", theme))]);
+  v.share = mine.share_text; v.shareLabel = "LG 버디로 가족에게 보내기";
+  if (cards.length) v.lg = ["LG Travel+로 여행 영상 보기", {kind: "travel", place: cards[0].p, pic: cards[0].pic}];
+  return v;
 }
-async function fxSaved(head) {
-  const r = await zf("places");
-  return {lines: [head || "가고 싶은 곳", ...(r.places.length ? r.places.map((p, i) => `${i + 1}. ${p.name}${p.region ? ` (${p.region})` : ""}${p.program_title ? " — " + p.program_title + "에서" : ""}`) : ["아직 저장한 곳이 없어요."])],
-    acts: r.places.slice(-2).map(p => [`${p.name} 지우기`, () => fxRun(async () => { await zf(`places/${p.id}`, {method: "DELETE"}); return fxSaved(`‘${p.name}’을 지웠어요.`); })]),
-    map: r.places, share: r.share_text, note: `GET …/features/places (${r.places.length}곳)${r.map_credit ? " · " + r.map_credit : ""}`};
+async function fxSaved(head, theme) {
+  theme = theme || (FX[st.fx.tab].key === "note" ? "culture" : "travel");
+  const r = await zf("places"), list = theme === "culture" ? r.places.filter(p => CULTURE.includes(p.kind)) : r.places;
+  const fall = theme === "culture" ? "place_fortress" : "place_seaside", tiles = list.slice(-6).map(p => ({p, pic: picOf(p.image, fall)}));
+  const v = {kind: "saved", theme, tiles, mine: r.places, ex: tiles.some(x => x.pic.ex), acts: [],
+    why: head || (list.length ? `방송 보다 담아 두신 곳 ${list.length}곳이에요` : "아직 담아 둔 곳이 없어요. 방송에 나온 곳에서 확인을 눌러 보세요"),
+    note: `GET …/features/places (${r.places.length}곳)`};
+  const last = list[list.length - 1];
+  if (last) v.acts.push([`‘${last.name}’ 빼기`, () => fxRun(async () => { await zf(`places/${last.id}`, {method: "DELETE"}); return fxSaved(`‘${last.name}’을 뺐어요.`, theme); })]);
+  v.share = r.share_text; v.shareLabel = "LG 버디로 가족에게 보내기";
+  if (last) v.lg = ["LG Travel+로 여행 영상 보기", {kind: "travel", place: last, pic: picOf(last.image, fall)}];
+  return v;
 }
+const CULTURE = ["유적", "전시", "공연장", "박물관", "미술관"];
 async function fxMemory() {
   const [fav, con, pref] = await Promise.all([zf("favorites"), zf("concerts"), zf("prefs")]);
-  const acts = pref.artists.length ? [] : [["가수 정하기 (시연: 별의 노래)", () => fxRun(async () => { await zf("prefs", {method: "PUT", body: {...pref, artists: ["별의 노래"]}}); return fxMemory(); })]];
-  return {lines: [fav.say, ...fav.items.slice(0, 3).map(x => `· ${x.title} — ${x.reason}${x.airings[0] ? " · 다음 " + when(x.airings[0].start) : ""}`), con.say,
-      ...con.concerts.slice(0, 2).map(c => `· ${c.title} · ${c.venue} · ${c.start}~${c.end}${c.sellers.length ? " · 예매 " + c.sellers.map(x => x.name).join(", ") : ""}`)],
-    acts, share: con.share_text, note: `GET …/features/favorites · concerts · prefs${sampleOf(con)}${con.credit ? " · " + con.credit : ""}`};
+  const v = {kind: "memory", fav, con, pref, ex: true, acts: [],
+    why: pref.artists.length ? `요즘 자주 보신 방송과 좋아하시는 ${pref.artists.slice(0, 2).join(", ")} 소식만 모았어요` : "요즘 자주 보신 방송을 모았어요. 좋아하는 가수를 정하면 공연 소식도 찾아 드려요",
+    note: `GET …/features/favorites · concerts · prefs${sampleOf(con)}${con.credit ? " · " + con.credit : ""}`};
+  if (!pref.artists.length) v.acts.push(["가수 정하기 (시연: 별의 노래)", () => fxRun(async () => { await zf("prefs", {method: "PUT", body: {...pref, artists: ["별의 노래"]}}); return fxMemory(); })]);
+  if (con.share_text) { v.share = con.share_text; v.shareLabel = "LG 버디로 가족에게 예매 부탁"; }
+  return v;
 }
 async function fxHobby(t) {
-  const r = await zf("hobby", {method: "POST", body: {topic: t}});
-  return {lines: [`${r.topic} · ${r.label}`, "준비물: " + r.prep.join(", "), ...r.steps.map((x, i) => `${i + 1}. ${x}`), r.record_tip], acts: [], note: `POST …/features/hobby {topic: ${t}}`};
+  const r = await zf("hobby", {method: "POST", body: {topic: t}}), p = picOf(r.image, "hobby_craft");
+  const v = {kind: "hobby", r, pic: p, ex: p.ex, page: 0, acts: [],
+    why: `${watching(t) ? "지금 보신" : "즐겨 보시는 배움 방송"} ‘${t}’, 오늘 10분만 따라 해 보세요`, note: `POST …/features/hobby {topic: ${t}}`};
+  if (r.steps.length > 3) v.acts.push(["다음 순서 ›", () => { v.page = (v.page + 1) % Math.ceil(r.steps.length / 3); render(); }]);
+  return v;
+}
+async function fxFan() {
+  const r = await zf("fan-calendar");
+  return {kind: "fan", r, acts: [], why: r.teams.length ? `응원하시는 ${r.teams.join(", ")} 경기만 골랐어요` : "앞으로 7일 스포츠 중계예요. 응원 팀을 정하면 그 팀 경기만 골라 드려요",
+    lg: r.games.length ? ["My Page 응원 팀 위젯에 담기", {kind: "mypage", game: r.games[0]}] : null, note: "GET …/features/fan-calendar"};
+}
+async function fxExercise() {
+  const r = await zf("exercise");
+  return {kind: "exercise", r, acts: [], why: r.say, note: `GET …/features/exercise (최근 7일 ${r.record.days}일 · ${r.record.minutes}분)`};
+}
+
+// ── 그리기 ──
+// 우리나라 지도 그림 (해안선 대략 · 울릉도·독도 포함). 타일·인터넷 없이 늘 같은 한 장, 담은 곳에 번호 핀
+const KR = [[37.68, 126.35], [37.78, 126.68], [37.95, 126.68], [38.12, 127.05], [38.3, 127.55], [38.32, 128.05], [38.45, 128.2], [38.61, 128.35], [38.32, 128.52], [38.05, 128.68], [37.8, 128.9], [37.55, 129.1], [37.3, 129.27], [37.05, 129.4], [36.75, 129.47], [36.4, 129.4], [36.1, 129.4], [36.07, 129.57], [35.85, 129.48], [35.55, 129.45], [35.35, 129.33], [35.15, 129.15], [35.05, 128.95], [35.05, 128.75], [34.85, 128.65], [34.9, 128.4], [34.82, 128.15], [34.95, 127.95], [34.75, 127.75], [34.85, 127.55], [34.6, 127.4], [34.5, 127.15], [34.6, 126.95], [34.42, 126.8], [34.3, 126.55], [34.45, 126.3], [34.7, 126.3], [34.9, 126.4], [35.1, 126.3], [35.4, 126.45], [35.6, 126.55], [35.85, 126.7], [36.0, 126.65], [36.25, 126.55], [36.5, 126.4], [36.75, 126.15], [36.95, 126.35], [36.98, 126.75], [37.2, 126.7], [37.4, 126.6], [37.55, 126.62]];
+function koreaMap(x, y, w, h, pts) {
+  const LAT = [33.0, 38.75], LNG = [125.9, 132.1], k = Math.min((w - 20) / ((LNG[1] - LNG[0]) * 0.81), (h - 20) / (LAT[1] - LAT[0]));
+  const mw = (LNG[1] - LNG[0]) * 0.81 * k, mh = (LAT[1] - LAT[0]) * k, ox = (w - mw) / 2, oy = (h - mh) / 2;
+  const px = (lat, lng) => [ox + (lng - LNG[0]) * 0.81 * k, oy + (LAT[1] - lat) * k];
+  const inK = p => p.lat != null && p.lat >= LAT[0] && p.lat <= LAT[1] && p.lng >= LNG[0] && p.lng <= LNG[1];
+  const poly = KR.map(([a, b]) => px(a, b).map(n => n.toFixed(1)).join(",")).join(" "), [jx, jy] = px(33.38, 126.55), dot = (a, b, r) => { const [u, v] = px(a, b); return `<circle cx="${u}" cy="${v}" r="${r}" fill="#e9e2cf"/>`; };
+  const seen = {}, pins = pts.map((p, i) => [p, i]).filter(([p]) => inK(p)).map(([p, i]) => { const [u, v] = px(p.lat, p.lng), key = Math.round(u / 20) + "," + Math.round(v / 20), d = (seen[key] = (seen[key] || 0) + 1) - 1;
+    return `<g transform="translate(${u + d * 34} ${v})"><path d="M0 0 L-12 -22 A20 20 0 1 1 12 -22 Z" fill="#c8102e" stroke="#fff" stroke-width="3"/><text x="0" y="-26" text-anchor="middle" font-size="28" font-weight="800" fill="#fff" font-family="Pretendard,sans-serif">${i + 1}</text></g>`; }).join("");
+  return `<svg class="el" style="left:${x}px;top:${y}px" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" rx="20" fill="#bfdbe8"/><polygon points="${poly}" fill="#e9e2cf" stroke="#a89c7e" stroke-width="2" stroke-linejoin="round"/>` +
+    `<ellipse cx="${jx}" cy="${jy}" rx="${0.4 * 0.81 * k}" ry="${0.17 * k}" fill="#e9e2cf" stroke="#a89c7e" stroke-width="2"/>${dot(37.5, 130.87, 5)}${dot(37.24, 131.87, 3)}${pins}</svg>`;
+}
+const placeLegend = (x, y, w, list) => {
+  const out = list.slice(0, 6).map((p, i) => `${i + 1}  ${p.name}${p.lat != null && (p.lat < 33 || p.lat > 38.75 || p.lng < 125.9 || p.lng > 132.1) ? " (해외)" : ""}`);
+  return TX(x, y, w, 28, out.length ? out.join("\n") : "아직 담은 곳이 없어요", "pre", 6, 1.45);
+};
+// 탐방 도장: 모은 유적·전시마다 도장 하나, 빈 자리는 점선 동그라미
+function stamps(x, y, w, list, n = 6) {
+  let h = ""; const cols = 3, sz = 136, gx = (w - cols * sz) / (cols - 1);
+  for (let i = 0; i < n; i++) { const p = list[i], cx = x + (i % cols) * (sz + gx), cy = y + Math.floor(i / cols) * (sz + 64);
+    h += p ? `<div class="el stamp" style="left:${cx}px;top:${cy}px;width:${sz}px;height:${sz}px;transform:rotate(${(i % 3 - 1) * 8}deg)">${esc(p.kind || "탐방")}</div>` + TX(cx - 20, cy + sz + 8, sz + 40, 28, p.name, "c ink", 1)
+      : `<div class="el stamp empty" style="left:${cx}px;top:${cy}px;width:${sz}px;height:${sz}px">?</div>`; }
+  return h;
+}
+function stepList(x, y, w, steps, page) {
+  return steps.slice(page * 3, page * 3 + 3).map((s, i) => `<div class="el num" style="left:${x}px;top:${y + i * 82}px">${page * 3 + i + 1}</div>` + TX(x + 66, y + i * 82 + 6, w - 66, 28, s, "", 2)).join("");
+}
+function fxBody(v) {
+  const Y = 340;
+  if (v.kind === "recipe") { const r = v.r, pages = Math.ceil(r.steps.length / 3);
+    return PH(72, Y, 760, 472, v.pic, true) + T(106, Y + 352, 52, r.dish, "b") + T(108, Y + 420, 30, `${r.servings}인분 · 일반 요리법`, "m") +
+      T(872, Y, 32, "재료 · 장보기 목록에 그대로 들어가요", "b") + chips(872, Y + 50, 976, 124, r.ingredients.map(i => `${esc(i.name)} <b>${esc(i.amount)}</b>`)) +
+      T(872, Y + 196, 32, `만드는 순서${pages > 1 ? ` · ${v.page + 1}/${pages}` : ""}`, "b") + stepList(872, Y + 248, 976, r.steps, v.page); }
+  if (v.kind === "hobby") { const r = v.r, pages = Math.ceil(r.steps.length / 3);
+    return PH(72, Y, 720, 472, v.pic, true) + TX(104, Y + 290, 660, 44, r.topic, "b", 1) + TX(106, Y + 352, 660, 28, "기록 팁 · " + r.record_tip, "", 3) +
+      T(832, Y, 32, "준비물", "b") + chips(832, Y + 50, 1016, 124, r.prep.map(esc)) +
+      T(832, Y + 196, 32, `이렇게 시작해요${pages > 1 ? ` · ${v.page + 1}/${pages}` : ""}`, "b") + stepList(832, Y + 248, 1016, r.steps, v.page); }
+  if (v.kind === "places") { const cul = v.theme === "culture"; let h = "";
+    if (!v.cards.length) h += BOX(72, Y, 1120, 472) + TX(112, Y + 40, 1040, 34, v.e.say + " 다른 방송에서 찾아볼게요.", "b", 3);
+    const cw = v.cards.length === 1 ? 1140 : 560;   // 한 곳뿐이면 넓은 카드 한 장
+    v.cards.forEach((c, i) => { const x = 72 + i * 580;
+      h += BOX(x, Y, cw, 472, cul ? "paper" : "") + PH(x, Y, cw, 300, c.pic, false) + T(x + 24, Y + 318, 36, c.p.name, cul ? "b ink" : "b") +
+        T(x + 24, Y + 368, 28, [c.p.region, c.p.kind].filter(Boolean).join(" · "), cul ? "ink2" : "d") + TX(x + 24, Y + 410, cw - 48, 28, c.p.note || "", cul ? "ink" : "", 1) +
+        (cul ? `<div class="el stamp sm" style="left:${x + cw - 140}px;top:${Y + 20}px;transform:rotate(-10deg)">${esc(c.p.kind || "탐방")}</div>` : "") +
+        `<div class="el tag${c.saved ? " on" : ""}" style="left:${x + 18}px;top:${Y + 240}px">${c.saved ? (cul ? "✓ 수첩에 담음" : "♥ 담았어요") : "확인 = 담기"}</div>` + F("c" + i, x, Y, cw, 472); });
+    return h + fxMine(v, 1232, Y, 616, 472); }
+  if (v.kind === "saved") { let h = "";
+    if (!v.tiles.length) h += BOX(72, Y, 1120, 472) + TX(112, Y + 40, 1040, 34, "방송에 나온 곳 카드에서 확인을 누르면 여기에 모여요.", "b", 3);
+    v.tiles.forEach((x, i) => { const cx = 72 + (i % 3) * 380, cy = Y + Math.floor(i / 3) * 246;
+      h += PH(cx, cy, 360, 190, x.pic, false, 16) + TX(cx + 4, cy + 198, 352, 28, `${v.tiles.length > 0 && v.theme !== "culture" ? (v.mine.indexOf(x.p) + 1) + "  " : ""}${x.p.name}`, "b", 1); });
+    return h + fxMine(v, 1232, Y, 616, 472); }
+  if (v.kind === "memory") return fxMemoryBody(v, Y);
+  if (v.kind === "fan") return fxFanBody(v, Y);
+  if (v.kind === "exercise") return fxExerciseBody(v, Y);
+  return BOX(72, Y, 1776, 472) + TX(112, Y + 40, 1696, 34, (v.lines || []).filter(Boolean).join("\n"), "pre", 8, 1.5);
+}
+// 오른쪽: 내가 모은 곳 — 여행 = 지도 그림 + 번호, 문화 = 탐방 도장
+function fxMine(v, x, y, w, h) {
+  if (v.theme === "culture") { const got = v.mine.filter(p => CULTURE.includes(p.kind));
+    return BOX(x, y, w, h, "paper") + T(x + 28, y + 22, 32, `내 탐방 수첩 · 도장 ${got.length}개`, "b ink") + stamps(x + 40, y + 84, w - 80, got.slice(-6)); }
+  return BOX(x, y, w, h) + T(x + 28, y + 22, 32, `가고 싶은 곳 ${v.mine.length}곳`, "b") + koreaMap(x + 16, y + 74, 300, 384, v.mine) + placeLegend(x + 330, y + 84, w - 350, v.mine);
+}
+function fxMemoryBody(v, Y) {
+  const PIX = ["mem_singing", "mem_vinyl", "mem_show"]; let h = "";
+  const items = v.fav.items.slice(0, 3);
+  if (!items.length) h += BOX(72, Y, 1000, 472) + TX(112, Y + 40, 920, 32, v.fav.say, "b", 4);
+  items.forEach((it, i) => { const x = 72 + i * 340, a = it.airings[0];
+    h += BOX(x, Y, 320, 472) + PH(x, Y, 320, 240, picOf("", PIX[i]), false) + `<div class="el tag on" style="left:${x + 14}px;top:${Y + 186}px">${esc(it.reason)}</div>` +
+      TX(x + 20, Y + 256, 280, 30, it.title, "b", 2) + TX(x + 20, Y + 346, 280, 28, a ? `다음 방송 ${md(a.start)} ${hm(a.start)}` : "이번 주 방송 없음", "d", 2); });
+  const c = v.con.concerts[0], X = 1112, W = 736;
+  if (!c) return h + BOX(X, Y, W, 472, "dash") + TX(X + 40, Y + 60, W - 80, 32, v.con.say, "b", 4) + TX(X + 40, Y + 250, W - 80, 28, "공연 일정은 KOPIS(공연예술통합전산망)에서 찾아요", "d", 2);
+  const s = new Date(c.start.replace(/\./g, "-") + "T00:00"), e = new Date(c.end.replace(/\./g, "-") + "T23:59"), now = new Date(), dd = Math.ceil((s - new Date(now.toDateString())) / 864e5);
+  const dtag = now >= s && now <= e ? "공연 중" : dd > 0 ? `D-${dd}` : "끝남";
+  h += BOX(X, Y, W, 472, "paper") + `<div class="el stub" style="left:${X}px;top:${Y}px;height:472px${c.poster ? `;background-image:linear-gradient(#0008,#0008),url('${c.poster.replace(/'/g, "%27")}')` : ""}"><b>${dtag}</b><span>${s.getMonth() + 1}월 ${s.getDate()}일</span><span>${WD[s.getDay()]}요일</span></div>` +
+    `<div class="el notch" style="left:${X + 218}px;top:${Y - 22}px"></div><div class="el notch" style="left:${X + 218}px;top:${Y + 450}px"></div>` +
+    TX(X + 270, Y + 30, W - 300, 34, c.title, "b ink", 2) + TX(X + 270, Y + 130, W - 300, 28, `${c.venue} (${c.area})`, "ink", 1) +
+    TX(X + 270, Y + 176, W - 300, 28, c.times || `${c.start} ~ ${c.end}`, "ink", 2) + TX(X + 270, Y + 258, W - 300, 28, c.price, "ink2", 1) +
+    TX(X + 270, Y + 304, W - 300, 28, c.sellers.length ? "예매 · " + c.sellers.map(x => x.name).join(", ") : "예매처 정보 없음", "ink2", 1) +
+    (v.con.concerts.length > 1 ? TX(X + 270, Y + 400, W - 300, 28, `다른 공연 ${v.con.concerts.length - 1}건 더`, "ink2", 1) : "");
+  return h;
+}
+function fxFanBody(v, Y) {
+  const g = v.r.games, n = g[0], today = new Date((n ? new Date(n.start) : new Date()).toDateString()); let h = "";   // 달력 첫 칸 = 기능 API 의 오늘(첫 경기 날) — 시연 DB 날짜와 맞춤
+  const badge = (x, y, s, t) => `<div class="el emb" style="left:${x}px;top:${y}px;width:${s}px;height:${s}px;font-size:${Math.round(s / 3.6)}px">${esc(t)}</div>`;
+  if (n) h += BOX(72, Y, 1776, 200) + badge(104, Y + 30, 140, (n.team || "경기").slice(0, 3)) + T(280, Y + 28, 28, "다음 경기", "d") + TX(280, Y + 66, 1180, 40, n.title, "b", 1) +
+    T(280, Y + 128, 34, `${md(n.start)} ${WD[new Date(n.start).getDay()]}요일 ${hm(n.start)}`, "m") + `<div class="el tag on big" style="left:1480px;top:${Y + 68}px">시작 10분 전 알림</div>`;
+  else h += BOX(72, Y, 1776, 200) + TX(112, Y + 60, 1700, 34, v.r.say, "b", 2);
+  for (let i = 0; i < 7; i++) { const d = new Date(today); d.setDate(d.getDate() + i);
+    const day = g.filter(x => new Date(x.start).toDateString() === d.toDateString()), x = 72 + i * 254, y = Y + 232;
+    h += BOX(x, y, 238, 240, i === 0 ? "today" : "") + T(x + 20, y + 18, 28, `${i === 0 ? "오늘" : WD[d.getDay()] + "요일"} · ${d.getDate()}일`, "b");
+    h += day.length ? badge(x + 20, y + 72, 64, (day[0].team || "경기").slice(0, 2)) + T(x + 98, y + 84, 34, hm(day[0].start), "b") + TX(x + 20, y + 150, 200, 28, day[0].title + (day.length > 1 ? ` 외 ${day.length - 1}` : ""), "", 2)
+      : T(x + 20, y + 100, 28, "경기 없음", "d"); }
+  return h;
+}
+function fxExerciseBody(v, Y) {
+  const r = v.r, rec = r.record, wk = rec.week && rec.week.length ? rec.week : []; let h = BOX(72, Y, 860, 472) + T(112, Y + 30, 30, "이번 주 따라 한 운동", "d") +
+    (rec.days ? T(112, Y + 80, 76, `${rec.days}일 · ${rec.minutes}분`, "b") : T(112, Y + 92, 52, "첫 도장을 찍어 볼까요?", "b"));
+  wk.forEach((d, i) => { const x = 112 + i * 112, y = Y + 250, dt = new Date(d.day + "T00:00");
+    h += T(x + 14, y - 46, 28, WD[dt.getDay()], "d") + `<div class="el dot${d.minutes ? " on" : ""}" style="left:${x}px;top:${y}px">${d.minutes ? "✓" : ""}</div>` + T(x + (d.minutes >= 100 ? 0 : 8), y + 104, 28, d.minutes ? `${d.minutes}분` : "", "m"); });
+  const slots = (r.slots.filter(s => s.when !== "other").length ? r.slots.filter(s => s.when !== "other") : r.slots).slice(0, 3);
+  h += T(972, Y, 32, "오늘 운동 방송", "b");
+  if (!slots.length) h += BOX(972, Y + 56, 876, 140) + T(1004, Y + 102, 30, "오늘은 운동 방송이 없어요", "m");
+  slots.forEach((s, i) => { const y = Y + 56 + i * 140;
+    h += BOX(972, y, 876, 124) + `<img alt="" src="${ART[s.when === "evening" ? "moon" : "sun"]}" style="position:absolute;left:996px;top:${y + 16}px;width:92px;height:92px">` +
+      T(1110, y + 20, 40, hm(s.start), "b") + T(1250, y + 30, 28, s.when === "morning" ? "아침" : s.when === "evening" ? "저녁" : "오늘", "d") + TX(1110, y + 72, 710, 30, s.title, "", 1); });
+  return h;
+}
+// LG 연동 미리 보기 (실제 연동 전): 버디 = 가족 카카오톡 문구 · Travel+ = 여행 영상 · My Page = 응원 팀 위젯
+function fxSheet(kind, v) {
+  let h = `<div class="shade" style="background:#000c"></div>` + BOX(360, 120, 1200, 820, "", ";background:#20232a");
+  if (kind === "buddy") h += T(410, 160, 38, "LG 버디로 가족 카카오톡에 보내기", "b") + TX(410, 220, 1100, 28, "가족이 받는 내용 미리 보기 · 시연에서는 실제로 보내지 않아요 (LG 버디 연동 자리)", "d", 2) +
+    `<div class="el t" style="left:410px;top:310px;width:1100px;max-height:500px;overflow:hidden;font-size:30px;line-height:1.5;white-space:pre-line;background:#fae100;color:#191919;text-shadow:none;border-radius:18px;padding:24px 30px">${esc(v.share || "보낼 내용이 아직 없어요.")}</div>`;
+  if (kind === "travel") { const a = v.lg[1]; h += T(410, 160, 38, "LG Travel+ 로 이어서 보기", "b") + TX(410, 220, 1100, 28, "LG 스마트 TV 무료 여행 앱 · 시연에서는 여기까지 보여 드려요 (연동 자리)", "d", 2) +
+    PH(410, 300, 520, 330, a.pic, false) + TX(970, 300, 540, 40, a.place.name, "b", 2) + TX(970, 410, 540, 30, `${a.place.region || ""} 여행 영상과 가기 좋은 때를 큰 화면으로 보여 드려요. 마음에 들면 앱에 담아 두고, 특가는 휴대폰으로 이어서 볼 수 있어요.`, "", 5, 1.45); }
+  if (kind === "mypage") { const g = v.lg[1].game; h += T(410, 160, 38, "홈 화면 My Page 응원 팀 위젯에 담기", "b") + TX(410, 220, 1100, 28, "TV를 켜면 홈에서 다음 경기가 바로 보여요 · 시연에서는 미리 보기만 (webOS 연동 자리)", "d", 2) +
+    BOX(560, 330, 800, 300, "", ";background:#f4f5f7") + `<div class="el emb" style="left:600px;top:390px;width:160px;height:160px;font-size:44px">${esc((g.team || "경기").slice(0, 3))}</div>` +
+    TX(800, 380, 520, 28, "다음 경기", "ink2", 1) + TX(800, 424, 520, 36, g.title, "b ink", 2) + TX(800, 520, 520, 32, `${md(g.start)} ${hm(g.start)}`, "m ink", 1); }
+  return h + B("pclose", 1310, 840, 200, 72, "닫기", true);
 }
 function fxGrid() {
-  const f = st.fx; if (f.preview) return [["pclose"]];
-  return [FX.map((_, i) => "t" + i), (f.view && f.view.acts || []).map((_, i) => "a" + i), ["share", "close"]].filter(r => r.length);
+  const f = st.fx, v = f.view || {}; if (f.preview) return [["pclose"]];
+  return [f.solo ? [] : FX.map((_, i) => "t" + i), (v.cards || []).map((_, i) => "c" + i), (v.acts || []).map((_, i) => "a" + i), [...(v.lg ? ["lg"] : []), ...(v.share ? ["share"] : []), "close"]].filter(r => r.length);
 }
 function fxRender() {
-  const f = st.fx, t = FX[f.tab], v = f.view || {lines: [], acts: []}, hasMap = (v.map || []).some(p => p.lat != null);
-  let h = head("ZONE 기능 · 리모컨 ◀▶ 로 다른 기능") + T(72, 130, 44, t.name, "b");
-  FX.forEach((x, i) => { h += B("t" + i, 72 + i * 254, 210, 236, 72, x.short, i === f.tab); });
-  h += `<div class="panel" style="left:72px;top:310px;width:1776px;height:500px"></div>` +
-    `<div class="el t" style="left:110px;top:336px;width:${hasMap ? 820 : 1700}px;height:450px;overflow:hidden;font-size:30px;line-height:1.55;white-space:pre-line">${esc(v.lines.filter(Boolean).slice(0, 9).join("\n"))}</div>` +
-    (hasMap ? mapBox(960, 326, 872, 468, v.map) : "");
-  (v.acts || []).forEach(([label], i) => { h += B("a" + i, 72 + i * 450, 836, 430, 76, esc(label)); });
-  h += B("share", 1160, 950, 420, 72, "카카오톡으로 보내기", false, !v.share) + B("close", 1600, 950, 248, 72, "닫기");
-  if (f.preview) h += sharePreview(v.share);
+  const f = st.fx, t = FX[f.tab], v = f.view || {kind: "msg", lines: [], acts: []};
+  let h = head("ZONE 기능 · 리모컨 ◀▶ 로 다른 기능") + T(72, 112, 40, t.name, "b");
+  if (f.solo) h += T(74, 190, 28, `‘${f.items[0] || ""}’ 보다가 연 기능 · 뒤로를 누르면 방송으로 돌아가요`, "d");
+  else FX.forEach((x, i) => { h += B("t" + i, 72 + i * 254, 176, 236, 68, x.short, i === f.tab); });
+  if (v.why) h += `<div class="el why" style="left:72px;top:266px;width:1776px">${esc(v.why)}</div>`;
+  h += fxBody(v);
+  (v.acts || []).forEach(([label], i) => { h += B("a" + i, 72 + i * 438, 836, 420, 72, esc(label)); });
+  const row = [...(v.lg ? [["lg", v.lg[0]]] : []), ...(v.share ? [["share", v.shareLabel || "가족에게 보내기"]] : []), ["close", "닫기"]];
+  let x = 1848; row.slice().reverse().forEach(([id, label]) => { const w = id === "close" ? 220 : 520; x -= w; h += B(id, x, 944, w, 76, esc(label), id !== "close"); x -= 20; });
+  if (f.preview) h += fxSheet(f.preview, v);
   return h;
 }
 function fxAct(id) {
-  const f = st.fx; if (!id) { render(); return; }
-  if (id === "pclose") { f.preview = false; st.f = GRID().flat().indexOf("share"); }
+  const f = st.fx, v = f.view || {}; if (!id) { render(); return; }
+  if (id === "pclose") { const back = f.preview === "buddy" ? "share" : "lg"; f.preview = false; st.f = Math.max(0, GRID().flat().indexOf(back)); }
   else if (id === "close") { st.s = st.hist.pop() || "s06"; st.f = 0; }
-  else if (id === "share") { if (f.view && f.view.share) { f.preview = true; st.f = 0; } else say("보낼 문구가 아직 없어요."); }
+  else if (id === "share") { if (v.share) { f.preview = "buddy"; st.f = 0; } else say("보낼 내용이 아직 없어요."); }
+  else if (id === "lg") { if (v.lg) { f.preview = v.lg[1].kind; st.f = 0; } }
   else if (id[0] === "t") { f.tab = +id.slice(1); f.ti = 0; fxLoad(); return; }
-  else if (id[0] === "a") { const a = f.view.acts[+id.slice(1)]; if (a) { a[1](); return; } }
+  else if (id[0] === "c") { const fn = (v.pick || [])[+id.slice(1)]; if (fn) { fn(); return; } }
+  else if (id[0] === "a") { const a = (v.acts || [])[+id.slice(1)]; if (a) { a[1](); return; } }
   render();
 }
 
@@ -590,18 +856,18 @@ function render() {
   FOC = []; let h = "";
   const s = st.s;
   if (s === "s01") {
-    h = head("처음 설정 · 1/3") + H1("좋아하는 방송 장르를 골라주세요.", "하나 이상 고르면 오늘부터 그 장르로 방송을 편성해 드려요. 보실수록 더 잘 맞춰져요.");
+    h = head("처음 설정 · 1/2") + H1("좋아하는 방송 장르를 골라주세요.", "하나 이상 고르면 오늘부터 그 장르로 방송을 편성해 드려요. 보실수록 더 잘 맞춰져요.");
     GEN.forEach(([t, k], i) => { const x = 72 + (i % 4) * 450, y = 290 + Math.floor(i / 4) * 300;
       h += I(x, y, 426, 270, k, true) + T(x + 28, y + 196, 34, t, "b") + F("g" + i, x, y, 426, 270);
       if (st.genres.includes(i)) h += `<div class="chk" style="left:${x + 354}px;top:${y + 20}px">✓</div>`; });
     h += T(97, 950, 28, `고른 장르 ${st.genres.length}개`, "m") + B("next", 1560, 924, 290, 80, "다음", true, st.genres.length < 1) +
       foot("설치 기사님이나 가족이 대신 골라 드려도 돼요. 나중에 언제든 바꿀 수 있어요.");
   } else if (s === "s01b") {
-    h = head("처음 설정 · 2/3") + H1("최근 재미있게 본 프로그램이 있나요?", `고르신 ${st.genres.map(i => GEN[i][0]).join(", ")} 프로그램이에요. 없으면 건너뛰어도 그 장르로 편성해 드려요.`);
+    h = head("처음 설정 · 2/2") + H1("최근 재미있게 본 프로그램이 있나요?", `고르신 ${st.genres.map(i => GEN[i][0]).join(", ")} 프로그램이에요. 없으면 건너뛰어도 그 장르로 편성해 드려요.`);
     ONB_LIST().forEach(([t, k, g], i) => { const x = 72 + (i % 3) * 600, y = 280 + Math.floor(i / 3) * 310;
       h += card("p" + i, x, y, 572, 197, k, t, g, false);
       if (st.picked.includes(t)) h += `<div class="chk" style="left:${x + 500}px;top:${y + 20}px">✓</div>`; });
-    h += T(97, 950, 28, `고른 프로그램 ${st.picked.length}개 (선택)`, "m") + B("skip", 1250, 924, 290, 80, "건너뛰기") + B("next", 1560, 924, 290, 80, "다음", true, st.picked.length < 1) +
+    h += T(97, 950, 28, `고른 프로그램 ${st.picked.length}개 (선택)`, "m") + B("skip", 1210, 924, 290, 80, "건너뛰기") + B("next", 1540, 924, 306, 80, "내 방송국 만들기", true, st.picked.length < 1) +
       foot("고르면 그 프로그램을 먼저 챙겨 드려요. 하나만 골라도 돼요.");
   } else if (s === "s02") {
     h = head("처음 설정 · 3/3") + H1("이용 중인 TV 서비스를 골라주세요.", "사용할 수 있는 콘텐츠만 편성하기 위한 설정이에요. 나중에 바꿀 수 있어요.");
@@ -617,13 +883,13 @@ function render() {
     if (s === "ad") {
       h += `<div class="shade" style="background:#000c"></div>` + T(760, 470, 44, "광고 보는 중", "b") + T(760, 540, 28, `${st.ad}초 뒤 1회 무료 이용권을 받아요`, "d");
     } else if (s === "s03") {
-      h += dvBadge(dv);
+      // 12/10 사용자: TV 화면 위 '시연용 대체 영상 · 실제 방송 아님' 표시 안 띄움 (출처는 화면 아래 줄에 남음)
       if (st.info) h += `<div class="shade" style="background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 45%,rgba(0,0,0,.88))"></div>` +
         T(73, 60, 34, "LG 텔레비:ZONE", "b") + `<div class="pill" style="left:88px;top:584px;width:104px;height:38px">${st.fromZone ? "ZONE 방송" : "지금 방송"}</div>` +
-        T(74, 636, 56, st.prog, "b") + T(76, 714, 30, pg.sub || (st.demo ? ZN[st.demo] + " · 대체 영상" : ""), "d") +
+        T(74, 636, 56, st.prog, "b") + T(76, 714, 30, pg.sub || (st.demo ? ZN[st.demo] : ""), "d") +
         B("more3", 1150, 720, 400, 80, "✦ 이 방송 더 보기", true) + B("mp3", 1570, 720, 278, 80, "My Point") +
         `<div class="panel" style="left:72px;top:830px;width:1776px;height:130px;background:rgba(20,22,27,.78)"></div>` + strip() +
-        foot(CHANGED() ? "‘바뀜’ 표시가 오늘 고르신 취향으로 새로 들어온 방송이에요. 마음에 안 들면 되돌릴 수 있어요." : "확인을 누르면 이 방송 더 보기 · My Point. 뒤로를 누르면 정보가 사라져요.", 1010);
+        foot(CHANGED() ? "‘바뀜’ 표시가 오늘 고르신 취향으로 새로 들어온 방송이에요. 마음에 안 들면 되돌릴 수 있어요." : `확인을 누르면 이 방송 더 보기 · My Point. 뒤로를 누르면 정보가 사라지고, 한 번 더 누르면 ${BACK_NAME[backTo()]} 가요.`, 1010);
     } else {
       h += `<div class="shade" style="background:linear-gradient(90deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.6))"></div>` + T(72, 60, 34, "LG 텔레비:ZONE", "b") +
         `<div class="panel" style="left:1010px;top:160px;width:840px;height:760px;background:rgba(20,22,27,.94)"></div>` +
@@ -631,7 +897,7 @@ function render() {
         `<div class="panel" style="left:1050px;top:340px;width:520px;height:80px;background:#33373f"></div>` + `<div class="el" style="left:1086px;top:362px"><svg width="26" height="30" viewBox="0 0 26 30" style="vertical-align:-4px"><rect x="8" y="1" width="10" height="18" rx="5" fill="#f4f5f7"/><path d="M3 14a10 10 0 0 0 20 0" stroke="#f4f5f7" stroke-width="2.5" fill="none"/><line x1="13" y1="24" x2="13" y2="29" stroke="#f4f5f7" stroke-width="2.5"/></svg></div>` + T(1136, 360, 29, mpDish() ? "이 음식은 뭐예요?" : "저 마을은 어디예요?", "m") +
         mpAnswer() +
         (mpDish() ? B("save", 1050, 740, 230, 76, "레시피 정리") : B("save", 1050, 740, 230, 76, st.saved ? "저장했어요" : "저장하기", false, !!(st.mp && st.mp.ep && !mpPlace()))) + B("kakao", 1300, 740, 340, 76, "카카오톡으로 보내기") + B("close", 1660, 740, 150, 76, "닫기") +
-        `<div class="el t d f${foc() === "adv" ? " on" : ""}" data-id="adv" style="left:1050px;top:846px;font-size:28px;padding:4px 10px;border-radius:10px;cursor:pointer">${mpDish() ? "레시피·장보기 더 보기 ›" : "가고 싶은 곳 지도 보기 ›"}</div>` +
+        `<div class="el t d f${foc() === "adv" ? " on" : ""}" data-id="adv" style="left:1050px;top:846px;font-size:28px;padding:4px 10px;border-radius:10px;cursor:pointer">${progZone() >= 0 ? esc(ZONES[progZone()].name) + " 들어가기 ›" : mpDish() ? "레시피·장보기 더 보기 ›" : "가고 싶은 곳 지도 보기 ›"}</div>` +
         T(72, 990, 24, "기본 정보 질문과 간단한 저장은 무료로 이용합니다.", "d");
       FOC.push("adv");
       const mp = mpPlace();
@@ -653,9 +919,9 @@ function render() {
     FOC.push("nmic");
     // 큰 화면
     h += `<div class="panel" style="left:80px;top:133px;width:1758px;height:397px;border-radius:40px;background:#000;overflow:hidden"></div>` +
-      I(846, 133, 992, 397, "homehero", false, ";border-radius:0 40px 40px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%);mask-image:linear-gradient(90deg,transparent,#000 22%)") +
+      I(846, 133, 992, 397, ENG.hero ? ENG.hero.img : "homehero", false, ";border-radius:0 40px 40px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%);mask-image:linear-gradient(90deg,transparent,#000 22%)") +
       `<div class="pill" style="left:160px;top:173px;width:150px;height:42px;font-size:22px;background:#c8102e">AI 맞춤 편성</div>` +
-      T(160, 234, 30, "오늘은 이런 방송 어떠세요?", "m") + T(158, 282, 56, "요리 대결의 맛있고 짜릿한 순간", "b") + T(160, 362, 30, "즐겨 보신 요리 서바이벌 취향을 담았어요", "d") +
+      T(160, 234, 30, "오늘은 이런 방송 어떠세요?", "m") + T(158, 282, 56, ENG.hero ? ENG.hero.title : "요리 대결의 맛있고 짜릿한 순간", "b") + T(160, 362, 30, ENG.hero ? ENG.hero.line : "즐겨 보신 요리 서바이벌 취향을 담았어요", "d") +
       B("watch", 160, 430, 230, 68, "▶ 지금 시청하기", true) + B("sched", 412, 430, 200, 68, "편성표 보기");
     // 나의 ZONE
     h += T(80, 562, 32, "나의 ZONE", "b") + `<div class="el" style="left:268px;top:574px;width:2px;height:22px;background:#4a4f5a"></div>` + T(288, 564, 28, "내 취향대로 편성되는 방송 공간", "d");
@@ -678,19 +944,19 @@ function render() {
       B("resume", 1626, 950, 180, 66, "바로 보기");
   } else if (s === "s05") {
     const pg = PG[LIST[0][1]];
-    h = head("오늘 · 12월 8일") + H1("전체 편성표", "지금 보고 있는 방송과 이어서 볼 방송을 확인하세요.") +
+    h = head(ENG.plan ? ENG.today : "오늘 · 12월 8일") + H1("전체 편성표", "지금 보고 있는 방송과 이어서 볼 방송을 확인하세요.") +
       `<div class="panel" style="left:72px;top:276px;width:1776px;height:280px"></div>` + I(72, 276, 590, 280, pg.img) +
       `<div class="pill" style="left:748px;top:306px;width:104px;height:36px">지금 방송</div>` + T(735, 340, 48, LIST[0][1], "b") +
-      T(737, 406, 27, pg.sub, "d") + T(738, 462, 29, "10:00 – 11:00", "m") + B("watch", 1580, 452, 230, 80, "▶ 지금 보기", true) +
+      T(737, 406, 27, pg.sub, "d") + T(738, 462, 29, ENG.plan ? ENG.span(LIST[0][1]) : "10:00 – 11:00", "m") + B("watch", 1580, 452, 230, 80, "▶ 지금 보기", true) +
       T(75, 598, 35, "오늘의 방송", "b") +
-      LIST.map(([t, n], i) => { const x = 72 + i * 360; return T(x + 4, 664, 24, t, "d") + card("l" + i, x, 712, 336, 180, PG[n].img, n, "공식 시청 경로 연결", false); }).join("") +
+      LIST.map(([t, n], i) => { const x = 72 + i * 360; return T(x + 4, 664, 24, t, "d") + card("l" + i, x, 712, 336, 180, PG[n].img, n, ENG.plan ? PG[n].sub : "공식 시청 경로 연결", false); }).join("") +
       foot("“이 방송은 빼줘”, “순서 바꿔줘”라고 말하면 가능한 편성을 조정해요.");
   } else if (s === "s06") {
     const z = zoneOf(), ch = st.zone !== "new" && st.applied[st.zi];
     h = head("나의 ZONE") + I(570, 144, 1278, 471, z.hero, false, ";-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%);mask-image:linear-gradient(90deg,transparent,#000 25%)") +
       T(109, 182, z.name.length > 14 ? 44 : 50, z.name, "b") + T(110, 250, 27, z.theme, "d") + T(110, 302, 24, z.line, "d") +
       T(110, 344, 22, `맞춤 기준: ${z.personal}`, "d") +
-      B("start", 108, 400, 300, 80, "▶ ZONE 방송 시작", true) + B("fork", 430, 400, 380, 80, "✦ 취향 더하기 · 넓히기") + B("more", 832, 400, 320, 80, ({food: "레시피·장보기", travel: "가고 싶은 곳 지도", memory: "최애·공연 일정", culture: "취미 가이드"})[z.key.split("+")[0]] || "이 ZONE 기능") +
+      B("start", 108, 400, 300, 80, "▶ ZONE 방송 시작", true) + B("fork", 430, 400, 380, 80, "✦ 취향 더하기 · 넓히기") + (ZMORE() ? B("more", 832, 400, 320, 80, ({travel: "가고 싶은 곳 지도", memory: "최애·공연 일정", culture: "취미 가이드"})[z.key.split("+")[0]] || "이 ZONE 기능") : "") +
       T(75, 655, 37, "이 ZONE의 편성", "b") +
       (ch ? `<div class="el t" style="left:420px;top:664px;font-size:24px">✦ ${esc(CHANGE[ch].label)}를 반영했어요</div>` : "") +
       z.items.map(([n, when], i) => card("c" + i, 72 + i * 602, 725, 572, 247, PG[n].img, n, when, true)).join("") +
@@ -715,7 +981,7 @@ function render() {
     h = head("추천 ZONE") + H1("이런 ZONE도 만들어볼까요?", "최근 시청한 방송을 바탕으로 취향이 이어지는 방송국을 제안해요.") +
       I(72, 301, 815, 556, NEWZONE.img) + `<div class="el t b" style="left:962px;top:330px;width:880px;font-size:${NEWZONE.name.length > 15 ? 40 : 45}px;line-height:1.2;white-space:normal">${esc(NEWZONE.name)}</div>` +
       `<div class="el t d" style="left:964px;top:${NEWZONE.name.length > 18 ? 470 : 428}px;width:820px;font-size:28px;line-height:1.5;white-space:normal">${esc(NEWZONE.line)}</div>` +
-      T(964, 600, 25, `방송 6편 · ${NEWZONE.what}`, "m") + B("add", 962, 718, 360, 80, "내 ZONE에 추가", true) + B("later", 1350, 718, 340, 80, "나중에") +
+      T(964, 600, 25, `방송 ${NEWZONE.count || 6}편 · ${NEWZONE.what}`, "m") + B("add", 962, 718, 360, 80, "내 ZONE에 추가", true) + B("later", 1350, 718, 340, 80, "나중에") +
       foot("AI가 추천해도 사용자가 승인하기 전에는 새로운 ZONE을 만들지 않아요.");
   } else if (s === "s11") {
     h = head("My Point") + I(980, 155, 868, 776, "coast") +
@@ -741,27 +1007,30 @@ function render() {
       B("thinq", 1302, 624, 504, 76, st.saved13 ? "저장했어요" : "ThinQ에 저장", true) + B("tv", 1302, 712, 504, 76, "방송으로 돌아가기") +
       T(1304, 856, 19, "※ ThinQ 직접 저장은 연동 권한 검증 후 제공", "d") + foot("MVP 시연에서는 자체 모바일 저장함으로 대체 가능합니다.");
   }
+  if (SIDE()) h += sideHtml();
   if (st.toast) h += `<div class="toast">${esc(st.toast)}</div>`;
   h += osdHtml();
   tv.innerHTML = h;
-  $("where").textContent = NAMES[s] + (s === "s03" && !st.info ? " (정보 숨김, 확인을 누르면 나와요)" : "");
+  $("where").textContent = NAMES[s] + (s === "s03" && SIDE() ? " + ZONE 사이드바 (뒤로 = 닫기)" : s === "s03" && !st.info ? " (정보 숨김. 확인 = 정보 띠, 확인 두 번 빠르게 = 이 방송의 ZONE)" : "");
 }
 
 // ── 동작 ──
 function go(s, f = 0) { st.hist.push(st.s); st.s = s; st.f = f; st.toast = ""; if (s === "s10") mpLoad(); }
 const say = t => { st.toast = t; };
 function play(name, fromZone = false) { st.demo = null; st.other = null; st.prog = name; st.fromZone = fromZone; st.info = true; go("s03"); }
+// 처음 설정 끝 → 바로 방송 (12/10 사용자: 3/3 'TV 서비스 고르기'는 흐름에서 뺌. s02 코드는 남김, 가는 길 없음)
+function setupDone() { st.hist = []; play("걸어서 세계속으로"); api(`POST /api/schedules/{id}/interests  {genres:[${st.genres.map(i => GEN[i][0]).join(", ")}], series:[${st.picked.length ? st.picked.join(", ") : "건너뜀"}]} → GET /api/schedules/{id}`); }
 function act(id) {
   const s = st.s; st.toast = "";
   if (s === "s01") {
     if (id === "next") { if (st.genres.length >= 1) { const shown = ONB_LIST().map(x => x[0]); st.picked = st.picked.filter(t => shown.includes(t)); go("s01b"); } else say("좋아하는 장르를 하나 이상 골라 주세요."); }
     else { const i = +id.slice(1); st.genres = st.genres.includes(i) ? st.genres.filter(x => x !== i) : [...st.genres, i]; }
   } else if (s === "s01b") {
-    if (id === "skip") { st.picked = []; go("s02"); say("건너뛰었어요. 고른 장르로 편성할게요."); }
-    else if (id === "next") { if (st.picked.length >= 1) go("s02"); else say("하나 이상 고르거나 건너뛰기를 눌러 주세요."); }
+    if (id === "skip") { st.picked = []; setupDone(); say("건너뛰었어요. 고른 장르로 편성할게요."); }
+    else if (id === "next") { if (st.picked.length >= 1) setupDone(); else say("하나 이상 고르거나 건너뛰기를 눌러 주세요."); }
     else { const t = ONB_LIST()[+id.slice(1)][0]; st.picked = st.picked.includes(t) ? st.picked.filter(x => x !== t) : [...st.picked, t]; }
   } else if (s === "s02") {
-    if (id === "make") { st.hist = []; play("걸어서 세계속으로"); api(`POST /api/schedules/{id}/interests  {genres:[${st.genres.map(i => GEN[i][0]).join(", ")}], series:[${st.picked.length ? st.picked.join(", ") : "건너뜀"}]} → GET /api/schedules/{id}`); }
+    if (id === "make") setupDone();
     else { const i = +id.slice(2); if (st.plat[i] === "base") say("LG Channels는 기본으로 들어가요."); else st.plat[i] = st.plat[i] ? 0 : 1; }
   } else if (s === "s03") {
     if (id === "undo3") { st.applied[st.zi] = null; st.f = 0; say("바꾸기 전 편성으로 되돌렸어요."); api("POST /api/zones/{senior_id}/{ref}/taste/undo → 바뀜 표시 사라짐"); }
@@ -769,7 +1038,7 @@ function act(id) {
     else if (id === "mp3") { go("s10"); }
     else st.info = !st.info;
   } else if (s === "s04") {
-    if (id === "watch") { play("요리 대결 서바이벌"); api("하루표 지금 칸(취향 1순위 요리)을 바로 재생 → GET /api/schedules/{id}/now?at=…"); }
+    if (id === "watch") { play(ENG.hero ? ENG.hero.title : "요리 대결 서바이벌"); api(ENG.hero ? `하루표 지금 칸 바로 재생 → ${ENG.hero.api}` : "하루표 지금 칸(취향 1순위 요리)을 바로 재생 → GET /api/schedules/{id}/now?at=…"); }
     else if (id === "sched") go("s05");
     else if (id === "resume") play(st.prog);
     else if (id === "nz") { st.zone = null; st.zi = 2; go("s06"); }
@@ -806,6 +1075,9 @@ function act(id) {
     else if (id === "save") { mpSave(false); return; }
     else if (id === "kakao") { mpSave(true); return; }
     else if (id === "close") { st.s = "s03"; st.f = 0; }
+    else if (progZone() >= 0) {   // 12/10 사용자: My Point → 그 방송의 ZONE (안에서 레시피·가고 싶은 곳 등 기능). 포커스는 ZONE 기능 버튼에
+      st.zone = null; st.zi = progZone(); go("s06"); st.f = Math.max(0, GRID().flat().indexOf("more"));
+      api(`My Point → GET /api/zones/{senior_id}/theme:${ZONES[st.zi].key}?at=… → ZONE 화면 (뒤로 = My Point)`); }
     else if (mpDish()) { openFx("food", [st.prog]); return; }
     else { openFx("travel", [st.prog], () => fxRun(() => fxSaved(""))); return; }   // 12/9: 여행 플래너(옛 11~13) 대신 가고 싶은 곳 지도
   } else if (s === "s11") { if (id === "make") { go("s12"); api("GET /api/schedules/{id}/premium/pass?at=…  → 이용권 0장이면 이 화면"); } else { st.s = "s10"; st.f = 3; } }
@@ -821,11 +1093,12 @@ function act(id) {
 function tick() { render(); if (st.s !== "ad") return; if (st.ad <= 0) { st.s = "s13"; st.f = 0; render(); return; } setTimeout(() => { st.ad--; tick(); }, 1000); }
 function back() {
   const s = st.s; st.toast = "";
-  if (s === "s03") { if (st.info) st.info = false; else say("서비스 홈은 리모컨의 홈 버튼이에요."); }
+  if (s === "s03") { if (st.info) st.info = false; else st.s = backTo(); }
   else if (s === "s01" || s === "ad") {}
   else if (s === "s10") { if (st.mp && st.mp.preview) { st.mp.preview = false; st.f = 1; render(); return; } st.s = "s03"; }
   else if (s === "fx") { if (st.fx.preview) { st.fx.preview = false; st.f = 0; render(); return; } st.s = st.hist.pop() || "s06"; }
   else if (s === "s04") st.s = "s03";
+  else if (s === "s06" && ["s03", "s10"].includes(st.hist[st.hist.length - 1])) st.s = st.hist.pop();   // 방송 중 사이드바·My Point 에서 들어온 ZONE
   else if (s === "s06" || s === "s05" || s === "s09") st.s = "s04";
   else if (s === "s07") { if (st.auto) { act("skip7"); return; } st.s = st.fromZone ? "s03" : "s06"; }
   else if (s === "s08") st.s = "s07";
@@ -836,9 +1109,13 @@ function back() {
   else if (s === "s01b") st.s = "s01";
   st.f = 0; if (st.s === "s04") HOME_F(); render();
 }
+// 방송(03)에서 뒤로 갈 곳: ZONE 방송이면 그 ZONE, 아니면 들어온 화면(편성표·홈), 처음 설정 뒤 자동 재생이면 홈
+const BACK_NAME = {s04: "홈으로", s05: "편성표로", s06: "ZONE 화면으로"};
+function backTo() { if (st.fromZone) return "s06"; for (let i = st.hist.length - 1; i >= 0; i--) if (st.hist[i] === "s04" || st.hist[i] === "s05") return st.hist[i]; return "s04"; }
 const SETUP = () => ["s01", "s01b", "s02"].includes(st.s);
 const HOME_F = () => { st.s = "s04"; st.f = GRID().flat().indexOf("watch"); };
-function home() { if (SETUP() || st.s === "ad") return; st.toast = ""; HOME_F(); render(); api("홈 버튼 = 서비스 홈 (webOS 홈 버튼과 다른 버튼)"); }
+function home() { if (st.s === "ad") return; const skipped = SETUP(); st.toast = ""; if (skipped) { if (!st.genres.length) st.genres = [0]; st.hist = []; }
+  HOME_F(); if (skipped) say("처음 설정은 건너뛰었어요. 새로 고치면 다시 정할 수 있어요."); render(); api("홈 버튼 = 서비스 홈 (webOS 홈 버튼과 다른 버튼)"); }
 function move(k) {
   const g = GRID(); let r = 0, c = 0, n = 0;
   outer: for (; r < g.length; r++) for (c = 0; c < g[r].length; c++) if (n++ === st.f) break outer;
@@ -848,19 +1125,47 @@ function move(k) {
   if (k === "ArrowDown" && r < g.length - 1) { r++; c = Math.min(c, g[r].length - 1); }
   st.f = g.slice(0, r).reduce((a, x) => a + x.length, 0) + c; render();
 }
+// 방송 중 확인 두 번 빠르게(0.5초 안) = 이 방송의 ZONE 사이드바 (12/10 사용자: 당장은 이 방식, 바뀔 수 있음). 한 번 = 정보 띠(편성), 원래대로
+const OK2 = 500; let okAt = 0, okS = "";
 function key(k) {
+  if (!SIDE()) st.side = null;
+  if (st.side && k === "Escape") return sideClose();   // 사이드바 뒤로 = 닫고 연 곳으로 (두 번 눌러 열었으면 방송만, 버튼으로 열었으면 정보 띠)
+  if (st.side && k === "Enter") return Date.now() - st.side.at < OK2 ? undefined : sideAct(foc());   // 두 번 누름의 둘째가 사이드바 카드를 누르지 않게
+  if (st.side && k !== "Home") return move(k);
+  if (k === "Enter") { const now = Date.now(), quick = now - okAt < OK2 && okS === "s03"; okAt = quick ? 0 : now; okS = st.s;
+    if (quick) return st.s === "s03" ? moreOfThis("ok2") : undefined; }   // 첫 번째가 다른 화면으로 넘겼으면 둘째는 무시
   if (k === "Escape") return back();
-  if (k === "Home") return home();
+  if (k === "Home") { st.side = null; return home(); }
   if (k === "Enter") { if (st.s === "s03" && !st.info) { st.info = true; st.f = GRID().flat().indexOf("more3"); render(); return; } return act(foc()); }
   if (st.s === "s03" && !st.info) { st.info = true; st.f = GRID().flat().indexOf("more3"); render(); return; }
   move(k);
 }
 function api(t) { $("api").textContent = t; }
 // 음성 예시 (흐름 문서 05절)
+// 12/10 음성 "담아 줘"·"가족한테 보내 줘" (서버 save·share): 리모컨과 같은 버튼을 누름.
+// 기능 화면 = 고른 카드(없으면 첫 카드) 담기 · LG 버디 미리 보기 / My Point = 저장 · 카카오톡 / 방송 중 = My Point 를 열고 같은 버튼
+function voiceKeep(share) {
+  if (SETUP()) return;
+  if (st.s === "fx") {
+    say("");
+    if (share) return fxAct("share");
+    const id = foc(), fn = ((st.fx.view || {}).pick || [])[id && id[0] === "c" ? +id.slice(1) : 0];
+    if (fn) return fn();
+    say("여기서는 담을 게 없어요. 사진 카드가 있는 화면에서 말씀해 주세요."); return render();
+  }
+  if (st.s !== "s10") {
+    if (st.s !== "s03") { say("방송을 보다가 말씀하시면 화면에 나온 걸 담아 드려요."); return render(); }
+    go("s10"); render();
+  }
+  const press = (n = 0) => { if (st.s !== "s10") return;   // My Point 답(장소·음식)이 오면 누름
+    if (!ZAPI || (st.mp && st.mp.ep)) act(share ? "kakao" : "save"); else if (n < 20) setTimeout(() => press(n + 1), 150); };
+  press();
+}
 const VOICE = [
   ["홈 화면 보여줘", () => home()],
   ["전체 편성표 보여줘", () => { if (!SETUP()) { go("s05"); render(); } }],
-  ["요리 ZONE 열어줘", () => { if (!SETUP()) { st.zone = null; st.zi = 2; go("s06"); render(); } }],
+  ["요리 ZONE 열어줘", () => openZone("food")],
+  ["추억 ZONE 열어줘", () => openZone("memory")],
   ["다음 방송 틀어줘", () => { if (SETUP()) return; const i = DAY.findIndex(d => d[1] === st.prog); play(DAY[(i + 1) % DAY.length][1], st.fromZone); render(); }],
   ["다른 분위기 추천해줘", () => { if (SETUP()) return; st.zone = null; st.zi = 0; st.fromZone = true; st.askDone = "wider"; st.applied[0] = "wider"; nextInZone("‘취향 넓히기’를 반영했어요."); st.info = true; render(); }],
   // 이거 말고 딴 거: 같은 시간 같은 장르의 다른 방송으로 (편성은 그대로, 이 칸만 바뀜). 대체 영상도 같은 장르 다른 영상으로
@@ -876,10 +1181,19 @@ const VOICE = [
     say(`‘${was}’ 대신 지금 하는 다른 ${ZN[k]} 방송으로 바꿨어요.`); render(); api(A + " → status switch (같은 시각 그 ZONE 의 다음 후보)"); }],
   ["이 방송 빼줘", () => { if (SETUP()) return; say(`‘${st.prog}’을 오늘 편성에서 뺐어요.`); render(); }],
   ["이 레시피 정리해줘", () => { if (SETUP()) return; recipeNow(); }],
-  ["저 장소 어디야?", () => { if (SETUP()) return; if (st.s !== "s03" || THEME_OF[st.prog] === "food") { st.prog = "걸어서 세계속으로"; st.fromZone = false; } go("s10"); render(); api("POST /api/commands {text:'저 장소 어디야?', program_id}"); }],
+  // 12/10 사용자: "저게 뭐여?" 하고 물으면 My Point(화면 속 곳·음식) → 맨 아래 'ZONE 들어가기'로 그 방송의 ZONE. 서버 음성 where 와 같은 뜻
+  ["저게 뭐야?", () => { if (SETUP()) return; go("s10"); render(); api("POST /api/zones/{senior_id}/voice {text:'저게 뭐야?'} → where → My Point(10) → ‘ZONE 들어가기’ → 06"); }],
+  // 12/10 음성 5묶음의 새 뜻 (서버 voice: zone_side · save · share · help). 짧은 "더 보여줘"는 하루표를 바꾸지 않고 사이드바만
+  ["이거 더 보여줘", () => { if (SETUP()) return; if (st.s === "s03") { say(""); return moreOfThis("voice"); } say("방송을 보다가 말씀하시면 그 방송의 ZONE을 옆에 띄워 드려요."); render(); }],
+  ["담아 줘", () => voiceKeep(false)],
+  ["가족한테 보내 줘", () => voiceKeep(true)],
+  ["뭐라고 말하면 돼?", () => { say("이렇게 말씀해 보세요. “요리 틀어줘”, “저게 뭐야?”, “소리 키워줘”."); render(); }],
+  ["지금 뭐 해?", () => { if (SETUP()) return; say(`지금은 ‘${st.prog}’ 방송이에요.`); render(); }],
   ["가고 싶은 곳 보여줘", () => { if (SETUP()) return; openFx("travel", [st.prog], () => fxRun(() => fxSaved(""))); }],
   ["자막 켜줘", () => { say("자막을 켰어요. (지원하는 방송만)"); render(); }],
 ];
+function openZone(key) { if (SETUP()) return false; const zi = ZONES.findIndex(z => z.key === key);
+  if (zi < 0) return false; st.zone = null; st.zi = zi; go("s06"); render(); api(`GET /api/zones/{senior_id}/theme:${key}?at=… → ZONE 편성`); return true; }
 const sheet = $("sheet");
 VOICE.forEach(([t, f]) => { const b = document.createElement("button"); b.textContent = `“${t}”`; b.onclick = () => { sheet.classList.remove("open"); f(); }; sheet.appendChild(b); });
 $("mic").onclick = () => sheet.classList.toggle("open");
@@ -887,7 +1201,10 @@ document.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", (
 // 음량·채널 (폰 리모컨 · 화면 옆 리모컨 · TVRemote.press · 음성 "소리 키워줘"(press 를 count 번) 모두 이 길)
 // 음량: 한 번 누를 때 1칸 (0~100, TV 와 같은 눈금), 오른쪽에 음량 표시 · 영상 소리도 같이 바뀜
 // 채널: CH 표 순서대로 다음·이전 채널 방송을 바로 틀고 위에 채널 번호 띠. 직접 돌린 채널이라 ZONE 자동 편성은 멈춤(12/1 결정)
-const CH = [[5, "동네 한 바퀴"], [7, "한국인의 밥상"], [9, "불후의 명곡"], [11, "걸어서 세계속으로"], [13, "나 혼자 산다"], [15, "동물의 왕국"]];
+// 시연용 채널표 (12/9) = backend/app/zone/channels.py 와 같은 표. 번호는 IPTV 번호를 본뜬 것(실제 셋톱 번호와 다를 수 있음)
+// 음성 "7번 틀어줘"·"엠비씨로 돌려" → 응답 actions[0].number → TVRemote.channel(n)
+const CH = [[7, "KBS2", "불후의 명곡"], [9, "KBS1", "역사저널 그날"], [11, "MBC", "나 혼자 산다"], [19, "TV조선", "미스터트롯3"],
+  [101, "LG Channels", "추억의 콘서트"], [102, "LG Channels", "동물의 왕국"], [103, "LG Channels", "주말 텃밭 교실"], [104, "LG Channels", "그때 그 거리"], [105, "LG Channels", "손으로 만드는 하루"]];
 const RC_SIDE = {volUp: +1, volDown: -1, chUp: +1, chDown: -1};
 let osdTimer = 0;
 function osd(o) { st.osd = {...o, until: Date.now() + 2500}; clearTimeout(osdTimer); osdTimer = setTimeout(render, 2600); }
@@ -898,7 +1215,7 @@ function osdHtml() {
     `<div style="position:absolute;left:0;bottom:0;width:48px;height:${st.vol * 3}px;background:#f4f5f7"></div></div>` +
     `<div class="el t b" style="left:1640px;top:708px;width:200px;text-align:center;font-size:44px">${st.vol}</div>`;
   return `<div class="panel" style="left:72px;top:140px;width:640px;height:150px;background:rgba(20,22,27,.92)"></div>` +
-    T(104, 162, 56, `CH ${o.n}`, "b") + T(330, 176, 34, o.title, "b") + T(104, 238, 28, "직접 돌린 채널이에요", "d");
+    T(104, 162, 56, `CH ${o.n}`, "b") + T(330, 160, 30, o.station || "", "d") + T(330, 198, 34, o.title, "b") + T(104, 238, 28, o.note || "직접 돌린 채널이에요", "d");
 }
 function side(b) {
   const d = RC_SIDE[b];
@@ -908,10 +1225,22 @@ function side(b) {
     api(`음량 ${st.vol} (${b === "volUp" ? "＋" : "－"}) — 진짜 TV 음량은 LG 가 TV 에 얹을 때 webOS 음량으로`); return;
   }
   if (SETUP() || st.s === "ad") return;
-  const i = CH.findIndex(c => c[1] === st.prog), n = CH.length;
-  const [num, title] = CH[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n];
-  play(title, false); st.info = true; osd({kind: "ch", n: num, title}); render();
-  api(`채널 ${b === "chUp" ? "▲" : "▼"} → ${num}번 ${title} · 직접 돌린 채널 → 그 시간대 자동 편성 멈춤, 끝날 때쯤 예고 띠로 하루표 복귀 (실제 셋톱 전환은 연동 몫)`);
+  const i = CH.findIndex(c => c[2] === st.prog), n = CH.length;
+  const [num, station, title] = CH[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n];
+  play(title, false); st.info = true; osd({kind: "ch", n: num, station, title}); render();
+  api(`채널 ${b === "chUp" ? "▲" : "▼"} → ${num}번 ${station} ${title} · 직접 돌린 채널 → 그 시간대 자동 편성 멈춤, 끝날 때쯤 예고 띠로 하루표 복귀 (실제 셋톱 전환은 연동 몫)`);
+}
+// 번호로 바로 (음성 "7번 틀어줘"). 숫자 패드는 없음 — 진짜 리모컨처럼 번호를 누르는 건 말로만
+// 12/10 사용자: 어느 번호를 말하든 그 채널로 (1~999). 표에 없는 번호는 방송 목록에서 번호마다 늘 같은 방송을 골라 틂
+const STATION_ONLY = {5: "SBS", 13: "EBS", 15: "JTBC", 16: "MBN", 17: "tvN", 18: "채널A"};  // backend channels.STATIONS
+function tune(num) {
+  if (SETUP() || st.s === "ad" || !(num >= 1 && num <= 999)) return false;
+  const others = Object.keys(PG).filter(t => !CH.some(c => c[2] === t));
+  const c = CH.find(x => x[0] === num) || [num, STATION_ONLY[num] || "", others[num % others.length]];
+  const [, station, title] = c;
+  play(title, false); st.info = true; st.tuned = [num, title]; osd({kind: "ch", n: num, station, title}); render();
+  api(`음성 → ${num}번 ${station} ${title} · 직접 돌린 채널과 같음 → 그 시간대 자동 편성 멈춤 (실제 셋톱 전환은 연동 몫)`);
+  return true;
 }
 document.querySelectorAll("[data-rc]").forEach(b => b.addEventListener("click", () => side(b.dataset.rc)));
 $("end").onclick = () => { if (st.s !== "s03") return; if (st.fromZone) {
@@ -926,7 +1255,7 @@ addEventListener("keydown", e => {
   else if (e.key === "h" || e.key === "H") home(); else if (e.key === "m" || e.key === "M") sheet.classList.toggle("open");
 });
 tv.addEventListener("click", e => { const el = e.target.closest("[data-id]"); if (!el) { if (st.s === "s03") key("Enter"); return; }
-  const i = GRID().flat().indexOf(el.dataset.id); if (i >= 0) st.f = i; act(el.dataset.id); });
+  const i = GRID().flat().indexOf(el.dataset.id); if (i >= 0) st.f = i; (SIDE() ? sideAct : act)(el.dataset.id); });
 const fitEl = $("fit");
 // 리모컨은 피그마 14번 비율(390×844) 그대로, TV 화면 높이에 맞춰 줄임 (세로로 쌓이는 좁은 화면에선 적당한 크기로)
 const phone = $("phone"), pbox = $("pbox"), wrapEl = document.querySelector(".wrap");
@@ -961,6 +1290,235 @@ $("dvzones").innerHTML = Object.entries(ZN).map(([k, n]) => `<button data-dv="${
 document.querySelectorAll("[data-dv]").forEach(b => b.addEventListener("click", () => { const k = b.dataset.dv, v = dvNext(k); if (!v) return;
   ready(); st.demo = k; st.prog = v.program || ZN[k]; dvBy[st.prog + "|" + k] = v; render(); api(`GET /api/zones/demo-videos?zone=${k} · 칸마다는 GET /api/zones/{senior_id}/theme:${k}/videos`); $("fit").scrollIntoView({block: "nearest"}); }));
 document.querySelectorAll("[data-jump]").forEach(b => b.addEventListener("click", () => { if (JUMP[b.dataset.jump]() !== true) { render(); $("fit").scrollIntoView({block: "nearest"}); } }));
+// ── 엔진 연결 (12/10): 처음 설정 취향 → 팀 엔진 하루표 · ZONE 편성 · 채널 (backend/app/zone/tvplan.py) ─────────────
+// 서버가 이 화면을 내줄 때(ZAPI)만 부름. 파일·Vercel 로 열거나 서버가 실패하면 위의 고정 예시 그대로.
+//   GET  /api/zones/{id}/tv/setup  → 처음 설정 2단계 프로그램 후보 (BYGEN 을 그날 편성표 프로그램으로)
+//   POST /api/zones/{id}/tv/plan   {genres, series, clock} → 하루표(DAY·LIST·홈) · ZONE 편성(ZONES) · 더하기/넓히기(CHANGE) · 조합(NEWZONE) · 채널(▲▼)
+// 받아 오면 위의 표들을 제자리에서 바꿔서 화면 코드는 그대로 씀. 저장은 안 함 (서버도 DB 에 안 씀). 시각 = 시연일 + 지금 시각(주소 ?clock=HH:MM 로 바꿀 수 있음)
+// 엔진 결과엔 사진이 없어서 주제·장르별 그림을 붙임. 칸별 고른 이유(reason)는 관리자용이라 TV 에 안 띄움 (11/28 결정)
+const ENG_IMG = {food: ["food2", "stew", "homehero"], travel: ["coast", "seaside", "mountain", "coast2"], memory: ["singing", "show", "vinyl", "vinylcard"],
+  culture: ["village", "folk", "mountain"], drama: ["vinyl", "village", "folk"], variety: ["solo", "show"], animal: ["mountain", "seaside"],
+  news: ["alley", "village"], sports: ["show", "mountain"], exercise: ["mountain", "village"]};
+const ENG_GENRE = {요리: "food", 트로트: "memory", 가요: "memory", 드라마: "drama", 사극: "drama", 영화: "drama", 예능: "variety", 뉴스: "news", 시사: "news",
+  스포츠: "sports", 다큐: "animal", 교양: "culture", 취미: "culture", 건강: "culture"};
+const ENG_CHANGE0 = JSON.parse(JSON.stringify(CHANGE));
+const engHash = t => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+const engKey = x => (x.themes || [])[0] || (x.genres || []).map(g => ENG_GENRE[g]).find(Boolean) || "culture";
+const engImg = x => { const l = ENG_IMG[engKey(x)] || ENG_IMG.culture; return l[engHash(x.title) % l.length]; };
+const engHm = t => String(t).slice(11, 16);
+// 화면 칸에 들어가게 제목을 줄임 ([머리말] 빼고 13자) — 이 짧은 제목이 화면 안에서 방송 이름(열쇠)
+const engLgName = x => /VOD/.test(x.channel_id || "") ? "LG VOD" : "LG 채널";
+// ZONE 칸 출처 (팀 ZONE 자동 편성 ZoneItem.source): live 실시간 · lgch LG채널 · youtube 유튜브 · ad 광고. 화면엔 '샘플' 글자를 안 띄움 (12/1: 샘플 표시는 TV 밖)
+const engSrc = x => x.source === "lgch" || (x.source || "live") === "live" && x.kind === "lg" ? "lg" : x.source === "youtube" ? "yt" : x.source === "ad" ? "ad" : "live";
+const engSrcName = x => ({lg: engLgName(x), yt: "유튜브", ad: "광고"})[engSrc(x)] || "";
+const engVid = u => { const m = /embed\/([\w-]{11})(?:.*[?&]start=(\d+))?/.exec(u || ""); return m ? {id: m[1], start: +(m[2] || 0)} : null; };
+const engShort = t => { const c = String(t).replace(/^(\[[^\]]*\]\s*)+/, "").trim() || String(t); return c.length > 13 ? c.slice(0, 12) + "…" : c; };
+function engLearn(x) {   // 엔진 방송 한 칸 → PG(그림·아래 줄) · THEME_OF(대체 영상 장르)
+  const n = engShort(x.title), old = PG[n];
+  const src = engSrc(x), where = src === "lg" ? engLgName(x) : src === "yt" ? `유튜브 · ${x.channel_id}` : src === "ad" ? `광고 · ${x.channel_id}`
+    : [x.channel_number ? x.channel_number + "번" : "", (ENG.station || {})[x.channel_id] || x.channel_id].filter(Boolean).join(" ");
+  const v = engVid(x.embed_url);   // 유튜브·광고 칸은 그 영상을 그대로 틂 (대체 영상 고르기 대신)
+  if (v) Object.keys(ZN).forEach(k => { dvBy[n + "|" + k] = {...v, title: x.title, channel: x.channel_id, zone: k, checked: 1}; });
+  PG[n] = {img: old && !old.eng ? old.img : engImg(x), sub: [where, (x.genres || [])[0]].filter(Boolean).join(" · "), eng: 1};
+  if (!ENG.item[n] || (src !== "live" && engSrc(ENG.item[n]) === "live")) ENG.item[n] = x;   // 하루표 칸 먼저
+  THEME_OF[n] = engKey(x); if (x.channel_number) ENG.chOf[n] = x.channel_number; if (x.series_key) ENG.sk[n] = x.series_key; return n;
+}
+const engAt = () => ENG.plan && ENG.plan.at ? ENG.plan.at : "";
+const engWhen = (x, i) => `${engSrcName(x) || (i ? "이어서" : x.start <= engAt() ? "지금 방송" : "다음 방송")} · ${engHm(x.start)}`;
+// ZONE 카드 3칸 = 광고(이음새)는 빼고 앞에서부터. LG 채널 칸이 뒤에 있으면 세 번째 칸으로 당겨 보여 줌 (시각은 그대로 표시)
+const engItems = all => { const xs = all.filter(x => engSrc(x) !== "ad"), k = xs.findIndex(x => engSrc(x) === "lg"), pick = k >= 3 ? [xs[0], xs[1], xs[k]] : xs.slice(0, 3);
+  return pick.map((x, i) => [engShort(x.title), engWhen(x, i), !!x.changed]); };
+ENG.span = n => { const x = (ENG.day || []).find(y => engShort(y.title) === n); return x ? `${engHm(x.start)} – ${engHm(x.end)}` : ""; };
+// 오프닝 정보 띠(DAY 4칸) = 지금 보는 방송부터 하루표 4칸
+function engWindow(n) {
+  if (!ENG.day) return; const d = ENG.day.map(x => engShort(x.title));
+  let i = d.findIndex((t, k) => t === n && k >= ENG.now); if (i < 0) i = d.indexOf(n); if (i < 0) return;
+  DAY.splice(0, DAY.length, ...ENG.day.slice(i, i + 4).map(x => [engHm(x.start), engShort(x.title)]));
+}
+// 지금 ZONE 의 취향 더하기·넓히기 = 엔진이 그 ZONE 에 세부 주제를 더해 다시 짠 편성 (07·08·오프닝 '바뀜')
+function engSync() {
+  if (!ENG.plan) return;
+  const z = ZONES[st.zi], e = z && z.eng;
+  for (const d of ["deeper", "wider"]) {
+    const t = e && e[d];
+    CHANGE[d] = !e ? JSON.parse(JSON.stringify(ENG_CHANGE0[d])) : t
+      ? {label: ENG_CHANGE0[d].label, why: t.why, items: t.items.slice(0, 3).map((x, i) => [engShort(x.title), x.changed ? "새롭게 추가" : "그대로 유지", engWhen(x, i)])}
+      : {label: ENG_CHANGE0[d].label, why: "오늘은 더 넣을 방송이 없어 지금 편성 그대로예요.", items: z.items.map(([t, w]) => [t, "그대로 유지", w])};
+  }
+  const m = ENG.plan.mixes.find(x => x.key === NEWZONE.key);
+  if (m && m.items.length) { NEWZONE.items = engItems(m.items); NEWZONE.count = m.items.length; }
+}
+function engApply(p) {
+  ENG.plan = p; ENG.item = {}; ENG.station = Object.fromEntries(p.channels.map(c => [c.channel_id, c.name]));
+  [...p.day, ...p.zones.flatMap(z => [...z.items, ...(z.deeper ? z.deeper.items : []), ...(z.wider ? z.wider.items : [])]),
+    ...p.mixes.flatMap(m => m.items), ...p.channels.flatMap(c => [c.now, c.next].filter(Boolean))].forEach(engLearn);
+  ENG.day = p.day; ENG.now = p.now_index ?? 0;
+  const now = p.day[ENG.now] || p.day[0], d = new Date(p.date + "T00:00:00");
+  ENG.today = `오늘 · ${d.getMonth() + 1}월 ${d.getDate()}일${p.at ? " · 지금 " + engHm(p.at) : ""}`;
+  if (now) engWindow(engShort(now.title));
+  LIST.splice(0, LIST.length, ...p.day.slice(ENG.now, ENG.now + 5).map(x => [engHm(x.start), engShort(x.title)]));
+  ZONES.forEach(z => { const e = p.zones.find(y => y.key === z.key); if (e && e.items.length) { z.items = engItems(e.items); z.eng = e; delete z.sample; } else z.eng = null; });
+  const order = p.themes.map(k => ZONES.findIndex(z => z.key === k)).filter(i => i >= 0);
+  ENG.order = [...order, ...[2, 1, 0, 3].filter(i => !order.includes(i))];
+  const picked = st.genres.map(i => GEN[i][0]).join(", ");
+  ENG.hero = now && {title: engShort(now.title), img: PG[engShort(now.title)].img, api: `${engHm(now.start)} ${engShort(now.title)} (팀 엔진 하루표)`,
+    line: `${PG[engShort(now.title)].sub} · ${picked ? `고르신 ‘${picked}’ 취향으로 짠 오늘 편성이에요` : "오늘 편성이에요"}`};
+  if (!st.added && p.suggest && COPY.mixes[p.suggest]) setNew(p.suggest);   // 09 추천 조합 = 고른 장르로 엔진이 고른 조합
+  engSync();
+}
+const engReq = () => {
+  const q = new URLSearchParams(location.search).get("clock"), d = new Date();
+  return {genres: (st.genres.length ? st.genres : [0]).map(i => GEN[i][0]), series: st.picked.map(t => ENG.series[t]).filter(Boolean),
+    clock: /^\d{2}:\d{2}$/.test(q || "") ? q : `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`};
+};
+const engCache = {};
+function engFetch(req) {   // 같은 취향이면 한 번만 부름 (팀 DB 왕복이 느려서 처음 설정 2단계에 들어갈 때 미리 부름)
+  const k = JSON.stringify([req.genres, req.series]);
+  if (!engCache[k]) engCache[k] = jfetch(`/api/zones/${enc(ZAPI)}/tv/plan`, {method: "POST", body: req}).catch(e => { delete engCache[k]; throw e; });
+  return engCache[k];
+}
+let engTok = 0;
+function engStart(fromSetup) {
+  if (!ZAPI) return;
+  const req = engReq(), tok = ++engTok, autoProg = st.s === "s03" ? st.prog : null, t0 = Date.now();
+  ENG.waiting = true;
+  if (fromSetup) { ENG.seen = []; ENG.watching = null; ENG.ffBase = null; ENG.ffDays = 0; ENG.ffView = null; }
+  if (fromSetup) { say("고르신 취향으로 오늘 편성을 만들고 있어요…"); api(`POST /api/zones/${ZAPI}/tv/plan  ${JSON.stringify(req)} → 팀 엔진 하루표 만드는 중…`); }
+  engFetch(req).then(p => {
+    if (tok !== engTok) return; ENG.waiting = false; engApply(p);
+    if (fromSetup && autoProg && st.s === "s03" && st.prog === autoProg && ENG.hero) { st.prog = ENG.hero.title; st.fromZone = false; st.info = true; }
+    if (fromSetup) { if (/편성을 만들고/.test(st.toast)) st.toast = "";
+      api(`POST /api/zones/${ZAPI}/tv/plan  {genres:[${req.genres.join(", ")}], series:[${req.series.join(", ") || "건너뜀"}], clock:${req.clock}} → 팀 엔진 하루표 ${p.day.length}칸 · ZONE ${p.zones.length}개 · 채널 ${p.channels.length}개 (${((Date.now() - t0) / 1000).toFixed(1)}초, 저장 없음)`); }
+    render();
+  }).catch(e => { if (tok !== engTok) return; ENG.waiting = false;
+    if (fromSetup) { say("편성 서버에 연결하지 못해 예시 편성으로 보여 드려요."); api(`POST …/tv/plan 실패: ${e.message} → 고정 예시`); render(); } });
+}
+// 처음 설정 2단계 후보 = 그날 편성표에 있는 프로그램 (고른 프로그램 → 엔진 첫날 정보 series)
+if (ZAPI) jfetch(`/api/zones/${enc(ZAPI)}/tv/setup`).then(r => {
+  r.genres.forEach(g => { const i = GEN.findIndex(x => x[0] === g.label); if (i < 0 || !g.programs.length) return;
+    BYGEN[i].splice(0, BYGEN[i].length, ...g.programs.map(x => { const n = engShort(x.title); ENG.series[n] = x.series_key; PG[n] ??= {img: engImg(x), sub: g.label, eng: 1}; return [n, engImg(x)]; })); });
+  if (SETUP()) render();
+}).catch(() => {});
+// 화면을 그릴 때마다: 처음 설정을 막 끝냈으면 엔진 하루표로 · 2단계에 들어오면 미리 부르기 · 정보 띠·더하기/넓히기를 지금 상태에 맞춤
+const engDrawBase = render;
+render = function () {
+  const setup = SETUP();
+  if (ENG.wasSetup && !setup) engStart(ENG.last === "s01b" || ENG.last === "s02");   // 바로가기 단추로 건너뛴 땐 방송을 안 바꿈
+  else if (setup && st.s === "s01b" && ENG.last !== "s01b" && ZAPI) engFetch(engReq()).catch(() => {});
+  ENG.wasSetup = setup; ENG.last = st.s;
+  if (ENG.plan && !st.fromZone) engWindow(st.prog);
+  engSync(); engSeen(); engDrawBase();
+  engOsdOnPlay();
+  if (ENG.osd && Date.now() < ENG.osd.until && st.s === "s03") tv.insertAdjacentHTML("beforeend", engOsd(ENG.osd));
+  if (ENG.ffView) tv.insertAdjacentHTML("beforeend", engFfHtml(ENG.ffView));
+};
+const engActBase = act;
+act = function (id) { if (ENG.ffView) return engFfClose(true); engSync(); return engActBase(id); };
+// 채널 ▲▼ · 번호로 틀기 = DB 채널표(번호순)와 그 시각 방송. 왼쪽 위 채널 번호, 오른쪽 위 방송사 (12/10 사용자)
+const engChannels = () => ENG.plan ? ENG.plan.channels.filter(c => c.now) : [];
+function engTune(c, how) {
+  const n = engShort(c.now.title); play(n, false); st.info = true; ENG.ch = c.number; ENG.chProg = n;
+  ENG.osd = {n: c.number, name: c.name, title: n, time: `${engHm(c.now.start)} – ${engHm(c.now.end)}`, next: c.next ? engShort(c.next.title) : "", until: Date.now() + 4000};
+  clearTimeout(ENG.osdT); ENG.osdT = setTimeout(render, 4100); render();
+  api(`${how} → ${c.number}번 ${c.name} ‘${n}’ (DB 채널표 · ${engHm(engAt())} 방송) · 직접 돌린 채널 → 그 시간대 자동 편성 멈춤 (실제 셋톱 전환은 연동 몫)`);
+}
+const engOsd = o => `<div class="panel" style="left:72px;top:56px;width:820px;height:196px;background:#0c0e12"></div>` +
+  T(104, 70, 72, o.head || (o.n ? `CH ${o.n}` : o.name), "b") + T(104, 166, 34, o.title, "b") +
+  T(104, 210, 28, `${o.time}${o.next ? " · 다음 " + o.next : ""}`, "d") +
+  `<div class="panel" style="right:72px;top:56px;width:auto;min-width:240px;height:110px;padding:0 36px;background:#0c0e12;display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:700">${esc(o.lg ? "무료 · 광고" : o.name)}</div>`;
+// 편성표·ZONE 에서 방송이 바뀌어 틀릴 때도 채널 띠: 왼쪽 위 번호(LG 채널이면 'LG 채널'), 오른쪽 위 방송사 (12/10 사용자)
+function engOsdOnPlay() {
+  const cur = st.s === "s03" && !ENG.waiting && ENG.plan ? st.prog : null;
+  if (cur === ENG.osdProg) return; ENG.osdProg = cur;
+  const z = st.fromZone && ZONES[st.zi] && ZONES[st.zi].eng, same = y => engShort(y.title) === cur;
+  const x = cur && ((z && z.items.find(same)) || (ENG.day || []).find(same) || ENG.item[cur]); if (!x || (ENG.osd && ENG.osd.title === cur && Date.now() < ENG.osd.until)) return;
+  const src = engSrc(x), lg = src === "lg";
+  ENG.osd = {n: x.channel_number, name: lg ? engLgName(x) : (ENG.station || {})[x.channel_id] || x.channel_id, title: cur, lg,
+    head: src === "live" ? "" : engSrcName(x), time: `${engHm(x.start)} – ${engHm(x.end)}`, next: "", until: Date.now() + 4000};
+  clearTimeout(ENG.osdT); ENG.osdT = setTimeout(render, 4100);
+  if (src !== "live") api(`ZONE ${engSrcName(x)} 칸 ‘${x.title}’ (${engHm(x.start)}–${engHm(x.end)}) — 팀 ZONE 자동 편성: ${x.reason || x.label}${lg ? " · 무료·광고 방송 = 광고 수익 자리" : ""}`);
+}
+const engSideBase = side;
+side = function (b) {
+  const chs = engChannels();
+  if (!/^ch/.test(b) || !chs.length || SETUP() || st.s === "ad") return engSideBase(b);
+  const d = RC_SIDE[b], n = chs.length;
+  const cur = ENG.chProg === st.prog ? ENG.ch : ENG.chOf[st.prog];   // 지금 보는 방송의 채널 번호에서 위·아래로
+  let i = chs.findIndex(c => c.number === cur);
+  i = i >= 0 ? (i + d + n) % n : d > 0 ? Math.max(0, chs.findIndex(c => c.number > (cur || 0))) : (chs.findLastIndex(c => c.number < (cur || 1e9)) + n) % n;
+  engTune(chs[i], `채널 ${b === "chUp" ? "▲" : "▼"}`);
+};
+// 음성 "7번 틀어줘" (PR 61 의 tune 이 있으면 같은 DB 채널표로). DB 에 없는 번호는 원래 동작
+if (typeof tune === "function") { const engTuneBase = tune;
+  tune = function (num) { const c = engChannels().find(x => x.number === Number(num)); if (!c || SETUP() || st.s === "ad") return engTuneBase(num); engTune(c, "음성 번호"); return true; }; }
+// ── 시연용 빨리 감기 (진행자만: 키보드 Shift+F = 3일 뒤로 · Shift+R = 되돌리기. 리모컨·TV 화면엔 단추 없음) ──
+// 고른 취향 + 시연 중 실제로 튼 방송을 씨앗으로 서버가 가상 시청 기록을 규칙으로 만들고(같은 입력 = 같은 기록, 저장 없음)
+// 팀 엔진·ZONE 취향을 다시 돌림 → 전/후 편성을 나란히 보여 준 뒤 바뀐 편성으로
+ENG.seen = []; ENG.sk = {}; ENG.ffDays = 0;
+// 시연 중 '본 방송' = 8초 넘게 머문 방송 + 빨리 감을 때 보고 있던 방송 (채널을 휙휙 넘긴 건 안 셈)
+const ENG_DWELL_MS = 8000;
+function engSeen() {
+  const cur = st.s === "s03" && !ENG.waiting ? st.prog : null, w = ENG.watching;
+  if (w && w.prog === cur) return;
+  if (w && Date.now() - w.t >= ENG_DWELL_MS && !ENG.seen.includes(w.prog)) ENG.seen.push(w.prog);
+  ENG.watching = cur ? {prog: cur, t: Date.now()} : null;
+}
+function engFastForward() {
+  if (!ZAPI || !ENG.plan) { say("서버로 연 화면에서만 빨리 감을 수 있어요."); render(); return; }
+  if (SETUP()) { say("처음 설정을 마친 뒤에 빨리 감을 수 있어요."); render(); return; }
+  const days = Math.min(7, ENG.ffDays + 3), before = ENG.plan, t0 = Date.now();
+  const now = st.s === "s03" ? [st.prog] : [];
+  const watched = [...new Set([...ENG.seen, ...now].map(n => ENG.sk[n] || ENG.series[n]).filter(Boolean))].slice(-5);
+  const req = {...engReq(), days_after: days, watched};
+  say(`${days}일 뒤로 빨리 감는 중이에요…`); render();
+  jfetch(`/api/zones/${enc(ZAPI)}/tv/plan`, {method: "POST", body: req}).then(p => {
+    ENG.ffBase ??= before; ENG.ffDays = days; ENG.ffView = {before, after: p, days};
+    if (/빨리 감는/.test(st.toast)) st.toast = "";
+    api(`[시연용 빨리 감기] POST …/tv/plan {days_after: ${days}, watched: [${watched.join(", ") || "없음"}]} → 가상 시청 기록 ${p.history.length}개 (저장 없음) → 팀 엔진 다시 (${((Date.now() - t0) / 1000).toFixed(1)}초)`);
+    render();
+  }).catch(e => { say(`빨리 감기 실패: ${e.message}`); render(); });
+}
+function engFfClose(go) {
+  const v = ENG.ffView; ENG.ffView = null; if (!v) return;
+  if (go) { engApply(v.after); st.hist = []; if (ENG.hero) play(ENG.hero.title); say(`${v.days}일 동안 보신 걸 반영한 오늘 편성이에요.`); }
+  render();
+}
+function engFfUndo() {
+  if (!ENG.ffBase) return; ENG.ffView = null; engApply(ENG.ffBase); ENG.ffBase = null; ENG.ffDays = 0;
+  if (!SETUP() && ENG.hero) { st.hist = []; play(ENG.hero.title); }
+  say("빨리 감기 전(처음 설정만 한 편성)으로 되돌렸어요."); api("[시연용 빨리 감기] 되돌리기 → 처음 설정 편성"); render();
+}
+function engFfHtml(v) {   // 불투명 판 위에 전/후 (TV 위 다른 띠가 비치지 않게)
+  return `<div class="shade" style="background:#0b0d12;z-index:5"></div><div class="el" style="left:0;top:0;width:1920px;height:1080px;z-index:6">` + engFfBody(v) + "</div>";
+}
+function engFfBody(v) {
+  const row = (p, n) => p.day.slice(p.now_index ?? 0, (p.now_index ?? 0) + n);
+  const had = new Set(v.before.day.map(x => engShort(x.title)));
+  const zname = p => p.themes.filter(k => ZONES.some(z => z.key === k)).slice(0, 3).map((k, i) => `${i + 1}. ${ZONES.find(z => z.key === k).name.replace(/ ZONE$/, "")}`).join("   ");
+  const top = {}; v.after.history.forEach(h => { const t = top[h.title] ||= {n: 0, m: 0}; t.n++; t.m += h.minutes; });
+  const fav = Object.entries(top).sort((a, b) => b[1].m - a[1].m).slice(0, 3).map(([t, x]) => `${engShort(t)} ${x.n}번`).join(" · ");
+  const col = (x, head, p, mark) => `<div class="panel" style="left:${x}px;top:250px;width:860px;height:520px;background:#262a33"></div>` + T(x + 36, 276, 34, head, "b") +
+    row(p, 5).map((it, i) => { const n = engShort(it.title), y = 350 + i * 80, nu = mark && !had.has(n);
+      return T(x + 36, y, 28, engHm(it.start), "d") + T(x + 150, y, 32, n, nu ? "b" : "") +
+        (nu ? `<div class="pill" style="left:${x + 700}px;top:${y - 2}px;width:110px;height:42px;font-size:24px;background:#f4f5f7;color:#1f4f8f">새로</div>` : ""); }).join("");
+  return T(72, 70, 30, `시연용 빨리 감기 · ${v.days}일 뒤`, "m") +
+    T(72, 120, 46, `${v.days}일 동안 보신 걸 반영해 오늘 편성이 이렇게 바뀌었어요`, "b") +
+    T(72, 190, 28, `자주 보신 방송: ${fav || "-"}`, "d") +
+    col(72, v.before.history.length ? "빨리 감기 전" : "처음 설정만 했을 때", v.before, false) + col(988, `${v.days}일 보신 뒤`, v.after, true) +
+    T(72, 800, 30, `나의 ZONE 순서  전: ${zname(v.before)}`, "d") + T(72, 850, 30, `나의 ZONE 순서  뒤: ${zname(v.after)}`, "b") +
+    T(72, 960, 30, "확인: 바뀐 편성으로 보기 · 뒤로: 닫기 (진행자: Shift+R 되돌리기)", "m");
+}
+const engKeyBase = key;
+key = function (k) {
+  if (!ENG.ffView) return engKeyBase(k);
+  if (k === "Enter") engFfClose(true); else if (k === "Escape" || k === "Home") engFfClose(false);
+};
+addEventListener("keydown", e => {
+  if (!e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === "KeyF") { e.preventDefault(); engFastForward(); } else if (e.code === "KeyR") { e.preventDefault(); engFfUndo(); }
+});
+window.__fastForward = engFastForward; window.__fastForwardUndo = engFfUndo;   // 진행자 콘솔용
+if (!SETUP()) engStart(false);   // 처음 설정 없이 열 때만 기본 취향(요리·음식)으로 미리 불러 둠. 처음 설정 중이면 서버를 그 취향 미리 부르기에 비워 둠 (팀 ZONE 편성이 무거워짐)
 // 조합 이름표
 const COMBOS = Object.entries(COPY.mixes);
 $("copyrows").innerHTML = COMBOS.map(([k, v]) => { const parts = ordered(k), live = parts.every(p => LIVE.includes(p));
@@ -972,6 +1530,7 @@ document.querySelectorAll("[data-combo]").forEach(b => b.addEventListener("click
 // ── 리모컨 연결 지점 (한 곳) ─────────────────────────────────────────────
 // 키보드 · 화면 옆 리모컨 · 폰 리모컨이 모두 같은 key()/VOICE 를 탄다. 폰 리모컨은 이 객체만 부르면 됨.
 //   TVRemote.press("ok")            버튼 하나 (up·down·left·right·ok·back·home·mic·end·volUp·volDown·chUp·chDown 또는 ArrowUp 같은 키 이름)
+//   TVRemote.channel(7)             채널 번호로 바로 (CH 시연 채널표, 음성 "7번 틀어줘")
 //   TVRemote.say("홈 화면 보여줘")   음성 명령 (VOICE 목록 문장. 목록에 없으면 false)
 //   TVRemote.state()                지금 화면·포커스·재생 중 방송 (아래 README 표)
 //   TVRemote.subscribe(fn)          화면이 바뀔 때마다 fn(state) — 폰 화면을 TV 와 맞출 때
@@ -987,10 +1546,11 @@ window.TVRemote = {
     if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape", "Home"].includes(k)) return false;
     key(k); return true;
   },
+  channel(n) { return tune(Number(n)); },
   say(text) { const v = VOICE.find(([t]) => t === text); if (!v) return false; sheet.classList.remove("open"); v[1](); return true; },
   state() {
     return {screen: st.s, screenName: NAMES[st.s] || st.s, focus: foc() || null, focusIndex: st.f, grid: GRID(),
-      program: st.prog, fromZone: st.fromZone, infoShown: st.info, volume: st.vol, channel: (CH.find(c => c[1] === st.prog) || [null])[0], toast: st.toast || null, lastApi: $("api").textContent || null,
+      program: st.prog, fromZone: st.fromZone, infoShown: st.info, volume: st.vol, channel: st.tuned && st.tuned[1] === st.prog ? st.tuned[0] : (CH.find(c => c[2] === st.prog) || [null])[0], toast: st.toast || null, lastApi: $("api").textContent || null,
       voice: VOICE.map(([t]) => t),
       video: st.s === "s03" && curVideo() ? {id: curVideo().id, zone: curVideo().zone, title: curVideo().title, playing: yt.playing, notice: DV.notice} : null};
   },
@@ -998,9 +1558,44 @@ window.TVRemote = {
 };
 const drawOnly = render;
 render = function () { drawOnly(); ytSync(); const s = TVRemote.state(); remoteListeners.forEach(f => f(s)); };
-const fromOutside = m => { if (!m) return; if (m.tvRemote) TVRemote.press(m.tvRemote); if (m.tvSay) TVRemote.say(m.tvSay); };
+// tvVoice = 말하기 시험 화면(voice-test)의 응답 그대로. 'ZONE 틀어줘'(zone_on, theme:<주제>)면 그 ZONE 화면을 엶 (확인 화면에 있는 4개 ZONE)
+const fromVoice = r => { const a = (r.actions || [])[0], k = a && a.intent === "zone_on" && /^theme:(\w+)$/.exec(a.zone_ref || "");
+  if (k && !openZone(k[1]) && !SETUP()) { say(`이 확인 화면에는 아직 없는 ZONE이에요: ‘${a.zone_name || k[1]}’`); render(); } };
+const fromOutside = m => { if (!m) return; if (m.tvRemote) TVRemote.press(m.tvRemote); if (m.tvSay) TVRemote.say(m.tvSay); if (m.tvChannel) TVRemote.channel(m.tvChannel); if (m.tvVoice) fromVoice(m.tvVoice); };
 addEventListener("message", e => fromOutside(e.data));
 if ("BroadcastChannel" in window) new BroadcastChannel("tv-remote").onmessage = e => fromOutside(e.data);
+
+// ── 폰 리모컨 중계 서버 연결 ─────────────────────────────────────────────
+// 받는 것 {"type":"remote.press","data":{"button": ...}} → TVRemote.press(), {tvRemote}·{tvSay}·{tvVoice} → fromOutside (BroadcastChannel 과 같은 모양)
+// 주소: 팀 리모컨 저장소(lgax-team2/remote-controller)의 중계 서버 = 기본 wss://d3gg6c84ek76tu.cloudfront.net/relay (release 와 같음).
+//       로컬에서 그 저장소 중계(pnpm relay, 8787)를 띄웠으면 주소창 ?relay=ws://localhost:8787 . 끊기면 2초 뒤 다시 접속.
+//       (12/10 사용자: 예비 중계 /api/zones/relay 는 쓰지 않음 — 서버 코드는 남겨 두지만 화면이 저절로 붙지 않음)
+const RELAY_Q = new URLSearchParams(location.search);
+const RELAY_URL = RELAY_Q.get("relay") || "wss://d3gg6c84ek76tu.cloudfront.net/relay";
+const RELAY_NAME = {vol_up: "volUp", vol_down: "volDown", ch_up: "chUp", ch_down: "chDown", ai: "mic"};
+const relayBadge = document.createElement("div");
+relayBadge.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9999;padding:4px 10px;border-radius:999px;font:13px/1.4 sans-serif;background:#000c;pointer-events:none";
+document.body.appendChild(relayBadge);
+let relayPhones = null;  // 예비 중계는 붙은 폰 수를 알려 줌
+const relayShow = ok => { relayBadge.textContent = `리모컨 중계: ${ok ? "● 연결됨" : "○ 끊김"}` + (ok && relayPhones != null ? ` · 폰 ${relayPhones}대` : ""); relayBadge.style.color = ok ? "#7ddc7d" : "#ff8a8a"; };
+relayShow(false);
+(function relayConnect() {
+  let ws;
+  try { ws = new WebSocket(RELAY_URL); } catch { setTimeout(relayConnect, 2000); return; }
+  ws.onopen = () => {
+    relayShow(true);
+    ws.send(JSON.stringify({v: 1, type: "ui.ready", ts: new Date().toISOString(), id: crypto.randomUUID(), data: {screen: "tv"}}));
+  };
+  ws.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (!m || typeof m !== "object") return;
+    if (m.type === "relay.peers") { relayPhones = m.data && m.data.remote; relayShow(true); return; }
+    const b = m.type === "remote.press" && m.data && m.data.button;
+    if (typeof b === "string") TVRemote.press(RELAY_NAME[b] || b);
+    else fromOutside(m);
+  };
+  ws.onclose = () => { relayPhones = null; relayShow(false); setTimeout(relayConnect, 2000); };  // 오류 뒤에도 onclose 가 오므로 재접속은 여기서만
+})();
 }
 </script>
 </body>

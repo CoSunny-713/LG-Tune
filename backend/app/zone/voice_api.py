@@ -38,6 +38,11 @@ Intent = Literal[
     "channel",
     "home",
     "screen_back",
+    "next_program",
+    "other_now",
+    "zone_side",
+    "save",
+    "share",
 ]
 # 뜻 → 폰 리모컨 버튼 (확인 화면 TVRemote.press 값). 버튼과 같은 길로 실행
 PRESS = {
@@ -57,6 +62,9 @@ SCREEN = {
     "go_back": "s03",
     "where": "s10",
     "recipe": "s11",
+    "next_program": "s03",
+    "other_now": "s03",
+    "zone_side": "s03",
 }
 
 
@@ -64,8 +72,13 @@ class VoiceAction(BaseModel):
     intent: Intent
     zone_ref: str | None = Field(default=None, description="zone_on 일 때 틀 ZONE (theme:trot | zone:3)")
     zone_name: str | None = None
-    value: Literal["on", "off", "up", "down"] | None = Field(
-        default=None, description="caption 켜기·끄기(on|off), volume·channel 올리기·내리기(up|down)"
+    value: Literal["on", "off", "up", "down", "set"] | None = Field(
+        default=None,
+        description="caption 켜기·끄기(on|off), volume·channel 올리기·내리기(up|down), channel 번호로(set)",
+    )
+    number: int | None = Field(
+        default=None,
+        description="channel set 일 때 채널 번호 (app/zone/channels.py 시연 채널표, 확인 화면 tvChannel)",
     )
     press: str | None = Field(
         default=None,
@@ -76,6 +89,10 @@ class VoiceAction(BaseModel):
     )
     screen: str | None = Field(default=None, description="확인 화면에서 갈 화면 id (없으면 그대로)")
     api: str | None = Field(default=None, description="화면이 이어서 부를 우리 API (없으면 화면 안에서 처리)")
+    group: str | None = Field(
+        default=None,
+        description="목적 5묶음 (틀기·바꾸기 · 이 방송 더 알기 · 내 편성 맞추기 · TV 조작 · 도움). 안내·온보딩용",
+    )
 
 
 class VoiceRequest(BaseModel):
@@ -132,16 +149,19 @@ def _out(a: voice.Action, senior_id: str, zone_ref: str | None, day: str | None)
         value=a.value,
         press=PRESS.get((a.intent, a.value)),
         count=a.count,
+        number=a.number,
         screen=SCREEN.get(a.intent),
         api=api,
+        group=voice.GROUP.get(a.intent),
     )
 
 
 def _same(a: voice.Action, b: voice.Action) -> bool:
-    return (a.intent, a.zone.ref if a.zone else None, a.value) == (
+    return (a.intent, a.zone.ref if a.zone else None, a.value, a.topic) == (
         b.intent,
         b.zone.ref if b.zone else None,
         b.value,
+        b.topic,
     )
 
 
@@ -162,7 +182,12 @@ async def _answer(
     if req.pending:
         zone = next((z for z in zones if z.ref == req.pending.zone_ref), None)
         pending = voice.Action(
-            req.pending.intent, zone=zone, value=req.pending.value, sure=False, count=req.pending.count
+            req.pending.intent,
+            zone=zone,
+            value=req.pending.value,
+            sure=False,
+            count=req.pending.count,
+            number=req.pending.number,
         )
     llm = None if settings.profile == "test" or settings.llm_provider == "fake" else make_llm(settings)
     p = await voice.understand(
@@ -261,3 +286,9 @@ def _with_videos(name: str) -> str:
 def video_check_page(senior_id: str) -> HTMLResponse:
     """시연용 대체 영상 점검 화면: 목록의 영상을 유튜브에서 하나씩 틀어 보고 막힌 영상을 찾음 (localhost 라 재생됨)."""
     return HTMLResponse(_with_videos("video-check.html"))
+
+
+@router.get("/{senior_id}/voice/remote", response_class=HTMLResponse, include_in_schema=False)
+def voice_remote_page(senior_id: str) -> HTMLResponse:
+    """폰 리모컨 시험 화면: 같은 서버 예비 중계(/api/zones/relay)로 TV 확인 화면(/voice/tv)에 버튼을 보냄. 다른 기기(폰)에서도 됨."""
+    return HTMLResponse((_PREVIEW / "remote.html").read_text(encoding="utf-8"))
