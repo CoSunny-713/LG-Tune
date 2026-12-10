@@ -369,7 +369,7 @@ function GRID() {
     case "s07": return st.s07p ? [["p7"]] : [st.auto ? ["keep", "skip7"] : ["keep"], ["deeper", "wider"]];
     case "s08": return [["undo", "apply"]];
     case "s09": return [["later", "add"]];
-    case "s10": return st.mp && st.mp.preview ? [["pclose"]] : MP_BARE() ? [["close"], ["adv"]] : [["save", "kakao", "close"], ["adv"]];
+    case "s10": return st.mp && st.mp.preview ? [["pclose"]] : MP_BARE() ? [["close"], ["adv"]] : [["kakao", "save"], ["adv"]];
     case "fx": return fxGrid();
     case "s11": return [["make", "skip"]];
     case "s12": return [["o0", "o1", "o2"]];
@@ -693,17 +693,18 @@ function recipeNow(share) {
   const t = THEME_OF[st.prog] === "food" ? st.prog : "한국인의 밥상";
   openFx("food", [t], share ? v => { if (v.share) { fxShare(v); render(); } } : null);
 }
+const MPMIC = `<svg class="el" style="left:1082px;top:387px" width="20" height="28" viewBox="1082 387 20 28"><path d="M1092 387.8C1090.64 387.8 1089.28 388.354 1088.32 389.307L1088.31 389.311C1087.48 390.141 1087.06 391.123 1086.9 392.354L1086.9 392.361C1086.82 392.944 1086.8 393.622 1086.8 394.6V398.4C1086.8 399.378 1086.82 400.056 1086.9 400.639L1086.9 400.646C1087.06 401.877 1087.48 402.859 1088.31 403.689L1088.32 403.693C1089.28 404.646 1090.64 405.2 1092 405.2C1093.37 405.2 1094.71 404.654 1095.68 403.693L1095.69 403.689C1096.52 402.859 1096.95 401.855 1097.11 400.65L1097.11 400.632C1097.18 400.092 1097.2 399.423 1097.2 398.4V394.6C1097.2 393.577 1097.18 392.908 1097.11 392.368L1097.11 392.35C1096.95 391.145 1096.52 390.141 1095.69 389.311L1095.68 389.307C1094.71 388.346 1093.37 387.8 1092 387.8ZM1089.28 392.667C1089.39 391.853 1089.62 391.396 1090.01 391.011C1090.51 390.509 1091.27 390.2 1092 390.2C1092.74 390.2 1093.48 390.501 1093.99 391.011C1094.38 391.396 1094.62 391.877 1094.73 392.665C1094.78 393.052 1094.8 393.599 1094.8 394.6V398.4C1094.8 399.401 1094.78 399.948 1094.73 400.335C1094.62 401.123 1094.38 401.604 1093.99 401.989C1093.48 402.499 1092.74 402.8 1092 402.8C1091.27 402.8 1090.51 402.491 1090.01 401.989C1089.62 401.604 1089.39 401.147 1089.28 400.333C1089.22 399.909 1089.2 399.356 1089.2 398.4V394.6C1089.2 393.644 1089.22 393.091 1089.28 392.667Z" fill-rule="evenodd" fill="#fff"/><path d="M1084.53 398C1084.53 397.337 1084 396.8 1083.33 396.8C1082.67 396.8 1082.13 397.337 1082.13 398V400C1082.13 405.043 1085.92 409.202 1090.8 409.794V411.799H1086.67C1086 411.799 1085.47 412.337 1085.47 412.999C1085.47 413.662 1086 414.199 1086.67 414.199H1097.33C1098 414.199 1098.53 413.662 1098.53 412.999C1098.53 412.337 1098 411.799 1097.33 411.799H1093.2V409.794C1098.08 409.202 1101.87 405.043 1101.87 400V398C1101.87 397.337 1101.33 396.8 1100.67 396.8C1100 396.8 1099.47 397.337 1099.47 398V400C1099.47 404.113 1096.14 407.449 1092.03 407.467C1092.02 407.466 1092.01 407.466 1092 407.466C1091.99 407.466 1091.98 407.466 1091.97 407.467C1087.86 407.449 1084.53 404.113 1084.53 400V398Z" fill="#fff"/></svg>`;
+// 피그마 07: 굵은 답 32px 두 줄(기준선 513·555) + 설명 26px 세 줄(610·649·688), 폭 684
 function mpAnswer() {
   const p = mpPlace(), d = mpDish(), e = st.mp && st.mp.ep;
-  if (!ZAPI) return T(1050, 462, 31, "이탈리아 남부 아말피 해안의", "b") + T(1050, 508, 31, "포지타노로 알려진 마을입니다.", "b") + T(1050, 566, 24, "서버 없이 연 화면이라 고정 예시예요.", "d");
-  if (!e) return T(1050, 462, 31, "무슨 방송인지 찾는 중이에요…", "b");
-  const para = (y, txt, size = 31, cls = "b") => `<div class="el t ${cls}" style="left:1050px;top:${y}px;width:760px;font-size:${size}px;line-height:1.4;white-space:normal">${esc(txt)}</div>`;
-  if (!p && !d) return para(462, e.say);   // 곳·음식 없음 = 무슨 방송인지 한 문단 (+ 없다고)
-  const a = e.about, L = (y, px, txt, cls) => TX(1050, y, 760, px, txt, cls, 1);
-  const head = a ? L(456, 28, `${mpHead(e)}${a.genre ? " · " + a.genre : ""}`, "m") : "";
-  if (d) return head + L(512, 31, `오늘 방송 음식: ${(e.dishes || []).slice(0, 2).map(x => x.name).join(" · ")}`, "b") + L(566, 28, "몇 인분으로 정리해 드릴까요?", "d");
-  return head + L(512, 31, `나온 곳: ${p.name}`, "b") + L(562, 28, [p.region, p.kind].filter(Boolean).join(" · "), "m") +
-    L(610, 28, (p.note || `‘${e.title}’ ${e.air_date} 방송`) + (e.places.length > 1 ? ` (외 ${e.places.length - 1}곳)` : ""), "d");
+  const A = (hd, dt) => FW(1036, 513, 684, 32, hd, "#fff", 600, 2, 42) + (dt ? FW(1036, 610, 684, 26, dt, "#C8C8C8", 400, 3, 39) : "");
+  if (!ZAPI) return A("이탈리아 남부 아말피 해안의 포지타노로 알려진 마을입니다.") + ["포지타노는 이탈리아 아말피 해안의 대표적인 관광지예요.", "절벽을 따라 형성된 마을과 좁은 골목길, 아름다운 해변으로 유명하며", "세계 각지에서 많은 여행객이 찾아옵니다."].map((t, i) => FT(1036, 610 + i * 39, 26, t, "#C8C8C8")).join("");
+  if (!e) return A("무슨 방송인지 찾는 중이에요…");
+  const hd = mpHead(e) + (e.about && e.about.genre ? " · " + e.about.genre : "");
+  if (!p && !d) { const t = String(e.say || ""), k = t.search(/[.?!요]\s/); return k > 0 ? A(t.slice(0, k + 1), t.slice(k + 2)) : A(t); }
+  if (d) return A(`오늘 방송 음식은 ${(e.dishes || []).slice(0, 2).map(x => x.name).join(" · ")}이에요.`, [hd, "몇 인분으로 정리해 드릴까요?"].filter(Boolean).join(" "));
+  return A(`${[p.region, p.kind].filter(Boolean).join(" ")} ‘${p.name}’로 알려진 곳입니다.`.replace(/^ /, ""),
+    [p.note || `‘${e.title}’ ${e.air_date} 방송에 나왔어요.`, e.places.length > 1 ? `이 방송에 나온 곳이 ${e.places.length - 1}곳 더 있어요.` : "", hd].filter(Boolean).join(" "));
 }
 async function mpSave(share) {
   const p = mpPlace(), e = st.mp && st.mp.ep;
@@ -1177,18 +1178,17 @@ function render() {
         `<div class="shade" style="right:auto;width:800px;opacity:.7;background:linear-gradient(90deg,#08090B,rgba(8,9,11,.96) 36%,rgba(8,9,11,.43) 68%,rgba(8,9,11,.04))"></div>` + playPanel() +
         (CHANGED() ? FB("undo3", 1180, 511, 200, 55, "↺ 되돌리기") : "") + FB("more3", 1400, 511, 240, 55, "✦ 이 방송 더 보기") + FB("mp3", 1660, 511, 180, 55, "My Point");
     } else {
-      h += `<div class="shade" style="background:linear-gradient(90deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.6))"></div>` + T(72, 60, 34, "LG 테레비:ZONE", "b") +
-        `<div class="panel" style="left:1010px;top:160px;width:840px;height:760px;background:rgba(20,22,27,.94)"></div>` +
-        T(1050, 196, 40, "My Point", "b") + T(1050, 266, 23, "리모컨 마이크로 질문했어요", "d") +
-        `<div class="panel" style="left:1050px;top:340px;width:520px;height:80px;background:#33373f"></div>` + `<div class="el" style="left:1086px;top:362px"><svg width="26" height="30" viewBox="0 0 26 30" style="vertical-align:-4px"><rect x="8" y="1" width="10" height="18" rx="5" fill="#f4f5f7"/><path d="M3 14a10 10 0 0 0 20 0" stroke="#f4f5f7" stroke-width="2.5" fill="none"/><line x1="13" y1="24" x2="13" y2="29" stroke="#f4f5f7" stroke-width="2.5"/></svg></div>` + T(1136, 360, 29, (st.mp && st.mp.q) || (mpDish() ? "이 음식은 뭐예요?" : mpPlace() ? "저 마을은 어디예요?" : "지금 보는 건 뭐예요?"), "m") +
-        mpAnswer() +
-        (MP_BARE() ? B("close", 1050, 740, 150, 76, "닫기") :   // 곳·음식이 없으면 저장·보내기 버튼 없이 닫기만
-        (mpDish() ? B("save", 1050, 740, 230, 76, "레시피 정리") : B("save", 1050, 740, 230, 76, st.saved ? "저장했어요" : "저장하기", false, !!(st.mp && st.mp.ep && !mpPlace()))) + B("kakao", 1300, 740, 340, 76, "내 폰으로 보내기") + B("close", 1660, 740, 150, 76, "닫기")) +
-        `<div class="el t d f${foc() === "adv" ? " on" : ""}" data-id="adv" style="left:1050px;top:846px;font-size:28px;padding:4px 10px;border-radius:10px;cursor:pointer">${progZone() >= 0 ? esc(ZONES[progZone()].name) + " 들어가기 ›" : mpDish() ? "레시피·장보기 더 보기 ›" : "가고 싶은 곳 지도 보기 ›"}</div>` +
-        T(72, 990, 24, "기본 정보 질문과 간단한 저장은 무료로 이용합니다.", "d");
+      // 피그마 07 My Point 무료 질문 답변: 방송 그림 + 검정 20% · 오른쪽 판 844×789
+      const qz = (st.mp && st.mp.q) || (mpDish() ? "이 음식은 뭐예요?" : mpPlace() || !ZAPI ? "저 마을은 어디예요?" : "지금 보는 건 뭐예요?"), zi = progZone();
+      h += `<div class="shade" style="background:rgba(0,0,0,.2)"></div>` + RB(956, 146, 844, 789, 24, "#313131") +
+        FT(1036, 258, 40, "My Point", "#fff", 600) + FT(1036, 311, 26, "리모컨 마이크로 편하게 질문하세요.", "#C8C8C8") +
+        RB(1036, 361, 684, 80, 20, "#454545") + MPMIC + FE(1124, 411, 580, 28, qz) + mpAnswer() +
+        (MP_BARE() ? FB("close", 1389, 754, 331, 55, "닫기", "pri") :
+          FB("kakao", 1036.5, 754.5, 332, 54, "나에게 보내기") +
+          FB("save", 1389, 754, 331, 55, mpDish() ? "레시피 정리" : st.saved ? "저장했어요" : "정보 저장하기", "pri", 18, !!(st.mp && st.mp.ep && !mpPlace() && !mpDish()))) +
+        FE(1036, 855, 540, 20, zi >= 0 ? `‘${zname(ZONES[zi])}’에서 이 방송과 이어지는 기능을 만나요.` : mpDish() ? "AI로 레시피와 장보기 목록을 정리해드려요." : "AI로 손쉽게 나만의 여행 일정을 만들어드려요.", "#C8C8C8") +
+        `<div class="el f${foc() === "adv" ? " on" : ""}" data-id="adv" style="left:1590px;top:${(855 - 20 * .95 - 6).toFixed(1)}px;width:130px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:flex-end;font-size:20px;font-weight:600;color:#fff;cursor:pointer">AI 맞춤 서비스</div>`;
       FOC.push("adv");
-      const mp = mpPlace();
-      if (mp && mp.lat != null && !(st.mp && st.mp.preview)) h += mapBox(72, 200, 880, 560, [mp]);
       if (st.mp && st.mp.preview) h += sharePreview(st.mp.share);
     }
   } else if (s === "fx") {
@@ -1425,7 +1425,7 @@ function act(id) {
     if (id === "add") { st.added = true; st.zone = "new"; go("s06"); say(`‘${NEWZONE.name}’을(를) 나의 ZONE에 추가했어요.`); api(`POST /api/zones/{senior_id}/mix  {key: ${NEWZONE.key}} → 201 ZoneCard (이름·소개는 copy.json)`); }
     else { HOME_F(); say("알겠어요. 다음에 다시 알려 드릴게요."); }
   } else if (s === "s10") {
-    if (id === "pclose") { st.mp.preview = false; st.f = 1; }
+    if (id === "pclose") { st.mp.preview = false; st.f = 0; }
     else if (id === "save" && mpDish()) { recipeNow(); return; }
     else if (id === "kakao" && mpDish()) { recipeNow(true); return; }
     else if (id === "save") { mpSave(false); return; }
@@ -1436,7 +1436,7 @@ function act(id) {
       api(`My Point → GET /api/zones/{senior_id}/theme:${ZONES[st.zi].key}?at=… → ZONE 화면 (뒤로 = My Point)`); }
     else if (mpDish()) { openFx("food", [st.prog]); return; }
     else { openFx("travel", [st.prog], () => fxRun(() => fxSaved(""))); return; }   // 12/9: 여행 플래너(옛 11~13) 대신 가고 싶은 곳 지도
-  } else if (s === "s11") { if (id === "make") { go("s12"); api("GET /api/schedules/{id}/premium/pass?at=…  → 이용권 0장이면 이 화면"); } else { st.s = "s10"; st.f = 3; } }
+  } else if (s === "s11") { if (id === "make") { go("s12"); api("GET /api/schedules/{id}/premium/pass?at=…  → 이용권 0장이면 이 화면"); } else { st.s = "s10"; st.f = GRID().flat().indexOf("adv"); } }
   else if (s === "s12") {
     const how = {o0: "ad", o1: "buy", o2: "subscribe"}[id];
     api(`POST /api/schedules/{id}/premium/pass?at=…  {"how":"${how}"} → 이용권 장부(가짜 결제) → POST …/zones/my/cat:travel/premium (구독이 아니면 1장 씀)`);
@@ -1451,7 +1451,7 @@ function back() {
   const s = st.s; st.toast = "";
   if (s === "s03") { if (st.info) st.info = false; else st.s = backTo(); }
   else if (s === "s01" || s === "ad") {}
-  else if (s === "s10") { if (st.mp && st.mp.preview) { st.mp.preview = false; st.f = 1; render(); return; } st.s = "s03"; }
+  else if (s === "s10") { if (st.mp && st.mp.preview) { st.mp.preview = false; st.f = 0; render(); return; } st.s = "s03"; }
   else if (s === "fx") { if (st.fx.preview) { st.fx.preview = false; st.f = 0; render(); return; } st.s = st.hist.pop() || "s06"; }
   else if (s === "s04") st.s = "s03";
   else if (s === "s06" && ["s03", "s10"].includes(st.hist[st.hist.length - 1])) st.s = st.hist.pop();   // 방송 중 사이드바·My Point 에서 들어온 ZONE
