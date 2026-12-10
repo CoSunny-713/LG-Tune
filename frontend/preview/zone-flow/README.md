@@ -28,7 +28,14 @@ tvWindow.postMessage({ tvSay: "홈 화면 보여줘" }, "*");      // 음성
 tvWindow.postMessage({ tvChannel: 7 }, "*");                 // 채널 번호
 new BroadcastChannel("tv-remote").postMessage({ tvRemote: "down" });  // 같은 브라우저 다른 탭
 ```
-진짜 휴대폰은 다른 기기라서 **폰 → (서버 중계: WebSocket 등) → TV 페이지에서 `TVRemote.press()`** 순서가 필요하다. 중계 = **팀 리모컨 저장소 [lgax-team2/remote-controller](https://github.com/lgax-team2/remote-controller)** 의 중계 서버만 씀(12/10 사용자). TV 화면 기본 주소 `wss://d3gg6c84ek76tu.cloudfront.net/relay`(release 와 같음). 로컬에서 그 저장소 `pnpm relay`(8787)를 띄웠으면 TV 주소 끝에 `?relay=ws://localhost:8787`, 폰 리모컨 앱은 `?server=ws://<PC IP>:8787`. 받는 모양은 팀원 앱의 `{"type":"remote.press","data":{"button"}}`. 우리 예비 중계(`/api/zones/relay`, `/voice/remote`)는 서버 코드만 남고 화면이 저절로 붙지 않음. 말하기 시험(`/voice/test`)은 같은 브라우저 TV 로만(BroadcastChannel).
+진짜 휴대폰은 다른 기기라서 **폰 → (서버 중계: WebSocket) → TV 페이지에서 `TVRemote.press()`** 순서가 필요하다. **12/10 사용자: 중계 두 개를 TV 가 같이 들음** (화면 왼쪽 아래 배지 `리모컨 중계: 팀 ● · 말하기 ● 폰 n대 · 방 demo`).
+
+| | 중계 | 폰 리모컨 | 되는 것 |
+|---|---|---|---|
+| 팀 | 팀원 저장소 [lgax-team2/remote-controller](https://github.com/lgax-team2/remote-controller) 중계 `wss://d3gg6c84ek76tu.cloudfront.net/relay` (로컬 `pnpm relay` 면 TV 주소에 `?relay=ws://localhost:8787`) | https://remote-controller-chi.vercel.app | 버튼만 |
+| 말하기 | 우리 백엔드 안 중계 `/api/zones/relay?room=…&role=tv` (백엔드가 화면을 내줬으면 같은 주소, Vercel 이면 cloudfront). 방 = TV·폰 둘 다 `?room=` (기본 `demo`), 부스 TV 끼리 안 섞임. `?zrelay=off` 면 안 붙음 | Vercel `/preview/phone/index.html?room=…` (= `remote-controller/` 를 `pnpm remote:pages` 로 빌드해 `preview/phone/` 에 넣은 것. 리모컨 코드를 바꾸면 다시 빌드해서 같이 커밋) | 버튼 + 말하기 |
+
+받는 모양 `{"type":"remote.press","data":{"button"}}`·`{"type":"voice.text",…}`. 말하기 시험(`/voice/test`)은 같은 브라우저 TV 로만(BroadcastChannel).
 
 
 키보드: 방향키 · Enter(확인) · Esc(뒤로) · H(홈) · M(마이크). webOS 리모컨 '뒤로'(keyCode 461)도 뒤로.
@@ -56,21 +63,22 @@ new BroadcastChannel("tv-remote").postMessage({ tvRemote: "down" });  // 같은 
 
 | 화면 | 포커스 칸 (`grid`) | 확인 | 뒤로 | 실제 API (이 브랜치) |
 | --- | --- | --- | --- | --- |
-| s01 장르 고르기 (필수) | `g0`~`g7` (4개씩 2줄) · `next` | 장르 켜기/끄기 · 다음(1개 이상) | 없음 | 관심사 저장 API 아직 없음 |
-| s01b 최근 본 프로그램 | `sq` 검색칸 (찾은 목록이면 + `sall` 전체 목록) · `p0`~ (4개씩, 최대 32개, 화면엔 2줄 · 포커스 줄 따라 넘어감) · `skip` `next` | 고르기 · 검색칸 확인 = 글자 입력(PC 키보드, Enter = 찾고 첫 카드로) · 말 = 찾기("동물농장", "임영웅 나오는 거" · "다 골랐어" · "건너뛰기" · "전체 목록") · 건너뛰기 → 03 · 내 방송국 만들기 → 03 | 찾은 목록이면 전체 목록, 아니면 s01 | 〃 |
+| s00 이지 TV 홈 (피그마 01, 12/11 처음 화면) | `ez0`~`ez4` (위 타일 줄) · `ey0`~`ey4` (아래 앱 줄) | `ez0` ‘테레비:ZONE’ → 처음 설정(s01), 설정 끝났으면 03. 다른 타일은 안내 한 줄만 | 없음 | 없음 |
+| s01 장르 고르기 (필수) | `g0`~`g7` (4개씩 2줄) · `next` | 장르 켜기/끄기 · 다음(1개 이상) | s00 | 관심사 저장 API 아직 없음 |
+| s01b 최근 본 프로그램 | 위 `skip` `next` (찾은 목록이면 앞에 `sall` 전체 목록) · `p0`~ (4개씩, 최대 32개, 화면엔 피그마 자리 2줄 · 포커스 줄 따라 넘어감) · 맨 아래 `sq` 말로 찾기 칸 | 고르기 · 검색칸 확인 = 글자 입력(PC 키보드, Enter = 찾고 첫 카드로) · 말 = 찾기("동물농장", "임영웅 나오는 거" · "다 골랐어" · "건너뛰기" · "전체 목록") · 건너뛰기 → 03 · 다음 → 03 | 찾은 목록이면 전체 목록, 아니면 s01 | 〃 |
 | s02 플랫폼 | (흐름에서 빠짐, 12/10 사용자. 코드는 남김) | | | |
-| s03 자동 재생 | 정보 띠가 보일 때 `more3` `mp3` (오늘 취향을 고른 ZONE 방송 중이면 앞에 `undo3`) | 정보 띠가 숨어 있으면 아무 키나 → 띠만(버튼 안 골라짐). 띠가 막 떴을 때(방송이 바뀌어 새로 떴을 때도)는 아무 버튼도 안 골라져 있음 → 방향키 = `more3` 부터 고름, 아무것도 안 고른 채 확인 = 띠 닫기, 확인 두 번 빠르게 = ZONE 사이드바 (12/10 사용자). `more3` 이 방송 더 보기 → fx(지금 방송 주제 칸, 그 방송 이름으로) · `mp3` My Point → s10 · `undo3` 되돌리기 | 정보 띠가 보이면 숨기기, 숨어 있으면 온 화면으로: ZONE 방송 → s06 그 ZONE · 편성표에서 튼 방송 → s05 · 그 밖(처음 설정 뒤 자동 재생·홈에서 시청) → s04 (12/10) | 평소 `GET /api/schedules/{senior_id}` (팀 하루표). ZONE 방송 중이면 띠에 그 ZONE 편성 `GET /api/zones/{senior_id}/{ref}` — `items[].changed` 칸은 색 + '바뀜' 글자, 되돌리기 `POST …/taste/undo` (되돌리기 자리는 추천안, 확정 전) |
-| s04 홈 | `nz` `nt` `nmic` · `watch` `sched` · `all` · ZONE 타일 `z2`(오늘 뭐 먹지?) `z1`(훌쩍 떠나고 싶은 오후) `z0`(그 시절 우리가 사랑한 방송) `z3`(주말에 뭐 배워볼까?) (조합 ZONE 더하면 `znew` 맨 앞) · `resume` | ZONE 탐색 · 내 취향 관리 · 지금 시청 · 편성표 · 추천 ZONE · ZONE 열기 · 이어보기 | s03 | `GET /api/zones/{senior_id}?at=` |
-| s05 전체 편성표 | `watch` · `l0`~`l4` | 그 방송 재생 → 03 | s04 | `GET /api/schedules/{senior_id}` |
+| s03 자동 재생 | 정보 띠가 보일 때 `more3` `mp3` (오늘 취향을 고른 ZONE 방송 중이면 앞에 `undo3`) | 정보 띠가 숨어 있으면 아무 키나 → 띠만(버튼 안 골라짐). 띠는 가만히 두면 5초(버튼을 골랐으면 마지막 키 뒤 10초) 뒤 저절로 숨음. 화면 아래 안내 글(토스트)도 5초 뒤 저절로 사라짐(‘…’로 끝나는 진행 중 글은 일이 끝날 때). 시연용 대체 영상(유튜브) 자막은 기본 끔, “자막 켜줘/꺼줘”로 켜고 끔. 채널을 바꿔 영상을 불러오는 동안은 그림 대신 검은 화면 + 채널 띠(8초 지나도 영상이 안 나오면 그림). 띠가 막 떴을 때(방송이 바뀌어 새로 떴을 때도)는 아무 버튼도 안 골라져 있음 → 방향키 = `more3` 부터 고름, 아무것도 안 고른 채 확인 = 띠 닫기, 확인 두 번 빠르게 = ZONE 사이드바 (12/10 사용자). `more3` 이 방송 더 보기 → fx(지금 방송 주제 칸, 그 방송 이름으로) · `mp3` My Point → s10 · `undo3` 되돌리기 | 정보 띠가 보이면 숨기기, 숨어 있으면 온 화면으로: ZONE 방송 → s06 그 ZONE · 편성표에서 튼 방송 → s05 · 그 밖(처음 설정 뒤 자동 재생·홈에서 시청) → s04 (12/10) | 평소 `GET /api/schedules/{senior_id}` (팀 하루표). ZONE 방송 중이면 띠에 그 ZONE 편성 `GET /api/zones/{senior_id}/{ref}` — `items[].changed` 칸은 색 + '바뀜' 글자, 되돌리기 `POST …/taste/undo` (되돌리기 자리는 추천안, 확정 전) |
+| s04 홈 (피그마 03) | `nmic` · `watch` `sched` · `all` · ZONE 칸 `z2`(금강산도 식후경) `z1`(리모컨 들고 세계 일주) `z0`(추억의 테레비 극장) `z3`(어디 나도 한번 해볼까!) `z4`(말은 못 해도 다 아는 녀석들) — 앞줄 5개, 4칸 보이고 5번째로 가면 줄이 밀림 (조합 ZONE 더하면 `znew` 맨 앞) · `resume` | 말로 찾기 · 지금 시청 · 편성표 · 추천 ZONE · ZONE 열기 · 이어보기 | s03 | `GET /api/zones/{senior_id}?at=` |
+| s05 오늘의 편성표 (피그마 06 틀) | `watch` · `l1`~`l4` | 지금 방송 시청 · 그 방송 재생 → 03 | s04 | `GET /api/schedules/{senior_id}` |
 | s06 ZONE | `start` `fork` `more` · `c0`~ (요리 ZONE 은 `more` 없음, 12/10 사용자) | ZONE 방송 시작 · 취향 더하기·넓히기 · 이 ZONE 기능 → fx · 그 방송 재생 | s04 | `GET /api/zones/{senior_id}/{ref}?at=` |
 | fx ZONE 기능 | `t0`~`t6` (기능 칸) · `c0`~ (장소 카드, 확인 = 담기) · `a0`~ (결과에 딸린 동작) · `lg` `share` `close` (미리 보기 중엔 `pclose`) | 기능 바꾸기 · 장소 담기 · 다음 순서·다른 음식·인원수·지우기·다른 방송 · LG 연동 미리 보기(Travel+·My Page) · LG 버디(가족 카카오톡) 문구 미리 보기 · 닫기 | 미리 보기 닫기, 아니면 s06 | 아래 '확인 화면이 부르는 ZONE 기능 API' |
-| s07 취향 더하기·넓히기 | `deeper` `wider` · `keep` (저절로 떴을 땐 + `skip7`) | 고르기 → 03 (다음 ZONE 방송, 띠에 바뀐 칸) · 그대로 · 건너뛰기 | 저절로 떴으면 건너뛰기와 같음, 아니면 s06 | 띄울지 `GET …/{ref}/taste/ask?program_id=&watched_min=` → `countdown_sec`(30) 동안 건너뛰기 버튼이 차오르고 다 차면 `POST …/taste {direction:"skip"}`. 고르기 `POST …/taste {direction}` |
+| s07 취향 더하기·넓히기 (피그마 05·05.1) | `keep`(기존 편성으로 보기) (저절로 떴을 땐 + `skip7`) · `deeper` `wider` (들어오면 `deeper`) | 고르기 → 재생 패널 3.5초 → 03 (다음 ZONE 방송, 띠에 바뀐 칸) · 그대로 · 건너뛰기 | 저절로 떴으면 건너뛰기와 같음, 아니면 s06 | 띄울지 `GET …/{ref}/taste/ask?program_id=&watched_min=` → `countdown_sec`(30) 동안 건너뛰기 버튼 아래 바가 차오르고 다 차면 `POST …/taste {direction:"skip"}`. 고르기 `POST …/taste {direction}` |
 | s08 바뀐 편성 확인 | (흐름에서 빠짐, 12/8 밤) | 바뀐 칸은 03 띠에서 보여 줌 | | |
-| s09 추천 ZONE | `add` `later` | 내 ZONE 에 추가 → 06 · 나중에 → 04 | s04 | `POST /api/zones/{senior_id}/mix` · `…/mix/reject` |
-| s10 My Point (`adv` = 그 방송의 ZONE 들어가기 → 06. ZONE 없는 방송이면 레시피·가고 싶은 곳 지도 → fx) | `save` `kakao` `close` · `adv` (미리 보기 중엔 `pclose`) | 장소면 왼쪽에 지도 + 저장하기 · 카카오톡으로 보내기(보낼 문구 미리 보기). 요리 방송이면 `save` = 레시피 정리, `kakao` = 장보기 문구 미리 보기 · 닫기 · 고급 기능 → 11 | 미리 보기 닫기, 아니면 s03 | 들어올 때 엔진 실시간 칸이면 `GET …/features/where?program_id=<그 칸, 채널로 튼 방송이면 그 채널의 지금 방송>`, 확인 화면 예시 방송이면 `?title=&theme=<그 방송 주제>`, LG 채널·유튜브 칸은 서버 안 부름(화면 정보로 '지금 보시는 건 …'). 첫 줄 = 무슨 방송인지(`about`), 곳·음식이 없으면 그 한 문단 + 닫기만 (12/10 '저게 뭐야?') · 저장 `POST …/features/places {name, program_id}` · 카카오톡 `GET …/features/places` 의 `share_text` (실제 전송 없음) |
+| s09 추천 ZONE (피그마 06) | `later` `add` (들어오면 `add`) | 내 ZONE 에 추가 → 06 · 나중에 → 04 | s04 | `POST /api/zones/{senior_id}/mix` · `…/mix/reject` |
+| s10 My Point (`adv` = 그 방송의 ZONE 들어가기 → 06. ZONE 없는 방송이면 레시피·가고 싶은 곳 지도 → fx) | (피그마 07) `kakao`(나에게 보내기) `save` · `adv` — 곳·음식이 없으면 `close` · `adv` (미리 보기 중엔 `pclose`) | 저장하기 · 나에게 보내기(보낼 문구 미리 보기). 요리 방송이면 `save` = 레시피 정리, `kakao` = 장보기 문구 미리 보기 · 닫기 · 고급 기능 → 11 | 미리 보기 닫기, 아니면 s03 | 들어올 때 엔진 실시간 칸이면 `GET …/features/where?program_id=<그 칸, 채널로 튼 방송이면 그 채널의 지금 방송>`, 확인 화면 예시 방송이면 `?title=&theme=<그 방송 주제>`, LG 채널·유튜브 칸은 서버 안 부름(화면 정보로 '지금 보시는 건 …'). 첫 줄 = 무슨 방송인지(`about`), 곳·음식이 없으면 그 한 문단 + 닫기만 (12/10 '저게 뭐야?') · 저장 `POST …/features/places {name, program_id}` · 카카오톡 `GET …/features/places` 의 `share_text` (실제 전송 없음) |
 | s11~s13 (AI 여행 플래너·이용권·ThinQ) | | **흐름에서 빠짐 (12/9 사용자: 여행 플래너 안 만듦 → '여기 어디야' 지도 + 가고 싶은 곳 저장).** 코드는 남아 있지만 가는 길 없음 | | |
 
-ZONE `ref`: `theme:food`(오늘 뭐 먹지?) · `theme:travel`(훌쩍 떠나고 싶은 오후) · `theme:memory`(그 시절 우리가 사랑한 방송, 트로트 포함) · `theme:culture`(주말에 뭐 배워볼까?) · 숨겨 두는 ZONE `theme:news`·`drama`·`variety`·`sports`·`exercise`·`animal`(멍 때리기 좋은 멍멍 — 12/9 오후 동물) · 조합 ZONE 은 `zone:<번호>` (이름 예: 주말에 옛 동네로 떠나는 날). '묻지 않기' 설정은 `GET·PUT /api/zones/{senior_id}/settings`.
+ZONE `ref`: `theme:food`(금강산도 식후경) · `theme:travel`(리모컨 들고 세계 일주) · `theme:memory`(추억의 테레비 극장, 트로트 포함) · `theme:culture`(어디 나도 한번 해볼까!) · `theme:animal`(말은 못 해도 다 아는 녀석들) · `theme:love`(내가 중매 서고 싶네, 연애 리얼리티) · 숨겨 두는 ZONE `theme:news`·`drama`·`variety`·`sports`·`exercise`·`animal`(멍 때리기 좋은 멍멍 — 12/9 오후 동물) · 조합 ZONE 은 `zone:<번호>` (이름 예: 주말에 옛 동네로 떠나는 날). '묻지 않기' 설정은 `GET·PUT /api/zones/{senior_id}/settings`.
 화면 타일 순서 `z2 z0 z1 z3` 는 확인 화면 안 예시 데이터 순서라서 그렇고, 실제 앱은 API 가 준 `zones` 순서대로 그리면 된다.
 
 ### 채널 표 (시연용, 12/9)
@@ -100,7 +108,7 @@ ZONE `ref`: `theme:food`(오늘 뭐 먹지?) · `theme:travel`(훌쩍 떠나고 
 | 문화 탐방 | `GET …/features/culture-note?title=&theme=culture` (+ 장소 저장) |
 | 팬 캘린더 · 운동 기록 | `GET …/features/fan-calendar` · `GET …/features/exercise` |
 
-**12/10 방송 중 ZONE 사이드바 = ZONE 입구만** (사용자 정정: 기능까지 다 띄우면 보기 피곤 → 사이드바엔 ZONE 들어가는 칸만, 레시피 등 기능은 ZONE 안에서). 여는 법: 03 에서 **확인 두 번 빠르게(0.5초 안)** (당장은 이 방식, 바뀔 수 있음) 또는 정보 띠 '✦ 이 방송 더 보기'. 확인 한 번 = 정보 띠(편성)는 원래대로. 위 = 지금 방송의 ZONE 큰 카드(요리 방송 → '오늘 뭐 먹지?', 이름만. 안에 든 기능 줄은 넣지 않음), 아래 = 나의 ZONE 나머지. 포커스 id `sz0`~ (위에서부터). 확인 = 그 ZONE 화면 06 (뒤로 = 방송), 사이드바 뒤로 = 닫기(두 번 눌러 열었으면 방송만, 버튼으로 열었으면 정보 띠). 드라마·예능은 추억 ZONE, 뉴스·동물 등 ZONE 없는 방송은 '아직 나의 ZONE에 없는 방송' 한 줄 + ZONE 목록.
+**12/10 방송 중 ZONE 사이드바 = ZONE 입구만** (사용자 정정: 기능까지 다 띄우면 보기 피곤 → 사이드바엔 ZONE 들어가는 칸만, 레시피 등 기능은 ZONE 안에서). 여는 법: 03 에서 **확인 두 번 빠르게(0.3초 안)** (당장은 이 방식, 바뀔 수 있음) 또는 정보 띠 '✦ 이 방송 더 보기'. 확인 한 번 = 정보 띠(편성)는 원래대로. 위 = 지금 방송의 ZONE 큰 카드(요리 방송 → '오늘 뭐 먹지?', 이름만. 안에 든 기능 줄은 넣지 않음), 아래 = 나의 ZONE 나머지. 포커스 id `sz0`~ (위에서부터). 확인 = 그 ZONE 화면 06 (뒤로 = 방송), 사이드바 뒤로 = 닫기(두 번 눌러 열었으면 방송만, 버튼으로 열었으면 정보 띠). 드라마·예능은 추억 ZONE, 뉴스·동물 등 ZONE 없는 방송은 '아직 나의 ZONE에 없는 방송' 한 줄 + ZONE 목록.
 
 **12/10 음성 "저게 뭐야?" → My Point → ZONE**: 서버 음성 `where` 가 "저게/저거/이게 뭐야(머여)", "저 음식 뭐야", "마이 포인트"도 알아들음(가리키는 말 + 뭐, 짧은 말만. "자막이 뭐야"·"가수 이름이 뭐야"는 아님) → My Point(10). My Point 맨 아래 `adv` = '{그 방송의 ZONE} 들어가기 ›' → 06 (포커스는 ZONE 기능 버튼, 뒤로 = My Point). ZONE 없는 방송이면 전처럼 레시피·지도.
 
@@ -256,3 +264,24 @@ ANTHROPIC_API_KEY=sk-ant-...
 **전체 점검**: `http://localhost:8000/api/zones/demo1/voice/video-check` (또는 `http://localhost:5500/video-check.html`) → '점검 시작'. 목록의 영상을 전부 소리 없이 틀어 보고 재생됨/안 됨·길이를 표로 보여 준다 (2~3분). 아직 사전 확인을 못 한 영상(`checked: null`, 화면엔 안 씀)도 같이 본다. '결과 복사'로 나온 글을 넘기면 목록에 반영한다.
 
 주의: 영상은 저장소에 담지 않고 유튜브 재생기로만 튼다. 유튜브 약관상 재생기 위에 글자를 덮는 건 정식 서비스에선 안 되므로 **시연·확인용**으로만 쓴다. 영상 주인이 퍼가기를 끄거나 지우면 그 영상은 안 나온다 → 시연 전에 '전체 점검'을 한 번 돌린다.
+
+**12/10 기본 장르 6개 + 동물·사랑 기능**: 홈 '나의 ZONE' 한 줄에 6칸(음식·여행·추억·배움·동물·사랑, 칸 위 짧은 말 + 이름, 고른 칸의 아래 줄은 '나의 ZONE' 옆). ZONE 기능 탭 9개 — `동물 친구`(`GET …/features/animals`: 오늘 남은 동물 방송을 제목의 동물로 묶음) · `인연 카드`(`GET …/features/love-cards`: 오늘 인연 방송·편성표 출연자). 카드 확인 = 지금 하는 방송이면 틀고 아니면 시각 안내. 둘 다 편성표 사실만, 그림은 임시 그림(에셋 받으면 교체).
+
+**12/10 기능 화면 오류 고침**: 팬 캘린더 = 제목 앞 `[팀:팀]` 인 경기 방송만(하이라이트·지난 시즌 재방 뺌), 끝난 것 빼고 날짜 칸 대표는 생중계 먼저 / 최애·공연 = 기록이 없어도 오늘 남은 추억 방송, 고를 이름은 편성표 출연자 칸 이름만(지어낸 가수 보기 뺌), 공연 자료(KOPIS) 연결 전엔 '준비 중' / 운동 = 지금 뒤 방송만. 세 화면 모두 `?at=` 로 화면 시각을 넘김
+
+**12/10 오후 ZONE 기능 확정안** (위 '기본 장르 6개 + 동물·사랑 기능' 대체)
+
+| 무엇 | 지금 동작 |
+| --- | --- |
+| 홈 앞줄 | 음식·여행·추억·배움·동물 5칸. 사랑·드라마·예능·뉴스·응원·운동은 숨김 ZONE (말로 부르면 열림) |
+| 취향 말하기 | "나 로맨스 재밌어해" → 그 ZONE 이 홈 맨 앞 칸으로(`zone_like`), "로맨스 안 좋아해" → 내려감. 바뀔 때 한 줄로 알리고 되돌리는 말을 같이 알려 줌 |
+| 내 폰으로 보내기 | 'LG 버디로 내 폰에 보내기'. 같은 방(`?room=`) 폰 리모컨(`/preview/phone/`)에 글이 실제로 도착(중계 `buddy.note` → 폰 `buddy.ack` → TV "내 폰에 도착했어요"). 폰이 없으면 붙을 때 다시 보냄. 실제 LG 버디 연동 자리 |
+| 음식 | 장보기 목록 내 폰으로 + '스마트 가전으로 요리하기'(LG ThinQ 연동 자리: TV → 버디로 내 폰 → 폰 ThinQ 앱 → 가전. 지금은 레시피가 폰에 도착하는 데까지) |
+| 여행 | '나들이 계획 짜 주기'(`GET …/features/outing`): 담아 둔 곳을 지역으로 묶어 가까운 순서로 하루 3곳, 폰에는 지도 주소까지. 여는 시간·걸리는 시간은 만들지 않음. 영상·가기 좋은 때·예약은 LG Travel+ 자리 |
+| 추억 | 공연 일정만 내 폰으로(예매 대행은 추후 연동 자리) |
+| 배움 | 취미 가이드 + 'LG 이지 TV로 더 해 보기'(키오스크 연습·두뇌건강 게임 연동 자리) |
+| 동물 | '우리 집 동물 앨범': 폰 리모컨 '사진 보내기' → 중계 `buddy.photo` → TV 앨범(이 브라우저에 12장까지 남김). 아래 버튼 = 오늘 동물 방송. LG 버디 가족 사진 연동 자리 |
+| 일반 질문 | "지금 몇 시야"·"넌 누구야" = 바로 대답, 건강·약·돈 = 의사·약사·가족 안내, 뉴스 = 뉴스 ZONE 되묻기, 상식 = AI 한두 문장(키 없으면 기존 안내), 날씨는 안 함. 주소에 `?clock=` 이 있으면 그 시각으로 답함 |
+| 그림 | `pics.js` = 팀이 생성 도구로 만든 AI 생성 그림 23장(실제 방송 장면·실제 그 요리 사진 아님). 백엔드가 화면을 내줄 때 한 장으로 합쳐 줌 |
+
+폰 리모컨을 같은 서버에서 열기: `/api/zones/{id}/voice/phone?room=방이름` (빌드본 `frontend/preview/phone` 을 한 장으로 내주고, 이 서버의 중계에 붙게 함). TV 는 `/api/zones/{id}/voice/tv?room=방이름`.

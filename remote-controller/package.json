@@ -9,7 +9,8 @@
     "relay": "node server/relay.mjs",
     "web": "vite --host",
     "build": "tsc -b && vite build",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "build:pages": "tsc -b && vite build --mode pages --base ./ --outDir ../frontend/preview/phone --emptyOutDir"
   },
   "dependencies": {
     "react": "^19.3.1",

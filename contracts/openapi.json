@@ -1647,6 +1647,126 @@
         }
       }
     },
+    "/api/zones/{senior_id}/features/ask": {
+      "get": {
+        "tags": [
+          "zones",
+          "zone-features"
+        ],
+        "summary": "Ask",
+        "description": "화면 속 질문 하나 (누구·노래·동물·줄거리·언제·채널·음식·장소). 편성표 사실 → 회차 정보 → 회차 웹 검색 순, 못 찾으면 그렇다고 답함.",
+        "operationId": "ask_api_zones__senior_id__features_ask_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "어르신이 한 질문 (받아쓴 글자 그대로)",
+              "title": "Q"
+            },
+            "description": "어르신이 한 질문 (받아쓴 글자 그대로)"
+          },
+          {
+            "name": "program_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Program Id"
+            }
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "편성표 id 대신 방송 이름 (확인 화면 예시 방송)",
+              "title": "Title"
+            },
+            "description": "편성표 id 대신 방송 이름 (확인 화면 예시 방송)"
+          },
+          {
+            "name": "theme",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "이름으로 부를 때 주제 food·travel·culture (편성표에 없을 때 장르로 씀)",
+              "default": "",
+              "title": "Theme"
+            },
+            "description": "이름으로 부를 때 주제 food·travel·culture (편성표에 없을 때 장르로 씀)"
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/zones/{senior_id}/features/culture-note": {
       "get": {
         "tags": [
@@ -1830,6 +1950,66 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SavedPlace"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zones/{senior_id}/features/outing": {
+      "get": {
+        "tags": [
+          "zones",
+          "zone-features"
+        ],
+        "summary": "Outing",
+        "description": "나들이 계획: 담아 둔 곳을 한 지역으로 묶어 가까운 순서로 3곳까지 (AI 안 씀, 여는 시간은 만들지 않음).",
+        "operationId": "outing_api_zones__senior_id__features_outing_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutingResponse"
                 }
               }
             }
@@ -2032,6 +2212,23 @@
               ],
               "title": "Date"
             }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "At"
+            }
           }
         ],
         "responses": {
@@ -2137,6 +2334,7 @@
           "zone-features"
         ],
         "summary": "Fan Calendar",
+        "description": "경기 방송만(제목 앞 '[팀:팀]'), at 뒤 것만.",
         "operationId": "fan_calendar_api_zones__senior_id__features_fan_calendar_get",
         "parameters": [
           {
@@ -2176,6 +2374,23 @@
               "default": 7,
               "title": "Days"
             }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "At"
+            }
           }
         ],
         "responses": {
@@ -2185,6 +2400,84 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FanCalendarResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zones/{senior_id}/features/animals": {
+      "get": {
+        "tags": [
+          "zones",
+          "zone-features"
+        ],
+        "summary": "Animals",
+        "description": "동물 ZONE: 오늘 남은 동물 방송을 제목에 적힌 동물로 묶어 보기 (편성표 사실만).",
+        "operationId": "animals_api_zones__senior_id__features_animals_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "At"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnimalsResponse"
                 }
               }
             }
@@ -2235,6 +2528,23 @@
                 }
               ],
               "title": "Date"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "At"
             }
           }
         ],
@@ -2377,6 +2687,67 @@
   },
   "components": {
     "schemas": {
+      "AnimalGroup": {
+        "properties": {
+          "animal": {
+            "type": "string",
+            "title": "Animal",
+            "description": "제목에 적힌 동물로 묶은 이름 (강아지·고양이·야생 동물·새·물속 친구·여러 동물)"
+          },
+          "image": {
+            "type": "string",
+            "title": "Image",
+            "description": "사진: 'sample:<이름>' = 확인 화면에 든 예시 사진",
+            "default": ""
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "오늘 남은 방송 편수"
+          },
+          "airings": {
+            "items": {
+              "$ref": "#/components/schemas/ThemeAiring"
+            },
+            "type": "array",
+            "title": "Airings",
+            "description": "시작 순, 최대 3편"
+          }
+        },
+        "type": "object",
+        "required": [
+          "animal",
+          "count"
+        ],
+        "title": "AnimalGroup"
+      },
+      "AnimalsResponse": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/AnimalGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "say": {
+            "type": "string",
+            "title": "Say"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "groups",
+          "say"
+        ],
+        "title": "AnimalsResponse"
+      },
       "ChatRequest": {
         "properties": {
           "text": {
@@ -2952,6 +3323,14 @@
             "type": "array",
             "title": "Items"
           },
+          "people": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "People",
+            "description": "좋아하는 분 고르기 보기 — 편성표 출연자 칸에 적힌 이름만 (많이 나오는 순 3)"
+          },
           "say": {
             "type": "string",
             "title": "Say"
@@ -2963,6 +3342,111 @@
           "say"
         ],
         "title": "FavoritesResponse"
+      },
+      "FeatureAnswer": {
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "title": "Program Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "air_date": {
+            "type": "string",
+            "title": "Air Date"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "when",
+              "channel",
+              "who",
+              "song",
+              "food",
+              "place",
+              "animal",
+              "story",
+              "other"
+            ],
+            "title": "Kind",
+            "description": "질문 종류: 언제·채널·사람·노래·음식·장소·동물·줄거리·그 밖"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "schedule",
+              "none",
+              "error"
+            ],
+            "title": "Status",
+            "description": "found 회차 정보·웹 검색 근거로 답함 · schedule 편성표 사실로 답함 · none 못 찾음 · error 찾다 실패"
+          },
+          "say": {
+            "type": "string",
+            "title": "Say",
+            "description": "TV 가 읽어 줄 대답"
+          },
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Names",
+            "description": "답에 나온 이름 (출처 문장에 나온 것만)"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "about": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProgramAbout"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "episode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeatureEpisode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "음식·장소 질문이면 회차 정보 (지도·레시피 버튼에 씀)"
+          },
+          "sample": {
+            "type": "boolean",
+            "title": "Sample",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "program_id",
+          "title",
+          "air_date",
+          "question",
+          "kind",
+          "status",
+          "say"
+        ],
+        "title": "FeatureAnswer",
+        "description": "화면 속 질문 하나의 답 (12/10 사용자: 음식뿐 아니라 많은 질문이 들어올 텐데 다 대처).\n답의 근거 = 편성표 사실(채널·시각·장르·출연자) → 회차 정보(곳·음식) → 그 회차 웹 검색(근거 문장에 나온 이름만).\n못 찾으면 지어내지 않고 '방송 정보에서 찾지 못했어요'."
       },
       "FeatureDish": {
         "properties": {
@@ -3225,6 +3709,18 @@
             "format": "date-time",
             "title": "Start"
           },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
           "channel_id": {
             "type": "string",
             "title": "Channel Id"
@@ -3234,6 +3730,26 @@
             "title": "Team",
             "description": "맞은 응원 팀 (없으면 빈 글자)",
             "default": ""
+          },
+          "sides": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sides",
+            "description": "대진 두 쪽 — 제목 앞 '[팀:팀]' 그대로"
+          },
+          "league": {
+            "type": "string",
+            "title": "League",
+            "description": "대회 이름 (제목에서 대진·(생) 표시를 뗀 것)",
+            "default": ""
+          },
+          "live": {
+            "type": "boolean",
+            "title": "Live",
+            "description": "제목에 (생) = 생중계",
+            "default": false
           },
           "alert": {
             "type": "string",
@@ -3380,6 +3896,131 @@
         ],
         "title": "Ingredient"
       },
+      "OutingResponse": {
+        "properties": {
+          "region": {
+            "type": "string",
+            "title": "Region",
+            "description": "이번 나들이 지역 (없으면 빈 글자)"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/OutingStop"
+            },
+            "type": "array",
+            "title": "Stops",
+            "description": "도는 순서. 하루 3곳까지"
+          },
+          "later": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Later",
+            "description": "같은 지역인데 다음으로 미룬 곳"
+          },
+          "regions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Regions",
+            "description": "담아 둔 곳의 지역들 (?region= 으로 다시 짜기)"
+          },
+          "tips": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tips"
+          },
+          "share_text": {
+            "type": "string",
+            "title": "Share Text",
+            "description": "내 폰으로 보내기 본문 (지도 주소 포함)"
+          },
+          "say": {
+            "type": "string",
+            "title": "Say"
+          },
+          "sample": {
+            "type": "boolean",
+            "title": "Sample",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "region",
+          "stops",
+          "share_text",
+          "say"
+        ],
+        "title": "OutingResponse",
+        "description": "나들이 계획 (12/10 사용자: 자식에게 부탁하던 일을 대신). 담아 둔 곳을 지역으로 묶고 가까운 순서로 잇기만 함.\n\n여는 시간·걸리는 시간·입장료는 자료가 없어 만들지 않는다 (tips 에 '가기 전에 확인' 안내)."
+      },
+      "OutingStop": {
+        "properties": {
+          "order": {
+            "type": "integer",
+            "title": "Order"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region",
+            "default": ""
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "default": ""
+          },
+          "program_title": {
+            "type": "string",
+            "title": "Program Title",
+            "description": "이 곳이 나온 방송 (저장할 때 적힌 것)",
+            "default": ""
+          },
+          "image": {
+            "type": "string",
+            "title": "Image",
+            "default": ""
+          },
+          "from_prev_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Prev Km",
+            "description": "앞 곳에서 직선거리(km). 좌표로 계산한 값이고 길 거리·걸리는 시간이 아님. 좌표 없으면 null"
+          },
+          "map_url": {
+            "type": "string",
+            "title": "Map Url",
+            "description": "폰에서 여는 지도 주소 (카카오맵 길찾기, 좌표 없으면 이름 검색)"
+          },
+          "sample": {
+            "type": "boolean",
+            "title": "Sample",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "order",
+          "name",
+          "map_url"
+        ],
+        "title": "OutingStop"
+      },
       "PlaceSaveRequest": {
         "properties": {
           "name": {
@@ -3427,7 +4068,7 @@
           "share_text": {
             "type": "string",
             "title": "Share Text",
-            "description": "카카오톡으로 보내기 본문"
+            "description": "내 폰으로 보내기 본문 (LG 버디 연동 자리)"
           },
           "map_credit": {
             "type": "string",
@@ -3942,6 +4583,56 @@
         "type": "object",
         "title": "SetupResponse"
       },
+      "ThemeAiring": {
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "title": "Program Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "재방송 표시를 뗀 제목"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel",
+            "description": "채널 이름"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number",
+            "description": "채널 번호"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "program_id",
+          "title",
+          "channel",
+          "start",
+          "end"
+        ],
+        "title": "ThemeAiring",
+        "description": "편성표의 방송 한 편 (동물 ZONE 기능 카드). 전부 편성표 칸 그대로."
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -4004,7 +4695,8 @@
               "other_now",
               "zone_side",
               "save",
-              "share"
+              "share",
+              "zone_like"
             ],
             "title": "Intent"
           },
@@ -4061,6 +4753,18 @@
             ],
             "title": "Number",
             "description": "channel set 일 때 채널 번호 (app/zone/channels.py 시연 채널표, 확인 화면 tvChannel)"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic",
+            "description": "where 의 ask = 화면 속 질문(누구·노래·동물·줄거리·언제·채널) → 들은 말 그대로 …/features/ask?q= 에 물음 (12/10)"
           },
           "press": {
             "anyOf": [
@@ -4195,6 +4899,19 @@
               }
             ],
             "title": "Date"
+          },
+          "clock": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{2}:\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clock",
+            "description": "화면의 가상 시각 HH:MM (시연용 ?clock=). \"지금 몇 시야\" 답에 씀. 없으면 실제 한국 시각"
           }
         },
         "type": "object",
@@ -4217,10 +4934,11 @@
               "confirm",
               "guide",
               "retry",
-              "cancel"
+              "cancel",
+              "answer"
             ],
             "title": "Status",
-            "description": "do 바로 실행 · confirm 되물음(say 를 들려주고 답을 pending 과 함께 다시 보냄) · guide 할 수 없는 말(예시 안내) · retry 못 들음 · cancel 되물음에 '아니'"
+            "description": "do 바로 실행 · confirm 되물음(say 를 들려주고 답을 pending 과 함께 다시 보냄) · guide 할 수 없는 말(예시 안내) · retry 못 들음 · cancel 되물음에 '아니' · answer 명령이 아닌 일반 질문에 대답(할 일 없음, say 만 읽음. smalltalk.py)"
           },
           "actions": {
             "items": {

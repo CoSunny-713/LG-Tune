@@ -13,7 +13,7 @@ from app.data.enrich.llm import SearchResult, Source
 from app.main import app
 from app.models.db import WatchLog
 from app.zone import adapters, episode, features
-from app.zone.models import ZoneEpisode
+from app.zone.models import ZoneEpisode, ZonePlace
 
 DAY = date(2026, 12, 1)
 D = DAY.isoformat()
@@ -139,22 +139,103 @@ def test_favorites_from_logs_and_artists(client, session):
     assert "최애 방송" in r["say"] and "%" not in r["say"]
 
 
+def test_outing_plan_orders_saved_places_by_distance(client, session):
+    """12/10 사용자: 나들이 계획을 대신 짜 줌. 담아 둔 곳을 지역으로 묶어 가까운 순서로 3곳까지.
+
+    여는 시간·걸리는 시간은 자료가 없어 만들지 않고, 거리는 좌표로 계산한 직선거리만."""
+    r = client.get(url("outing")).json()
+    assert r["stops"] == [] and "담아 주세요" in r["say"] and r["share_text"] == ""
+
+    def add(name, region, lat, lng, title="동네 한 바퀴"):
+        session.add(
+            ZonePlace(senior_id="s1", name=name, region=region, lat=lat, lng=lng, program_title=title)
+        )
+        session.commit()
+
+    add("여수 수산시장", "전남 여수", 34.7380, 127.7370)
+    add("오동도", "전남 여수", 34.7440, 127.7660)
+    add("여수 낭만포차 거리", "전남 여수", 34.7390, 127.7420)
+    add("향일암", "전남 여수", 34.5920, 127.8020)
+    add("이름만 아는 곳", "전남 여수", None, None, "")
+    add("전주 한옥마을", "전북 전주", 35.8150, 127.1530)
+    r = client.get(url("outing"), params={"region": "전남 여수"}).json()
+    assert [s["name"] for s in r["stops"]] == [
+        "여수 수산시장",
+        "여수 낭만포차 거리",
+        "오동도",
+    ]  # 가까운 곳부터
+    assert r["stops"][0]["from_prev_km"] is None and 0.3 < r["stops"][1]["from_prev_km"] < 0.7
+    assert r["later"] == ["향일암", "이름만 아는 곳"] and r["regions"] == ["전남 여수", "전북 전주"]
+    assert (
+        r["stops"][2]["map_url"].startswith("https://map.kakao.com/link/to/")
+        and "127.76600" in r["stops"][2]["map_url"]
+    )
+    assert "[나들이 계획] 전남 여수" in r["share_text"] and "직선거리 약" in r["share_text"]
+    assert "다음에 갈 곳: 향일암" in r["share_text"] and "확인해 주세요" in r["share_text"]
+    assert not any(w in r["share_text"] + " ".join(r["tips"]) for w in ("분 걸", "시간 걸", "입장료"))
+    assert "3곳" in r["say"] and "내 폰으로" in r["say"]
+    # 시연 샘플 좌표(시군청 근처 대략값)는 그 곳 위치가 아님 → 거리 안 말하고 지도는 이름 검색으로
+    la, lo = features.SAMPLES["regions"]["전남 여수"]
+    add("돌산공원", "전남 순천", la, lo)
+    add("순천만", "전남 순천", 34.8850, 127.5090)
+    r2 = client.get(url("outing"), params={"region": "전남 순천"}).json()
+    assert r2["stops"][1]["from_prev_km"] is None and "직선거리" not in r2["share_text"]
+    assert r2["stops"][0]["map_url"].startswith("https://map.kakao.com/link/search/")
+    session.query(ZonePlace).filter(ZonePlace.region == "전남 순천").delete()
+    session.commit()
+    # 지역을 안 주면 가장 최근에 담은 곳의 지역
+    assert client.get(url("outing")).json()["region"] == "전북 전주"
+
+
 def test_concerts_need_artist_and_give_sellers(client):
     r = client.get(url("concerts"), params={"date": D}).json()
     assert r["concerts"] == [] and "알려 주시면" in r["say"]
     client.put(url("prefs"), json={"artists": ["별의 노래"]})
     r = client.get(url("concerts"), params={"date": D}).json()
     assert r["sample"] and r["concerts"][0]["sellers"] and "예매" in r["share_text"]
-    assert "카카오톡" in r["say"]
+    assert "내 폰으로" in r["say"] and "카카오톡" not in r["say"]  # 12/10: 보내기 = LG 버디로 내 폰에
 
 
-def test_fan_calendar_and_exercise(client, session):
+def test_fan_calendar_shows_only_real_matches_from_now(client, session):
+    """팬 캘린더(12/10): 제목 앞 '[팀:팀]' 인 이번 시즌 경기 방송만, 지금(at) 뒤 것만, 같은 경기 재방은 한 번.
+
+    전엔 스포츠 방송 전부를 '경기'로 세고 0시 것부터 보여 줘서 시각이 전부 0:00, 하이라이트가 '다음 경기'로 떴다."""
     g = client.get(url("fan-calendar"), params={"date": D}).json()
-    assert {x["title"] for x in g["games"]} >= {"스포츠 하이라이트", "스포츠 매거진"} and g["say"].startswith(
-        "다음 경기는"
+    assert (
+        g["games"] == [] and "경기" in g["say"]
+    )  # 팀 샘플엔 '스포츠 하이라이트'·'스포츠 매거진'뿐 = 경기 아님
+    live = "[LG:정관장] (생)2026-2027 KCC 프로농구"
+    _add(session, "g-past", "[DB:SK] 2026-2027 KCC 프로농구", 9, genre="스포츠")
+    _add(session, "g-live", live, 19, genre="스포츠")
+    _add(session, "g-high", "[LG:정관장] 26-27 KBL 하이라이트", 23, genre="스포츠")
+    _add(session, "g-old", "[김가영:김민영] 2024-2025 NH농협카드 LPBA 챔피언십", 20, genre="스포츠")
+    _add(session, "g-show", "프로 VS 아마9 SURVIVAL", 20, genre="스포츠")
+    _add(session, "g-wkbl", "[BNK 썸:삼성생명] KB스타뱅킹 2026-2027 여자프로농구", 22, genre="스포츠")
+    _add(session, "g-next", "[KCC:삼성] 2026-2027 KCC 프로농구", 14, genre="스포츠", day=2)
+    _add(session, "g-rerun", "[KCC:삼성] 2026-2027 KCC 프로농구", 9, genre="스포츠", day=3)
+    _add(session, "g-baduk", "[신진서vs강유택] 제49기 SG배 한국일보 명인전", 10, genre="스포츠", day=2)
+    g = client.get(url("fan-calendar"), params={"date": D, "at": f"{D}T13:30:00"}).json()
+    assert [x["program_id"] for x in g["games"]] == ["g-live", "g-wkbl", "g-baduk", "g-next"]
+    first = g["games"][0]
+    assert (
+        first["sides"] == ["LG", "정관장"] and first["live"] and first["league"] == "2026-2027 KCC 프로농구"
     )
+    assert first["start"] == f"{D}T19:00:00" and g["games"][2]["sides"] == ["신진서", "강유택"]
+    assert g["say"].startswith("다음 경기 방송은 12월 1일 19시 00분 ‘LG 대 정관장’")
+    on = client.get(url("fan-calendar"), params={"date": D, "at": f"{D}T19:10:00"}).json()
+    assert on["games"][0]["program_id"] == "g-live" and on["say"].startswith("지금 ‘LG 대 정관장’")
+    client.put(
+        url("prefs"), json={"teams": ["삼성"]}
+    )  # 팀 이름은 대진 칸과 똑같을 때만 — '삼성생명'은 다른 팀
+    g = client.get(url("fan-calendar"), params={"date": D, "at": f"{D}T13:30:00"}).json()
+    assert [(x["program_id"], x["team"]) for x in g["games"]] == [("g-next", "삼성")]
     client.put(url("prefs"), json={"teams": ["없는팀"]})
-    assert client.get(url("fan-calendar"), params={"date": D}).json()["games"] == []
+    g = client.get(url("fan-calendar"), params={"date": D}).json()
+    assert g["games"] == [] and "없는팀" in g["say"]
+
+
+def test_exercise_tells_only_what_is_still_ahead(client, session):
+    """운동(12/10): 지금(at) 뒤 방송만. 전엔 오후에도 '아침 6시에 틀어 드릴게요'라고 했다."""
     session.add(
         WatchLog(
             senior_id="s1",
@@ -170,7 +251,43 @@ def test_fan_calendar_and_exercise(client, session):
     session.commit()
     e = client.get(url("exercise"), params={"date": D}).json()
     assert e["slots"][0]["title"] == "어르신 체조" and e["slots"][0]["when"] == "morning"
-    assert "6시 00분" in e["say"]
+    assert "6시 00분" in e["say"] and "틀어 드릴게요" not in e["say"]  # 자동으로 틀지 않으니 약속하지 않음
+    assert "1일, 20분" in e["say"]
+    first = datetime.fromisoformat(e["slots"][0]["start"])
+    now = client.get(
+        url("exercise"), params={"date": D, "at": (first + timedelta(minutes=5)).isoformat()}
+    ).json()
+    assert now["slots"][0]["program_id"] == e["slots"][0]["program_id"] and now["say"].startswith("지금 ")
+    last = max(datetime.fromisoformat(x["end"]) for x in e["slots"])
+    done = client.get(url("exercise"), params={"date": D, "at": last.isoformat()}).json()
+    assert done["slots"] == [] and done["say"].startswith("오늘 운동 방송은 끝났어요")
+    assert all(datetime.fromisoformat(x["end"]) > datetime(2026, 12, 1, 13, 30) for x in client.get(
+        url("exercise"), params={"date": D, "at": f"{D}T13:30:00"}
+    ).json()["slots"])  # fmt: skip
+
+
+def test_favorites_first_open_and_people_from_schedule(client, session):
+    """최애(12/10): 기록이 없어도 빈 화면이 아니라 오늘 남은 추억 방송. 고를 이름은 편성표 출연자 칸에 있는 이름만."""
+    _add(session, "m-1", "가요무대", 15, cast=["김가수", "Lee Singer"], genre="음악")
+    _add(session, "m-2", "가요무대", 21, cast=["김가수"], genre="음악")
+    _add(session, "m-0", "전원일기", 8, cast=["박배우"], genre="드라마")
+    r = client.get(url("favorites", "s2"), params={"date": D, "at": f"{D}T13:30:00"}).json()
+    assert r["items"] and all(it["reason"] == "오늘 하는 추억 방송" for it in r["items"])
+    assert 1 <= len(r["items"]) <= 3 and "전원일기" not in [it["title"] for it in r["items"]]  # 8시 것은 끝남
+    assert all(a["start"][:10] == D and a["start"] > f"{D}T11:30" for it in r["items"] for a in it["airings"])
+    assert r["say"].startswith("아직 자주 보신 방송이 없어서")
+    assert "김가수" in r["people"] and "Lee Singer" not in r["people"] and "별의 노래" not in r["people"]
+    client.put(url("prefs", "s2"), json={"artists": ["김가수"]})
+    r = client.get(url("favorites", "s2"), params={"date": D, "at": f"{D}T13:30:00"}).json()
+    assert r["items"][0]["title"] == "가요무대" and r["items"][0]["reason"] == "좋아하는 김가수 나옴"
+    assert [a["program_id"] for a in r["items"][0]["airings"]] == ["m-1", "m-2"]
+    assert len(r["items"]) == 3 and {it["reason"] for it in r["items"][1:]} == {
+        "오늘 하는 추억 방송"
+    }  # 빈 칸 채움
+    c = client.get(
+        url("concerts", "s2"), params={"date": D}
+    ).json()  # 시연 샘플엔 없는 이름 — '없다'고 단정하지 않음
+    assert c["concerts"] == [] and "준비 중" in c["say"] and "없어요" not in c["say"]
 
 
 def test_collect_day_skips_done(session):
@@ -293,7 +410,10 @@ def test_where_by_title_for_screen_examples(client, session):
 def test_feature_cards_carry_sample_images_and_week(client, session):
     """12/10 화면 카드용: 음식·장소·취미에 예시 사진 이름, 저장한 곳도 사진, 운동 기록은 최근 7일 도장 줄."""
     f = client.get(url("where"), params={"title": "한국인의 밥상", "theme": "food"}).json()
-    assert [d["image"] for d in f["dishes"]] == ["sample:dish_stew", "sample:dish_fish"]
+    assert [d["image"] for d in f["dishes"]] == [
+        "sample:dish_siraegi_doenjangguk",
+        "sample:dish_godeungeo_mujorim",
+    ]
     t = client.get(url("where"), params={"title": "동네 한 바퀴", "theme": "travel"}).json()
     assert t["places"][1]["image"] == "sample:place_lighthouse"
     saved = client.post(url("places"), json={"name": "오동도", "program_id": t["program_id"]}).json()
@@ -303,7 +423,7 @@ def test_feature_cards_carry_sample_images_and_week(client, session):
     assert client.post(url("places"), json={"name": "처음 듣는 곳"}).json()["image"] == ""
 
     rec = client.post(url("recipe"), json={"dish": "시래기 된장국", "servings": 1}).json()
-    assert rec["image"] == "sample:dish_stew" and rec["label"].startswith("일반 요리법")
+    assert rec["image"] == "sample:dish_siraegi_doenjangguk" and rec["label"].startswith("일반 요리법")
     assert {"name": "삶은 시래기", "amount": "75g"} in rec["ingredients"]  # 2인분 샘플 → 1인분
     assert {"name": "두부", "amount": "¼모"} in rec["ingredients"] and len(rec["steps"]) == 4
 
@@ -347,3 +467,120 @@ def test_say_about_reads_schedule_facts_only():
         features.say_about("가요무대", b)
         == "지금 보시는 건 KBS1 ‘가요무대’예요. 오후 10시까지 해요. 가수1, 가수2 님이 나와요."
     )
+
+
+def test_ask_answers_from_schedule_episode_or_says_not_found(client):
+    """12/10 화면 속 질문: 편성표 사실 → 회차 정보 → (가짜는 검색 안 함) 못 찾음. 지어내지 않음."""
+    from app.zone import ask
+
+    ask._CACHE.clear()
+    w = client.get(url("ask"), params={"program_id": NEWS, "q": "이거 언제 끝나"}).json()
+    assert (w["kind"], w["status"]) == ("when", "schedule") and "까지 해요" in w["say"]
+    c = client.get(url("ask"), params={"program_id": NEWS, "q": "이 방송 몇 번 채널이야"}).json()
+    assert (c["kind"], c["status"]) == ("channel", "schedule") and w["about"]["channel"] in c["say"]
+    f = client.get(url("ask"), params={"program_id": BAPSANG, "q": "저 음식 이름이 뭐야"}).json()
+    assert (f["kind"], f["status"]) == ("food", "found") and f["episode"]["dishes"] and f["sample"]
+    s = client.get(url("ask"), params={"program_id": WORLD, "q": "지금 나오는 노래 제목이 뭐야"}).json()
+    assert (s["kind"], s["status"], s["names"]) == ("song", "none", [])
+    assert s["say"].startswith("지금 보시는 건") and s["say"].endswith(
+        "나온 노래는 방송 정보에서 찾지 못했어요."
+    )
+    d = client.get(
+        url("ask"), params={"title": "강아지 대모험", "theme": "animal", "q": "저 강아지 무슨 종이야"}
+    )
+    assert d.status_code == 200 and d.json()["kind"] == "animal" and d.json()["status"] == "none"
+    assert client.get(url("ask"), params={"program_id": NEWS}).status_code == 422  # 질문 없음
+    assert client.get(url("ask"), params={"q": "누구야"}).status_code == 422  # 방송 없음
+
+
+def test_ask_kinds():
+    from app.zone.ask import kind_of
+
+    want = {
+        "저 사람 누구야": "who",
+        "저 가수 이름이 뭐야": "who",
+        "이 노래 제목이 뭐야": "song",
+        "저 강아지 무슨 종이야": "animal",
+        "줄거리 좀 알려줘": "story",
+        "이거 언제 끝나": "when",
+        "몇 번 채널이야": "channel",
+        "저기 어디야": "place",
+        "저 반찬 뭐야": "food",
+    }
+    assert {t: kind_of(t) for t in want} == want
+
+
+def test_claude_answer_dropped_when_a_name_is_not_backed():
+    """질문 답에 검색 근거 없는 이름이 하나라도 있으면 답을 버림 (지어낸 이름 막기)."""
+    res = SearchResult(
+        "이번 회에는 가수 진성이 출연해 안동역에서를 불렀다.",
+        [Source("https://example.kr/ep", "회차 소개")],
+        [("이번 회에는 가수 진성이 출연해 안동역에서를 불렀다.", [0])],
+    )
+    ai = adapters.ClaudeAI.__new__(adapters.ClaudeAI)
+    ai.gate, ai.name = adapters.ZoneGate(1.0), "claude:test"
+    good = {"matched": True, "answer": "진성 님이 ‘안동역에서’를 불렀어요.", "names": ["진성", "안동역에서"]}
+    ai.llm = StubLLM(res, good)
+    got = ai.ask_episode("가요무대", "KBS1", D, "저 노래 뭐야", "song")
+    assert (
+        got.matched
+        and got.names == ["진성", "안동역에서"]
+        and got.sources[0]["url"] == "https://example.kr/ep"
+    )
+    bad = {"matched": True, "answer": "진성 님이 ‘보릿고개’를 불렀어요.", "names": ["진성", "보릿고개"]}
+    ai.llm = StubLLM(res, bad)
+    got = ai.ask_episode("가요무대", "KBS1", D, "저 노래 뭐야", "song")
+    assert not got.matched and got.answer == "" and got.names == []
+    ai.llm = StubLLM(res, {"matched": True, "answer": "좋은 노래예요.", "names": []})
+    assert not ai.ask_episode(
+        "가요무대", "KBS1", D, "저 노래 뭐야", "song"
+    ).matched  # 이름을 묻는데 이름이 없음
+
+
+# ── 12/10 동물 ZONE 기능: 편성표 사실만 (제목·시각·채널·출연자 칸) ──
+
+
+def _add(session, pid, title, hour, cast=(), genre="예능", ch="KBS2", day=1):
+    from app.models.db import Program
+
+    start = datetime(2026, 12, day, hour, 0)
+    session.add(
+        Program(
+            id=pid,
+            channel_id=ch,
+            title=title,
+            series_key=title,
+            genre=genre,
+            genres=[genre],
+            start=start,
+            end=start + timedelta(hours=1),
+            cast=list(cast),
+        )
+    )
+    session.commit()
+
+
+def test_animals_groups_todays_shows_by_the_animal_in_the_title(client, session):
+    """동물 ZONE: 오늘 남은 동물 방송을 '제목에 적힌 동물'로 묶음. 제목에 동물 이름이 없으면 '여러 동물'. 지어내지 않음."""
+    _add(session, "x-dog", "개는 훌륭하다", 14, genre="교양")
+    _add(session, "x-dog2", "세상에 나쁜 개는 없다 (재)", 20, genre="교양")
+    _add(session, "x-cat", "고양이 서점", 15, genre="교양")
+    _add(session, "x-wild", "야생의 왕국", 16, genre="다큐")
+    _add(session, "x-kid", "어린이 동물티비", 16, genre="어린이")
+    r = client.get(url("animals"), params={"date": D, "at": f"{D}T13:00:00"})
+    assert r.status_code == 200
+    j = r.json()
+    by = {g["animal"]: g for g in j["groups"]}
+    assert by["강아지"]["count"] == 2 and [a["title"] for a in by["강아지"]["airings"]] == [
+        "개는 훌륭하다",
+        "세상에 나쁜 개는 없다",
+    ]
+    assert by["고양이"]["count"] == 1 and by["야생 동물"]["count"] == 1
+    assert by["강아지"]["image"] == "sample:animal_dog" and by["강아지"]["airings"][0]["channel"]
+    titles = [a["title"] for g in j["groups"] for a in g["airings"]]
+    assert "어린이 동물티비" not in titles  # 어린이 방송은 동물 ZONE 에 안 넣음
+    assert all(a["end"] > f"{D}T13:00:00" for g in j["groups"] for a in g["airings"])  # 끝난 방송은 뺌
+    assert "강아지" in j["say"]
+    # 밤늦게는 남은 방송이 없음 → 없다고 말함
+    late = client.get(url("animals"), params={"date": D, "at": f"{D}T23:59:00"}).json()
+    assert late["groups"] == [] and "없어요" in late["say"]

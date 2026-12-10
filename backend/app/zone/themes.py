@@ -1,6 +1,9 @@
 """테마 ZONE 과 방송 주제 표시.
 
-테마 = 모두에게 같은 방송국 틀 (오늘 뭐 먹지? · 훌쩍 떠나고 싶은 오후 · 그 시절 우리가 사랑한 방송 · 주말에 뭐 배워볼까?). 안의 방송·순서는 사람마다 다름 (팀 v2 개인 점수).
+테마 = 모두에게 같은 방송국 틀. 안의 방송·순서는 사람마다 다름 (팀 v2 개인 점수).
+12/10 사용자: 기본 장르 5개를 앞에 내세움 = 음식 '금강산도 식후경' · 여행 '리모컨 들고 세계 일주' · 추억 '추억의 테레비 극장' ·
+배움 '어디 나도 한번 해볼까!' · 동물 '말은 못 해도 다 아는 녀석들' (이름·아래 줄 = 사용자 표).
+사랑 '내가 중매 서고 싶네' 는 같은 날 오후 숨김 ZONE 으로 (featured=False, 기능 카드 없음 · 방송 내용은 물어보면 features/ask 가 찾음).
 12/9 사용자: 시니어가 보는 장르는 전부 ZONE 으로 만들어 두고(뉴스·드라마·예능·스포츠·운동, 12/9 오후 동물), 앞에는 기본 4개 + 그분이 고르거나
 즐겨 보는 것만 띄움. 나머지는 숨겨 두었다가 말하거나(“뉴스 틀어줘”) 'ZONE 더 보기'에서 고르면 바로 나옴 (featured=False).
 어린이 방송은 만들지 않음 (시니어 서비스).
@@ -47,8 +50,8 @@ class Theme:
 THEMES: tuple[Theme, ...] = (
     Theme(
         "food",
-        "오늘 뭐 먹지? ZONE",
-        "요리 · 맛집 · 식문화 · 음식 여행",
+        "금강산도 식후경 ZONE",
+        "요리 · 맛집 · 음식 여행",
         genres=("요리",),
         not_genres=("스포츠",),  # 12/10: 후원사 이름의 '미식' 때문에 당구 대회가 들어오던 것
         keywords=("요리", "밥상", "집밥", "맛집", "먹방", "레시피", "셰프", "반찬", "백반", "식탁", "미식"),
@@ -59,8 +62,8 @@ THEMES: tuple[Theme, ...] = (
     ),
     Theme(
         "travel",
-        "훌쩍 떠나고 싶은 오후 ZONE",
-        "여행 · 자연 · 지역문화 · 역사",
+        "리모컨 들고 세계 일주 ZONE",
+        "여행 · 자연 · 지역 이야기",
         genres=("여행",),
         keywords=(
             "여행",
@@ -101,8 +104,8 @@ THEMES: tuple[Theme, ...] = (
     ),
     Theme(
         "memory",
-        "그 시절 우리가 사랑한 방송 ZONE",
-        "추억의 음악 · 드라마 · 예능 · 시대문화",
+        "추억의 테레비 극장 ZONE",
+        "그 시절 노래 · 드라마 · 예능",
         genres=("트로트", "가요"),
         keywords=("추억", "그시절", "복고", "7080", "고전", "명작", "레트로", "트로트", "가요", "노래"),
         facets=("옛드라마", "옛가요", "옛이야기", "트로트"),
@@ -115,8 +118,8 @@ THEMES: tuple[Theme, ...] = (
     ),
     Theme(
         "culture",
-        "주말에 뭐 배워볼까? ZONE",
-        "생활 교양 · 원예 · 취미 · 문화예술",
+        "어디 나도 한번 해볼까! ZONE",
+        "교양 · 원예 · 취미 · 문화예술",
         genres=("취미", "건강", "클래식", "국악", "오페라"),
         keywords=(
             "원예",
@@ -235,12 +238,13 @@ THEMES: tuple[Theme, ...] = (
         extra={"personal": "운동 강도 · 시간대 · 관심 운동"},
         featured=False,
     ),
-    # 12/9 사용자 "동물 관련도 많이 보잖아": TV 동물농장 같은 동물 방송 → 숨겨 두는 ZONE. 이름 = '멍 때리기 좋은 멍멍 ZONE'
+    # 12/9 사용자 "동물 관련도 많이 보잖아": TV 동물농장 같은 동물 방송 → ZONE. 12/10 기본 6개로 앞에 띄움, 이름 '말은 못 해도 다 아는 녀석들'
+    # (12/9 이름 '멍 때리기 좋은 멍멍 ZONE'
     # (12/9 사용자가 후보 중 고름. 처음 이름 '바둑아, 이리 온! ZONE' 은 음성 별칭으로만 남김). U+ 스냅샷(11/29~12/2)의 '자연·동물' 장르 316편(동물농장·개는 훌륭하다·동물의 왕국·해외 자연 다큐)이 주재료
     Theme(
         "animal",
-        "멍 때리기 좋은 멍멍 ZONE",
-        "동물 · 반려동물 · 자연 다큐",
+        "말은 못 해도 다 아는 녀석들 ZONE",
+        "동물 이야기 · 반려동물 · 훈련",
         genres=("자연·동물", "동물"),
         keywords=(
             "동물",
@@ -260,7 +264,39 @@ THEMES: tuple[Theme, ...] = (
         mixable=True,
         short="동물",
         extra={"personal": "좋아하는 동물 · 반려동물 · 자연 다큐"},
-        featured=False,
+    ),
+    # 12/10 사용자: 사랑 = 연애 리얼리티·인연 예능 (드라마 아님). 처음엔 기본 6개로 앞에 띄웠다가 같은 날 오후 숨김으로(이름은 둠).
+    # U+ 스냅샷 실제 제목: 나는 SOLO 그 후·돌싱N모솔 연애기숙학교·솔로라서·신랑수업·내 새끼의 연애·계약결혼·님과 함께 등.
+    # 장르 칸은 '예능' 이라 장르로는 못 가림 → 제목 낱말만. '사랑'·'결혼'·'솔로' 낱말 하나만으로는 트로트(사랑의 콜센타)·
+    # 상담(결혼지옥·이혼숙려캠프)·여행(일본 솔로 캠핑)이 섞여서 안 씀
+    Theme(
+        "love",
+        "내가 중매 서고 싶네 ZONE",
+        "연애 리얼리티 · 인연 예능",
+        keywords=(
+            "나는솔로",
+            "나는solo",
+            "솔로라서",
+            "돌싱",
+            "연애",
+            "신랑수업",
+            "계약결혼",
+            "님과함께",
+            "중매",
+            "소개팅",
+            "맞선",
+            "하트시그널",
+            "커플",
+            "짝찾",
+        ),
+        facets=("연애",),
+        # 연애 드라마·영화는 드라마 ZONE 몫 (12/10 사용자: 사랑은 드라마가 아니라 연애 리얼리티), 어린이 제외
+        not_genres=("드라마", "영화", "애니", "어린이", "스포츠"),
+        not_keywords=("이혼", "자연애"),  # 조선팔도 자연애 산다
+        featured=False,  # 12/10 오후 사용자: 앞에 내세우지 않음. 이름·편성은 두고 부르면("중매 방송 틀어줘") 나옴. 기능 카드 없음
+        mixable=True,
+        short="사랑",
+        extra={"personal": "좋아하는 출연자 · 프로그램 · 사연"},
     ),
 )
 BY_KEY = {t.key: t for t in THEMES}
@@ -294,10 +330,11 @@ FACETS: dict[str, dict] = {
     "농구": {"say": "농구 경기", "wider": ("배구", "야구", "축구")},
     "운동": {"say": "따라 하는 운동", "wider": ("건강",)},
     "동물": {"say": "동물 이야기", "wider": ("해외여행", "국내여행")},
+    "연애": {"say": "인연 찾는 이야기", "wider": ("예능",)},
 }
 # 장르 이름이 곧 세부 주제인 것 — 다른 ZONE 의 '더 깊게' 후보로는 안 씀 (여행 ZONE 에 '요즘 드라마 더 보기'가 뜨지 않게)
 GENRE_FACETS = frozenset(
-    {"뉴스", "시사", "드라마", "사극", "예능", "야구", "축구", "배구", "농구", "운동", "동물"}
+    {"뉴스", "시사", "드라마", "사극", "예능", "야구", "축구", "배구", "농구", "운동", "동물", "연애"}
 )
 
 TAGS_FILE = Path(__file__).parent / "tags.json"
@@ -343,24 +380,42 @@ def keys_of(item: Any) -> set[str]:
     return set(genres_of(item)) | set(facets_of(item))
 
 
-def in_theme(theme: Theme, item: Any) -> bool:
-    if theme.not_genres and set(genres_of(item)) & set(theme.not_genres):
+def _match(theme: Theme, title: str, channel_id: Any, genres: tuple[str, ...]) -> bool:
+    g = set(genres)
+    if theme.not_genres and g & set(theme.not_genres):
         return False
-    if getattr(item, "channel_id", None) in theme.not_channels:
+    if channel_id in theme.not_channels:
         return False
-    if any(norm(k) in norm(title_of(item)) for k in theme.not_keywords):
+    t = norm(title)
+    if any(norm(k) in t for k in theme.not_keywords):
         return False
-    if "스포츠" in genres_of(item):
-        if any(k in title_of(item) for k in theme.not_events):
+    if "스포츠" in g:
+        if any(k in title for k in theme.not_events):
             return False
-        if theme.sports_words and not any(k in title_of(item) for k in theme.sports_words):
+        if theme.sports_words and not any(k in title for k in theme.sports_words):
             return False
-    if set(genres_of(item)) & set(theme.genres):
+    if g & set(theme.genres):
         return True
-    if set(facets_of(item)) & set(theme.facets):
+    facets = [x for x in genres if x in FACETS]
+    if set(theme.facets) & {*tags_by_title(title), *facets}:
         return True
-    t = norm(title_of(item))
     return any(norm(k) in t for k in theme.keywords)
+
+
+@lru_cache(maxsize=262144)
+def _match_known(key: str, title: str, channel_id: Any, genres: tuple[str, ...]) -> bool:
+    return _match(BY_KEY[key], title, channel_id, genres)
+
+
+def in_theme(theme: Theme, item: Any) -> bool:
+    """방송이 그 테마에 드나. 같은 방송을 조합·ZONE 마다 다시 물어서(편성 한 번에 30만 번) 기억해 둠 (12/10, 결과는 같음)."""
+    args = (title_of(item), getattr(item, "channel_id", None), tuple(genres_of(item)))
+    try:
+        if BY_KEY.get(theme.key) is theme:
+            return _match_known(theme.key, *args)
+    except TypeError:  # 해시 못 하는 값이 섞인 드문 경우
+        pass
+    return _match(theme, *args)
 
 
 def themes_of(item: Any) -> list[str]:

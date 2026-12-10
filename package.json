@@ -13,7 +13,8 @@
     "sample": "cd backend && uv run python scripts/load_sample.py",
     "remote:setup": "pnpm --dir remote-controller install",
     "relay": "pnpm --dir remote-controller relay",
-    "remote": "pnpm --dir remote-controller web"
+    "remote": "pnpm --dir remote-controller web",
+    "remote:pages": "pnpm --dir remote-controller build:pages"
   },
   "devDependencies": {
     "concurrently": "^10.0.7"

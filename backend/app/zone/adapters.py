@@ -35,6 +35,18 @@ class Found:
 
 
 @dataclass
+class Answer:
+    """화면 속 질문 하나의 답 (12/10). answer 는 검색 근거가 있을 때만, names 는 출처 문장에 나온 이름만."""
+
+    matched: bool
+    answer: str = ""
+    names: list[str] = field(default_factory=list)
+    sources: list[dict] = field(default_factory=list)  # {url, title}
+    cost_usd: float = 0.0
+    model: str = ""
+
+
+@dataclass
 class Recipe:
     dish: str
     servings: int
@@ -71,6 +83,7 @@ class ZoneAI(Protocol):
     name: str
 
     def find_episode(self, title: str, channel: str, air_date: str, themes: list[str]) -> Found: ...
+    def ask_episode(self, title: str, channel: str, air_date: str, question: str, kind: str) -> Answer: ...
     def recipe(self, dish: str, servings: int) -> Recipe: ...
     def hobby_guide(self, topic: str) -> Guide: ...
 
@@ -103,6 +116,11 @@ class FakeAI:
             sources=src,
             model=self.name,
         )
+
+    def ask_episode(self, title: str, channel: str, air_date: str, question: str, kind: str) -> Answer:
+        """가짜: 검색 안 함 → 늘 '못 찾음' (화면은 편성표 사실로만 답함)."""
+        self.calls += 1
+        return Answer(matched=False, model=self.name)
 
     def recipe(self, dish: str, servings: int) -> Recipe:
         self.calls += 1
@@ -264,6 +282,26 @@ GUIDE_SCHEMA = {
     "additionalProperties": False,
 }
 
+ANSWER_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "matched": {"type": "boolean"},
+        "answer": {"type": "string"},
+        "names": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["matched", "answer", "names"],
+    "additionalProperties": False,
+}
+ASK_WHAT = {
+    "who": "나온 사람(출연자·가수·배우·진행자)",
+    "song": "나온 노래(곡 이름과 부른 사람)",
+    "animal": "나온 동물(종류·이름)",
+    "story": "방송 내용(줄거리)",
+    "food": "나온 음식",
+    "place": "나온 장소",
+    "other": "질문의 답",
+}
+
 WANT = {"travel": "나온 장소(마을·시장·식당·명소)", "food": "나온 음식", "culture": "나온 유적·전시·공연장"}
 
 
@@ -314,6 +352,43 @@ class ClaudeAI:
             places=[p for p in places if p["sources"]],
             dishes=[d for d in dishes if d["sources"]],
             sources=src,
+            cost_usd=self.gate.last,
+            model=self.name,
+        )
+
+    def ask_episode(self, title: str, channel: str, air_date: str, question: str, kind: str) -> Answer:
+        """화면 속 질문 하나: 그 회차 웹 검색 → 근거 문장에 나온 이름만 남김. 이름 하나라도 근거가 없으면 답을 버림."""
+        self.gate.last = 0.0
+        res = self.llm.search(
+            f"TV 방송 '{title}' ({channel}, {air_date} 방송) 이 회차를 보던 시청자의 질문: \"{question}\". "
+            f"방송사 회차 소개·기사·출연 정보에서 {ASK_WHAT.get(kind, ASK_WHAT['other'])}을 찾아 주세요. "
+            "다른 회차나 다른 프로그램 내용은 쓰지 말고, 이 회차(줄거리는 이 프로그램)라는 근거가 없으면 찾지 못했다고 쓰세요."
+        )
+        if not res.sources:
+            return Answer(matched=False, cost_usd=self.gate.last, model=self.name)
+        got = self._json(
+            "아래 검색 결과만 보고 시청자 질문에 답하세요. 검색 결과에 없는 내용·이름은 절대 쓰지 마세요.\n"
+            f"프로그램: {title} / 방송일: {air_date} / 질문: {question}\n"
+            "matched = 검색 결과가 이 프로그램(가능하면 이 방송일 회차)을 가리키고 답이 있으면 true.\n"
+            "answer = 어르신께 TV 가 읽어 줄 한두 문장, 존댓말(~예요/~해요). 모르면 빈 글자.\n"
+            "names = answer 에 나온 사람·노래·장소·음식·동물 이름 전부 (검색 결과에 적힌 그대로).\n\n"
+            f"검색 결과:\n{res.text}",
+            ANSWER_SCHEMA,
+        )
+        names = [n.strip() for n in got.get("names", []) if isinstance(n, str) and n.strip()]
+        backed = {n: res.evidence_for(n) for n in names}
+        text = str(got.get("answer", "")).strip()
+        ok = bool(got.get("matched")) and bool(text) and all(backed.values())
+        if kind != "story" and not names:
+            ok = False  # 이름을 묻는 질문인데 이름이 없으면 답이 아님
+        src = [{"url": x.uri, "title": x.title} for v in backed.values() for x in v] or [
+            {"url": x.uri, "title": x.title} for x in res.sources[:3]
+        ]
+        return Answer(
+            matched=ok,
+            answer=text if ok else "",
+            names=names if ok else [],
+            sources=list({d["url"]: d for d in src}.values()) if ok else [],
             cost_usd=self.gate.last,
             model=self.name,
         )

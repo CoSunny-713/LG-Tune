@@ -225,6 +225,31 @@ class FeatureEpisode(BaseModel):
     )
 
 
+class FeatureAnswer(BaseModel):
+    """화면 속 질문 하나의 답 (12/10 사용자: 음식뿐 아니라 많은 질문이 들어올 텐데 다 대처).
+    답의 근거 = 편성표 사실(채널·시각·장르·출연자) → 회차 정보(곳·음식) → 그 회차 웹 검색(근거 문장에 나온 이름만).
+    못 찾으면 지어내지 않고 '방송 정보에서 찾지 못했어요'."""
+
+    program_id: str
+    title: str
+    air_date: str
+    question: str
+    kind: Literal["when", "channel", "who", "song", "food", "place", "animal", "story", "other"] = Field(
+        description="질문 종류: 언제·채널·사람·노래·음식·장소·동물·줄거리·그 밖"
+    )
+    status: Literal["found", "schedule", "none", "error"] = Field(
+        description="found 회차 정보·웹 검색 근거로 답함 · schedule 편성표 사실로 답함 · none 못 찾음 · error 찾다 실패"
+    )
+    say: str = Field(description="TV 가 읽어 줄 대답")
+    names: list[str] = Field(default_factory=list, description="답에 나온 이름 (출처 문장에 나온 것만)")
+    sources: list[FeatureSource] = Field(default_factory=list)
+    about: ProgramAbout | None = None
+    episode: FeatureEpisode | None = Field(
+        default=None, description="음식·장소 질문이면 회차 정보 (지도·레시피 버튼에 씀)"
+    )
+    sample: bool = False
+
+
 class FeaturePrefs(BaseModel):
     teams: list[str] = Field(default_factory=list, description="응원 팀 (팬 캘린더)")
     artists: list[str] = Field(default_factory=list, description="좋아하는 가수·배우 (최애 모음·공연 일정)")
@@ -256,8 +281,40 @@ class PlaceSaveRequest(BaseModel):
 
 class PlacesResponse(BaseModel):
     places: list[SavedPlace]
-    share_text: str = Field(description="카카오톡으로 보내기 본문")
+    share_text: str = Field(description="내 폰으로 보내기 본문 (LG 버디 연동 자리)")
     map_credit: str = Field(default="", description="지도 자료 출처 표시 (OpenStreetMap 이면 필수)")
+
+
+class OutingStop(BaseModel):
+    order: int
+    name: str
+    region: str = ""
+    kind: str = ""
+    program_title: str = Field(default="", description="이 곳이 나온 방송 (저장할 때 적힌 것)")
+    image: str = ""
+    from_prev_km: float | None = Field(
+        default=None,
+        description="앞 곳에서 직선거리(km). 좌표로 계산한 값이고 길 거리·걸리는 시간이 아님. 좌표 없으면 null",
+    )
+    map_url: str = Field(description="폰에서 여는 지도 주소 (카카오맵 길찾기, 좌표 없으면 이름 검색)")
+    sample: bool = False
+
+
+class OutingResponse(BaseModel):
+    """나들이 계획 (12/10 사용자: 자식에게 부탁하던 일을 대신). 담아 둔 곳을 지역으로 묶고 가까운 순서로 잇기만 함.
+
+    여는 시간·걸리는 시간·입장료는 자료가 없어 만들지 않는다 (tips 에 '가기 전에 확인' 안내)."""
+
+    region: str = Field(description="이번 나들이 지역 (없으면 빈 글자)")
+    stops: list[OutingStop] = Field(description="도는 순서. 하루 3곳까지")
+    later: list[str] = Field(default_factory=list, description="같은 지역인데 다음으로 미룬 곳")
+    regions: list[str] = Field(
+        default_factory=list, description="담아 둔 곳의 지역들 (?region= 으로 다시 짜기)"
+    )
+    tips: list[str] = Field(default_factory=list)
+    share_text: str = Field(description="내 폰으로 보내기 본문 (지도 주소 포함)")
+    say: str
+    sample: bool = False
 
 
 class RecipeRequest(BaseModel):
@@ -302,6 +359,10 @@ class FavoriteItem(BaseModel):
 
 class FavoritesResponse(BaseModel):
     items: list[FavoriteItem]
+    people: list[str] = Field(
+        default_factory=list,
+        description="좋아하는 분 고르기 보기 — 편성표 출연자 칸에 적힌 이름만 (많이 나오는 순 3)",
+    )
     say: str
 
 
@@ -353,14 +414,44 @@ class GameItem(BaseModel):
     program_id: str
     title: str
     start: datetime
+    end: datetime | None = None
     channel_id: str
     team: str = Field(default="", description="맞은 응원 팀 (없으면 빈 글자)")
+    sides: list[str] = Field(default_factory=list, description="대진 두 쪽 — 제목 앞 '[팀:팀]' 그대로")
+    league: str = Field(default="", description="대회 이름 (제목에서 대진·(생) 표시를 뗀 것)")
+    live: bool = Field(default=False, description="제목에 (생) = 생중계")
     alert: str = Field(description="시작 알림 문구")
 
 
 class FanCalendarResponse(BaseModel):
     teams: list[str]
     games: list[GameItem]
+    say: str
+
+
+class ThemeAiring(BaseModel):
+    """편성표의 방송 한 편 (동물 ZONE 기능 카드). 전부 편성표 칸 그대로."""
+
+    program_id: str
+    title: str = Field(description="재방송 표시를 뗀 제목")
+    channel: str = Field(description="채널 이름")
+    number: int | None = Field(default=None, description="채널 번호")
+    start: datetime
+    end: datetime
+
+
+class AnimalGroup(BaseModel):
+    animal: str = Field(
+        description="제목에 적힌 동물로 묶은 이름 (강아지·고양이·야생 동물·새·물속 친구·여러 동물)"
+    )
+    image: str = Field(default="", description="사진: 'sample:<이름>' = 확인 화면에 든 예시 사진")
+    count: int = Field(description="오늘 남은 방송 편수")
+    airings: list[ThemeAiring] = Field(default_factory=list, description="시작 순, 최대 3편")
+
+
+class AnimalsResponse(BaseModel):
+    date: date
+    groups: list[AnimalGroup]
     say: str
 
 
