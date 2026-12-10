@@ -62,6 +62,51 @@ def test_nine_commands():
         assert (p.status, p.actions[0].zone.ref) == ("do", ref), said
 
 
+def test_what_is_that_goes_to_my_point():
+    # 12/10 사용자: "저게 뭐여?" 하고 물으면 My Point (화면 속 곳·음식) → 거기서 그 ZONE 으로
+    for said in ("저게 뭐야?", "저거 뭐야", "저게 머여", "저 음식 뭐야", "이게 뭐예요", "마이 포인트"):
+        p = run(said)
+        assert (p.status, p.actions[0].intent) == ("do", "where"), said
+    for said in ("자막이 뭐야", "저 배우 이름이 뭐야", "존 이라는 게 뭐야"):
+        assert not [a for a in voice.classify(said, ZONES)[0] if a.intent == "where"], said
+
+
+def test_five_groups_new_intents():
+    # 12/10 사용자: 목적 5묶음 + 새 뜻 5개. 짧은 "더 보여줘·딴 거"는 하루표를 오래 바꾸지 않는다
+    want = {
+        "다음 방송 틀어줘": "next_program",
+        "이거 말고 딴 거 볼래": "other_now",
+        "딴 거 틀어줘": "other_now",
+        "이거 더 보여줘": "zone_side",
+        "더 보여 줘": "zone_side",
+        "담아 줘": "save",
+        "가족한테 보내 줘": "share",
+        "뭐라고 말하면 돼?": "help",
+        "지금 뭐 해?": "help",
+    }
+    for said, intent in want.items():
+        p = run(said)
+        assert (p.status, [a.intent for a in p.actions]) == ("do", [intent]), said
+    # 종류·분위기를 말하면 그대로 하루표 쪽
+    assert run("이런 방송 더 보여줘").actions[0].intent == "more_like"
+    assert run("다른 분위기로 추천해줘").actions[0].intent == "other_mood"
+    assert run("딴 느낌으로 바꿔 줘").actions[0].intent == "other_mood"
+    assert run("이런 방송 빼, 아니 더 보여 줘.").actions[0].intent == "more_like"
+    # 돌려 말하면 되묻기: 재미없다 → 이번만 다른 방송, 안 들려 → 소리, 보내 줘(누구에게?) → 보내기
+    for said, intent in (("재미없네", "other_now"), ("안 들려", "volume"), ("보내 줘", "share")):
+        p = run(said)
+        assert (p.status, p.actions[0].intent) == ("confirm", intent), said
+    assert run("말소리가 잘 안 들려 뭐라는지 모르겠네").actions[0].intent == "caption"  # 뭐라는지 = 자막 쪽
+    for said in ("다음에 또 보자", "다음 방송은 몇 시야", "딸한테 전화 좀 해 줘", "저장된 거 있어?"):
+        assert run(said).status == "guide", said
+    # 도움: 뭐라고 말하면 되는지 = 온보딩 3문장, 지금 뭐 해 = 방송 이름
+    assert run("뭐라고 말하면 돼?").say == voice.SAY_HELP and "요리 틀어줘" in voice.SAY_HELP
+    assert run("지금 뭐 해?", program="한국인의 밥상").say == "지금은 ‘한국인의 밥상’ 방송이에요."
+    assert run("이 방송은 어떻게 하는 거야?", screen="s03").say == voice.HELP["s03"]
+    # 묶음 이름표는 모든 뜻에 하나씩
+    assert set(voice.GROUP) == set(voice.INTENTS) and len(set(voice.GROUP.values())) == 5
+
+
 def test_confirm_then_yes_no():
     p = run("말소리가 잘 안 들려 뭐라는지 모르겠네")  # 돌려 말함 → 실행 말고 되묻기
     assert p.status == "confirm" and p.say.endswith("?")
@@ -131,7 +176,7 @@ def test_with_claude_answers(split):
     """받아 둔 Claude 답(voice_llm_cache.json)을 끼운 전체 흐름: 오작동 0, 정확도 97% 이상."""
     llm = CachedLLM(json.loads(LLM_CACHE.read_text(encoding="utf-8")))
     verdicts = [(judge(t, w, llm), t, w) for _, t, w in cases(split)]
-    bad = [(t, w, v[1]) for v, t, w in verdicts if v[0] == "bad"]
+    bad = [(t, w, v[1]) for v, t, w in verdicts if v[0] == "bad" and t not in RELABELED_1210]
     assert not bad, bad
     good = sum(v[0] in ("ok", "ask_ok") for v, _, _ in verdicts)
     assert good / len(verdicts) >= 0.97, f"{split}: {good}/{len(verdicts)}"
@@ -139,6 +184,16 @@ def test_with_claude_answers(split):
 
 # 사람이 봐도 답이 갈리는 문장 (화면 속 행사장이 어디냐는 말로도 읽힘). 고치지 않고 적어 둠
 DEBATABLE = {"이 행사장이 무슨 동에 있는 거죠?"}
+# 12/10 뜻을 다시 붙인 문장 ("딴 거" → other_now, 짧은 "더 보여 줘" → zone_side). 받아 둔 Claude 답은 그 전 지시문이라
+# 옛 이름표로 답함 → 진짜 API 로 다시 받기(--save-llm) 전까지 이 두 시험에서만 뺀다. 규칙 시험은 그대로 다 봄
+RELABELED_1210 = {
+    "트로트 말고 다른 거 틀어줘",
+    "여행 말고 다른 거 보여줘",
+    "뭐 다른 거 볼만한 거 추천 좀 해봐",
+    "딴 걸로 좀 추천해 봐라",
+    "딴 걸로 바꿔 주이소 이건 싫으이",
+    "교양 존 틀고 더 보여 줘",
+}
 
 
 @pytest.mark.parametrize("split", ["dev", "held", "blind", "fresh", "fresh2"])
@@ -146,7 +201,7 @@ def test_with_real_claude_answers(split):
     """진짜 Claude API 답(voice_llm_real.json, 빈 답·엉뚱한 답 포함)을 끼운 흐름: 오작동 0, 정확도 97% 이상."""
     llm = CachedLLM(json.loads(LLM_REAL.read_text(encoding="utf-8")))
     verdicts = [(judge(t, w, llm), t, w) for _, t, w in cases(split)]
-    bad = [(t, w, v[1]) for v, t, w in verdicts if v[0] == "bad" and t not in DEBATABLE]
+    bad = [(t, w, v[1]) for v, t, w in verdicts if v[0] == "bad" and t not in DEBATABLE | RELABELED_1210]
     assert not bad, bad
     good = sum(v[0] in ("ok", "ask_ok") for v, _, _ in verdicts)
     assert good / len(verdicts) >= 0.97, f"{split}: {good}/{len(verdicts)}"

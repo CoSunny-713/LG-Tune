@@ -223,7 +223,7 @@ def test_gate_needs_paid_switch_and_cap(monkeypatch):
 
 
 LIST_XML = b"""<dbs><db><mt20id>PF1</mt20id><prfnm>x</prfnm></db></dbs>"""
-DETAIL_XML = """<dbs><db><mt20id>PF1</mt20id><prfnm>송미란 콘서트</prfnm><prfpdfrom>2026.12.20</prfpdfrom>
+DETAIL_XML = """<dbs><db><mt20id>PF1</mt20id><prfnm>송미란 콘서트</prfnm><poster>http://www.kopis.or.kr/upload/pfmPoster/PF1.gif</poster><prfpdfrom>2026.12.20</prfpdfrom>
 <prfpdto>2026.12.20</prfpdto><fcltynm>시민회관</fcltynm><area>대구</area><prfcast>송미란</prfcast>
 <dtguidance>토요일(15:00)</dtguidance><pcseguidance>전석 50,000원</pcseguidance>
 <relates><relate><relatenm>예매처A</relatenm><relateurl>https://ticket.example/1</relateurl></relate></relates>
@@ -244,6 +244,7 @@ def test_kopis_reads_list_then_detail_with_sellers():
         {"name": "예매처A", "url": "https://ticket.example/1"}
     ]
     assert "eddate=20261231" in seen[0] and "shprfnm=" in seen[0]  # 기간 최대 31일
+    assert got[0].poster.endswith("PF1.gif")  # 공연 카드 포스터
 
 
 def test_who_falls_back_to_first_senior_for_demo_screen(client):
@@ -279,3 +280,47 @@ def test_where_by_title_for_screen_examples(client, session):
     assert (
         session.scalar(select(func.count()).select_from(ZoneEpisode).where(ZoneEpisode.channel_id == "")) >= 2
     )
+
+
+def test_feature_cards_carry_sample_images_and_week(client, session):
+    """12/10 화면 카드용: 음식·장소·취미에 예시 사진 이름, 저장한 곳도 사진, 운동 기록은 최근 7일 도장 줄."""
+    f = client.get(url("where"), params={"title": "한국인의 밥상", "theme": "food"}).json()
+    assert [d["image"] for d in f["dishes"]] == ["sample:dish_stew", "sample:dish_fish"]
+    t = client.get(url("where"), params={"title": "동네 한 바퀴", "theme": "travel"}).json()
+    assert t["places"][1]["image"] == "sample:place_lighthouse"
+    saved = client.post(url("places"), json={"name": "오동도", "program_id": t["program_id"]}).json()
+    assert saved["image"] == "sample:place_lighthouse"
+    assert client.get(url("places")).json()["places"][0]["image"] == "sample:place_lighthouse"
+    # 사진 없는 이름은 빈 글자 (화면이 주제 그림으로 대신)
+    assert client.post(url("places"), json={"name": "처음 듣는 곳"}).json()["image"] == ""
+
+    rec = client.post(url("recipe"), json={"dish": "시래기 된장국", "servings": 1}).json()
+    assert rec["image"] == "sample:dish_stew" and rec["label"].startswith("일반 요리법")
+    assert {"name": "삶은 시래기", "amount": "75g"} in rec["ingredients"]  # 2인분 샘플 → 1인분
+    assert {"name": "두부", "amount": "¼모"} in rec["ingredients"] and len(rec["steps"]) == 4
+
+    h = client.post(url("hobby"), json={"topic": "주말 텃밭 교실"}).json()
+    assert h["image"] == "sample:hobby_garden" and "상추 모종" in h["prep"]
+
+    session.add(
+        WatchLog(
+            senior_id="s1",
+            channel_id="EBS1",
+            series_key="ebs-exercise",
+            genre="건강",
+            genres=["건강", "운동"],
+            started_at=datetime(2026, 11, 30, 6),
+            watched_min=20,
+            how_started="chosen",
+        )
+    )
+    session.commit()
+    week = client.get(url("exercise"), params={"date": D}).json()["record"]["week"]
+    assert [w["day"] for w in week] == [(DAY - timedelta(days=k)).isoformat() for k in range(7, 0, -1)]
+    assert [w["minutes"] for w in week] == [0, 0, 0, 0, 0, 0, 20]
+
+
+def test_scale_amount():
+    s = adapters.scale_amount
+    assert s("300g", 1.5) == "450g" and s("½모", 2) == "1모" and s("1마리", 0.5) == "½마리"
+    assert s("적당량", 2) == "적당량" and s("3큰술", 1) == "3큰술" and s("1대", 1.5) == "1½대"

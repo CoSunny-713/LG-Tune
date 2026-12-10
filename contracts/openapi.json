@@ -2462,6 +2462,12 @@
             "type": "array",
             "title": "Sellers",
             "description": "예매처 (KOPIS 상세 relates)"
+          },
+          "poster": {
+            "type": "string",
+            "title": "Poster",
+            "description": "공연 포스터 주소 (KOPIS 상세 poster, 샘플이면 빈 글자)",
+            "default": ""
           }
         },
         "type": "object",
@@ -2722,6 +2728,26 @@
         ],
         "title": "DemoVideoList"
       },
+      "ExerciseDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes",
+            "description": "그날 따라 본 운동 방송 분 (5분 미만 시청은 뺌, 안 본 날 0)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "minutes"
+        ],
+        "title": "ExerciseDay"
+      },
       "ExerciseRecord": {
         "properties": {
           "days": {
@@ -2739,6 +2765,14 @@
             },
             "type": "array",
             "title": "Titles"
+          },
+          "week": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseDay"
+            },
+            "type": "array",
+            "title": "Week",
+            "description": "최근 7일 날짜순 (도장 줄)"
           }
         },
         "type": "object",
@@ -2948,6 +2982,12 @@
             },
             "type": "array",
             "title": "Sources"
+          },
+          "image": {
+            "type": "string",
+            "title": "Image",
+            "description": "사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소",
+            "default": ""
           }
         },
         "type": "object",
@@ -3068,6 +3108,12 @@
             "type": "array",
             "title": "Sources",
             "description": "이 이름이 나온 출처 (없으면 저장 안 함)"
+          },
+          "image": {
+            "type": "string",
+            "title": "Image",
+            "description": "사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소",
+            "default": ""
           }
         },
         "type": "object",
@@ -3273,6 +3319,12 @@
             "title": "Label",
             "description": "화면 표시용",
             "default": "AI 정리"
+          },
+          "image": {
+            "type": "string",
+            "title": "Image",
+            "description": "사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소",
+            "default": ""
           }
         },
         "type": "object",
@@ -3545,6 +3597,12 @@
             "type": "string",
             "title": "Share Text",
             "description": "장보기 목록 카카오톡으로 보내기 본문"
+          },
+          "image": {
+            "type": "string",
+            "title": "Image",
+            "description": "사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소",
+            "default": ""
           }
         },
         "type": "object",
@@ -3610,6 +3668,12 @@
             "type": "array",
             "title": "Sources",
             "description": "이 이름이 나온 출처 (없으면 저장 안 함)"
+          },
+          "image": {
+            "type": "string",
+            "title": "Image",
+            "description": "사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소",
+            "default": ""
           },
           "id": {
             "type": "integer",
@@ -3861,7 +3925,12 @@
               "volume",
               "channel",
               "home",
-              "screen_back"
+              "screen_back",
+              "next_program",
+              "other_now",
+              "zone_side",
+              "save",
+              "share"
             ],
             "title": "Intent"
           },
@@ -3960,6 +4029,18 @@
             ],
             "title": "Api",
             "description": "화면이 이어서 부를 우리 API (없으면 화면 안에서 처리)"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group",
+            "description": "목적 5묶음 (틀기·바꾸기 · 이 방송 더 알기 · 내 편성 맞추기 · TV 조작 · 도움). 안내·온보딩용"
           }
         },
         "type": "object",
