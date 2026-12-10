@@ -6,6 +6,7 @@ POST /api/zones/{senior_id}/voice/audio    녹음 그대로 (본문 = 소리 파
 이 API 는 '무슨 뜻인지'만 답한다. 실제 동작은 화면이 버튼을 눌렀을 때와 같은 길로 한다 (말·버튼이 같은 결과).
 """
 
+import re
 import time
 from datetime import date, datetime
 from pathlib import Path
@@ -315,6 +316,31 @@ def _with_videos(name: str) -> str:
 def video_check_page(senior_id: str) -> HTMLResponse:
     """시연용 대체 영상 점검 화면: 목록의 영상을 유튜브에서 하나씩 틀어 보고 막힌 영상을 찾음 (localhost 라 재생됨)."""
     return HTMLResponse(_with_videos("video-check.html"))
+
+
+_PHONE = _PREVIEW.parent / "phone"
+# 폰 리모컨이 이 서버의 중계에 붙게 주소에 ?server= 를 채움 (빌드본 기본값은 배포 주소라서)
+_PHONE_HERE = """<script>(function(){var q=new URLSearchParams(location.search);if(q.get("server"))return;
+q.set("server",(location.protocol==="https:"?"wss://":"ws://")+location.host+"/api/zones/relay");
+history.replaceState(null,"",location.pathname+"?"+q.toString());})();</script>"""
+
+
+@router.get("/{senior_id}/voice/phone", response_class=HTMLResponse, include_in_schema=False)
+def voice_phone_page(senior_id: str) -> HTMLResponse:
+    """말하기·받은 글·사진 보내기가 되는 폰 리모컨(frontend/preview/phone, remote-controller 빌드본)을 한 장으로 내줌.
+
+    TV 화면(/voice/tv)과 같은 ?room= 으로 열면 같은 방. 이 서버의 중계(/api/zones/relay)에 붙는다."""
+    page = (_PHONE / "index.html").read_text(encoding="utf-8")
+
+    def inline(m: re.Match) -> str:
+        body = (_PHONE / m.group(2)).read_text(encoding="utf-8").replace("</script", "<\\/script")
+        return (
+            f'<script type="module">{body}</script>' if m.group(1) == "script" else f"<style>{body}</style>"
+        )
+
+    page = re.sub(r'<(script)[^>]*src="\./(assets/[\w.-]+\.js)"[^>]*></script>', inline, page)
+    page = re.sub(r'<(link)[^>]*href="\./(assets/[\w.-]+\.css)"[^>]*>', inline, page)
+    return HTMLResponse(page.replace("<head>", "<head>\n    " + _PHONE_HERE, 1))
 
 
 @router.get("/{senior_id}/voice/remote", response_class=HTMLResponse, include_in_schema=False)
