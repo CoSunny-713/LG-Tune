@@ -1,0 +1,432 @@
+{
+ "_설명": "광고 후보(LG전자 공식 유튜브 채널 15~60초). scripts/build_video_pool.py 가 만듦 — 손으로 고치지 말 것. 시연용 광고 자리.",
+ "ads": [
+  {
+   "id": "6HV39hAIvQE",
+   "title": "LG 가전구독 케어서비스 - 광파오븐 편",
+   "channel": "LG전자",
+   "duration_sec": 21,
+   "product_category": "주방",
+   "product": "광파오븐",
+   "zones": [
+    "food"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/6HV39hAIvQE?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=6HV39hAIvQE"
+  },
+  {
+   "id": "OATkDl7W3E0",
+   "title": "✨자주 쓰는 것들은 더 편하게 💫냉장고 회전선반",
+   "channel": "LG전자",
+   "duration_sec": 35,
+   "product_category": "주방",
+   "product": "냉장고",
+   "zones": [
+    "food"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/OATkDl7W3E0?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=OATkDl7W3E0"
+  },
+  {
+   "id": "r5AFWVeMy1s",
+   "title": "가전에서 홈스타일까지 한 번에 맞추다 식기세척기x냄비 편 | LGE.COM",
+   "channel": "LG전자",
+   "duration_sec": 16,
+   "product_category": "주방",
+   "product": "식기세척기",
+   "zones": [
+    "food"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/r5AFWVeMy1s?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=r5AFWVeMy1s"
+  },
+  {
+   "id": "Epu4J0AutDc",
+   "title": "당신의 얼음정수기엔 냉동실 있나요?｜LG 퓨리케어 오브제컬렉션 냉동얼음정수기",
+   "channel": "LG전자",
+   "duration_sec": 31,
+   "product_category": "주방",
+   "product": "얼음정수기",
+   "zones": [
+    "food"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/Epu4J0AutDc?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=Epu4J0AutDc"
+  },
+  {
+   "id": "QIz7g-uj1_M",
+   "title": "LG 가전구독 케어서비스 - 전기레인지 편",
+   "channel": "LG전자",
+   "duration_sec": 25,
+   "product_category": "주방",
+   "product": "전기레인지",
+   "zones": [
+    "food"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/QIz7g-uj1_M?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=QIz7g-uj1_M"
+  },
+  {
+   "id": "BqUq44surRs",
+   "title": "간편한 워터라이프의 시작 I LG퓨리케어 오브제컬렉션 라이트온 정수기",
+   "channel": "LG전자",
+   "duration_sec": 27,
+   "product_category": "주방",
+   "product": "정수기",
+   "zones": [
+    "food"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/BqUq44surRs?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=BqUq44surRs"
+  },
+  {
+   "id": "HFNa7w2D_pI",
+   "title": "LGE.COM X 차리다 스튜디오 : LG 디오스 오브제컬렉션 광파오븐 편",
+   "channel": "LG전자",
+   "duration_sec": 32,
+   "product_category": "주방",
+   "product": "광파오븐",
+   "zones": [
+    "food"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/HFNa7w2D_pI?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=HFNa7w2D_pI"
+  },
+  {
+   "id": "QliyjZx3bRM",
+   "title": "스탠바이미 X 소파, 가전에서 홈스타일까지 한 번에 맞추다. | 2026 엘지닷 편",
+   "channel": "LG전자",
+   "duration_sec": 16,
+   "product_category": "TV",
+   "product": "스탠바이미",
+   "zones": [
+    "memory",
+    "travel",
+    "culture"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/QliyjZx3bRM?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=QliyjZx3bRM"
+  },
+  {
+   "id": "Lye29nJlh1I",
+   "title": "밤에 보던 그 선명함, 한낮에도 그대로 | LG 올레드 evoAI",
+   "channel": "LG전자",
+   "duration_sec": 28,
+   "product_category": "TV",
+   "product": "올레드 TV",
+   "zones": [
+    "memory",
+    "travel",
+    "culture"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/Lye29nJlh1I?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=Lye29nJlh1I"
+  },
+  {
+   "id": "YDLcHc6rvPE",
+   "title": "가전에서 홈스타일까지 한 번에 맞추다 스탠바이미x의자 편 | LGE.COM",
+   "channel": "LG전자",
+   "duration_sec": 16,
+   "product_category": "TV",
+   "product": "스탠바이미",
+   "zones": [
+    "memory",
+    "travel",
+    "culture"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/YDLcHc6rvPE?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=YDLcHc6rvPE"
+  },
+  {
+   "id": "qoEIYdyydyc",
+   "title": "완벽한 블랙, 그 이상의 경험 LG 올레드 evo AI",
+   "channel": "LG전자",
+   "duration_sec": 16,
+   "product_category": "TV",
+   "product": "올레드 TV",
+   "zones": [
+    "memory",
+    "travel",
+    "culture"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/qoEIYdyydyc?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=qoEIYdyydyc"
+  },
+  {
+   "id": "ugzvWKZTt1A",
+   "title": "변우석이 스탠바이미에게 하고 싶은 말은?｜스탠바이미 러버 Q&A｜LG StanbyME",
+   "channel": "LG전자",
+   "duration_sec": 28,
+   "product_category": "TV",
+   "product": "스탠바이미",
+   "zones": [
+    "memory",
+    "travel",
+    "culture"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/ugzvWKZTt1A?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=ugzvWKZTt1A"
+  },
+  {
+   "id": "aS7sejNesu4",
+   "title": "2024 LG 올레드 evo AI | α11 AI 프로세서",
+   "channel": "LG전자",
+   "duration_sec": 31,
+   "product_category": "TV",
+   "product": "올레드 TV",
+   "zones": [
+    "memory",
+    "travel",
+    "culture"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/aS7sejNesu4?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=aS7sejNesu4"
+  },
+  {
+   "id": "7XzU_x6RQRU",
+   "title": "변우석이 생각하는 \"이런 분들, 꼭 스탠바이미 써보세요!\"｜스탠바이미 러버 Q&A｜LG StanbyME",
+   "channel": "LG전자",
+   "duration_sec": 28,
+   "product_category": "TV",
+   "product": "스탠바이미",
+   "zones": [
+    "memory",
+    "travel",
+    "culture"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/7XzU_x6RQRU?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=7XzU_x6RQRU"
+  },
+  {
+   "id": "Bto4yWWeP2g",
+   "title": "AI로 제대로 돌아가는 세탁건조 - 대용량세탁건조 편ㅣ LG트롬 AI 워시콤보",
+   "channel": "LG전자",
+   "duration_sec": 46,
+   "product_category": "생활",
+   "product": "세탁·건조기",
+   "zones": [
+    "travel",
+    "memory",
+    "culture"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/Bto4yWWeP2g?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=Bto4yWWeP2g"
+  },
+  {
+   "id": "7y1ygsCnqGU",
+   "title": "한 대로 끝내주는 스타일러, 완벽한대 | LG 스타일러 AI 오브제컬렉션 | 패딩 스타일링 편",
+   "channel": "LG전자",
+   "duration_sec": 16,
+   "product_category": "생활",
+   "product": "스타일러",
+   "zones": [
+    "travel",
+    "memory",
+    "culture"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/7y1ygsCnqGU?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=7y1ygsCnqGU"
+  },
+  {
+   "id": "MIB2gfDCUMk",
+   "title": "LG 가전구독 케어서비스 - 무선청소기 편",
+   "channel": "LG전자",
+   "duration_sec": 27,
+   "product_category": "생활",
+   "product": "청소기",
+   "zones": [
+    "travel",
+    "memory",
+    "culture"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/MIB2gfDCUMk?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=MIB2gfDCUMk"
+  },
+  {
+   "id": "7dJK-Rwkvrs",
+   "title": "AI로 제대로 돌아가는 세탁건조-미니워시 편ㅣ  LG트롬 AI 워시콤보",
+   "channel": "LG전자",
+   "duration_sec": 16,
+   "product_category": "생활",
+   "product": "세탁·건조기",
+   "zones": [
+    "travel",
+    "memory",
+    "culture"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/7dJK-Rwkvrs?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=7dJK-Rwkvrs"
+  },
+  {
+   "id": "V5fqUbS0mt4",
+   "title": "한 대로 끝내주는 스타일러, 완벽한대 | LG 스타일러 AI 오브제컬렉션 | 빌트인 고압 스티머 편",
+   "channel": "LG전자",
+   "duration_sec": 21,
+   "product_category": "생활",
+   "product": "스타일러",
+   "zones": [
+    "travel",
+    "memory",
+    "culture"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/V5fqUbS0mt4?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=V5fqUbS0mt4"
+  },
+  {
+   "id": "vI3b0FjPE9Q",
+   "title": "LG 가전구독 케어서비스 - 로봇청소기 편",
+   "channel": "LG전자",
+   "duration_sec": 21,
+   "product_category": "생활",
+   "product": "청소기",
+   "zones": [
+    "travel",
+    "memory",
+    "culture"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/vI3b0FjPE9Q?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=vI3b0FjPE9Q"
+  },
+  {
+   "id": "AosKlEH29w8",
+   "title": "AI로 제대로 돌아가는 세탁건조-플랫디자인  편ㅣ  LG트롬 AI 워시콤보",
+   "channel": "LG전자",
+   "duration_sec": 16,
+   "product_category": "생활",
+   "product": "세탁·건조기",
+   "zones": [
+    "travel",
+    "memory",
+    "culture"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/AosKlEH29w8?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=AosKlEH29w8"
+  },
+  {
+   "id": "NuoamDs5Mhc",
+   "title": "기술이 쌓아 올린 프리미엄 가습타워 | Life's Good | LG 퓨리케어 오브제컬렉션 하이드로타워",
+   "channel": "LG전자",
+   "duration_sec": 31,
+   "product_category": "공기·건강",
+   "product": "가습기",
+   "zones": [
+    "culture",
+    "memory"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/NuoamDs5Mhc?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=NuoamDs5Mhc"
+  },
+  {
+   "id": "Gh3RcSH-FLE",
+   "title": "LG 가전구독 케어서비스 - 안마의자 편",
+   "channel": "LG전자",
+   "duration_sec": 21,
+   "product_category": "공기·건강",
+   "product": "건강 기기",
+   "zones": [
+    "culture",
+    "memory"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/Gh3RcSH-FLE?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=Gh3RcSH-FLE"
+  },
+  {
+   "id": "PY1nYf0O2Zs",
+   "title": "LG 퓨리케어 AI 공기청정기 M7 출시",
+   "channel": "LG전자",
+   "duration_sec": 33,
+   "product_category": "공기·건강",
+   "product": "공기청정기",
+   "zones": [
+    "culture",
+    "memory"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/PY1nYf0O2Zs?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=PY1nYf0O2Zs"
+  },
+  {
+   "id": "LYaq1j7oRHg",
+   "title": "AI콜드프리로 온도를 넘어 습도까지 완벽한 바람(신혼 편) | LG 휘센AI 오브제컬렉션",
+   "channel": "LG전자",
+   "duration_sec": 16,
+   "product_category": "공기·건강",
+   "product": "에어컨",
+   "zones": [
+    "culture",
+    "memory"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/LYaq1j7oRHg?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=LYaq1j7oRHg"
+  },
+  {
+   "id": "-1FfAA1fN-4",
+   "title": "머물고 싶은 프리미엄 (온풍편) l LG PuriCare 바스에어시스템",
+   "channel": "LG전자",
+   "duration_sec": 25,
+   "product_category": "공기·건강",
+   "product": "욕실 공기 시스템",
+   "zones": [
+    "culture",
+    "memory"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/-1FfAA1fN-4?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=-1FfAA1fN-4"
+  },
+  {
+   "id": "94C7LfFnwYo",
+   "title": "프리미엄 가습가전, 그 기술의 정점 | Life's Good | LG 퓨리케어 오브제컬렉션 하이드로타워",
+   "channel": "LG전자",
+   "duration_sec": 31,
+   "product_category": "공기·건강",
+   "product": "가습기",
+   "zones": [
+    "culture",
+    "memory"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/94C7LfFnwYo?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=94C7LfFnwYo"
+  },
+  {
+   "id": "Q_dPn245CeQ",
+   "title": "피부 탄력의 결정적 차이, LG 프라엘 | Life’s Good | LG Pra.L",
+   "channel": "LG전자",
+   "duration_sec": 29,
+   "product_category": "공기·건강",
+   "product": "건강 기기",
+   "zones": [
+    "culture",
+    "memory"
+   ],
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/Q_dPn245CeQ?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=Q_dPn245CeQ"
+  }
+ ]
+}

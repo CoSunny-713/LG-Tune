@@ -133,7 +133,7 @@ def test_animal_zone_is_hidden_and_takes_animal_shows(client):
     assert themes.themes_of(P(title="어린이 동물티비", genre="어린이", genres=["어린이"])) == []
     j = client.get("/api/zones/s1/theme:animal", params={"date": D}).json()
     assert j["name"] == "멍 때리기 좋은 멍멍 ZONE" and j["items"]
-    assert all("animal" in i["themes"] for i in j["items"])
+    assert all("animal" in i["themes"] for i in j["items"] if i["source"] != "ad")
 
 
 def test_list_has_all_themes(client):
@@ -163,7 +163,7 @@ def test_hidden_zone_opens_on_request_and_can_be_pinned(client):
     """숨긴 ZONE 도 바로 열리고(말·메뉴), '앞에 두기'로 고르면 앞 목록에 고정. 지우면 다시 숨김."""
     j = client.get("/api/zones/s1/theme:news", params={"date": D}).json()
     assert j["name"] == "밤새 별일 없었나? ZONE" and j["items"]
-    assert all("news" in i["themes"] for i in j["items"])
+    assert all("news" in i["themes"] for i in j["items"] if i["source"] != "ad")
     card = client.post("/api/zones/s1/theme:news/show", params={"date": D}).json()
     assert card["shown"] == "pinned" and card["count"] > 0
     j = client.get("/api/zones/s1", params={"date": D}).json()
@@ -231,6 +231,8 @@ def test_no_mix_for_one_theme_fan(client, session):
 def test_zone_schedule_is_in_theme_no_overlap_one_per_series(client, session, ref):
     items = client.get(f"/api/zones/s1/{ref}", params={"date": D}).json()["items"]
     assert items and no_overlap(items)
+    items = [i for i in items if i["source"] == "live"]  # 영상·광고 칸은 test_zone_fill.py
+    assert items
     key = ref.split(":")[1]
     assert all(key in i["themes"] for i in items)
     series = [session.get(Program, i["program_id"]).series_key for i in items]
@@ -577,7 +579,11 @@ def test_api_zone_videos_gives_each_slot_a_distinct_same_genre_video(client):
     r = client.get("/api/zones/s1/theme:food/videos", params={"date": "2026-12-01"}).json()
     assert r["notice"] == "시연용 대체 영상 · 실제 방송 아님" and r["ref"] == "theme:food"
     assert [i["program_id"] for i in r["items"]] == [i["program_id"] for i in sched["items"]] and r["items"]
-    vids = [i["video"] for i in r["items"]]
+    live = [s["program_id"] for s in sched["items"] if s["source"] == "live"]
+    assert all(
+        i["video"] is None for i in r["items"] if i["program_id"] not in live
+    )  # 영상·광고 칸엔 안 붙임
+    vids = [i["video"] for i in r["items"] if i["program_id"] in live]
     assert all(v and v["zone"] == "food" and v["embed_url"] for v in vids)
     assert len({v["id"] for v in vids}) == min(
         len(vids), client.get("/api/zones/demo-videos?zone=food").json()["count"]
@@ -599,7 +605,7 @@ def _airing(client, ref="theme:food"):
     items = client.get(f"/api/zones/s1/{ref}", params={"date": "2026-12-01"}).json()["items"]
     cur = next(
         i
-        for i in items
+        for i in [x for x in items if x["source"] == "live"]
         if datetime.fromisoformat(i["end"]) - datetime.fromisoformat(i["start"]) > timedelta(minutes=30)
     )
     return cur, datetime.fromisoformat(cur["start"]) + timedelta(minutes=10), items
@@ -639,7 +645,7 @@ def test_other_near_the_end_waits_for_next_zone_slot(client):
     ref, a, b = next(
         (ref, a, b)
         for ref in refs
-        for a, b in pairwise(_airing(client, ref)[2])
+        for a, b in pairwise([x for x in _airing(client, ref)[2] if x["source"] == "live"])
         if timedelta(0)
         <= datetime.fromisoformat(b["start"]) - datetime.fromisoformat(a["end"])
         <= timedelta(minutes=5)

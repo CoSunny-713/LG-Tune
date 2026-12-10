@@ -19,7 +19,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import replace
 from datetime import date, datetime, time, timedelta
-from itertools import combinations, pairwise
+from itertools import combinations
 from types import SimpleNamespace
 from typing import Annotated, Any
 
@@ -35,10 +35,10 @@ from ..engine_v2.profile import build_profile
 from ..engine_v2.reason import make_reason
 from ..engine_v2.service import load_inputs
 from ..models.db import Channel, LgContent, Program, Senior, WatchLog
-from . import mix, taste
+from . import fill, mix, taste
 from .planner import Signal, Slot, build
 from .reader import DayView, view_of
-from .service import Ref, change_of, options_of
+from .service import Ref, block_item, change_of, options_of, recent_videos
 from .themes import BY_KEY, THEMES, in_theme, themes_of
 
 # 처음 설정 1단계 장르 8개 (확인 화면 GEN 과 같은 이름·순서) → (팀 편성표 장르 칸, ZONE 주제)
@@ -66,9 +66,6 @@ SETUP_GENRES: dict[str, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]
 SETUP_PER_GENRE = 4  # 2단계 후보 (장르마다)
 TOP_FOR_THEME_ONLY = 2
 MERGE_GAP = timedelta(minutes=10)
-# ZONE·조합 편성의 빈 시간에 LG 채널(무료·광고 운영) 콘텐츠를 한 칸 끼움 (12/7 팀 결정 'ZONE 에 LG 채널 → 광고 수익')
-LG_MIN_GAP = timedelta(minutes=15)
-LG_SOURCE_FIRST = "LG채널"  # 무료 채널(광고) 먼저, 없으면 LG VOD
 SENIOR_PREFIX = "tvplan:"  # 이 요청 안에서만 있는 어르신 id (DB 에 없음)
 
 
@@ -80,13 +77,17 @@ class TvItem(BaseModel):
     channel_number: int | None = None
     start: datetime
     end: datetime
-    kind: str = Field(
-        description="pick | fill | lg (팀 v2 하루표) · ZONE·조합 칸은 pick, 빈 시간에 끼운 LG 채널은 lg"
-    )
+    kind: str = Field(description="pick | fill | lg (팀 v2 하루표 · ZONE 은 ZoneItem.kind 그대로)")
     reason: str = ""
     genres: list[str] = []
     themes: list[str] = Field(default=[], description="이 방송이 드는 ZONE 주제 (theme key)")
     changed: bool = Field(default=False, description="취향 더하기·넓히기로 새로 들어온 칸")
+    # ZONE 칸 = 팀 ZONE 자동 편성(service.timeline · fill · ads) 의 ZoneItem 칸 그대로
+    source: str = Field(default="live", description="live · lgch · youtube · ad")
+    label: str = ""
+    embed_url: str | None = None
+    watch_url: str | None = None
+    sample: bool = False
 
 
 class TvTaste(BaseModel):
@@ -324,45 +325,46 @@ def _no_overlap(items: list[TvItem]) -> list[TvItem]:
     return out
 
 
-def _lg_item(c: LgContent, start: datetime, keys: list[str]) -> TvItem:
-    th = themes_of(SimpleNamespace(title=c.title, genre=c.genre, genres=[c.genre], series_key=""))
-    return TvItem(
-        program_id=c.id,
-        title=c.title,
-        series_key=f"lg:{c.id}",
-        channel_id=c.source or LG_SOURCE_FIRST,
-        channel_number=None,
-        start=start,
-        end=start + timedelta(minutes=c.duration_min),
-        kind="lg",
-        reason="LG 채널 무료 방송 (광고로 운영) — 편성 빈 시간을 채움",
-        genres=[c.genre],
-        themes=[k for k in th if k in keys] or th,
-    )
-
-
-def with_lg(items: list[TvItem], lgs: list[LgContent], keys: list[str]) -> list[TvItem]:
-    """ZONE(주제 keys) 편성에서 처음 나오는 15분 이상 빈 시간에, 그 주제의 LG 채널 콘텐츠 한 칸을 끼운다.
-    빈 시간이 없으면 마지막 방송 뒤(그날 안)에. 맞는 콘텐츠가 없으면 그대로. 무료 채널(광고) 먼저, 그다음 VOD."""
-    cands = [
-        c
-        for c in lgs
-        if set(themes_of(SimpleNamespace(title=c.title, genre=c.genre, genres=[c.genre], series_key="")))
-        & set(keys)
-    ]
-    if not items or not cands:
-        return items
-    cands.sort(key=lambda c: (c.source != LG_SOURCE_FIRST, c.id))
-    day_end = datetime.combine(items[0].start.date() + timedelta(days=1), time())
-    gaps = [(a.end, b.start, i + 1) for i, (a, b) in enumerate(pairwise(items))]
-    gaps.append((items[-1].end, day_end, len(items)))
-    for start, end, i in gaps:
-        if end - start < LG_MIN_GAP:
+def _zone_items(
+    session: Session,
+    view: DayView,
+    r: Ref,
+    at: datetime | None,
+    lg_rows: list[LgContent],
+    sig: list[Signal] = (),
+    changed: set[str] = frozenset(),
+) -> list[TvItem]:
+    """팀 ZONE 자동 편성 (service.timeline 과 같은 길: 적합한 실시간 → LG채널·유튜브 채우기 → 광고).
+    timeline 은 DB 에 저장된 취향 신호만 읽어서, 더하기·넓히기 미리 보기 신호를 넘기려고 같은 순서를 여기서 부름."""
+    sig = list(sig)
+    live = build(view, r.parts, sig, None, fit=True)
+    out = []
+    for x in fill.compose(view, r.parts, live, lg_rows, sig, recent_videos(session, view, r, lg_rows)):
+        if at is not None and (x.program.end if isinstance(x, Slot) else x.end) <= at:
             continue
-        c = next((c for c in cands if start + timedelta(minutes=c.duration_min) <= end), None)
-        if c:
-            return [*items[:i], _lg_item(c, start, keys), *items[i:]]
-    return items
+        if isinstance(x, Slot):
+            out.append(_slot_item(x, x.program.id in changed))
+            continue
+        z = block_item(x)
+        out.append(
+            TvItem(
+                program_id=z.program_id,
+                title=z.title,
+                series_key=f"{z.source}:{z.program_id}",
+                channel_id=z.channel_id,
+                start=z.start,
+                end=z.end,
+                kind=z.kind,
+                reason=z.why or z.reason,
+                themes=z.themes,
+                source=z.source,
+                label=z.label,
+                embed_url=z.embed_url,
+                watch_url=z.watch_url,
+                sample=z.sample,
+            )
+        )
+    return out
 
 
 def _now_index(items: list[TvItem], at: datetime | None) -> int | None:
@@ -374,24 +376,25 @@ def _now_index(items: list[TvItem], at: datetime | None) -> int | None:
     return None
 
 
-def _zone(view: DayView, key: str, at: datetime | None, lgs: list[LgContent] = ()) -> TvZone:
+def _zone(session: Session, view: DayView, key: str, at: datetime | None, lg_rows: list[LgContent]) -> TvZone:
     t = BY_KEY[key]
     r = Ref(f"theme:{key}", t.name, t.sub, "theme", [t])
-    now = build(view, r.parts, (), at)
-    if not now and at is not None:
-        now, at = build(view, r.parts, (), None), None  # 오늘 남은 게 없으면 그날 전체
-    lgs = list(lgs)
-    items = with_lg([_slot_item(s) for s in now], lgs, [key])
+    items = _zone_items(session, view, r, at, lg_rows)
+    if not items and at is not None:
+        at = None  # 오늘 남은 게 없으면 그날 전체
+        items = _zone_items(session, view, r, at, lg_rows)
     out = TvZone(ref=r.ref, key=key, name=t.name, sub=t.sub, items=items)
-    for opt in options_of(view, r, build(view, r.parts)):
-        after = build(view, r.parts, [Signal(opt.facet, opt.direction, view.day)], at)
+    now = build(view, r.parts, (), at, fit=True)
+    for opt in options_of(view, r, build(view, r.parts, fit=True)):
+        sig = [Signal(opt.facet, opt.direction, view.day)]
+        after = build(view, r.parts, sig, at, fit=True)
         change, changed = change_of(opt.direction, opt.facet, now, after)
         taste = TvTaste(
             direction=opt.direction,
             facet=opt.facet,
             say=opt.say,
             why=change.why,
-            items=with_lg([_slot_item(s, s.program.id in changed) for s in after], lgs, [key]),
+            items=_zone_items(session, view, r, at, lg_rows, sig, changed),
         )
         setattr(out, opt.direction, taste)
     return out
@@ -535,13 +538,17 @@ def tv_plan(session: Session, viewer: str, req: TvPlanRequest) -> TvPlanResponse
         if history:  # 써 본 뒤엔 ZONE 순서 = 요즘 본 무게 (service.ordered 와 같은 taste.by_theme)
             w = taste.by_theme(view.logs, day)
             order = sorted(order, key=lambda k: (-round(w.get(k, 0.0), 6), order.index(k)))
-        zones = [_zone(view, k, at, x.lg) for k in order]
+        lg_rows = list(
+            session.scalars(select(LgContent).order_by(LgContent.id))
+        )  # service.timeline 과 같은 목록
+        zones = [_zone(session, view, k, at, lg_rows) for k in order]
         channels = channels_at(session, x.programs, at)
         mixes = []
         for parts in combinations(mix.MIX_KEYS, 2):
             slots = build(view, mix.themes(tuple(sorted(parts))), (), at) or build(view, mix.themes(parts))
-            items = with_lg([_slot_item(s) for s in slots], x.lg, list(parts))
-            mixes.append(TvMix(key=mix.mix_key(parts), items=items))
+            mixes.append(
+                TvMix(key=mix.mix_key(parts), items=[_slot_item(s) for s in slots])
+            )  # 조합 제안은 실시간만
         suggest = _suggest(themes, zones)
         if history:
             got = mix.suggest(view, set(), {}, at)

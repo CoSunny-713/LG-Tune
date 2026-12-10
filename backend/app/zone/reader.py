@@ -33,6 +33,7 @@ class DayView:
     sleep: datetime
     cands: list[Cand]  # ZONE 에 넣을 수 있는 방송 (하드 제외 뺌, 시작 순)
     logs: list["Log"]  # 그날 전 시청 기록 (팀 v2 가 읽은 것 + 프로그램 이름)
+    past: list["DayView"] | None = None  # 지난 며칠 (영상 반복 피하기용, service 가 필요할 때 채움)
 
 
 @dataclass
