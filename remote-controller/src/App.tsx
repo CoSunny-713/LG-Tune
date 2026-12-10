@@ -1,4 +1,4 @@
-// 폰 리모컨 화면 (디자인: 텔레비:ZONE 리모컨 시안).
+// 폰 리모컨 화면 (디자인: 테레비:ZONE 리모컨 시안).
 // 버튼을 누르면 중계 서버로 remote.press 를 보낸다. 방향키·음량·채널은 꾹 누르면 반복.
 import { useEffect, useRef, useState } from 'react'
 import { connect, type RemoteButton, type Status, type VoiceReply } from './connection'
@@ -6,8 +6,8 @@ import { cannotListen, listen } from './listen'
 import { MicIcon, MinusIcon, PlusIcon, Triangle } from './icons'
 
 // 머리 로고·이름. 로고 파일은 public/logo_lg.svg 에 넣기 (없으면 글자만 보임)
-const LOGO_SRC = '/logo_lg.svg'
-const BRAND_NAME = '텔레비:ZONE'
+const LOGO_SRC = `${import.meta.env.BASE_URL}logo_lg.svg` // /preview/phone/ 아래에 올려도 찾게
+const BRAND_NAME = '테레비:ZONE' // 12/9 사용자: 서비스 이름은 '테레비'
 
 const REPEAT_DELAY_MS = 400 // 꾹 누르면 이만큼 뒤부터
 const REPEAT_EVERY_MS = 150 // 이 간격으로 반복
@@ -77,9 +77,16 @@ export default function App() {
     mic.current?.stop()
     mic.current = null
   }
+  // 12/10 사용자: 꾹 누르고 말하는데 혼자 풀림 → 손가락이 조금 움직여도 안 풀리게 이 버튼이 손가락을 붙잡음(pointer capture),
+  // 버튼 밖으로 살짝 나가도 안 끊고(leave 무시), 화면 스크롤로 넘기지 않음(touch-none). 떼거나 취소될 때만 멈춤
   const talk = {
     onPointerDown: (e: React.PointerEvent) => {
       e.preventDefault()
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId)
+      } catch {
+        // 못 잡아도 동작은 같음
+      }
       navigator.vibrate?.(20)
       if (noMic) {
         setAnswer(noMic)
@@ -94,9 +101,6 @@ export default function App() {
       })
     },
     onPointerUp: stopTalk,
-    onPointerLeave: () => {
-      if (talking) stopTalk()
-    },
     onPointerCancel: stopTalk,
   }
 
@@ -117,7 +121,7 @@ export default function App() {
 
       {/* 눌러서 말하기 */}
       <button
-        className={`flex h-[clamp(96px,16dvh,128px)] flex-col items-center justify-center gap-1 rounded-[20px] px-4 transition-[background-color,scale] duration-[120ms] active:scale-[0.98] active:bg-accent-press ${
+        className={`flex h-[clamp(96px,16dvh,128px)] touch-none flex-col items-center justify-center gap-1 rounded-[20px] px-4 transition-[background-color,scale] duration-[120ms] active:scale-[0.98] active:bg-accent-press ${
           talking ? 'scale-[0.98] bg-accent-press' : 'bg-accent'
         }`}
         {...talk}
