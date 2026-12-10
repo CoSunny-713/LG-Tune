@@ -16,6 +16,7 @@ pnpm dev   # 리모컨 웹(:5174) + 로컬 중계 서버(:8787)
 - 리모컨 웹: https://remote-controller-ff37.vercel.app/
 - 중계 서버(AWS): `wss://d3gg6c84ek76tu.cloudfront.net/relay`
 - Vercel 환경 변수 `VITE_RELAY_URL` 에 위 주소를 넣고 Redeploy
+- **말하기 되는 리모컨(12/10)**: 맨 위에서 `pnpm remote:pages` → `frontend/preview/phone/` 에 빌드(.env.pages = 우리 백엔드 중계 `wss://d3gg6c84ek76tu.cloudfront.net/api/zones/relay`). release 로 올리면 `https://lg-telev-zone.vercel.app/preview/phone/index.html?room=demo`. TV 화면과 같은 `?room=` 으로 열어야 이어짐
 
 ## 신호
 - 접속: `{"type":"ui.ready","data":{"screen":"remote"}}`
