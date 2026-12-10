@@ -28,7 +28,8 @@ tvWindow.postMessage({ tvSay: "홈 화면 보여줘" }, "*");      // 음성
 tvWindow.postMessage({ tvChannel: 7 }, "*");                 // 채널 번호
 new BroadcastChannel("tv-remote").postMessage({ tvRemote: "down" });  // 같은 브라우저 다른 탭
 ```
-진짜 휴대폰은 다른 기기라서 **폰 → (서버 중계: WebSocket 등) → TV 페이지에서 `TVRemote.press()`** 순서가 필요하다. 중계 서버는 아직 없음(리모컨 담당이 정함).
+진짜 휴대폰은 다른 기기라서 **폰 → (서버 중계: WebSocket 등) → TV 페이지에서 `TVRemote.press()`** 순서가 필요하다. 중계: 팀원 서버 `wss://d3gg6c84ek76tu.cloudfront.net/relay`(Vercel 로 열 때 기본) + **예비 중계 `ws://<서버>/api/zones/relay?room=demo`**(`backend/app/zone/relay.py`, 우리 백엔드로 `/voice/tv` 를 열면 자동). 폰에서 `/api/zones/demo1/voice/remote`(버튼) · `/voice/test`(말하기)를 열면 같은 방 TV 가 움직임. 방이 다르면(`?room=`) 안 움직임. 받는 모양은 `{tvRemote}`·`{tvSay}`·`{tvVoice}` 와 팀원 앱의 `{"type":"remote.press","data":{"button"}}`. 폰 마이크는 https 에서만 → 터널(cloudflared) 주소로 열기.
+
 
 키보드: 방향키 · Enter(확인) · Esc(뒤로) · H(홈) · M(마이크). webOS 리모컨 '뒤로'(keyCode 461)도 뒤로.
 

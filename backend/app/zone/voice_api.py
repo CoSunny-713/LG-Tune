@@ -286,3 +286,9 @@ def _with_videos(name: str) -> str:
 def video_check_page(senior_id: str) -> HTMLResponse:
     """시연용 대체 영상 점검 화면: 목록의 영상을 유튜브에서 하나씩 틀어 보고 막힌 영상을 찾음 (localhost 라 재생됨)."""
     return HTMLResponse(_with_videos("video-check.html"))
+
+
+@router.get("/{senior_id}/voice/remote", response_class=HTMLResponse, include_in_schema=False)
+def voice_remote_page(senior_id: str) -> HTMLResponse:
+    """폰 리모컨 시험 화면: 같은 서버 예비 중계(/api/zones/relay)로 TV 확인 화면(/voice/tv)에 버튼을 보냄. 다른 기기(폰)에서도 됨."""
+    return HTMLResponse((_PREVIEW / "remote.html").read_text(encoding="utf-8"))

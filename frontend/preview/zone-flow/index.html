@@ -1332,6 +1332,40 @@ const fromVoice = r => { const a = (r.actions || [])[0], k = a && a.intent === "
 const fromOutside = m => { if (!m) return; if (m.tvRemote) TVRemote.press(m.tvRemote); if (m.tvSay) TVRemote.say(m.tvSay); if (m.tvChannel) TVRemote.channel(m.tvChannel); if (m.tvVoice) fromVoice(m.tvVoice); };
 addEventListener("message", e => fromOutside(e.data));
 if ("BroadcastChannel" in window) new BroadcastChannel("tv-remote").onmessage = e => fromOutside(e.data);
+
+// ── 폰 리모컨 중계 서버 연결 ─────────────────────────────────────────────
+// 받는 것 {"type":"remote.press","data":{"button": ...}} → TVRemote.press(), {tvRemote}·{tvSay}·{tvVoice} → fromOutside (BroadcastChannel 과 같은 모양)
+// 주소: 주소창 ?relay=wss://… 가 있으면 그것. 우리 백엔드(/api/zones/…)로 열었으면 같은 서버의 예비 중계(/api/zones/relay?room=, 기본 방 demo),
+//       그 밖(Vercel 등)은 팀원 중계 wss://d3gg6c84ek76tu.cloudfront.net/relay. 끊기면 2초 뒤 다시 접속.
+const RELAY_Q = new URLSearchParams(location.search);
+const RELAY_OURS = location.pathname.startsWith("/api/zones/");
+const RELAY_URL = RELAY_Q.get("relay") || (RELAY_OURS
+  ? `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/zones/relay?room=${encodeURIComponent(RELAY_Q.get("room") || "demo")}&role=tv`
+  : "wss://d3gg6c84ek76tu.cloudfront.net/relay");
+const RELAY_NAME = {vol_up: "volUp", vol_down: "volDown", ch_up: "chUp", ch_down: "chDown", ai: "mic"};
+const relayBadge = document.createElement("div");
+relayBadge.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9999;padding:4px 10px;border-radius:999px;font:13px/1.4 sans-serif;background:#000c;pointer-events:none";
+document.body.appendChild(relayBadge);
+let relayPhones = null;  // 예비 중계는 붙은 폰 수를 알려 줌
+const relayShow = ok => { relayBadge.textContent = `리모컨 중계: ${ok ? "● 연결됨" : "○ 끊김"}` + (ok && relayPhones != null ? ` · 폰 ${relayPhones}대` : ""); relayBadge.style.color = ok ? "#7ddc7d" : "#ff8a8a"; };
+relayShow(false);
+(function relayConnect() {
+  let ws;
+  try { ws = new WebSocket(RELAY_URL); } catch { setTimeout(relayConnect, 2000); return; }
+  ws.onopen = () => {
+    relayShow(true);
+    ws.send(JSON.stringify({v: 1, type: "ui.ready", ts: new Date().toISOString(), id: crypto.randomUUID(), data: {screen: "tv"}}));
+  };
+  ws.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (!m || typeof m !== "object") return;
+    if (m.type === "relay.peers") { relayPhones = m.data && m.data.remote; relayShow(true); return; }
+    const b = m.type === "remote.press" && m.data && m.data.button;
+    if (typeof b === "string") TVRemote.press(RELAY_NAME[b] || b);
+    else fromOutside(m);
+  };
+  ws.onclose = () => { relayPhones = null; relayShow(false); setTimeout(relayConnect, 2000); };  // 오류 뒤에도 onclose 가 오므로 재접속은 여기서만
+})();
 }
 </script>
 </body>
