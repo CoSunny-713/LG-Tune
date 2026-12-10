@@ -103,7 +103,7 @@ export default function App() {
 
   return (
     <main
-      className="mx-auto flex min-h-dvh max-w-[430px] flex-col gap-5.5 px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-[calc(env(safe-area-inset-bottom)+24px)]"
+      className="mx-auto flex h-dvh max-w-[430px] flex-col gap-[clamp(8px,2.4dvh,22px)] overflow-hidden px-5 pt-[calc(env(safe-area-inset-top)+clamp(8px,2dvh,16px))] pb-[calc(env(safe-area-inset-bottom)+clamp(10px,2.8dvh,24px))] [&>*]:shrink-0"
       onContextMenu={(e) => e.preventDefault()}
     >
       {/* 머리: 로고 + 이름 + 연결 점 */}
@@ -118,26 +118,28 @@ export default function App() {
 
       {/* 눌러서 말하기 */}
       <button
-        className={`flex min-h-32 flex-col items-center justify-center gap-1.5 rounded-[20px] transition-[background-color,scale] duration-[120ms] active:scale-[0.98] active:bg-accent-press ${
+        className={`flex h-[clamp(96px,16dvh,128px)] flex-col items-center justify-center gap-1 rounded-[20px] px-4 transition-[background-color,scale] duration-[120ms] active:scale-[0.98] active:bg-accent-press ${
           talking ? 'scale-[0.98] bg-accent-press' : 'bg-accent'
         }`}
         {...talk}
       >
         <MicIcon />
         <strong className="mt-1 text-[17px] font-bold">{talking ? '듣고 있어요…' : '눌러서 말하기'}</strong>
-        <small className="text-[11px] text-sub">“요리 틀어줘”</small>
+        {/* 들은 말 · TV 대답 (TV 는 대답을 소리로도 읽음). 버튼 안에 둬서 화면 높이가 안 바뀜 */}
+        <small className="line-clamp-2 text-center text-[13px] leading-snug text-sub" aria-live="polite">
+          {heard || answer ? (
+            <>
+              {heard && `“${heard}” `}
+              {answer && <b className="font-semibold text-white">{answer}</b>}
+            </>
+          ) : (
+            '“요리 틀어줘”'
+          )}
+        </small>
       </button>
-
-      {/* 들은 말 · TV 대답 (TV 는 대답을 소리로도 읽음) */}
-      {(heard || answer) && (
-        <p className="-mt-2 text-center text-[15px] leading-snug" aria-live="polite">
-          {heard && <span className="block text-sub">“{heard}”</span>}
-          {answer && <span className="block font-semibold">{answer}</span>}
-        </p>
-      )}
       {typing && (
         <form
-          className="-mt-2 flex gap-2"
+          className="flex gap-2"
           onSubmit={(e) => {
             e.preventDefault()
             const input = e.currentTarget.elements.namedItem('say') as HTMLInputElement
@@ -155,28 +157,31 @@ export default function App() {
       )}
 
       {/* 방향키: 원 안에 45° 돌린 2×2 칸 → 위·오른쪽·왼쪽·아래 네 조각 */}
-      <section className="relative mx-auto mt-0.5 size-dpad overflow-hidden rounded-full" aria-label="방향키">
-        <div className="absolute inset-0 grid rotate-45 grid-cols-2 grid-rows-2 gap-2.5">
-          <button className={QUAD} aria-label="위" {...press('up')}>
-            <Triangle dir="up" />
+      {/* 남는 높이를 다 쓰고, 방향키 원은 그 칸의 가로·세로 중 작은 쪽에 맞춤 (어느 폰이든 스크롤 없이 한 화면) */}
+      <div className="flex min-h-0 flex-1 items-center justify-center [container-type:size]">
+        <section className="relative size-dpad overflow-hidden rounded-full" aria-label="방향키">
+          <div className="absolute inset-0 grid rotate-45 grid-cols-2 grid-rows-2 gap-2.5">
+            <button className={QUAD} aria-label="위" {...press('up')}>
+              <Triangle dir="up" />
+            </button>
+            <button className={QUAD} aria-label="오른쪽" {...press('right')}>
+              <Triangle dir="right" />
+            </button>
+            <button className={QUAD} aria-label="왼쪽" {...press('left')}>
+              <Triangle dir="left" />
+            </button>
+            <button className={QUAD} aria-label="아래" {...press('down')}>
+              <Triangle dir="down" />
+            </button>
+          </div>
+          <button
+            className="absolute top-1/2 left-1/2 size-ok -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent text-[19px] font-bold shadow-[0_0_0_12px_var(--color-bg)] transition-colors duration-100 active:bg-accent-press"
+            {...press('ok')}
+          >
+            확인
           </button>
-          <button className={QUAD} aria-label="오른쪽" {...press('right')}>
-            <Triangle dir="right" />
-          </button>
-          <button className={QUAD} aria-label="왼쪽" {...press('left')}>
-            <Triangle dir="left" />
-          </button>
-          <button className={QUAD} aria-label="아래" {...press('down')}>
-            <Triangle dir="down" />
-          </button>
-        </div>
-        <button
-          className="absolute top-1/2 left-1/2 size-ok -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent text-[19px] font-bold shadow-[0_0_0_12px_var(--color-bg)] transition-colors duration-100 active:bg-accent-press"
-          {...press('ok')}
-        >
-          확인
-        </button>
-      </section>
+        </section>
+      </div>
 
       {/* 뒤로·홈 */}
       <section className="flex justify-between">

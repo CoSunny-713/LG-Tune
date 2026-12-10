@@ -1,4 +1,4 @@
-/* 텔레비:ZONE 폰 리모컨. 기준 화면 390×844 (아이폰), 좁거나 넓어도 비율 유지.
+/* 텔레비:ZONE 폰 리모컨. 기준 화면 390×844 (아이폰). 어떤 폰이든 스크롤 없이 한 화면(100dvh)에 맞춤.
    화면 스타일은 App.tsx 의 Tailwind 클래스에 있고, 여기는 색·크기 토큰과 기본값만 둔다. */
 @import 'tailwindcss';
 
@@ -18,7 +18,8 @@
   --font-sans: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
 
   /* 방향키 원 크기와 가운데 확인 버튼 크기: w-dpad, size-ok */
-  --spacing-dpad: min(80vw, 310px);
+  /* 방향키 칸(container)의 가로·세로 중 작은 쪽, 최대 310px → 키 작은 폰에서도 한 화면에 다 들어옴 */
+  --spacing-dpad: min(100cqw, 100cqh, 310px);
   --spacing-ok: calc(var(--spacing-dpad) * 0.34);
 }
 
