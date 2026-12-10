@@ -21,13 +21,6 @@ def t(h, m=0):
     return datetime(2026, 12, 1, h, m)
 
 
-@pytest.fixture(autouse=True)
-def _forget():
-    fill.forget()
-    yield
-    fill.forget()
-
-
 def live(pid, h, m, mins, score=0.5, title="한국인의 밥상"):
     p = SimpleNamespace(
         id=pid, title=title, series_key=pid, genre="요리", genres=["요리"],
@@ -99,6 +92,7 @@ def test_lg_share_cap_sample_and_no_channel_number():
 def test_empty_when_pool_runs_out(monkeypatch):
     one = fill.Video("yt:only", "youtube", "하나", "ch", "", (), ("food",), 30.0)
     monkeypatch.setattr(fill, "youtube_pool", lambda: {"food": (one,)})
+    monkeypatch.setattr(fill, "lg_samples", lambda: ())
     got = [x for x in blocks(compose(view([live("a", 12, 0, 60)]))) if x.source != "ad"]
     assert [x.ref_id for x in got] == ["yt:only"]  # 되풀이하지 않고 비워 둠
 
@@ -125,14 +119,76 @@ def test_personal_order_and_reasons():
     assert any("자주 보신" in fan(v)[1] or "즐겨 보신" in fan(v)[1] for v in pool)
 
 
-def test_recent_videos_are_penalized_next_day():
-    first = {x.ref_id for x in blocks(compose(view())) if x.source != "ad"}
-    again = {x.ref_id for x in blocks(compose(view(day=DAY))) if x.source != "ad"}
-    assert first == again  # 같은 날 다시 불러도 같은 편성
-    nxt = fill.recent_ids("s1", "food", DAY + timedelta(days=1))
-    assert nxt == first and not fill.recent_ids(
-        "s1", "food", DAY + timedelta(days=config.VIDEO_REPEAT_DAYS + 1)
+def test_recent_videos_are_penalized():
+    first = fill.video_ids(compose(view()))
+    assert fill.video_ids(compose(view())) == first  # 같은 입력이면 같은 편성 (기억 없음)
+    v = view()
+    again = fill.video_ids(fill.compose(v, FOOD, [], [], (), recent=first))
+    assert again and len(again & first) < len(first) / 2
+
+
+def test_reason_says_the_real_cause():
+    log = Log("k", "한국인의 밥상", "요리", ["요리"], datetime(2026, 11, 30, 12), 50, "chosen", False)
+    seen = fill.Video("a", "youtube", "봄 밥상", "ch", "한국인의 밥상", (), ("food",), 30)
+    other = fill.Video("b", "youtube", "아무 영상", "ch", "", (), ("food",), 30)
+    picked = fill.Video("c", "youtube", "시장 구경", "ch", "", ("시장",), ("food",), 30)
+    score = fill.scorer(view(logs=[log]), FOOD, [planner.Signal("시장", "deeper", DAY)], set())
+    assert score(seen)[1] == "즐겨 보시는 ‘한국인의 밥상’ 영상이에요"
+    assert score(picked)[1] == f"고르신 ‘{FACETS['시장']['say']}’ 영상이에요"
+    assert score(other)[1] == "요리 주제 영상이에요"
+
+
+def test_lg_samples_file():
+    rows = json.loads(fill.LG_SAMPLE_FILE.read_text(encoding="utf-8"))["items"]
+    for z in ("food", "travel", "memory", "culture"):
+        mine = [r for r in rows if r["zone"] == z]
+        assert 5 <= len(mine) <= 8
+    for r in rows:
+        assert r["sample"] and r["title"].startswith("[샘플]") and r["channel_number"] is None
+        assert 20 <= r["duration_min"] <= 40 and set(r["facets"]) <= set(FACETS)
+
+
+def test_theme_false_positives():
+    from app.zone.themes import themes_of
+
+    def got(title, genre, channel="KBS1"):
+        return themes_of(SimpleNamespace(title=title, genre=genre, genres=[genre], channel_id=channel))
+
+    assert "food" not in got("하림 The미식 장인라면 PBA 챔피언십", "스포츠")
+    assert "culture" not in got("중계방송 국정원장 후보자 청문회", "교양")
+    assert "travel" not in got("드럼번 마을의 미스터리", "드라마") and "travel" not in got(
+        "풍경속에 가요산책", "트로트"
     )
+    assert "memory" not in got("더 마스터피스", "트로트", "한경arteTV") and "memory" in got(
+        "가요무대", "트로트"
+    )
+
+
+def test_past_days_are_recomputed_for_repeats(tmp_path):
+    """이틀치 편성이 있으면 둘째 날은 첫날 영상을 (같은 입력으로 다시 계산해) 피한다. 요청 순서와 무관."""
+    from app.api.schedules import open_session
+    from app.models.db import Program
+    from app.zone.service import zone_schedule
+
+    s = next(open_session(tmp_path / "r.db"))
+    base = list(s.query(Program))
+    for p in base:
+        s.add(Program(id=p.id + "-d2", channel_id=p.channel_id, title=p.title, series_key=p.series_key, genre=p.genre,
+                      genres=list(p.genres or []), cast=[], start=p.start + timedelta(days=1), end=p.end + timedelta(days=1)))  # fmt: skip
+    s.commit()
+
+    def ids(day):
+        return {
+            i.program_id
+            for i in zone_schedule(s, "s1", "theme:food", day, None).items
+            if i.source == "youtube"
+        }
+
+    second = ids(DAY + timedelta(days=1))  # 첫날을 부른 적 없어도
+    first = ids(DAY)
+    assert first and second and len(first & second) <= 1
+    assert ids(DAY + timedelta(days=1)) == second
+    s.close()
 
 
 def test_ads_only_between_videos_or_before_live_and_rate_limited():

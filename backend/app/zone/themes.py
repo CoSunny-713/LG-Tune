@@ -35,6 +35,8 @@ class Theme:
     featured: bool = (
         True  # 기본으로 앞에 띄움. False 면 숨겨 두고 즐겨 보거나 고르거나 말하면 나옴 (service.visibility)
     )
+    not_keywords: tuple[str, ...] = ()  # 제목에 이 말이 있으면 빼기 (낱말이 우연히 겹치는 것)
+    not_channels: tuple[str, ...] = ()  # 이 채널 방송은 빼기 (channel_id = 채널 이름)
 
 
 # 12/8 밤 사용자 기준: 감성 ZONE 이름 + 추천 4개(콘텐츠 범위 · 주요 개인화 데이터 표). 순서 = 그 표 순서.
@@ -46,6 +48,7 @@ THEMES: tuple[Theme, ...] = (
         "오늘 뭐 먹지? ZONE",
         "요리 · 맛집 · 식문화 · 음식 여행",
         genres=("요리",),
+        not_genres=("스포츠",),  # 12/10: 후원사 이름의 '미식' 때문에 당구 대회가 들어오던 것
         keywords=("요리", "밥상", "집밥", "맛집", "먹방", "레시피", "셰프", "반찬", "백반", "식탁", "미식"),
         facets=("집밥", "맛집", "향토음식", "시장"),
         mixable=True,
@@ -74,6 +77,8 @@ THEMES: tuple[Theme, ...] = (
             "유산",
         ),
         facets=("국내여행", "해외여행", "문화유산"),
+        # 12/10: '풍경·마을'이 든 음악 프로그램·드라마, 시사가 들어오던 것
+        not_genres=("드라마", "트로트", "시사"),
         mixable=True,
         short="여행",
         extra={"personal": "선호 지역 · 여행 방식 · 관심 주제"},
@@ -85,6 +90,9 @@ THEMES: tuple[Theme, ...] = (
         genres=("트로트", "가요"),
         keywords=("추억", "그시절", "복고", "7080", "고전", "명작", "레트로", "트로트", "가요", "노래"),
         facets=("옛드라마", "옛가요", "옛이야기", "트로트"),
+        # 12/10: 클래식 전문 채널이 음악 장르(=트로트)로 묶여 추억의 3분의 1을 차지하던 것
+        not_channels=("한경arteTV", "토마토클래식", "STINGRAY cmusic", "ORFEO"),
+        not_keywords=("누가누가잘하나",),  # 어린이 노래 대회
         mixable=True,
         short="추억",
         extra={"personal": "선호 시대 · 가수 · 배우 · 프로그램"},
@@ -112,9 +120,9 @@ THEMES: tuple[Theme, ...] = (
             "박물관",
         ),
         facets=("취미", "건강", "클래식", "국악"),
-        not_genres=(
-            "운동",
-        ),  # 12/9: 요가·체조는 '오늘도 가볍게 움직여볼까?' ZONE 몫 (건강+운동 장르가 함께 붙어 옴)
+        # 12/9: 요가·체조는 '오늘도 가볍게 움직여볼까?' ZONE 몫 (건강+운동 장르가 함께 붙어 옴). 12/10: 시사
+        not_genres=("운동", "시사"),
+        not_keywords=("국정원",),  # '국정원' 속 '정원'
         mixable=True,
         short="배움",
         extra={"personal": "학습 · 취미 관심사"},
@@ -308,6 +316,10 @@ def keys_of(item: Any) -> set[str]:
 
 def in_theme(theme: Theme, item: Any) -> bool:
     if theme.not_genres and set(genres_of(item)) & set(theme.not_genres):
+        return False
+    if getattr(item, "channel_id", None) in theme.not_channels:
+        return False
+    if any(norm(k) in norm(title_of(item)) for k in theme.not_keywords):
         return False
     if set(genres_of(item)) & set(theme.genres):
         return True

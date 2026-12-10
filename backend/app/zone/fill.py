@@ -1,10 +1,12 @@
 """ZONE 빈 구간 채우기: 실시간(적합한 것만)을 놓고 남는 시간을 LG채널·유튜브 영상으로 개인화해 채운다.
 
-- 영상 후보: video_pool.json 유튜브 (그 테마가 없으면 demo_videos.json) + lg_contents(LG채널, 가상 샘플 → sample=True, 채널 번호 없음)
+- 영상 후보: video_pool.json 유튜브 (그 테마가 없으면 demo_videos.json) + LG채널 (lg_contents·lgch_samples.json, 전부 가상 샘플
+  → sample=True, 채널 번호 없음)
 - 영상 점수(그분 기준) = 기본 + 즐겨 본 세부 주제 + 즐겨 본 프로그램 + 고른 더 깊게·새롭게 − 최근 편성 감점 + 사람·날 흔들기
 - 구간마다 Σ(점수+FILL_PER_MIN)×분 − 개수·출처 전환 벌점 이 가장 큰 조합 (최대 GAP_MAX_ITEMS). 큰 구간부터
 - LG채널은 남는 시간의 LG_SHARE_MAX 까지. 하루 같은 영상 한 번. 모자라면 비워 둠 (되풀이하지 않음)
-- '최근 편성'은 서버 메모리에만 기억한다 (DB 안 바꿈, 서버를 다시 켜면 잊음)
+- 반복 피하기 (저장·기억 없음): ① 영상을 묶음으로 나눠 날마다 다른 묶음을 먼저 ② 지난 날 편성을 같은 방식으로
+  다시 계산해 나온 영상을 감점 (service.recent_videos). 지난 날의 지난 날까지는 안 따라가므로 가끔 겹칠 수 있음
 광고는 ads.py 가 영상 사이·실시간 직전에 넣는다.
 """
 
@@ -12,7 +14,7 @@ import hashlib
 import json
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from functools import lru_cache
 from itertools import combinations
 from pathlib import Path
@@ -23,6 +25,7 @@ from .reader import DayView
 from .themes import FACETS, Theme, facets_of, norm, themes_of, title_of
 
 POOL_FILE = Path(__file__).parent / "video_pool.json"
+LG_SAMPLE_FILE = Path(__file__).parent / "lgch_samples.json"
 
 
 @dataclass(frozen=True)
@@ -92,6 +95,27 @@ def youtube_pool() -> dict[str, tuple[Video, ...]]:
     return {k: tuple(v) for k, v in out.items()}
 
 
+@lru_cache(maxsize=1)
+def lg_samples() -> tuple[Video, ...]:
+    """지어낸 LG채널 샘플 (lgch_samples.json). 실제 콘텐츠가 아니다."""
+    if not LG_SAMPLE_FILE.exists():
+        return ()
+    return tuple(
+        Video(
+            id=r["id"],
+            source="lgch",
+            title=r["title"],
+            channel="LG채널",
+            program="",
+            facets=tuple(r.get("facets", ())),
+            themes=(r["zone"],),
+            minutes=float(r["duration_min"]),
+            sample=True,
+        )
+        for r in json.loads(LG_SAMPLE_FILE.read_text(encoding="utf-8"))["items"]
+    )
+
+
 def lg_videos(rows: list) -> list[Video]:
     """lg_contents(가상 샘플). 재생 경로·채널 번호는 모르므로 비움."""
     return [
@@ -117,30 +141,10 @@ def candidates(parts: list[Theme], lg_rows: list) -> list[Video]:
     for k in keys:
         for v in youtube_pool().get(k, ()):
             out.setdefault(v.id, v)
-    for v in lg_videos(lg_rows):
+    for v in [*lg_videos(lg_rows), *lg_samples()]:
         if set(v.themes) & set(keys):
             out[v.id] = v
     return list(out.values())
-
-
-# ── 최근 편성한 영상 (메모리) ──
-_HISTORY: dict[tuple[str, str], dict[date, frozenset[str]]] = {}
-
-
-def recent_ids(senior_id: str, key: str, day: date) -> set[str]:
-    got: set[str] = set()
-    for d, ids in _HISTORY.get((senior_id, key), {}).items():
-        if 0 < (day - d).days <= config.VIDEO_REPEAT_DAYS:
-            got |= ids
-    return got
-
-
-def remember(senior_id: str, key: str, day: date, ids: set[str]) -> None:
-    _HISTORY.setdefault((senior_id, key), {})[day] = frozenset(ids)
-
-
-def forget() -> None:
-    _HISTORY.clear()
 
 
 # ── 영상 점수 ──
@@ -153,37 +157,63 @@ def _jitter(*parts: str) -> float:
 def scorer(view: DayView, parts: list[Theme], signals: list[Signal], recent: set[str]):
     """영상 → (그분 점수, 들어온 이유 한 줄)."""
     facet_w: dict[str, float] = defaultdict(float)
-    seen: list[tuple[str, float]] = []
+    seen: list[tuple[str, str, float]] = []  # (제목, 보여 줄 제목, 무게)
     for lg, w in taste.weights(taste.usable(view.logs, view.day, config.TASTE_DAYS)):
-        seen.append((norm(title_of(lg)), w))
+        seen.append((norm(title_of(lg)), title_of(lg), w))
         for f in facets_of(lg):
             facet_w[f] += w
     top = max(facet_w.values(), default=0.0)
     name = parts[0].short or parts[0].name
 
+    def liked_program(v: Video) -> tuple[str, float]:
+        """즐겨 본 프로그램의 영상인가 → (프로그램 이름, 0~1). 영상의 program 칸, 없으면 제목에 본 프로그램 이름이 있는지."""
+        got: dict[str, float] = defaultdict(float)
+        p, title = norm(v.program), norm(v.title)
+        for key, shown, w in seen:
+            if p and p in key:
+                got[v.program] += w
+            elif len(key) >= 4 and key in title:
+                got[shown] += w
+        if not got:
+            return "", 0.0
+        best = max(got, key=lambda k: got[k])
+        return best, min(1.0, got[best] / config.SERIES_FULL)
+
     def score(v: Video) -> tuple[float, str]:
-        s, why = config.VIDEO_BASE, f"{name} 주제 영상이에요"
+        """이유는 실제로 점수를 올린 것 순서: 고른 세부 주제 → 즐겨 본 프로그램 → 자주 본 세부 주제 → 테마."""
+        s = config.VIDEO_BASE
+        chosen = often = ""
         facet = max(v.facets, key=lambda f: facet_w.get(f, 0.0), default=None)
         if facet and top and facet_w.get(facet):
             s += config.VIDEO_FACET_W * facet_w[facet] / top
-            if facet in FACETS:
-                why = f"자주 보신 ‘{FACETS[facet]['say']}’ 영상이에요"
-        if v.program:
-            p = norm(v.program)
-            liked = min(1.0, sum(w for t, w in seen if p in t) / config.SERIES_FULL)
-            if liked:
-                s += config.VIDEO_SERIES_W * liked
-                why = f"즐겨 보신 ‘{v.program}’ 영상이에요"
+            often = FACETS[facet]["say"] if facet in FACETS else ""
+        program, liked = liked_program(v)
+        s += config.VIDEO_SERIES_W * liked
         for sig in signals:
-            if sig.facet in v.facets:
-                s += config.VIDEO_SIGNAL_W * config.SIGNAL_BOOST[sig.direction] * signal_weight(sig, view.day)
-                if sig.facet in FACETS and signal_weight(sig, view.day) > 0:
-                    why = f"고르신 ‘{FACETS[sig.facet]['say']}’ 영상이에요"
+            weight = signal_weight(sig, view.day)
+            if sig.facet in v.facets and weight > 0:
+                s += config.VIDEO_SIGNAL_W * config.SIGNAL_BOOST[sig.direction] * weight
+                chosen = FACETS[sig.facet]["say"] if sig.facet in FACETS else ""
         if v.source == "lgch":
             s += config.VIDEO_LG_BONUS
+        if chosen:
+            why = f"고르신 ‘{chosen}’ 영상이에요"
+        elif liked:
+            why = f"즐겨 보시는 ‘{program}’ 영상이에요"
+        elif often:
+            why = f"자주 보신 ‘{often}’ 영상이에요"
+        elif v.source == "lgch":
             why = "LG채널에서 골랐어요 (샘플)"
+        else:
+            why = f"{name} 주제 영상이에요"
         s += config.VIDEO_PERSON_JITTER * _jitter(view.senior.id, v.id)
         s += config.VIDEO_DAY_JITTER * _jitter(view.day.isoformat(), v.id)
+        groups = config.VIDEO_REPEAT_DAYS + 1
+        today = (
+            view.day.toordinal() + int(_jitter(view.senior.id) * 0xFFFFFFFF)
+        ) % groups  # 사람마다 다른 순서
+        if int(_jitter("group", v.id) * 0xFFFFFFFF) % groups != today:
+            s -= config.VIDEO_ROTATE_PENALTY
         if v.id in recent:
             s -= config.VIDEO_REPEAT_PENALTY
         return max(s, 0.01), why
@@ -237,11 +267,19 @@ def best_combo(pool: list[Video], scores: dict, minutes: float, lg_left: float) 
     return tuple(sorted(best, key=lambda x: (-lead[x.source], x.source, -scores[x.id][0], x.id)))
 
 
+def video_ids(entries: list) -> set[str]:
+    return {x.ref_id for x in entries if isinstance(x, Block) and x.source != "ad"}
+
+
 def compose(
-    view: DayView, parts: list[Theme], live: list[Slot], lg_rows: list, signals: list[Signal] = ()
+    view: DayView,
+    parts: list[Theme],
+    live: list[Slot],
+    lg_rows: list,
+    signals: list[Signal] = (),
+    recent: frozenset[str] | set[str] = frozenset(),
 ) -> list[Slot | Block]:
     """하루 전체 편성 = 실시간 칸 + 영상 칸 + 광고 칸 (시작 순)."""
-    key = "+".join(sorted(t.key for t in parts))
     keys = [t.key for t in parts]
     free = [
         g
@@ -249,7 +287,7 @@ def compose(
         if (g[1] - g[0]).total_seconds() / 60 >= config.GAP_MIN_MIN
     ]
     pool = candidates(parts, lg_rows)
-    score = scorer(view, parts, list(signals), recent_ids(view.senior.id, key, view.day))
+    score = scorer(view, parts, list(signals), set(recent))
     scores = {v.id: score(v) for v in pool}
     lg_left = config.LG_SHARE_MAX * sum((b - a).total_seconds() / 60 for a, b, _ in free)
     used: set[str] = set()
@@ -290,5 +328,4 @@ def compose(
                     for x in got:
                         x.start, x.end = x.start + shift, x.end + shift
                 blocks += got
-    remember(view.senior.id, key, view.day, used)
     return sorted([*live, *blocks], key=lambda x: x.program.start if isinstance(x, Slot) else x.start)

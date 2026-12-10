@@ -73,7 +73,9 @@ GAP_POOL = 30  # 구간마다 조합을 따져 볼 상위 영상 수 (계산량 
 LG_SHARE_MAX = 0.30  # LG채널은 그날 남는 시간의 이 비율까지
 SWITCH_PENALTY = 6.0  # ⚠ 영상 하나 더 넣을 때마다 (점수×분 단위) → 긴 것 하나가 짧은 여러 개보다 유리
 SOURCE_PENALTY = 4.0  # ⚠ 한 구간에서 출처(유튜브↔LG채널)가 바뀔 때마다
-FILL_PER_MIN = 0.1  # ⚠ 구간을 많이 채울수록 (구간 길이 맞음)
+FILL_PER_MIN = (
+    0.4  # ⚠ 구간을 많이 채울수록 (감점받은 영상이라도 빈 화면보다는 낫게 — 0.1 일 때 30분 넘는 구간이 남음)
+)
 
 VIDEO_BASE = 0.2  # 테마가 맞는 영상의 기본 점수
 VIDEO_FACET_W = 0.5  # ⚠ 그분이 즐겨 본 세부 주제와 같음
@@ -82,8 +84,12 @@ VIDEO_SIGNAL_W = 0.5  # ⚠ 고른 '더 깊게·새롭게' 주제 (SIGNAL_BOOST 
 VIDEO_LG_BONUS = 0.2  # ⚠ LG채널을 조금 먼저 (LG_SHARE_MAX 안에서)
 VIDEO_PERSON_JITTER = 0.25  # ⚠ 사람마다 다른 순서 (기록이 적어도 서로 다르게)
 VIDEO_DAY_JITTER = 0.15  # ⚠ 날마다 다른 순서
-VIDEO_REPEAT_DAYS = 3  # 최근 며칠 안에 편성한 영상은
+VIDEO_REPEAT_DAYS = 3  # 지난 며칠 편성(같은 방식으로 다시 계산)에 나온 영상은
 VIDEO_REPEAT_PENALTY = 0.6  # ⚠ 이만큼 감점
+VIDEO_RECOMPUTE_DAYS = VIDEO_REPEAT_DAYS  # 다시 계산할 지난 날 수. 0 = 안 함 (DB 를 덜 읽어 빠름, 돌려쓰기만)
+VIDEO_ROTATE_PENALTY = (
+    0.4  # ⚠ 영상을 (VIDEO_REPEAT_DAYS+1) 묶음으로 나눠 그날 묶음이 아니면 감점 (날마다 다른 묶음)
+)
 
 AD_BREAK_MAX_ITEMS = 2  # 광고 한 번에 최대 개수
 AD_BREAKS_PER_HOUR_MAX = 2  # 한 시간(시각 기준)에 최대 횟수

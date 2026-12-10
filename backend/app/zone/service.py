@@ -179,6 +179,28 @@ def block_item(b: fill.Block) -> ZoneItem:
     )
 
 
+def past_days(session: Session, view: DayView) -> list[DayView]:
+    """지난 VIDEO_RECOMPUTE_DAYS 일 (편성표가 있는 날만, 옛날 → 어제). 한 요청 안에서는 한 번만 읽음."""
+    if view.past is None:
+        days = [view.day - timedelta(days=n) for n in range(config.VIDEO_RECOMPUTE_DAYS, 0, -1)]
+        read = [read_day(session, view.senior.id, d) for d in days]
+        view.past = [v for v in read if v.cands]
+    return view.past
+
+
+def recent_videos(session: Session, view: DayView, r: Ref, lg: list) -> set[str]:
+    """지난 날 편성을 같은 방식으로 다시 계산해 그때 나온 영상. 저장하거나 기억하지 않는다."""
+    done: dict[date, set[str]] = {}
+    for v in past_days(session, view):
+        before = set().union(
+            *(ids for d, ids in done.items() if (v.day - d).days <= config.VIDEO_REPEAT_DAYS)
+        )
+        sig = signals(session, v.senior.id, r.ref, v.day)
+        live = build(v, r.parts, sig, None, fit=True)
+        done[v.day] = fill.video_ids(fill.compose(v, r.parts, live, lg, sig, before))
+    return set().union(*done.values())
+
+
 def timeline(
     session: Session, view: DayView, r: Ref, at: datetime | None, changed: set[str] = frozenset()
 ) -> list[ZoneItem]:
@@ -188,7 +210,7 @@ def timeline(
     lg = list(session.scalars(select(LgContent).order_by(LgContent.id)))
     out = [
         item(x, x.program.id in changed) if isinstance(x, Slot) else block_item(x)
-        for x in fill.compose(view, r.parts, live, lg, sig)
+        for x in fill.compose(view, r.parts, live, lg, sig, recent_videos(session, view, r, lg))
     ]
     return [i for i in out if at is None or i.end > at]
 
