@@ -1133,6 +1133,25 @@ function key(k) {
 }
 function api(t) { $("api").textContent = t; }
 // 음성 예시 (흐름 문서 05절)
+// 12/10 음성 "담아 줘"·"가족한테 보내 줘" (서버 save·share): 리모컨과 같은 버튼을 누름.
+// 기능 화면 = 고른 카드(없으면 첫 카드) 담기 · LG 버디 미리 보기 / My Point = 저장 · 카카오톡 / 방송 중 = My Point 를 열고 같은 버튼
+function voiceKeep(share) {
+  if (SETUP()) return;
+  if (st.s === "fx") {
+    say("");
+    if (share) return fxAct("share");
+    const id = foc(), fn = ((st.fx.view || {}).pick || [])[id && id[0] === "c" ? +id.slice(1) : 0];
+    if (fn) return fn();
+    say("여기서는 담을 게 없어요. 사진 카드가 있는 화면에서 말씀해 주세요."); return render();
+  }
+  if (st.s !== "s10") {
+    if (st.s !== "s03") { say("방송을 보다가 말씀하시면 화면에 나온 걸 담아 드려요."); return render(); }
+    go("s10"); render();
+  }
+  const press = (n = 0) => { if (st.s !== "s10") return;   // My Point 답(장소·음식)이 오면 누름
+    if (!ZAPI || (st.mp && st.mp.ep)) act(share ? "kakao" : "save"); else if (n < 20) setTimeout(() => press(n + 1), 150); };
+  press();
+}
 const VOICE = [
   ["홈 화면 보여줘", () => home()],
   ["전체 편성표 보여줘", () => { if (!SETUP()) { go("s05"); render(); } }],
@@ -1154,6 +1173,12 @@ const VOICE = [
   ["이 레시피 정리해줘", () => { if (SETUP()) return; recipeNow(); }],
   // 12/10 사용자: "저게 뭐여?" 하고 물으면 My Point(화면 속 곳·음식) → 맨 아래 'ZONE 들어가기'로 그 방송의 ZONE. 서버 음성 where 와 같은 뜻
   ["저게 뭐야?", () => { if (SETUP()) return; go("s10"); render(); api("POST /api/zones/{senior_id}/voice {text:'저게 뭐야?'} → where → My Point(10) → ‘ZONE 들어가기’ → 06"); }],
+  // 12/10 음성 5묶음의 새 뜻 (서버 voice: zone_side · save · share · help). 짧은 "더 보여줘"는 하루표를 바꾸지 않고 사이드바만
+  ["이거 더 보여줘", () => { if (SETUP()) return; if (st.s === "s03") { say(""); return moreOfThis("voice"); } say("방송을 보다가 말씀하시면 그 방송의 ZONE을 옆에 띄워 드려요."); render(); }],
+  ["담아 줘", () => voiceKeep(false)],
+  ["가족한테 보내 줘", () => voiceKeep(true)],
+  ["뭐라고 말하면 돼?", () => { say("이렇게 말씀해 보세요. “요리 틀어줘”, “저게 뭐야?”, “소리 키워줘”."); render(); }],
+  ["지금 뭐 해?", () => { if (SETUP()) return; say(`지금은 ‘${st.prog}’ 방송이에요.`); render(); }],
   ["가고 싶은 곳 보여줘", () => { if (SETUP()) return; openFx("travel", [st.prog], () => fxRun(() => fxSaved(""))); }],
   ["자막 켜줘", () => { say("자막을 켰어요. (지원하는 방송만)"); render(); }],
 ];

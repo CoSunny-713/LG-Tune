@@ -1387,7 +1387,7 @@ export interface components {
              * Intent
              * @enum {string}
              */
-            intent: "zone_on" | "more_like" | "other_mood" | "exclude" | "go_back" | "help" | "caption" | "where" | "recipe" | "volume" | "channel" | "home" | "screen_back";
+            intent: "zone_on" | "more_like" | "other_mood" | "exclude" | "go_back" | "help" | "caption" | "where" | "recipe" | "volume" | "channel" | "home" | "screen_back" | "next_program" | "other_now" | "zone_side" | "save" | "share";
             /**
              * Zone Ref
              * @description zone_on 일 때 틀 ZONE (theme:trot | zone:3)
@@ -1421,6 +1421,11 @@ export interface components {
              * @description 화면이 이어서 부를 우리 API (없으면 화면 안에서 처리)
              */
             api?: string | null;
+            /**
+             * Group
+             * @description 목적 5묶음 (틀기·바꾸기 · 이 방송 더 알기 · 내 편성 맞추기 · TV 조작 · 도움). 안내·온보딩용
+             */
+            group?: string | null;
         };
         /** VoiceRequest */
         VoiceRequest: {
