@@ -415,3 +415,69 @@ def test_claude_answer_dropped_when_a_name_is_not_backed():
     assert not ai.ask_episode(
         "가요무대", "KBS1", D, "저 노래 뭐야", "song"
     ).matched  # 이름을 묻는데 이름이 없음
+
+
+# ── 12/10 동물·사랑 ZONE 기능: 편성표 사실만 (제목·시각·채널·출연자 칸) ──
+
+
+def _add(session, pid, title, hour, cast=(), genre="예능", ch="KBS2"):
+    from app.models.db import Program
+
+    start = datetime(2026, 12, 1, hour, 0)
+    session.add(
+        Program(
+            id=pid,
+            channel_id=ch,
+            title=title,
+            series_key=title,
+            genre=genre,
+            genres=[genre],
+            start=start,
+            end=start + timedelta(hours=1),
+            cast=list(cast),
+        )
+    )
+    session.commit()
+
+
+def test_animals_groups_todays_shows_by_the_animal_in_the_title(client, session):
+    """동물 ZONE: 오늘 남은 동물 방송을 '제목에 적힌 동물'로 묶음. 제목에 동물 이름이 없으면 '여러 동물'. 지어내지 않음."""
+    _add(session, "x-dog", "개는 훌륭하다", 14, genre="교양")
+    _add(session, "x-dog2", "세상에 나쁜 개는 없다 (재)", 20, genre="교양")
+    _add(session, "x-cat", "고양이 서점", 15, genre="교양")
+    _add(session, "x-wild", "야생의 왕국", 16, genre="다큐")
+    _add(session, "x-kid", "어린이 동물티비", 16, genre="어린이")
+    r = client.get(url("animals"), params={"date": D, "at": f"{D}T13:00:00"})
+    assert r.status_code == 200
+    j = r.json()
+    by = {g["animal"]: g for g in j["groups"]}
+    assert by["강아지"]["count"] == 2 and [a["title"] for a in by["강아지"]["airings"]] == [
+        "개는 훌륭하다",
+        "세상에 나쁜 개는 없다",
+    ]
+    assert by["고양이"]["count"] == 1 and by["야생 동물"]["count"] == 1
+    assert by["강아지"]["image"] == "sample:animal_dog" and by["강아지"]["airings"][0]["channel"]
+    titles = [a["title"] for g in j["groups"] for a in g["airings"]]
+    assert "어린이 동물티비" not in titles  # 어린이 방송은 동물 ZONE 에 안 넣음
+    assert all(a["end"] > f"{D}T13:00:00" for g in j["groups"] for a in g["airings"])  # 끝난 방송은 뺌
+    assert "강아지" in j["say"]
+    # 밤늦게는 남은 방송이 없음 → 없다고 말함
+    late = client.get(url("animals"), params={"date": D, "at": f"{D}T23:59:00"}).json()
+    assert late["groups"] == [] and "없어요" in late["say"]
+
+
+def test_love_cards_show_schedule_cast_only(client, session):
+    """사랑 ZONE: 오늘 인연 방송을 프로그램별 카드로. 출연자는 편성표 출연자 칸에 있는 이름만, 없으면 빈 채로."""
+    assert client.get(url("love-cards"), params={"date": D}).json()["cards"] == []  # 샘플 편성엔 없음
+    _add(session, "x-l1", "솔로라서", 14, cast=["신동엽", "황정음"])
+    _add(session, "x-l2", "솔로라서 (재)", 21, cast=["신동엽", "황정음", "윤세아"])
+    _add(session, "x-l3", "나는 SOLO", 22)
+    _add(session, "x-l4", "연애의 참견 드라마", 15, genre="드라마")  # 드라마는 사랑 ZONE 아님
+    j = client.get(url("love-cards"), params={"date": D, "at": f"{D}T13:00:00"}).json()
+    assert [c["title"] for c in j["cards"]] == ["솔로라서", "나는 SOLO"]
+    solo, nasolo = j["cards"]
+    assert solo["cast"] == ["신동엽", "황정음", "윤세아"] and solo["count"] == 2
+    assert [a["start"][11:16] for a in solo["airings"]] == ["14:00", "21:00"]
+    assert nasolo["cast"] == [] and nasolo["image"].startswith("sample:love_")
+    assert "솔로라서" in j["say"]
+    assert client.get(url("love-cards", "nobody"), params={"date": D}).status_code == 404

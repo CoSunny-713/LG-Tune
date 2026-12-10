@@ -24,6 +24,8 @@ from ..models.db import Channel, Program, Senior, WatchLog
 from . import episode, taste
 from .adapters import SAMPLES, FakeConcerts, make_ai, make_concerts, make_geocoder
 from .contracts import (
+    AnimalGroup,
+    AnimalsResponse,
     ConcertItem,
     ConcertsResponse,
     ExerciseDay,
@@ -42,17 +44,20 @@ from .contracts import (
     GameItem,
     HobbyGuide,
     Ingredient,
+    LoveCard,
+    LoveCardsResponse,
     PlaceSaveRequest,
     PlacesResponse,
     ProgramAbout,
     RecipeRequest,
     RecipeResponse,
     SavedPlace,
+    ThemeAiring,
 )
 from .env import env
 from .models import ZonePlace, ZonePref
 from .reader import logs_with_titles
-from .themes import BY_KEY, in_theme
+from .themes import BY_KEY, in_theme, norm
 
 CULTURE_KINDS = ("유적", "전시", "공연장", "박물관", "미술관")
 OSM_CREDIT = "© OpenStreetMap contributors (ODbL)"
@@ -628,6 +633,105 @@ def exercise(session: Session, sid: str, day: date) -> ExerciseResponse:
     if rec.days:
         say += f" 이번 주 {rec.days}일, {rec.minutes}분 따라 하셨어요."
     return ExerciseResponse(slots=slots, record=rec, say=say)
+
+
+# ---------------------------------------------------------------- 동물·사랑 (12/10): 편성표 사실만
+
+# 제목(띄어쓰기 뺀 글자)에 이 말이 있으면 그 동물. 위에서부터 먼저 맞는 것. 없으면 '여러 동물'
+ANIMAL_WORDS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+    ("강아지", "animal_dog", ("강아지", "반려견", "개는훌륭", "나쁜개는", "애견", "멍멍", "꿀펫")),
+    ("고양이", "animal_cat", ("고양이", "반려묘", "냥이")),
+    ("새", "animal_bird", ("철새", "조류", "새들의", "독수리", "펭귄")),
+    ("물속 친구", "animal_sea", ("고래", "물고기", "바닷속", "바다동물", "상어", "돌고래")),
+    ("야생 동물", "animal_wild", ("야생", "왕국", "사파리", "맹수", "이색동물", "최강자")),
+)
+ANIMAL_REST = ("여러 동물", "animal_farm")
+LOVE_IMAGES = ("love_teatable", "love_bouquet", "love_walk")
+
+
+def _today(session: Session, theme_key: str, day: date, at: datetime | None) -> list[Program]:
+    """그 주제의 오늘 방송 중 아직 안 끝난 것 (시작 순)."""
+    th = BY_KEY[theme_key]
+    return [
+        p
+        for p in _programs(session, _day0(day), _day0(day) + timedelta(days=1))
+        if in_theme(th, p) and (at is None or p.end > at)
+    ]
+
+
+def _airing(session: Session, p: Program, names: dict) -> ThemeAiring:
+    if p.channel_id not in names:
+        names[p.channel_id] = session.get(Channel, p.channel_id)
+    ch = names[p.channel_id]
+    return ThemeAiring(
+        program_id=p.id,
+        title=episode.base_title(p.title),
+        channel=ch.name if ch else p.channel_id,
+        number=ch.number if ch else None,
+        start=p.start,
+        end=p.end,
+    )
+
+
+def _first_say(a: ThemeAiring, at: datetime | None) -> str:
+    on = at is not None and a.start <= at
+    return f"지금 {a.channel}에서 ‘{a.title}’ 하고 있어요." if on else (
+        f"{_clock(a.start.strftime('%H:%M'))}에 {a.channel}에서 ‘{a.title}’ 해요."
+    )  # fmt: skip
+
+
+def animals(session: Session, sid: str, day: date, at: datetime | None = None) -> AnimalsResponse:
+    """동물 ZONE: 오늘 남은 동물 방송을 제목에 적힌 동물로 묶음. 방송 속에 어떤 동물이 나오는지는 짐작하지 않음."""
+    _senior(session, sid)
+    names: dict = {}
+    found: dict[str, list[ThemeAiring]] = {}
+    image = {name: img for name, img, _ in ANIMAL_WORDS} | {ANIMAL_REST[0]: ANIMAL_REST[1]}
+    for p in _today(session, "animal", day, at):
+        t = norm(p.title)
+        name = next((n for n, _, words in ANIMAL_WORDS if any(w in t for w in words)), ANIMAL_REST[0])
+        found.setdefault(name, []).append(_airing(session, p, names))
+    # 이름이 적힌 동물 먼저(편수 많은 순), '여러 동물'은 맨 뒤
+    order = sorted(found, key=lambda n: (n == ANIMAL_REST[0], -len(found[n]), found[n][0].start))
+    groups = [
+        AnimalGroup(animal=n, image=f"sample:{image[n]}", count=len(found[n]), airings=found[n][:3])
+        for n in order
+    ]
+    if not groups:
+        return AnimalsResponse(date=day, groups=[], say="오늘 남은 동물 방송이 없어요.")
+    g = groups[0]
+    say = f"오늘 {g.animal} 방송이 {g.count}편 있어요. " + _first_say(g.airings[0], at)
+    return AnimalsResponse(date=day, groups=groups, say=say)
+
+
+def love_cards(session: Session, sid: str, day: date, at: datetime | None = None) -> LoveCardsResponse:
+    """사랑 ZONE: 오늘 남은 인연 방송을 프로그램별 카드로. 출연자 = 편성표 출연자 칸(그 프로그램 오늘 회차 전부)만.
+
+    누가 누구와 이어졌는지 같은 방송 내용은 여기서 만들지 않음 → 화면이 '물어보기'(ask, 근거 있는 답만)로 넘김.
+    """
+    _senior(session, sid)
+    names: dict = {}
+    rows: dict[str, dict] = {}
+    for p in _today(session, "love", day, at):
+        r = rows.setdefault(episode.base_title(p.title), {"cast": [], "airings": []})
+        r["airings"].append(_airing(session, p, names))
+        r["cast"] += [c for c in (p.cast or []) if c and c not in r["cast"]]
+    cards = [
+        LoveCard(
+            title=title,
+            image=f"sample:{LOVE_IMAGES[i % len(LOVE_IMAGES)]}",
+            cast=r["cast"][:8],
+            count=len(r["airings"]),
+            airings=r["airings"][:3],
+        )
+        for i, (title, r) in enumerate(rows.items())
+    ]
+    if not cards:
+        return LoveCardsResponse(date=day, cards=[], say="오늘 남은 인연 방송이 없어요.")
+    c = cards[0]
+    say = f"오늘 인연 방송이 {len(cards)}개 있어요. " + _first_say(c.airings[0], at)
+    if c.cast:
+        say += f" {', '.join(c.cast[:3])} 님이 나와요."
+    return LoveCardsResponse(date=day, cards=cards, say=say)
 
 
 def reset_caches() -> None:

@@ -488,6 +488,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/zones/{senior_id}/features/animals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Animals
+         * @description 동물 ZONE: 오늘 남은 동물 방송을 제목에 적힌 동물로 묶어 보기 (편성표 사실만).
+         */
+        get: operations["animals_api_zones__senior_id__features_animals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zones/{senior_id}/features/love-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Love Cards
+         * @description 사랑 ZONE: 오늘 남은 인연 방송 카드 (출연자 = 편성표 출연자 칸만).
+         */
+        get: operations["love_cards_api_zones__senior_id__features_love_cards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/zones/{senior_id}/features/exercise": {
         parameters: {
             query?: never;
@@ -577,6 +617,42 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AnimalGroup */
+        AnimalGroup: {
+            /**
+             * Animal
+             * @description 제목에 적힌 동물로 묶은 이름 (강아지·고양이·야생 동물·새·물속 친구·여러 동물)
+             */
+            animal: string;
+            /**
+             * Image
+             * @description 사진: 'sample:<이름>' = 확인 화면에 든 예시 사진
+             * @default
+             */
+            image: string;
+            /**
+             * Count
+             * @description 오늘 남은 방송 편수
+             */
+            count: number;
+            /**
+             * Airings
+             * @description 시작 순, 최대 3편
+             */
+            airings?: components["schemas"]["ThemeAiring"][];
+        };
+        /** AnimalsResponse */
+        AnimalsResponse: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Groups */
+            groups: components["schemas"]["AnimalGroup"][];
+            /** Say */
+            say: string;
+        };
         /**
          * ChatRequest
          * @description 글자로 AI 친구에게 말 걸기 (음성 연결 전 1단계).
@@ -1156,6 +1232,44 @@ export interface components {
             /** Amount */
             amount: string;
         };
+        /** LoveCard */
+        LoveCard: {
+            /** Title */
+            title: string;
+            /**
+             * Image
+             * @description 사진: 'sample:<이름>' = 확인 화면에 든 예시 사진
+             * @default
+             */
+            image: string;
+            /**
+             * Cast
+             * @description 편성표 출연자 칸에 있는 이름만 (없으면 빈 목록)
+             */
+            cast?: string[];
+            /**
+             * Count
+             * @description 오늘 남은 방송 편수
+             */
+            count: number;
+            /**
+             * Airings
+             * @description 시작 순, 최대 3편
+             */
+            airings?: components["schemas"]["ThemeAiring"][];
+        };
+        /** LoveCardsResponse */
+        LoveCardsResponse: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Cards */
+            cards: components["schemas"]["LoveCard"][];
+            /** Say */
+            say: string;
+        };
         /** PlaceSaveRequest */
         PlaceSaveRequest: {
             /** Name */
@@ -1484,6 +1598,39 @@ export interface components {
              * @default true
              */
             ok: boolean;
+        };
+        /**
+         * ThemeAiring
+         * @description 편성표의 방송 한 편 (동물·사랑 ZONE 기능 카드). 전부 편성표 칸 그대로.
+         */
+        ThemeAiring: {
+            /** Program Id */
+            program_id: string;
+            /**
+             * Title
+             * @description 재방송 표시를 뗀 제목
+             */
+            title: string;
+            /**
+             * Channel
+             * @description 채널 이름
+             */
+            channel: string;
+            /**
+             * Number
+             * @description 채널 번호
+             */
+            number?: number | null;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -3171,6 +3318,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FanCalendarResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    animals_api_zones__senior_id__features_animals_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+                at?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnimalsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    love_cards_api_zones__senior_id__features_love_cards_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+                at?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoveCardsResponse"];
                 };
             };
             /** @description Validation Error */

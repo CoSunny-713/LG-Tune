@@ -1911,6 +1911,196 @@ window.DEMO_VIDEOS = {
    "start": 0,
    "duration_sec": 117,
    "checked": "2026-12-09"
+  },
+  {
+   "zone": "love",
+   "id": "7gnpI4wfEQc",
+   "title": "[나는 SOLO] ※풀버전※ 0표녀에서 히로인으로! 드라마보다 더 드라마같은 영호♥순자 러브 스토리😍",
+   "channel": "촌장엔터테인먼트TV",
+   "program": "나는 SOLO",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-10"
+  },
+  {
+   "zone": "love",
+   "id": "eQc99SgGadI",
+   "title": "[나는 SOLO]※미방분※ 29기_영호&순자 귀인 데이트 풀버전",
+   "channel": "촌장엔터테인먼트TV",
+   "program": "나는 SOLO",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-10"
+  },
+  {
+   "zone": "love",
+   "id": "s3NydjMDNDs",
+   "title": "[나는 SOLO]※미방분※ 27기_여자들의 첫 인상 선택 풀버전! 저를 위해 노래를 불러주세요",
+   "channel": "촌장엔터테인먼트TV",
+   "program": "나는 SOLO",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-10"
+  },
+  {
+   "zone": "love",
+   "id": "9mNNiDPWcQ8",
+   "title": "[나는 SOLO]※미방분※ 24기_광수의 노래 23곡 풀버전",
+   "channel": "촌장엔터테인먼트TV",
+   "program": "나는 SOLO",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-10"
+  },
+  {
+   "zone": "love",
+   "id": "7qSqpaGM2Q0",
+   "title": "[나는 SOLO LIVE] 싸했던 시선 처리, 해명하겠습니다 //EP5",
+   "channel": "촌장엔터테인먼트TV",
+   "program": "나는 SOLO",
+   "start": 0,
+   "duration_sec": 1350,
+   "checked": "2026-12-10"
+  },
+  {
+   "zone": "love",
+   "id": "2pMAFVGfTaw",
+   "title": "[나는 SOLO LIVE] 우리 다시 볼 수 있을까...? 그때까지 행복해야해~~~~ //EP8",
+   "channel": "촌장엔터테인먼트TV",
+   "program": "나는 SOLO",
+   "start": 0,
+   "duration_sec": 1186,
+   "checked": "2026-12-10"
+  },
+  {
+   "zone": "love",
+   "id": "2_01rHJDFJc",
+   "title": "[#에이팅] 장우혁 이런 모습 처음이야!!! 16살 연하 소개팅녀 앞에서 뚝딱거리다 바로 직진♥ 과연 소개팅 결과는? | #신랑수업 174회",
+   "channel": "채널에이드: 채널A Drama & Enjoy",
+   "program": "신랑수업",
+   "start": 0,
+   "duration_sec": 2154,
+   "checked": "2026-12-10"
+  },
+  {
+   "zone": "love",
+   "id": "0QGlRHsioH0",
+   "title": "[#에이팅] 폭염 속 소개팅녀와 40분 산책한 장우혁…알고 보니 '건물 플러팅' | #신랑수업 176회",
+   "channel": "채널에이드: 채널A Drama & Enjoy",
+   "program": "신랑수업",
+   "start": 0,
+   "duration_sec": 1972,
+   "checked": "2026-12-10"
+  },
+  {
+   "zone": "love",
+   "id": "pbFVavoXx18",
+   "title": "[#에이팅] \"남자친구랑 해보고 싶었어💕\" 장우혁만 마음 있는 줄 알았는데… 소개팅녀 반전 고백에 설렘 폭발💥💞 | #신랑수업 182회",
+   "channel": "채널에이드: 채널A Drama & Enjoy",
+   "program": "신랑수업",
+   "start": 0,
+   "duration_sec": 2205,
+   "checked": "2026-12-10"
+  },
+  {
+   "zone": "love",
+   "id": "7HasrWBNeZQ",
+   "title": "[#에이팅] ※최초공개※ 천명훈이 10년 동안 짝사랑한 미모의 피부과 CEO😳 | #신랑수업 168회",
+   "channel": "채널에이드: 채널A Drama & Enjoy",
+   "program": "신랑수업",
+   "start": 0,
+   "duration_sec": 2285,
+   "checked": "2026-12-10"
+  },
+  {
+   "zone": "love",
+   "id": "zabXoxbbmpM",
+   "title": "[#에이팅] 천명훈♥소월 드디어 사귀나?! 중꺾마의 대명사 천명훈의 34780번째 고백에 응답한 소월! | #신랑수업 179회",
+   "channel": "채널에이드: 채널A Drama & Enjoy",
+   "program": "신랑수업",
+   "start": 0,
+   "duration_sec": 2188,
+   "checked": "2026-12-10"
+  },
+  {
+   "zone": "love",
+   "id": "hyKRwqtBzzw",
+   "title": "[#신랑수업] 육아 퇴근 후, 시원하게 맥주 한 잔🍺 그리고 건네는 우혁의 솔직한 마음...?💕 | 요즘남자라이프 신랑수업 178회",
+   "channel": "play 채널A",
+   "program": "신랑수업",
+   "start": 0,
+   "duration_sec": 760,
+   "checked": "2026-12-10"
+  },
+  {
+   "zone": "love",
+   "id": "amTMvd-vXxs",
+   "title": "[#신랑수업] 회전목마에서 잡은 서로의 손...🤝 루프탑에서 서로에 대한 진지한 마음을 확인하는 우혁💗채이 | 요즘남자라이프 신랑수업 180회",
+   "channel": "play 채널A",
+   "program": "신랑수업",
+   "start": 0,
+   "duration_sec": 835,
+   "checked": "2026-12-10"
+  },
+  {
+   "zone": "love",
+   "id": "GB9saaT-CfI",
+   "title": "[#신랑수업] 갈 곳 잃은 눈동자와 묘한 공기😏..? 아니 만화방 데이트가 이렇게 어색할 일이에요?(p) 😶‍🌫️💓😚 | 요즘남자라이프 신랑수업2 20회",
+   "channel": "play 채널A",
+   "program": "신랑수업",
+   "start": 0,
+   "duration_sec": 1133,
+   "checked": "2026-12-10"
+  },
+  {
+   "zone": "love",
+   "id": "I4jt3p6HW64",
+   "title": "[#신랑수업] 🤔\"언제까지 알아봐요?\" 썸💞의 온도와 속도가 다른 요한과 주연😢😭 | 요즘남자라이프 신랑수업2 15회",
+   "channel": "play 채널A",
+   "program": "신랑수업",
+   "start": 0,
+   "duration_sec": 1091,
+   "checked": "2026-12-10"
+  },
+  {
+   "zone": "love",
+   "id": "eFO7unxVrtY",
+   "title": "[#신랑수업2] \"나 오빠 저점 매수하는 거야\" 오늘도 테토녀 효영이 태성 심장에 만루 홈런치나요?!⚾♥️  | 신랑수업2 37회",
+   "channel": "play 채널A",
+   "program": "신랑수업",
+   "start": 0,
+   "duration_sec": 1465,
+   "checked": "2026-12-10"
+  },
+  {
+   "zone": "love",
+   "id": "OiekXgk9gfM",
+   "title": "💞EP.5 | 망설임 끝에 전하는 진심 [내 새끼의 연애3] 매주 (수) 저녁 8시 E채널 본방송",
+   "channel": "E채널",
+   "program": "내 새끼의 연애",
+   "start": 0,
+   "duration_sec": 1548,
+   "checked": "2026-12-10"
+  },
+  {
+   "zone": "love",
+   "id": "RJkJ7guqVCc",
+   "title": "민재는 테니스 레슨 중(?) 퀘스트가 되어버린 민재X재아 테니스 데이트😓 #내새끼의연애3 EP.5",
+   "channel": "tvN STORY 티비엔 스토리",
+   "program": "내 새끼의 연애",
+   "start": 0,
+   "duration_sec": 688,
+   "checked": "2026-12-10"
+  },
+  {
+   "zone": "love",
+   "id": "7Ibb5HZOcnE",
+   "title": "속상한 준수를 위한 재시의 특급 처방! 찐친들의 유쾌한 PC방 데이트🎮 #내새끼의연애3 EP.5",
+   "channel": "tvN STORY 티비엔 스토리",
+   "program": "내 새끼의 연애",
+   "start": 0,
+   "duration_sec": 703,
+   "checked": "2026-12-10"
   }
  ]
 };

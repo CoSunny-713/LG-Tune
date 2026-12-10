@@ -12,9 +12,11 @@ GET      …/features/favorites?date=            추억 최애 모음
 GET      …/features/concerts?date=&days=       좋아하는 가수 공연 일정·예매처 (KOPIS)
 GET      …/features/fan-calendar?date=&days=   응원 팀 경기·시작 알림
 GET      …/features/exercise?date=             아침·저녁 운동 방송 + 따라 본 기록
+GET      …/features/animals?date=&at=          동물: 오늘 남은 동물 방송을 제목의 동물로 묶어 보기 (12/10)
+GET      …/features/love-cards?date=&at=       사랑: 오늘 남은 인연 방송 카드·편성표 출연자 (12/10)
 """
 
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -24,6 +26,7 @@ from ..api.schedules import DEMO_DATE, get_session
 from ..engine.service import SeniorNotFound
 from . import features as f
 from .contracts import (
+    AnimalsResponse,
     ConcertsResponse,
     ExerciseResponse,
     FanCalendarResponse,
@@ -34,6 +37,7 @@ from .contracts import (
     FeatureWho,
     HobbyGuide,
     HobbyRequest,
+    LoveCardsResponse,
     PlaceSaveRequest,
     PlacesResponse,
     RecipeRequest,
@@ -173,6 +177,18 @@ def fan_calendar(
     senior_id: str, session: DB, day: Day = None, days: Annotated[int, Query(ge=1, le=14)] = 7
 ) -> FanCalendarResponse:
     return _run(f.fan_calendar, session, senior_id, day or DEMO_DATE, days)
+
+
+@router.get("/animals", response_model=AnimalsResponse)
+def animals(senior_id: str, session: DB, day: Day = None, at: datetime | None = None) -> AnimalsResponse:
+    """동물 ZONE: 오늘 남은 동물 방송을 제목에 적힌 동물로 묶어 보기 (편성표 사실만)."""
+    return _run(f.animals, session, senior_id, day or (at.date() if at else DEMO_DATE), at)
+
+
+@router.get("/love-cards", response_model=LoveCardsResponse)
+def love_cards(senior_id: str, session: DB, day: Day = None, at: datetime | None = None) -> LoveCardsResponse:
+    """사랑 ZONE: 오늘 남은 인연 방송 카드 (출연자 = 편성표 출연자 칸만)."""
+    return _run(f.love_cards, session, senior_id, day or (at.date() if at else DEMO_DATE), at)
 
 
 @router.get("/exercise", response_model=ExerciseResponse)

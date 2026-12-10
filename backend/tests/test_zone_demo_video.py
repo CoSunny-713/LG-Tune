@@ -28,7 +28,7 @@ def test_file_rows_are_wellformed_and_unique():
 def test_only_checked_videos_are_used_and_every_zone_has_some():
     used = dv.videos()
     assert {v.id for v in used} == {r["id"] for r in ROWS if r["checked"]}
-    assert set(dv.by_zone()) == set(BY_KEY)  # ZONE 9개 모두
+    assert set(dv.by_zone()) == set(BY_KEY)  # ZONE 11개 모두 (12/10 사랑)
     v = used[0]
     assert v.embed_url == f"https://www.youtube.com/embed/{v.id}?start={v.start}&rel=0"
     assert v.id in v.watch_url
