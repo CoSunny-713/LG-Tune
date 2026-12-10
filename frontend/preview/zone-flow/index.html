@@ -10,7 +10,7 @@
 /* VOICE 차분한 TV 시안 확인용. IDEA 실제 TV 화면 + 옆에 놓인 폰 리모컨.
    PICTURE 1920×1080 화면 그대로 축소. COLOUR 거의 검정 바탕, 흰 글자, 노란 포커스.
    TYPE Pretendard. LAYOUT 위 TV, 아래(넓으면 오른쪽) 리모컨과 설명. */
-:root{color-scheme:dark;--bg:#0b0c0f;--tv:#14161b;--card:#22252c;--line:#2e323a;--ink:#f4f5f7;--dim:#9aa0aa;--focus:#ffd33d;--acc:#e6007e}
+:root{color-scheme:dark;--bg:#0b0c0f;--tv:#08090B;--card:#313131;--line:#505258;--ink:#ffffff;--dim:#C7CBD3;--focus:#ffffff;--acc:#A50034}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;padding:20px max(2vw,12px);max-width:1920px;margin:0 auto;align-items:start}
@@ -18,16 +18,17 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,"Ap
 #fit{position:relative;width:100%;overflow:hidden;border-radius:14px;box-shadow:0 0 0 1px #2a2d34}
 #tv{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:var(--tv);overflow:hidden}
 .el{position:absolute;white-space:nowrap}
-.t{color:var(--ink);line-height:1.25;text-shadow:0 2px 10px rgba(0,0,0,.45)}.d{color:var(--dim)}.b{font-weight:700}.m{font-weight:600}
+.t{color:var(--ink);line-height:1.19}.d{color:var(--dim)}.b{font-weight:700}.m{font-weight:600}
 .img{position:absolute;border-radius:18px;overflow:hidden;background:#2a2d34 center/cover no-repeat}
 .img.ov::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.82))}
-.panel{position:absolute;border-radius:20px;background:var(--card)}
-.btn{position:absolute;display:flex;align-items:center;justify-content:center;gap:14px;border-radius:999px;background:#33373f;color:var(--ink);font-size:28px;font-weight:600}
-.btn.pri{background:#f4f5f7;color:#111}
+.panel{position:absolute;border-radius:24px;background:var(--card)}
+.btn{position:absolute;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:16px;background:#282828;box-shadow:inset 0 0 0 1px #fff;color:#fff;font-size:18px;font-weight:400}
+.btn.pri{background:#fff;color:#2F2F2F;box-shadow:none}
+.btn.g{background:#352D2F;box-shadow:none}.btn.l{background:#C5D6F2;color:#253043;box-shadow:none;font-size:20px}
 .btn.off{opacity:.4}
 .mapnote{display:none;position:absolute;left:0;right:0;top:0;background:#20232aee;color:#f4f5f7;font-size:28px;padding:12px 20px}.nomap .mapnote{display:block}
-.f.on{outline:6px solid var(--focus);outline-offset:6px}
-.pill{position:absolute;border-radius:999px;background:var(--acc);color:#fff;font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.f.on{outline:4px solid var(--focus);outline-offset:5px}
+.pill{position:absolute;border-radius:999px;background:var(--acc);color:#fff;font-size:18px;font-weight:400;display:flex;align-items:center;justify-content:center}
 .chk{position:absolute;width:52px;height:52px;border-radius:50%;background:#f4f5f7;color:#111;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center}
 .toast{position:absolute;right:72px;top:150px;max-width:760px;white-space:normal;background:#f4f5f7;color:#111;border-radius:16px;padding:20px 28px;font-size:28px;font-weight:600}
 .shade{position:absolute;inset:0}
@@ -186,13 +187,13 @@ const PG = {
   "손으로 만드는 하루": {sub: "취미 · LG Channels", img: "folk"},
 };
 // 04 홈 타일 (PDF 1쪽): 색 · 아이콘. 12/8 밤 사용자 기준 표 순서 (요리·여행·추억·배움)
-const TILE = {0: ["#7b3fc6", "#3b136f", "note"], 1: ["#1f7f93", "#0b3c55", "plane"], 2: ["#4f86e8", "#1c3f92", "pot"], 3: ["#f07b3d", "#c2400f", "book"], 4: ["#3f9f6b", "#14573a", "paw"], new: ["#d23c7a", "#7a1446", "spark"]};
+const TILE = {0: ["#6E3EA8", "#300860", "note", "#6E3EA8"], 1: ["#1B6D89", "#042F48", "plane", "#427D90"], 2: ["#487DD5", "#0E2752", "pot", "#3562B0"], 3: ["#E47549", "#B33300", "book", "#E48A67"], 4: ["#3E9A6B", "#0C3B26", "paw", "#4F9F78"], new: ["#C2457A", "#5A0F33", "spark", "#D2638F"]};
 // 홈 ZONE 타일 순서: 엔진을 불러왔으면 처음 설정에서 고른 장르의 ZONE 먼저 (ENG.order), 아니면 표 순서
 // 12/10 오후 사용자: 사랑·드라마·예능·뉴스·응원·운동은 숨긴 ZONE (ZONES 뒤쪽, hidden). 말로 부르면 열리고,
 // "나 로맨스 재밌어해"처럼 취향을 말하면 홈 앞줄 맨 앞으로 (st.pinned). "로맨스 안 좋아해"면 도로 내림 (기본 ZONE 은 st.dropped 로 앞줄에서 뺌)
 const HOME_DEF = [2, 1, 0, 3, 4];   // 음식·여행·추억·배움·동물 (12/10 기본 장르)
-const TILE_KEY = {love: ["#e5576c", "#8c1c3a", "heart"], drama: ["#8a5a3c", "#4a2a18", "spark"], variety: ["#c79a1e", "#7a5a08", "spark"],
-  news: ["#5b6b7f", "#2a3442", "book"], sports: ["#2f6fd0", "#143a7a", "spark"], exercise: ["#5a9a3a", "#2a5a18", "spark"]};
+const TILE_KEY = {love: ["#D9576B", "#6E1528", "heart", "#E07A8A"], drama: ["#9A6A4A", "#3E2212", "spark", "#B08466"], variety: ["#C9A12A", "#5E4306", "spark", "#D6B456"],
+  news: ["#6A7C92", "#202A38", "book", "#8495AA"], sports: ["#3B7BDA", "#0F2E66", "spark", "#5B90E0"], exercise: ["#5FA344", "#1F4A10", "spark", "#7DB866"]};
 const tileOf = k => TILE[k] || TILE_KEY[ZONES[k].key] || TILE.new;
 const HOME_ORDER = () => {
   const base = (ENG.order || HOME_DEF).filter(i => !ZONES[i].hidden && !st.pinned.includes(i) && !st.dropped.includes(i));
@@ -206,6 +207,16 @@ const ICON = {
   paw: '<ellipse cx="36" cy="46" rx="13" ry="11" fill="none" stroke="#fff" stroke-width="5"/><circle cx="17" cy="33" r="5.5" fill="none" stroke="#fff" stroke-width="5"/><circle cx="29" cy="20" r="5.5" fill="none" stroke="#fff" stroke-width="5"/><circle cx="43" cy="20" r="5.5" fill="none" stroke="#fff" stroke-width="5"/><circle cx="55" cy="33" r="5.5" fill="none" stroke="#fff" stroke-width="5"/>',
   spark: '<path d="M36 10l6 18 18 6-18 6-6 18-6-18-18-6 18-6z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>',
 };
+// 피그마 03 홈 ZONE 칸 아이콘 (가운데 좌표 + 원본 path). 없는 건 ICON(72칸)을 흰 60% 로
+const FICON = {
+  pot: [392, 733, '<path d="M365.333 727.667H418.667M384 711.667V717M397.333 709V717M410.667 711.667V717M416 749V727.667H378.667V749C378.667 751.122 379.509 753.157 381.01 754.657C382.51 756.157 384.545 757 386.667 757H408C410.122 757 412.156 756.157 413.657 754.657C415.157 753.157 416 751.122 416 749Z" fill="none" stroke-width="5.33333" stroke-linecap="round" stroke-linejoin="round" stroke="#fff" stroke-opacity="0.6"/>'],
+  note: [838, 733, '<g fill="none" stroke-width="5.33333" stroke-linecap="round" stroke-linejoin="round" stroke="#fff" stroke-opacity="0.6"><path d="M827.333 749V716.243C827.333 714.969 827.789 713.736 828.619 712.769C829.448 711.802 830.597 711.164 831.856 710.971L855.856 707.277C856.616 707.16 857.392 707.209 858.132 707.421C858.871 707.632 859.556 708 860.14 708.501C860.723 709.002 861.192 709.623 861.513 710.322C861.834 711.02 862 711.78 862 712.549V743.667"/><path d="M827.333 725L862 719.667"/><path d="M827.333 749C827.333 751.122 826.49 753.156 824.99 754.657C823.49 756.157 821.455 757 819.333 757C817.212 757 815.177 756.157 813.676 754.657C812.176 753.156 811.333 751.122 811.333 749C811.333 744.581 814.915 743.667 819.333 743.667C823.752 743.667 827.333 744.581 827.333 749ZM862 743.667C862 745.788 861.157 747.823 859.657 749.323C858.156 750.824 856.122 751.667 854 751.667C851.878 751.667 849.843 750.824 848.343 749.323C846.843 747.823 846 745.788 846 743.667C846 739.248 849.581 738.333 854 738.333C858.419 738.333 862 739.248 862 743.667Z"/></g>'],
+  plane: [1284, 733, '<path d="M1310.3 713.592C1311.96 709.277 1307.72 705.043 1303.41 706.701L1260.76 723.107C1255.93 724.963 1256.31 731.923 1261.32 733.24L1277.58 737.523C1278.04 737.643 1278.46 737.882 1278.79 738.216C1279.12 738.549 1279.36 738.965 1279.48 739.421L1283.76 755.688C1285.08 760.696 1292.04 761.075 1293.89 756.243L1310.3 713.592ZM1305.32 711.677L1288.92 754.333L1284.64 738.067C1284.28 736.697 1283.56 735.448 1282.56 734.447C1281.55 733.446 1280.3 732.73 1278.93 732.371L1262.67 728.088L1305.32 711.677Z" fill="#fff" fill-opacity="0.6"/>'],
+  book: [1730, 733, '<path d="M1730 754.333C1730 754.333 1734 751.667 1743.33 751.667C1752.67 751.667 1756.67 754.333 1756.67 754.333V717C1756.67 717 1752.67 711.667 1743.33 711.667C1734 711.667 1730 717 1730 717C1730 717 1726 711.667 1716.67 711.667C1707.33 711.667 1703.33 717 1703.33 717V754.333C1703.33 754.333 1707.33 751.667 1716.67 751.667C1726 751.667 1730 754.333 1730 754.333ZM1730 717V754.333" fill="none" stroke-width="5.33333" stroke-linecap="round" stroke-linejoin="round" stroke="#fff" stroke-opacity="0.6"/>'],
+};
+const ficon = (ic, cx, cy) => { const f = FICON[ic];
+  return f ? `<svg class="el" style="left:${cx - 40}px;top:${cy - 40}px" width="80" height="80" viewBox="${f[0] - 40} ${f[1] - 40} 80 80">${f[2]}</svg>`
+    : `<svg class="el" style="left:${cx - 27}px;top:${cy - 27}px;opacity:.6" width="54" height="54" viewBox="0 0 72 72">${ICON[ic] || ICON.spark}</svg>`; };
 // 12/8 밤 사용자 기준: 감성 ZONE 이름 + 추천 4개 (콘텐츠 범위 · 주요 개인화 데이터). 트로트는 추억 ZONE 안으로. 12/10 사용자: 이름 6개 새로(금강산도 식후경 …)
 const ZONES = [
   {name: "추억의 테레비 극장 ZONE", tile: "추억", img: "singing", hero: "vinyl", theme: "그 시절 노래 · 드라마 · 예능",
@@ -275,8 +286,8 @@ const BYGEN = [
 ];
 const ONB_LIST = () => {
   const lists = st.genres.map(g => BYGEN[g].map(([t, k]) => [t, k, GEN[g][0]])), out = [], seen = new Set();
-  for (let r = 0; out.length < 6 && lists.some(l => r < l.length); r++)
-    for (const l of lists) if (r < l.length && !seen.has(l[r][0]) && out.length < 6) { seen.add(l[r][0]); out.push(l[r]); }
+  for (let r = 0; out.length < 8 && lists.some(l => r < l.length); r++)
+    for (const l of lists) if (r < l.length && !seen.has(l[r][0]) && out.length < 8) { seen.add(l[r][0]); out.push(l[r]); }
   return out;
 };
 const PLAT = [["LG Channels", "base"], ["IPTV", 1], ["YouTube", 1], ["Netflix", 0], ["TVING", 0]];
@@ -288,7 +299,7 @@ const NAMES = {s01: "01 좋아하는 장르 선택 (필수)", s01b: "01-2 최근
   s06: "06 ZONE 상세", s07: "07 취향 더하기·넓히기", s08: "08 변경된 편성 확인", s09: "09 AI 추천 ZONE 승인", s10: "10 My Point 무료 질문·답변",
   s11: "11 고급 AI 기능 제안", s12: "12 이용방식(이용권) 선택", s13: "13 AI 결과물·ThinQ 저장", ad: "12 → 광고 보는 중", fx: "06-2 ZONE 기능 (기능 API)"};
 
-const fresh = () => ({s: "s01", f: 0, picked: [], genres: [], plat: PLAT.map(p => p[1]), prog: "걸어서 세계속으로", zone: null, fromZone: false,
+const fresh = () => ({s: "s01", f: 1, picked: [], genres: [], plat: PLAT.map(p => p[1]), prog: "걸어서 세계속으로", zone: null, fromZone: false,
   info: true, zi: 0, change: null, applied: {}, added: false, saved: false, ad: 0, toast: "", hist: [],
   auto: false, cd: 0, skips: 0, askDone: null, askOff: false, kakao: false, demo: null, vol: 30, osd: null, fx: null, mp: null,
   pinned: [], dropped: [], called: []});   // 말로 올린 숨김 ZONE · 말로 내린 기본 ZONE · 말로 불러 본 숨김 ZONE (ZONES 번호)
@@ -310,13 +321,45 @@ const card = (id, x, y, w, h, key, title, sub, over) => (over
   ? I(x, y, w, h, key, true) + T(x + 24, y + h - 80, 28, title, "b") + T(x + 24, y + h - 42, 21, sub, "d")
   : `<div class="panel" style="left:${x}px;top:${y}px;width:${w}px;height:${h + 104}px"></div>` + I(x, y, w, h, key) + T(x + 20, y + h + 16, 26, title, "b") + T(x + 20, y + h + 50, 19, sub, "d")) + F(id, x, y, w, over ? h : h + 104);
 
+// ── 12/10 팀 피그마 '텔레비ZONE 화면' 그대로 (SVG 내보내기 숫자: 글자 = 기준선 y, 사각형 = x·y·w·h·둥글기) ──
+// Pretendard 기준선 = 글자 칸 위 + 0.95×크기 (줄 높이 1.19, 피그마 자동 줄 높이와 같음)
+const LGLOGO = "data:image/png;base64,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";
+const FT = (x, base, px, txt, color = "#fff", w = 400, extra = "") => `<div class="el" style="left:${x}px;top:${(base - px * .95).toFixed(1)}px;font-size:${px}px;line-height:1.19;color:${color};font-weight:${w}${extra}">${esc(txt)}</div>`;
+// 폭 안에서 줄바꿈 (lines 를 넘으면 말줄임). base = 첫 줄 기준선, lh = 줄 간격(px)
+const FW = (x, base, wd, px, txt, color = "#fff", w = 400, lines = 2, lh = 0) => { lh = lh || Math.round(px * 1.4);
+  return `<div class="el clamp" style="left:${x}px;top:${(base - px * .95 - (lh - px * 1.19) / 2).toFixed(1)}px;width:${wd}px;font-size:${px}px;line-height:${lh}px;color:${color};font-weight:${w};white-space:normal;word-break:keep-all;-webkit-line-clamp:${lines}">${esc(txt)}</div>`; };
+// 한 줄 말줄임 (폭 넘치면 …)
+const FE = (x, base, wd, px, txt, color = "#fff", w = 400) => `<div class="el" style="left:${x}px;top:${(base - px * .95).toFixed(1)}px;width:${wd}px;font-size:${px}px;line-height:1.19;color:${color};font-weight:${w};overflow:hidden;text-overflow:ellipsis">${esc(txt)}</div>`;
+const RB = (x, y, w, h, r, bg, extra = "") => `<div class="el" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${r}px;background:${bg}${extra}"></div>`;
+const RI = (x, y, w, h, r, key, extra = "") => `<div class="img" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${r}px;background-image:url('${String(P[key] || key).replace(/'/g, "%27")}')${extra}"></div>`;
+const VBAR = (x, y, h = 14) => RB(x, y, 1, h, 0, "#787878");
+// 버튼: pri = 흰 바탕(#2F2F2F 글자), 기본 = #282828 + 흰 1px 테두리, g = #352D2F, l = 연파랑(#C5D6F2). 포커스 = 흰 고리
+const FB = (id, x, y, w, h, label, kind = "", px = 18, off = false) => { FOC.push(id);
+  return `<div class="btn f ${kind === "pri" ? "pri" : kind}${off ? " off" : ""}${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;font-size:${px}px;cursor:pointer">${label}</div>`; };
+// 피그마 머리줄: LG 로고 + 테레비:ZONE | 나만의 방송국
+const FHEAD = () => `<div class="img" style="left:80px;top:56px;width:78px;height:30px;border-radius:0;background:url('${LGLOGO}') 0 0/78px 30px no-repeat"></div>` +
+  FT(158, 79, 23, "테레비:ZONE", "#fff", 700) + VBAR(302, 64) + FT(319, 79, 23, "나만의 방송국", "#D6DBE8", 700);
+// 큰 제목 + 설명 (피그마 05·06·07.1: 53px / 28px, 02.x: 40px bold / 24px)
+const FH1 = (a, b, big = true) => big ? FT(80, 184, 53, a) + FT(80, 235, 28, b, "#C7CBD3") : FT(80, 190, 40, a, "#fff", 700) + FT(80, 233, 24, b, "#C7CBD3");
+// 고른 표시 (흰 동그라미 + 빈 체크)
+const FCHK = (x, y) => `<div class="el" style="left:${x}px;top:${y}px;width:33px;height:33px"><svg width="33" height="33" viewBox="431.5 314.5 33 33"><path d="M431.5 330.999C431.5 321.886 438.888 314.499 448 314.499C457.113 314.499 464.5 321.886 464.5 330.999C464.5 340.111 457.113 347.499 448 347.499C438.888 347.499 431.5 340.111 431.5 330.999ZM455.745 327.458C456.321 326.863 456.305 325.913 455.71 325.337C455.115 324.761 454.165 324.777 453.589 325.372L445.796 333.423L442.413 329.919C441.838 329.323 440.888 329.306 440.292 329.881C439.696 330.457 439.679 331.406 440.254 332.002L444.715 336.623C444.998 336.916 445.387 337.081 445.793 337.082C446.2 337.082 446.589 336.917 446.872 336.625L455.745 327.458Z" fill-rule="evenodd" fill="#fff"/></svg></div>`;
+// 플랫폼 표시 (피그마 02·05: LG Channels 파랑, YouTube 빨강, Wavve 보라, IPTV 초록)
+const PLATC = {"LG Channels": "rgba(12,35,212,.6)", YouTube: "rgba(255,0,0,.62)", Wavve: "rgba(221,0,255,.65)", IPTV: "rgba(75,161,0,.6)", "실시간": "rgba(75,161,0,.6)"};
+const PTAG = (x, y, name, px = 12, h = 28) => `<div class="el" style="left:${x}px;top:${y}px;height:${h}px;padding:0 ${Math.round(h * .43)}px;border-radius:${h / 2}px;background:${PLATC[name] || "rgba(255,255,255,.2)"};color:#fff;font-size:${px}px;display:flex;align-items:center">${esc(name)}</div>`;
+// 플랫폼 표시 + 오른쪽 16px 뒤 시각 (피그마 02·05)
+const PROW = (x, y, name, time, px = 12, h = 28, tpx = 20) => `<div class="el" style="left:${x}px;top:${y}px;height:${h}px;display:flex;align-items:center;gap:16px"><span style="height:${h}px;padding:0 ${Math.round(h * .43)}px;border-radius:${h / 2}px;background:${PLATC[name] || "rgba(255,255,255,.2)"};color:#fff;font-size:${px}px;display:flex;align-items:center">${esc(name)}</span><span style="font-size:${tpx}px;color:#fff">${esc(time)}</span></div>`;
+
+// 피그마 주제 이름 (엔진에 보내는 이름은 GEN 그대로)
+const GLAB = ["음식·요리"];
+// '음식·요리' → 가운뎃점을 피그마처럼 작은 동그라미로
+const dotted = t => String(t).split(/\s*·\s*/).map(esc).join('<i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;vertical-align:middle;margin:0 8px 0 7px"></i>');
 // ── 화면별 포커스 줄 ──
 function GRID() {
   switch (st.s) {
-    case "s01": return [[0, 1, 2, 3].map(i => "g" + i), [4, 5, 6, 7].map(i => "g" + i), ["next"]];
-    case "s01b": { const n = ONB_LIST().length, rows = [];
-      for (let r = 0; r * 3 < n; r++) rows.push([0, 1, 2].map(c => r * 3 + c).filter(i => i < n).map(i => "p" + i));
-      return [...rows, ["skip", "next"]]; }
+    case "s01": return [["next"], [0, 1, 2, 3].map(i => "g" + i), [4, 5, 6, 7].map(i => "g" + i)];
+    case "s01b": { const n = ONB_LIST().length, rows = [["skip", "next"]];
+      for (let r = 0; r * 4 < n; r++) rows.push([0, 1, 2, 3].map(c => r * 4 + c).filter(i => i < n).map(i => "p" + i));
+      return rows; }
     case "s02": return [PLAT.map((_, i) => "pl" + i), ["make"]];
     case "s03": return SIDE() ? sideGrid() : st.info ? [[...(CHANGED() ? ["undo3"] : []), "more3", "mp3"]] : [["noop"]];
     case "s04": return [["nz", "nt", "nmic"], ["watch", "sched"], ["all"], HOME_ORDER().map(k => "z" + k), ["resume"]];
@@ -342,16 +385,30 @@ const zoneOf = () => {
 };
 
 // 오프닝(03) 아래 편성 띠: 하루표, ZONE 방송 중이면 그 ZONE 편성. 바뀐 칸 = 다른 색 + '바뀜' 글자 (색만으로 안 알림)
-function strip() {
-  if (!st.fromZone) return T(106, 856, 28, "나의 오늘 편성", "m") +
-    DAY.map(([t, n], i) => T(381 + i * 360, 866, 24, t, "d") + T(381 + i * 360, 898, 24, n, n === st.prog ? "b" : "")).join("");
-  const z = zoneOf(), ch = CHANGED();
-  let h = T(106, 846, 26, "나의 ZONE 편성", "m") + `<div class="el t d" style="left:106px;top:884px;width:250px;font-size:22px;line-height:1.25;white-space:normal">${esc(z.name)}</div>`;
-  z.items.forEach(([n, when, changed], i) => { const x = 381 + i * 400;
-    if (changed) h += `<div class="panel" style="left:${x - 16}px;top:846px;width:376px;height:98px;background:#1f4f8f;box-shadow:inset 0 0 0 2px #8fb8ff"></div>` +
-      `<div class="pill" style="left:${x + 268}px;top:856px;width:76px;height:34px;font-size:20px;background:#f4f5f7;color:#1f4f8f">바뀜</div>`;
-    h += T(x, 860, 22, when.split(" · ")[1] || when, "d") + T(x, 894, 24, n, n === st.prog ? "b" : ""); });
-  if (ch) h += B("undo3", 1606, 858, 214, 72, "↺ 되돌리기");
+// 피그마 02: 유리판 64,591 1792×425 (둥글기 56, 테두리 #505258) · 왼쪽 지금 방송 · 오른쪽 다음 3칸(376×303)
+const platOf = n => { const x = ENG.item && ENG.item[n]; if (!x) return n === "걸어서 세계속으로" || n === "동네 한 바퀴" ? "IPTV" : "LG Channels";
+  return ({lg: "LG Channels", yt: "YouTube", ad: "LG Channels"})[engSrc(x)] || "IPTV"; };
+const spanOf = (n, t) => (ENG.span && ENG.span(n)) || (() => { const i = DAY.findIndex(d => d[1] === n), a = t || (DAY[i] || [])[0] || "";
+  const b = (DAY[i + 1] || [])[0] || (a ? String(+a.slice(0, 2) + 1).padStart(2, "0") + a.slice(2) : ""); return a && b ? `${a} – ${b}` : a; })();
+const progOf = n => { const x = ENG.item && ENG.item[n], at = engAt();
+  if (x && at && x.start && x.end) { const s = Date.parse(x.start), e = Date.parse(x.end), now = Date.parse(at), tot = Math.max(1, Math.round((e - s) / 6e4));
+    const left = Math.min(tot, Math.max(0, Math.round((e - now) / 6e4))); return [tot, left]; }
+  return [60, 24]; };
+function playPanel() {
+  const pg = PG[st.prog] || {sub: ""}, [tot, left] = progOf(st.prog), sp = spanOf(st.prog).replace(/ – /, "–");
+  let h = `<div class="el" style="left:64px;top:591px;width:1792px;height:425px;border-radius:56px;background:linear-gradient(180deg,rgba(34,36,40,.194),rgba(19,21,24,.198));box-shadow:inset 0 0 0 1.7px #505258;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)"></div>` +
+    FE(146, 724, 420, 50, st.prog, "#fff", 700) + FE(146, 774, 420, 27, pg.sub || (st.demo ? ZN[st.demo] : ""), "#C6C6C6") +
+    PROW(146, 801.5, platOf(st.prog), sp, 18, 39, 22) +
+    RB(146, 864.5, 397, 21, 10.5, "#404040") + RB(146, 864.5, Math.round(397 * (tot - left) / tot), 21, 10.5, "#AFAFAF") +
+    `<div class="el" style="left:146px;top:${930 - 22 * .95}px;font-size:22px;line-height:1.19;color:#fff"><b>총 ${tot}분</b><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#D9D9D9;vertical-align:middle;margin:0 16px 0 14px"></i>종료까지 <b>${left}분</b></div>`;
+  // 다음 3칸: ZONE 에서 틀었으면 그 ZONE 편성, 아니면 하루표
+  const items = st.fromZone ? zoneOf().items.filter(([n]) => n !== st.prog).slice(0, 3).map(([n, when, ch]) => [n, (when.split(" · ")[1] || ""), ch])
+    : DAY.filter(([, n]) => n !== st.prog).slice(0, 3).map(([t, n]) => [n, t, false]);
+  items.forEach(([n, t, ch], i) => { const x = 602 + i * 398, p = PG[n] || {img: "coast", sub: ""};
+    h += `<div class="el" style="left:${x}px;top:653px;width:376px;height:303px;border-radius:32px;background:#3D3D3D;opacity:.92${ch ? ";box-shadow:inset 0 0 0 2px #fff" : ""}"></div>` +
+      PROW(x + 36, 681, platOf(n), spanOf(n, t)) + RI(x + 36, 725, 304, 125, 16, p.img) +
+      FE(x + 36, 892, 304, 30, n, "#fff", 700) + FE(x + 36, 925, 304, 20, p.sub, "#C6C6C6") +
+      (ch ? `<div class="el" style="left:${x + 276}px;top:679px;height:32px;padding:0 14px;border-radius:16px;background:#fff;color:#2F2F2F;font-size:18px;display:flex;align-items:center">바뀜</div>` : ""); });
   return h;
 }
 const skipBtn = () => { FOC.push("skip7"); const p = Math.round((30 - st.cd) / 30 * 100);
@@ -1073,21 +1130,21 @@ function render() {
   infoWas = infoNow;
   FOC = []; let h = "";
   const s = st.s;
-  if (s === "s01") {
-    h = head("처음 설정 · 1/2") + H1("좋아하는 방송 장르를 골라주세요.", "하나 이상 고르면 오늘부터 그 장르로 방송을 편성해 드려요. 보실수록 더 잘 맞춰져요.");
-    GEN.forEach(([t, k], i) => { const x = 72 + (i % 4) * 450, y = 290 + Math.floor(i / 4) * 300;
-      h += I(x, y, 426, 270, k, true) + T(x + 28, y + 196, 34, t, "b") + F("g" + i, x, y, 426, 270);
-      if (st.genres.includes(i)) h += `<div class="chk" style="left:${x + 354}px;top:${y + 20}px">✓</div>`; });
-    h += T(97, 950, 28, `고른 장르 ${st.genres.length}개`, "m") + B("next", 1560, 924, 290, 80, "다음", true, st.genres.length < 1) +
-      foot("설치 기사님이나 가족이 대신 골라 드려도 돼요. 나중에 언제든 바꿀 수 있어요.");
-  } else if (s === "s01b") {
-    h = head("처음 설정 · 2/2") + H1("최근 재미있게 본 프로그램이 있나요?", `고르신 ${st.genres.map(i => GEN[i][0]).join(", ")} 프로그램이에요. 없으면 건너뛰어도 그 장르로 편성해 드려요.`);
-    ONB_LIST().forEach(([t, k, g], i) => { const x = 72 + (i % 3) * 600, y = 280 + Math.floor(i / 3) * 310;
-      h += card("p" + i, x, y, 572, 197, k, t, g, false);
-      if (st.picked.includes(t)) h += `<div class="chk" style="left:${x + 500}px;top:${y + 20}px">✓</div>`; });
-    h += T(97, 950, 28, `고른 프로그램 ${st.picked.length}개 (선택)`, "m") + B("skip", 1210, 924, 290, 80, "건너뛰기") + B("next", 1540, 924, 306, 80, "내 방송국 만들기", true, st.picked.length < 1) +
-      foot("고르면 그 프로그램을 먼저 챙겨 드려요. 하나만 골라도 돼요.");
-  } else if (s === "s02") {
+  if (s === "s01" || s === "s01b") {
+    // 피그마 02.1 주제선택(필수) · 02.2 프로그램선택(건너뛰기가능): 4열 카드 420×266, 고르면 흰 테두리 + 체크
+    const one = s === "s01", list = one ? GEN.map(([t, k], i) => [GLAB[i] || t, k]) : ONB_LIST();
+    h = `<div class="el" style="left:0;top:0;width:1920px;height:1080px;background:#14161B"></div>` + FHEAD() +
+      (one ? FH1("관심 있는 방송 주제를 골라주세요.", "평소 즐겨 보거나 관심 있는 주제를 3개 이상 선택해 주세요. 취향에 맞는 방송을 편성해 드릴게요.", false)
+           : FH1("최근 재미있게 본 프로그램을 골라주세요.", "최근 시청한 방송 중 재밌었거나 보고싶었던 프로그램을 3개 이상 선택해 나만의 방송을 편성해 보세요.", false)) +
+      (one ? "" : FB("skip", 1460, 150, 180, 54, "건너뛰기")) + FB("next", 1660, 150, 180, 53, "다음", "pri", 18, one ? st.genres.length < 1 : st.picked.length < 1);
+    list.forEach(([t, k], i) => { const x = [80, 526, 974, 1420][i % 4], y = 287 + Math.floor(i / 4) * 298, w = i % 4 === 1 ? 421 : 420, id = (one ? "g" : "p") + i,
+      on = one ? st.genres.includes(i) : st.picked.includes(t);
+      FOC.push(id);
+      h += `<div class="el f${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:${y}px;width:${w}px;height:266px;border-radius:18px;background:#2A2D34 url('${P[k]}') center/cover;overflow:hidden;cursor:pointer;${on ? "box-shadow:inset 0 0 0 1.5px #fff" : ""}">` +
+        `<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 45.2%,rgba(0,0,0,.82))"></div>` +
+        `<div style="position:absolute;left:36px;top:${234 - 32 * .95}px;font-size:32px;line-height:1.19;color:#fff;white-space:nowrap">${dotted(t)}</div></div>` +
+        (on ? FCHK(x + w - 68.5, y + 27.5) : ""); });
+    } else if (s === "s02") {
     h = head("처음 설정 · 3/3") + H1("이용 중인 TV 서비스를 골라주세요.", "사용할 수 있는 콘텐츠만 편성하기 위한 설정이에요. 나중에 바꿀 수 있어요.");
     PLAT.forEach(([n], i) => { const x = 72 + i * 358, v = st.plat[i];
       h += `<div class="panel" style="left:${x}px;top:340px;width:330px;height:200px;${v ? "box-shadow:inset 0 0 0 3px #f4f5f7" : ""}"></div>` +
@@ -1105,12 +1162,10 @@ function render() {
       h += `<div class="shade" style="background:#000c"></div>` + T(760, 470, 44, "광고 보는 중", "b") + T(760, 540, 28, `${st.ad}초 뒤 1회 무료 이용권을 받아요`, "d");
     } else if (s === "s03") {
       // 12/10 사용자: TV 화면 위 '시연용 대체 영상 · 실제 방송 아님' 표시 안 띄움 (출처는 화면 아래 줄에 남음)
-      if (st.info) h += `<div class="shade" style="background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 45%,rgba(0,0,0,.88))"></div>` +
-        T(73, 60, 34, "LG 테레비:ZONE", "b") + `<div class="pill" style="left:88px;top:584px;width:104px;height:38px">${st.fromZone ? "ZONE 방송" : "지금 방송"}</div>` +
-        T(74, 636, 56, st.prog, "b") + T(76, 714, 30, pg.sub || (st.demo ? ZN[st.demo] : ""), "d") +
-        B("more3", 1150, 720, 400, 80, "✦ 이 방송 더 보기") + B("mp3", 1570, 720, 278, 80, "My Point") +
-        `<div class="panel" style="left:72px;top:830px;width:1776px;height:130px;background:rgba(20,22,27,.78)"></div>` + strip() +
-        foot(CHANGED() ? "‘바뀜’ 표시가 오늘 고르신 취향으로 새로 들어온 방송이에요. 마음에 안 들면 되돌릴 수 있어요." : `방향키로 ‘이 방송 더 보기’·‘My Point’를 골라요. 가만히 두면 5초 뒤 정보가 사라지고, 뒤로를 한 번 더 누르면 ${BACK_NAME[backTo()]} 가요.`, 1010);
+      // 피그마 02 자동편성재생: 아래 유리판(지금 방송 + 다음 방송 3칸). 버튼 두 개(이 방송 더 보기·My Point)는 피그마에 없어 판 위 오른쪽에 같은 버튼 모양으로
+      if (st.info) h += `<div class="shade" style="background:linear-gradient(180deg,rgba(8,9,11,0) 30%,rgba(8,9,11,.88))"></div>` +
+        `<div class="shade" style="right:auto;width:800px;opacity:.7;background:linear-gradient(90deg,#08090B,rgba(8,9,11,.96) 36%,rgba(8,9,11,.43) 68%,rgba(8,9,11,.04))"></div>` + playPanel() +
+        (CHANGED() ? FB("undo3", 1180, 511, 200, 55, "↺ 되돌리기") : "") + FB("more3", 1400, 511, 240, 55, "✦ 이 방송 더 보기") + FB("mp3", 1660, 511, 180, 55, "My Point");
     } else {
       h += `<div class="shade" style="background:linear-gradient(90deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.6))"></div>` + T(72, 60, 34, "LG 테레비:ZONE", "b") +
         `<div class="panel" style="left:1010px;top:160px;width:840px;height:760px;background:rgba(20,22,27,.94)"></div>` +
@@ -1289,7 +1344,7 @@ function setupDone() { st.hist = []; play("걸어서 세계속으로"); api(`POS
 function act(id) {
   const s = st.s; st.toast = "";
   if (s === "s01") {
-    if (id === "next") { if (st.genres.length >= 1) { const shown = ONB_LIST().map(x => x[0]); st.picked = st.picked.filter(t => shown.includes(t)); go("s01b"); } else say("좋아하는 장르를 하나 이상 골라 주세요."); }
+    if (id === "next") { if (st.genres.length >= 1) { const shown = ONB_LIST().map(x => x[0]); st.picked = st.picked.filter(t => shown.includes(t)); go("s01b", 2); } else say("좋아하는 장르를 하나 이상 골라 주세요."); }
     else { const i = +id.slice(1); st.genres = st.genres.includes(i) ? st.genres.filter(x => x !== i) : [...st.genres, i]; }
   } else if (s === "s01b") {
     if (id === "skip") { st.picked = []; setupDone(); say("건너뛰었어요. 고른 장르로 편성할게요."); }
@@ -1836,6 +1891,16 @@ document.querySelectorAll("[data-combo]").forEach(b => b.addEventListener("click
 // 다른 창·탭에서 보낼 땐 postMessage({tvRemote: "ok"}) 또는 BroadcastChannel("tv-remote") 로 같은 모양을 보냄.
 const KEYMAP = {up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", ok: "Enter", back: "Escape", home: "Home"};
 const remoteListeners = [];
+// flows.js(사이드 드로어·새 ZONE·고급 기능 동작, 다른 스레드)가 끼어드는 갈고리. 메인 스크립트가 { } 블록 안이라
+// window.act 를 바꿔도 안쪽 호출은 안 바뀜 → 여기서 블록 안 이름을 직접 바꿔 끼움. wrap(이름, 원래 함수 => 새 함수)
+window.ZF_HOOK = {
+  get st() { return st; },
+  wrap(name, make) { switch (name) {
+    case "act": act = make(act); break; case "back": back = make(back); break; case "go": go = make(go); break;
+    case "voiceText": voiceText = make(voiceText); break; case "render": render = make(render); break; case "key": key = make(key); break;
+    case "home": home = make(home); break; case "move": move = make(move); break; default: throw new Error("ZF_HOOK.wrap: " + name); } },
+  get: () => ({ZONES, ENG, PG, P, COPY, NEWZONE, HOME_ORDER, engLearn, engItems, say, api, buddySend, jfetch, ZAPI, zoneOf, play, openZone, GRID, esc}),
+};
 window.TVRemote = {
   press(b) {
     if (b === "mic") { sheet.classList.toggle("open"); return true; }
