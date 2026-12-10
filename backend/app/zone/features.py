@@ -22,10 +22,11 @@ from ..data.sources import SourceError
 from ..engine.service import SeniorNotFound
 from ..models.db import Program, Senior, WatchLog
 from . import episode, taste
-from .adapters import FakeConcerts, make_ai, make_concerts, make_geocoder
+from .adapters import SAMPLES, FakeConcerts, make_ai, make_concerts, make_geocoder
 from .contracts import (
     ConcertItem,
     ConcertsResponse,
+    ExerciseDay,
     ExerciseRecord,
     ExerciseResponse,
     ExerciseSlot,
@@ -55,6 +56,20 @@ CULTURE_KINDS = ("유적", "전시", "공연장", "박물관", "미술관")
 OSM_CREDIT = "© OpenStreetMap contributors (ODbL)"
 KOPIS_CREDIT = "자료: KOPIS 공연예술통합전산망 (예술경영지원센터)"
 NO_INFO = "방송 정보에 없어요."
+
+
+def image_for(name: str) -> str:
+    """음식·장소 이름 → 예시 사진 ('sample:<이름>', 확인 화면에 든 사진). 없으면 빈 글자 → 화면이 주제 그림으로.
+
+    실제 서비스는 이 자리에 식약처 레시피 DB 완성 사진·TourAPI 사진 주소를 넣음 (방송 화면 캡처는 안 씀).
+    """
+    key = SAMPLES.get("images", {}).get(name.strip())
+    return f"sample:{key}" if key else ""
+
+
+def hobby_image(topic: str) -> str:
+    key = next((v for k, v in SAMPLES.get("hobby_images", {}).items() if k in topic), "")
+    return f"sample:{key}" if key else ""
 
 
 class ProgramNotFound(LookupError):
@@ -197,8 +212,14 @@ def _episode(session: Session, p: Program, kinds: tuple[str, ...] | None) -> Fea
     if ep is None:
         status = "none" if episode.wanted(p) else "not_topic"
         return FeatureEpisode(**base, status=status, say=NO_INFO)
-    places = [FeaturePlace(**x) for x in ep.places if not kinds or x.get("kind") in kinds]
-    dishes = [FeatureDish(**x) for x in ep.dishes]
+    places = [
+        FeaturePlace(**{**x, "image": x.get("image") or image_for(x.get("name", ""))})
+        for x in ep.places
+        if not kinds or x.get("kind") in kinds
+    ]
+    dishes = [
+        FeatureDish(**{**x, "image": x.get("image") or image_for(x.get("name", ""))}) for x in ep.dishes
+    ]
     found = ep.status == "found" and bool(places or (dishes and not kinds))
     if not found:
         return FeatureEpisode(**base, status="none" if ep.status != "error" else "error", say=NO_INFO)
@@ -241,6 +262,7 @@ def _saved(r: ZonePlace) -> SavedPlace:
         program_title=r.program_title,
         air_date=r.air_date,
         sample=r.sample,
+        image=image_for(r.name),
     )
 
 
@@ -336,7 +358,7 @@ def recipe(session: Session, sid: str, req: RecipeRequest) -> RecipeResponse:
             label="일반 요리법 (방송 레시피 그대로가 아니에요)",
             share_text="\n".join([f"[장보기] {dish} {n}인분"] + [f"· {s}" for s in shop]),
         )
-    return _recipes[key].model_copy(update={"recipe_url": url})
+    return _recipes[key].model_copy(update={"recipe_url": url, "image": image_for(dish)})
 
 
 # ---------------------------------------------------------------- 배움: 취미 가이드
@@ -348,7 +370,9 @@ def hobby(session: Session, sid: str, topic: str) -> HobbyGuide:
     key = (getattr(ai, "name", ""), topic.strip())
     if key not in _guides:
         g = ai.hobby_guide(topic.strip())
-        _guides[key] = HobbyGuide(topic=g.topic, steps=g.steps, prep=g.prep, record_tip=g.record_tip)
+        _guides[key] = HobbyGuide(
+            topic=g.topic, steps=g.steps, prep=g.prep, record_tip=g.record_tip, image=hobby_image(g.topic)
+        )
     return _guides[key]
 
 
@@ -511,6 +535,10 @@ def exercise(session: Session, sid: str, day: date) -> ExerciseResponse:
         days=len(by_day),
         minutes=int(sum(by_day.values())),
         titles=list(dict.fromkeys(episode.base_title(lg.title) for lg in logs))[:5],
+        week=[
+            ExerciseDay(day=d, minutes=int(by_day.get(d, 0)))
+            for d in (day - timedelta(days=k) for k in range(7, 0, -1))
+        ],
     )
     picks = [s for s in slots if s.when != "other"] or slots
     if picks:

@@ -77,6 +77,22 @@ button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .copy table{width:100%;border-collapse:collapse;font-size:14.5px}.copy th,.copy td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
 .copy th{color:var(--dim);font-weight:600}.copy td.n{font-weight:700;white-space:nowrap}.copy .on{color:#7fd19a}.copy .off{color:var(--dim)}
 .copy button{border:1px solid var(--line);background:#191b20;color:var(--ink);border-radius:8px;padding:5px 10px;font:600 13px Pretendard,sans-serif;cursor:pointer;white-space:nowrap}
+/* ZONE 기능 화면 (12/10): 사진 카드·칩·도장·티켓 */
+.clamp{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}.pre{white-space:pre-line!important}.c{text-align:center}
+.why{font-size:30px;font-weight:600;color:#ffe9a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.why::before{content:"내 취향";display:inline-block;background:#ffd33d;color:#111;border-radius:999px;padding:0 16px;margin-right:16px;font-size:28px;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:12px;align-content:flex-start;white-space:normal;overflow:hidden}
+.chip{background:#30343d;border-radius:999px;padding:6px 22px;font-size:28px;line-height:1.4;color:var(--ink)}.chip b{margin-left:8px}
+.panel.paper{background:#f1e8d4}.ink{color:#2a2418!important;text-shadow:none!important}.ink2{color:#6b5d45!important;text-shadow:none!important}
+.panel.dash{background:transparent;border:3px dashed #4a4f5a}.panel.today{box-shadow:inset 0 0 0 4px #f4f5f7}
+.stamp{display:flex;align-items:center;justify-content:center;border-radius:50%;border:7px double #b3261e;color:#b3261e;font-size:32px;font-weight:800;background:#f6efe0aa}
+.stamp.sm{width:112px;height:112px;font-size:28px;background:#f6efe0e6}.stamp.empty{border:4px dashed #b9ab8c;color:#b9ab8c;background:none;font-size:44px}
+.tag{background:#000c;color:#fff;border-radius:999px;padding:4px 18px;font-size:28px;font-weight:700}.tag.on{background:#f4f5f7;color:#111}.tag.big{font-size:30px;padding:10px 24px}
+.num{width:50px;height:50px;border-radius:50%;background:#f4f5f7;color:#111;font-size:28px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.emb{border-radius:50%;background:#c8102e;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;border:4px solid #fff;text-align:center}
+.dot{width:88px;height:88px;border-radius:50%;border:4px dashed #5a606b;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;color:#fff}.dot.on{border:4px solid #f4f5f7;background:#2e7d32}
+.stub{width:240px;border-radius:20px 0 0 20px;background:#a50034 center/cover;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:30px;font-weight:600}.stub b{font-size:64px;font-weight:800}
+.notch{width:44px;height:44px;border-radius:50%;background:var(--tv)}
 </style>
 </head>
 <body>
@@ -463,11 +479,10 @@ function moreOfThis() {
   if (!has) say(`${ZN[k] || "이"} 방송은 따로 기능이 없어 다른 ZONE 기능을 보여 드려요.`);
   render();
 }
-// "이 레시피 정리해줘" · My Point 의 레시피 정리: 지금 방송(요리가 아니면 예시 요리 방송) 음식 → 바로 레시피. share 면 카카오톡 문구까지
+// "이 레시피 정리해줘" · My Point 의 레시피 정리: 지금 방송(요리가 아니면 예시 요리 방송) 음식 레시피가 바로 뜸. share 면 LG 버디(카카오톡) 미리 보기까지
 function recipeNow(share) {
   const t = THEME_OF[st.prog] === "food" ? st.prog : "한국인의 밥상";
-  openFx("food", [t], v => { const a = (v.acts || []).find(x => / 레시피$/.test(x[0]));
-    if (a) fxRun(() => fxRecipe(a[0].replace(/ 레시피$/, ""), v.pid), share ? w => { if (w.share) st.fx.preview = true; } : null); });
+  openFx("food", [t], share ? v => { if (v.share) { st.fx.preview = "buddy"; st.f = 0; render(); } } : null);
 }
 function mpAnswer() {
   const p = mpPlace(), e = st.mp && st.mp.ep;
@@ -491,14 +506,55 @@ async function mpSave(share) {
 }
 
 // ZONE 기능 화면(06-2): ZONE 상세의 '이 ZONE 기능' → 그 ZONE 칸부터. 위 칸으로 다른 ZONE 기능도 다 열어 볼 수 있음
+// 12/10: 글자 목록 대신 한눈에 — 사진 카드 · 우리나라 지도 그림 · 탐방 도장 · 공연 티켓 · 경기 주간 달력 · 운동 도장 줄.
+// 사진 = API 의 image ('sample:<이름>' = 이 파일에 든 예시 사진, 실제 그곳·그 음식 사진 아님 → TV 밖 API 줄에 적음). 없으면 주제 그림.
+// LG 연동 자리(지금은 미리 보기만): LG 버디(가족 카카오톡) · LG Travel+(여행 영상·가기 좋은 때) · webOS My Page(응원 팀 위젯)
+const ART = (() => {
+  const w = b => svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">${b}</svg>`);
+  const sky = (a, b) => `<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="640" height="400" fill="url(#s)"/>`;
+  const sun = `<circle cx="520" cy="80" r="44" fill="#ffd36b"/>`;
+  return {
+    place_fortress: w(sky("#8ec5ef", "#dcefff") + sun + `<path d="M0 300 Q160 200 330 250 T640 230 V400 H0z" fill="#6fa86a"/><path d="M40 330 L40 230 L600 190 L600 300 Z" fill="#b9a688"/>` +
+      Array.from({length: 14}, (_, i) => `<rect x="${44 + i * 40}" y="${222 - i * 2.9}" width="22" height="24" fill="#b9a688"/>`).join("") +
+      `<path d="M270 320 V262 a40 40 0 0 1 80 0 V316z" fill="#5b4a36"/><path d="M40 260 L600 222" stroke="#9c8a6e" stroke-width="3"/><path d="M40 295 L600 260" stroke="#9c8a6e" stroke-width="3"/><rect x="300" y="150" width="4" height="70" fill="#5b4a36"/><path d="M304 150 h46 l-10 14 10 14 h-46z" fill="#c8102e"/><path d="M0 345 Q320 315 640 345 V400 H0z" fill="#4f8a4c"/>`),
+    place_museum: w(sky("#a7cdea", "#eef6fc") + sun + `<rect y="330" width="640" height="70" fill="#9bb48f"/><path d="M150 150 L320 80 L490 150z" fill="#e8e1d2" stroke="#b7ad98" stroke-width="4"/><rect x="150" y="150" width="340" height="18" fill="#d8cfbc"/>` +
+      [0, 1, 2, 3, 4].map(i => `<rect x="${172 + i * 66}" y="172" width="28" height="128" fill="#f3eee3" stroke="#c9bfa9" stroke-width="3"/>`).join("") +
+      `<rect x="140" y="300" width="360" height="14" fill="#d8cfbc"/><rect x="125" y="314" width="390" height="16" fill="#c9bfa9"/><rect x="304" y="232" width="34" height="68" fill="#7d6b52"/>`),
+    hobby_garden: w(sky("#bfe3c4", "#f4fbef") + sun + `<rect x="110" y="250" width="420" height="110" rx="14" fill="#8a5a3b"/><rect x="110" y="250" width="420" height="26" rx="10" fill="#6b4329"/>` +
+      [170, 270, 370, 470].map(x => `<g transform="translate(${x} 240)"><ellipse cx="-22" cy="-10" rx="26" ry="40" fill="#6dbb4f" transform="rotate(-30)"/><ellipse cx="22" cy="-10" rx="26" ry="40" fill="#5aa83e" transform="rotate(30)"/><ellipse cx="0" cy="-24" rx="24" ry="44" fill="#7fcf5f"/></g>`).join("") +
+      `<path d="M520 300 h70 l-8 70 h-54z" fill="#4c87c9"/><path d="M590 312 l40 -30" stroke="#4c87c9" stroke-width="10" stroke-linecap="round"/>`),
+    hobby_music: w(sky("#3b2a5a", "#1a1430") + `<circle cx="200" cy="210" r="140" fill="#111"/><circle cx="200" cy="210" r="130" fill="none" stroke="#2c2c2c" stroke-width="3"/><circle cx="200" cy="210" r="100" fill="none" stroke="#2c2c2c" stroke-width="3"/><circle cx="200" cy="210" r="44" fill="#e0a43a"/><circle cx="200" cy="210" r="6" fill="#111"/>` +
+      `<g fill="#f2d48a"><ellipse cx="420" cy="250" rx="22" ry="16"/><rect x="438" y="140" width="6" height="110"/><ellipse cx="520" cy="220" rx="22" ry="16"/><rect x="538" y="110" width="6" height="110"/><path d="M438 140 L544 110 V130 L438 160z"/></g>`),
+    hobby_craft: w(sky("#f3dcc6", "#fbf1e6") + `<rect y="300" width="640" height="100" fill="#d7b48f"/><circle cx="250" cy="240" r="110" fill="#d9534f"/>` +
+      [0, 1, 2, 3, 4].map(i => `<path d="M${160 + i * 22} 160 Q${250} ${240 + i * 10} ${340 - i * 10} ${200 + i * 20}" fill="none" stroke="#b33a36" stroke-width="6"/>`).join("") +
+      `<path d="M360 120 L560 330" stroke="#c9a46a" stroke-width="12" stroke-linecap="round"/><path d="M400 110 L520 340" stroke="#c9a46a" stroke-width="12" stroke-linecap="round"/><rect x="440" y="300" width="150" height="70" rx="12" fill="#7a9e7e"/>`),
+    sun: svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="22" fill="#ffc83d"/>${Array.from({length: 8}, (_, i) => `<rect x="47" y="6" width="6" height="16" rx="3" fill="#ffc83d" transform="rotate(${i * 45} 50 50)"/>`).join("")}</svg>`),
+    moon: svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M64 14 A38 38 0 1 0 86 70 A30 30 0 1 1 64 14z" fill="#f2e6a8"/></svg>`),
+  };
+})();
+const PIC = {dish_stew: NEW.food2, dish_fish: IMG.food, dish_table: IMG.food2, dish_kimchi: NEW.stew,
+  place_alley: IMG.alley, place_lighthouse: IMG.lighthouse, place_market: IMG.market, place_market_old: IMG.market_old, place_coast: NEW.coast_card,
+  place_village: NEW.village, place_folk: IMG.folk, place_seaside: NEW.seaside, mem_singing: NEW.singing, mem_vinyl: NEW.vinylcard, mem_show: NEW.show, mem_radio: IMG.radio, ...ART};
+// ref = API image → {src, ex(예시 사진인지)}. 없거나 모르는 이름이면 주제 그림(fall)
+const picOf = (ref, fall) => { ref = String(ref || ""); const k = ref.startsWith("sample:") ? ref.slice(7) : "";
+  return k && PIC[k] ? {src: PIC[k], ex: true} : ref && !k ? {src: ref, ex: false} : {src: PIC[fall], ex: true}; };
+const PH = (x, y, w, h, p, ov = false, r = 20) => `<div class="img${ov ? " ov" : ""}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${r}px;background-image:url('${String(p.src).replace(/'/g, "%27")}')"></div>`;
+const TX = (x, y, w, px, txt, cls = "", lines = 0, lh = 1.3) => `<div class="el t ${cls}${lines ? " clamp" : ""}" style="left:${x}px;top:${y}px;width:${w}px;font-size:${px}px;line-height:${lh};white-space:normal${lines ? `;-webkit-line-clamp:${lines}` : ""}">${esc(txt)}</div>`;
+const BOX = (x, y, w, h, cls = "", extra = "") => `<div class="panel ${cls}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px${extra}"></div>`;
+const chips = (x, y, w, h, items) => `<div class="el chips" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">${items.map(t => `<span class="chip">${t}</span>`).join("")}</div>`;
+const exNote = v => v.ex ? " · 사진은 예시 사진(실제 그곳·그 음식 사진 아님)" : "";
+const md = s => { const d = new Date(s); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
+const hm = s => { const d = new Date(s); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
+const WD = "일월화수목금토";
+
 const FX = [
-  {key: "food", short: "레시피·장보기", name: "레시피 정리 · 장보기", zone: "food", titles: ["한국인의 밥상", "백반기행", "요리 대결 서바이벌"], load: t => fxFood(t)},
-  {key: "travel", short: "가고 싶은 곳", name: "여기 어디야 · 가고 싶은 곳 지도", zone: "travel", titles: ["동네 한 바퀴", "걸어서 세계속으로"], load: t => fxPlaces(t, "travel")},
-  {key: "memory", short: "최애·공연", name: "최애 모음 · 공연 일정", load: () => fxMemory()},
-  {key: "culture", short: "취미 가이드", name: "취미 가이드", zone: "culture", titles: ["주말 텃밭 교실", "클래식 산책", "손으로 만드는 하루"], load: t => fxHobby(t)},
-  {key: "note", short: "문화 탐방", name: "문화 탐방 노트 (방송 속 유적·전시)", titles: ["역사저널 그날", "동네 한 바퀴"], load: t => fxPlaces(t, "culture")},
-  {key: "sports", short: "팬 캘린더", name: "팬 캘린더 (응원 팀 경기)", load: () => fxGet("fan-calendar", r => [r.say, ...r.games.slice(0, 6).map(g => `· ${when(g.start)} ${g.title}${g.team ? " — " + g.team : ""}`)])},
-  {key: "exercise", short: "운동 기록", name: "운동 방송 · 따라 본 기록", load: () => fxGet("exercise", r => [r.say, `최근 7일 중 ${r.record.days}일 · ${r.record.minutes}분 따라 보셨어요`, ...r.slots.slice(0, 5).map(x => `· ${when(x.start)} ${x.title}`)])},
+  {key: "food", short: "레시피·장보기", name: "오늘 방송 음식 · 우리 집 레시피", zone: "food", titles: ["한국인의 밥상", "백반기행", "요리 대결 서바이벌"], load: t => fxFood(t)},
+  {key: "travel", short: "가고 싶은 곳", name: "방송 속 그곳 · 가고 싶은 곳 지도", zone: "travel", titles: ["동네 한 바퀴", "걸어서 세계속으로"], load: t => fxPlaces(t, "travel")},
+  {key: "memory", short: "최애·공연", name: "나의 최애 모음 · 공연 소식", load: () => fxMemory()},
+  {key: "culture", short: "취미 가이드", name: "따라 해 보는 취미 가이드", zone: "culture", titles: ["주말 텃밭 교실", "클래식 산책", "손으로 만드는 하루"], load: t => fxHobby(t)},
+  {key: "note", short: "문화 탐방", name: "문화 탐방 수첩 · 방송 속 유적·전시", titles: ["역사저널 그날", "동네 한 바퀴"], load: t => fxPlaces(t, "culture")},
+  {key: "sports", short: "팬 캘린더", name: "응원 팀 팬 캘린더", load: () => fxFan()},
+  {key: "exercise", short: "운동 기록", name: "운동 방송 · 이번 주 도장", load: () => fxExercise()},
 ];
 function openFx(zoneKey, items, then) {
   const k = String(zoneKey || "").split("+")[0], i = FX.findIndex(t => t.key === k);
@@ -506,82 +562,249 @@ function openFx(zoneKey, items, then) {
   go("fx", Math.max(0, i)); fxLoad();
 }
 function fxTitles(t) { return t.titles ? [...new Set([...st.fx.items.filter(x => THEME_OF[x] === t.zone || t.titles.includes(x)), ...t.titles])] : []; }
+const fxTitle = () => { const f = st.fx, list = fxTitles(FX[f.tab]); return list.length ? list[f.ti % list.length] : ""; };
+const watching = t => st.fx.items.includes(t);   // 지금(방금) 보던 방송에서 열었는지 → '지금 보신'
+// 방송이 여러 개인 기능은 늘 '다른 방송 보기' 를 맨 끝에
+function fxMore(v) { const f = st.fx;
+  if (fxTitles(FX[f.tab]).length > 1 && !(v.acts || []).some(a => a[0] === "다른 방송 보기 ›")) v.acts = [...(v.acts || []), ["다른 방송 보기 ›", () => { f.ti++; fxLoad(); }]];
+  return v; }
 function fxLoad() {
-  const f = st.fx, t = FX[f.tab], list = fxTitles(t), title = list.length ? list[f.ti % list.length] : "", tok = ++f.tok;
-  f.view = {lines: ["불러오는 중이에요…"], acts: []}; f.preview = false;
+  const f = st.fx, t = FX[f.tab], title = fxTitle(), tok = ++f.tok;
+  f.view = {kind: "msg", lines: ["불러오는 중이에요…"], acts: []}; f.preview = false;
   Promise.resolve().then(() => t.load(title)).then(v => {
     if (st.fx !== f || f.tok !== tok) return;
-    if (list.length > 1) v.acts = [...(v.acts || []), ["다른 방송 보기 ›", () => { f.ti++; fxLoad(); }]];
-    f.view = v; if (v.note) api(v.note); fxFix(); render();
+    f.view = fxMore(v); if (v.note) api(v.note + exNote(v)); fxFix(); render();
     if (f.then) { const fn = f.then; f.then = null; fn(v); }
-  }).catch(e => { if (st.fx === f && f.tok === tok) { f.view = {lines: [e.message], acts: []}; fxFix(); render(); } });
+  }).catch(e => { if (st.fx === f && f.tok === tok) { f.view = fxMore({kind: "msg", lines: [e.message], acts: []}); fxFix(); render(); } });
   render();
 }
 const fxFix = () => { if (st.f >= GRID().flat().length) st.f = 0; };
-function fxRun(fn, after) { const f = st.fx, tok = ++f.tok; f.view = {lines: ["불러오는 중이에요…"], acts: []}; render();
-  fn().then(v => { if (st.fx === f && f.tok === tok) { f.view = v; if (v.note) api(v.note); if (after) after(v); fxFix(); render(); } })
-    .catch(e => { if (st.fx === f && f.tok === tok) { f.view = {lines: [e.message], acts: []}; render(); } }); }
-async function fxGet(path, lines) { const r = await zf(path); return {lines: lines(r), acts: [], note: `GET …/features/${path}`}; }
+function fxRun(fn, after) { const f = st.fx, tok = ++f.tok; f.view = {kind: "msg", lines: ["불러오는 중이에요…"], acts: []}; render();
+  fn().then(v => { if (st.fx === f && f.tok === tok) { f.view = fxMore(v); if (v.note) api(v.note + exNote(v)); if (after) after(v); fxFix(); render(); } })
+    .catch(e => { if (st.fx === f && f.tok === tok) { f.view = fxMore({kind: "msg", lines: [e.message], acts: []}); render(); } }); }
+
+// 요리: 방송 음식을 고르게 하지 않고 첫 음식 레시피를 바로 (식구 수 인분). 다른 음식·인분은 아래 버튼
 async function fxFood(t) {
-  const u = `where?title=${enc(t)}&theme=food`, e = await zf(u);
-  return {lines: [`‘${e.title}’ 방송 음식`, e.say, ...e.dishes.map(d => `· ${d.name}`)],
-    acts: e.dishes.slice(0, 2).map(d => [`${d.name} 레시피`, () => fxRun(() => fxRecipe(d.name, e.program_id))]), pid: e.program_id,
-    note: `GET …/features/${decodeURIComponent(u)} → ${e.status}${sampleOf(e)}`};
+  const u = `where?title=${enc(t)}&theme=food`, e = await zf(u), note = `GET …/features/${decodeURIComponent(u)} → ${e.status}${sampleOf(e)}`;
+  if (!e.dishes.length) return {kind: "msg", lines: [`‘${e.title}’`, e.say], acts: [], note};
+  return fxRecipe(e.dishes[0].name, e.program_id, 0, {e, title: t, note});
 }
-async function fxRecipe(dish, pid, n) {
+async function fxRecipe(dish, pid, n, ctx) {
   const r = await zf("recipe", {method: "POST", body: {dish, program_id: pid, ...(n ? {servings: n} : {})}});
-  return {lines: [`${r.dish} ${r.servings}인분 · ${r.label}`, "재료: " + r.ingredients.map(i => `${i.name} ${i.amount}`).join(", "), ...r.steps.map((x, i) => `${i + 1}. ${x}`)],
-    acts: [1, 2, 4].filter(k => k !== r.servings).map(k => [`${k}인분으로`, () => fxRun(() => fxRecipe(dish, pid, k))]),
-    share: r.share_text, note: `POST …/features/recipe {dish: ${dish}${n ? ", servings: " + n : ""}} → 일반 요리법 + 장보기 문구`};
+  const p = picOf(r.image, "dish_table"), next = {1: 2, 2: 4}[r.servings] || 1, v = {kind: "recipe", r, pic: p, ex: p.ex, page: 0, acts: []};
+  const t = ctx && ctx.title, others = ctx ? ctx.e.dishes.filter(d => d.name !== dish).slice(0, 1) : [];
+  v.why = t ? `${watching(t) ? "지금 보신" : "요즘 방송"} ‘${t}’ 음식을 ${n ? "" : "우리 집 식구 수에 맞춰 "}${r.servings}인분으로 정리했어요` : `${r.servings}인분으로 정리했어요`;
+  if (r.steps.length > 3) v.acts.push(["다음 순서 ›", () => { v.page = (v.page + 1) % Math.ceil(r.steps.length / 3); render(); }]);
+  others.forEach(d => v.acts.push([`${d.name} 보기`, () => fxRun(() => fxRecipe(d.name, pid, n, ctx))]));
+  v.acts.push([`${next}인분으로 바꾸기`, () => fxRun(() => fxRecipe(dish, pid, next, ctx))]);
+  v.share = r.share_text; v.shareLabel = "LG 버디로 장보기 부탁";
+  v.note = `${ctx ? ctx.note + " → " : ""}POST …/features/recipe {dish: ${dish}${n ? ", servings: " + n : ""}} → 일반 요리법 + 장보기 문구`;
+  return v;
 }
+// 여행·문화 탐방: 방송 속 장소 카드(확인 = 담기) + 오른쪽에 내가 모은 곳(여행 = 우리나라 지도 그림, 문화 = 탐방 도장)
 async function fxPlaces(t, theme) {
-  const u = `${theme === "culture" ? "culture-note" : "where"}?title=${enc(t)}&theme=${theme}`, e = await zf(u);
-  return {lines: [`‘${e.title}’ ${e.air_date}`, e.say, ...e.places.map((p, i) => `${i + 1}. ${p.name}${p.region ? ` (${p.region}${p.kind ? " · " + p.kind : ""})` : ""}${p.note ? " — " + p.note : ""}`)],
-    acts: [...e.places.slice(0, 2).map(p => [`${p.name} 저장`, () => fxRun(async () => {
-      await zf("places", {method: "POST", body: {name: p.name, program_id: e.program_id}}); return fxSaved(`‘${p.name}’을 저장했어요.`); })]),
-      ["저장한 곳 보기", () => fxRun(() => fxSaved(""))]], map: e.places,
-    note: `GET …/features/${decodeURIComponent(u)} → ${e.status}${sampleOf(e)}`};
+  const u = `${theme === "culture" ? "culture-note" : "where"}?title=${enc(t)}&theme=${theme}`;
+  const [e, mine] = await Promise.all([zf(u), zf("places")]);
+  const have = new Set(mine.places.map(p => p.name)), fall = theme === "culture" ? "place_fortress" : "place_seaside";
+  const cards = e.places.slice(0, 2).map(p => ({p, pic: picOf(p.image, fall), saved: have.has(p.name)}));
+  const v = {kind: "places", theme, e, cards, mine: mine.places, ex: cards.some(c => c.pic.ex), acts: [],
+    why: cards.length ? `${watching(t) ? "지금 보신" : ""} ‘${e.title}’ ${md(e.air_date)} 방송에 나온 곳이에요. 확인을 누르면 ${theme === "culture" ? "탐방 수첩에" : "가고 싶은 곳에"} 담겨요`.trim() : e.say,
+    note: `GET …/features/${decodeURIComponent(u)} → ${e.status}${sampleOf(e)} · GET …/features/places (${mine.places.length}곳)`};
+  v.pick = cards.map(c => () => fxRun(async () => {
+    if (!c.saved) await zf("places", {method: "POST", body: {name: c.p.name, program_id: e.program_id}});
+    say(c.saved ? `‘${c.p.name}’은 이미 담아 두셨어요.` : `‘${c.p.name}’을 ${theme === "culture" ? "탐방 수첩에" : "가고 싶은 곳에"} 담았어요.`);
+    return fxPlaces(t, theme); }));
+  v.acts.push([theme === "culture" ? "내 탐방 수첩 보기 ›" : "내가 담은 곳 모아 보기 ›", () => fxRun(() => fxSaved("", theme))]);
+  v.share = mine.share_text; v.shareLabel = "LG 버디로 가족에게 보내기";
+  if (cards.length) v.lg = ["LG Travel+로 여행 영상 보기", {kind: "travel", place: cards[0].p, pic: cards[0].pic}];
+  return v;
 }
-async function fxSaved(head) {
-  const r = await zf("places");
-  return {lines: [head || "가고 싶은 곳", ...(r.places.length ? r.places.map((p, i) => `${i + 1}. ${p.name}${p.region ? ` (${p.region})` : ""}${p.program_title ? " — " + p.program_title + "에서" : ""}`) : ["아직 저장한 곳이 없어요."])],
-    acts: r.places.slice(-2).map(p => [`${p.name} 지우기`, () => fxRun(async () => { await zf(`places/${p.id}`, {method: "DELETE"}); return fxSaved(`‘${p.name}’을 지웠어요.`); })]),
-    map: r.places, share: r.share_text, note: `GET …/features/places (${r.places.length}곳)${r.map_credit ? " · " + r.map_credit : ""}`};
+async function fxSaved(head, theme) {
+  theme = theme || (FX[st.fx.tab].key === "note" ? "culture" : "travel");
+  const r = await zf("places"), list = theme === "culture" ? r.places.filter(p => CULTURE.includes(p.kind)) : r.places;
+  const fall = theme === "culture" ? "place_fortress" : "place_seaside", tiles = list.slice(-6).map(p => ({p, pic: picOf(p.image, fall)}));
+  const v = {kind: "saved", theme, tiles, mine: r.places, ex: tiles.some(x => x.pic.ex), acts: [],
+    why: head || (list.length ? `방송 보다 담아 두신 곳 ${list.length}곳이에요` : "아직 담아 둔 곳이 없어요. 방송에 나온 곳에서 확인을 눌러 보세요"),
+    note: `GET …/features/places (${r.places.length}곳)`};
+  const last = list[list.length - 1];
+  if (last) v.acts.push([`‘${last.name}’ 빼기`, () => fxRun(async () => { await zf(`places/${last.id}`, {method: "DELETE"}); return fxSaved(`‘${last.name}’을 뺐어요.`, theme); })]);
+  v.share = r.share_text; v.shareLabel = "LG 버디로 가족에게 보내기";
+  if (last) v.lg = ["LG Travel+로 여행 영상 보기", {kind: "travel", place: last, pic: picOf(last.image, fall)}];
+  return v;
 }
+const CULTURE = ["유적", "전시", "공연장", "박물관", "미술관"];
 async function fxMemory() {
   const [fav, con, pref] = await Promise.all([zf("favorites"), zf("concerts"), zf("prefs")]);
-  const acts = pref.artists.length ? [] : [["가수 정하기 (시연: 별의 노래)", () => fxRun(async () => { await zf("prefs", {method: "PUT", body: {...pref, artists: ["별의 노래"]}}); return fxMemory(); })]];
-  return {lines: [fav.say, ...fav.items.slice(0, 3).map(x => `· ${x.title} — ${x.reason}${x.airings[0] ? " · 다음 " + when(x.airings[0].start) : ""}`), con.say,
-      ...con.concerts.slice(0, 2).map(c => `· ${c.title} · ${c.venue} · ${c.start}~${c.end}${c.sellers.length ? " · 예매 " + c.sellers.map(x => x.name).join(", ") : ""}`)],
-    acts, share: con.share_text, note: `GET …/features/favorites · concerts · prefs${sampleOf(con)}${con.credit ? " · " + con.credit : ""}`};
+  const v = {kind: "memory", fav, con, pref, ex: true, acts: [],
+    why: pref.artists.length ? `요즘 자주 보신 방송과 좋아하시는 ${pref.artists.slice(0, 2).join(", ")} 소식만 모았어요` : "요즘 자주 보신 방송을 모았어요. 좋아하는 가수를 정하면 공연 소식도 찾아 드려요",
+    note: `GET …/features/favorites · concerts · prefs${sampleOf(con)}${con.credit ? " · " + con.credit : ""}`};
+  if (!pref.artists.length) v.acts.push(["가수 정하기 (시연: 별의 노래)", () => fxRun(async () => { await zf("prefs", {method: "PUT", body: {...pref, artists: ["별의 노래"]}}); return fxMemory(); })]);
+  if (con.share_text) { v.share = con.share_text; v.shareLabel = "LG 버디로 가족에게 예매 부탁"; }
+  return v;
 }
 async function fxHobby(t) {
-  const r = await zf("hobby", {method: "POST", body: {topic: t}});
-  return {lines: [`${r.topic} · ${r.label}`, "준비물: " + r.prep.join(", "), ...r.steps.map((x, i) => `${i + 1}. ${x}`), r.record_tip], acts: [], note: `POST …/features/hobby {topic: ${t}}`};
+  const r = await zf("hobby", {method: "POST", body: {topic: t}}), p = picOf(r.image, "hobby_craft");
+  const v = {kind: "hobby", r, pic: p, ex: p.ex, page: 0, acts: [],
+    why: `${watching(t) ? "지금 보신" : "즐겨 보시는 배움 방송"} ‘${t}’, 오늘 10분만 따라 해 보세요`, note: `POST …/features/hobby {topic: ${t}}`};
+  if (r.steps.length > 3) v.acts.push(["다음 순서 ›", () => { v.page = (v.page + 1) % Math.ceil(r.steps.length / 3); render(); }]);
+  return v;
+}
+async function fxFan() {
+  const r = await zf("fan-calendar");
+  return {kind: "fan", r, acts: [], why: r.teams.length ? `응원하시는 ${r.teams.join(", ")} 경기만 골랐어요` : "앞으로 7일 스포츠 중계예요. 응원 팀을 정하면 그 팀 경기만 골라 드려요",
+    lg: r.games.length ? ["My Page 응원 팀 위젯에 담기", {kind: "mypage", game: r.games[0]}] : null, note: "GET …/features/fan-calendar"};
+}
+async function fxExercise() {
+  const r = await zf("exercise");
+  return {kind: "exercise", r, acts: [], why: r.say, note: `GET …/features/exercise (최근 7일 ${r.record.days}일 · ${r.record.minutes}분)`};
+}
+
+// ── 그리기 ──
+// 우리나라 지도 그림 (해안선 대략 · 울릉도·독도 포함). 타일·인터넷 없이 늘 같은 한 장, 담은 곳에 번호 핀
+const KR = [[37.68, 126.35], [37.78, 126.68], [37.95, 126.68], [38.12, 127.05], [38.3, 127.55], [38.32, 128.05], [38.45, 128.2], [38.61, 128.35], [38.32, 128.52], [38.05, 128.68], [37.8, 128.9], [37.55, 129.1], [37.3, 129.27], [37.05, 129.4], [36.75, 129.47], [36.4, 129.4], [36.1, 129.4], [36.07, 129.57], [35.85, 129.48], [35.55, 129.45], [35.35, 129.33], [35.15, 129.15], [35.05, 128.95], [35.05, 128.75], [34.85, 128.65], [34.9, 128.4], [34.82, 128.15], [34.95, 127.95], [34.75, 127.75], [34.85, 127.55], [34.6, 127.4], [34.5, 127.15], [34.6, 126.95], [34.42, 126.8], [34.3, 126.55], [34.45, 126.3], [34.7, 126.3], [34.9, 126.4], [35.1, 126.3], [35.4, 126.45], [35.6, 126.55], [35.85, 126.7], [36.0, 126.65], [36.25, 126.55], [36.5, 126.4], [36.75, 126.15], [36.95, 126.35], [36.98, 126.75], [37.2, 126.7], [37.4, 126.6], [37.55, 126.62]];
+function koreaMap(x, y, w, h, pts) {
+  const LAT = [33.0, 38.75], LNG = [125.9, 132.1], k = Math.min((w - 20) / ((LNG[1] - LNG[0]) * 0.81), (h - 20) / (LAT[1] - LAT[0]));
+  const mw = (LNG[1] - LNG[0]) * 0.81 * k, mh = (LAT[1] - LAT[0]) * k, ox = (w - mw) / 2, oy = (h - mh) / 2;
+  const px = (lat, lng) => [ox + (lng - LNG[0]) * 0.81 * k, oy + (LAT[1] - lat) * k];
+  const inK = p => p.lat != null && p.lat >= LAT[0] && p.lat <= LAT[1] && p.lng >= LNG[0] && p.lng <= LNG[1];
+  const poly = KR.map(([a, b]) => px(a, b).map(n => n.toFixed(1)).join(",")).join(" "), [jx, jy] = px(33.38, 126.55), dot = (a, b, r) => { const [u, v] = px(a, b); return `<circle cx="${u}" cy="${v}" r="${r}" fill="#e9e2cf"/>`; };
+  const seen = {}, pins = pts.map((p, i) => [p, i]).filter(([p]) => inK(p)).map(([p, i]) => { const [u, v] = px(p.lat, p.lng), key = Math.round(u / 20) + "," + Math.round(v / 20), d = (seen[key] = (seen[key] || 0) + 1) - 1;
+    return `<g transform="translate(${u + d * 34} ${v})"><path d="M0 0 L-12 -22 A20 20 0 1 1 12 -22 Z" fill="#c8102e" stroke="#fff" stroke-width="3"/><text x="0" y="-26" text-anchor="middle" font-size="28" font-weight="800" fill="#fff" font-family="Pretendard,sans-serif">${i + 1}</text></g>`; }).join("");
+  return `<svg class="el" style="left:${x}px;top:${y}px" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" rx="20" fill="#bfdbe8"/><polygon points="${poly}" fill="#e9e2cf" stroke="#a89c7e" stroke-width="2" stroke-linejoin="round"/>` +
+    `<ellipse cx="${jx}" cy="${jy}" rx="${0.4 * 0.81 * k}" ry="${0.17 * k}" fill="#e9e2cf" stroke="#a89c7e" stroke-width="2"/>${dot(37.5, 130.87, 5)}${dot(37.24, 131.87, 3)}${pins}</svg>`;
+}
+const placeLegend = (x, y, w, list) => {
+  const out = list.slice(0, 6).map((p, i) => `${i + 1}  ${p.name}${p.lat != null && (p.lat < 33 || p.lat > 38.75 || p.lng < 125.9 || p.lng > 132.1) ? " (해외)" : ""}`);
+  return TX(x, y, w, 28, out.length ? out.join("\n") : "아직 담은 곳이 없어요", "pre", 6, 1.45);
+};
+// 탐방 도장: 모은 유적·전시마다 도장 하나, 빈 자리는 점선 동그라미
+function stamps(x, y, w, list, n = 6) {
+  let h = ""; const cols = 3, sz = 136, gx = (w - cols * sz) / (cols - 1);
+  for (let i = 0; i < n; i++) { const p = list[i], cx = x + (i % cols) * (sz + gx), cy = y + Math.floor(i / cols) * (sz + 64);
+    h += p ? `<div class="el stamp" style="left:${cx}px;top:${cy}px;width:${sz}px;height:${sz}px;transform:rotate(${(i % 3 - 1) * 8}deg)">${esc(p.kind || "탐방")}</div>` + TX(cx - 20, cy + sz + 8, sz + 40, 28, p.name, "c ink", 1)
+      : `<div class="el stamp empty" style="left:${cx}px;top:${cy}px;width:${sz}px;height:${sz}px">?</div>`; }
+  return h;
+}
+function stepList(x, y, w, steps, page) {
+  return steps.slice(page * 3, page * 3 + 3).map((s, i) => `<div class="el num" style="left:${x}px;top:${y + i * 82}px">${page * 3 + i + 1}</div>` + TX(x + 66, y + i * 82 + 6, w - 66, 28, s, "", 2)).join("");
+}
+function fxBody(v) {
+  const Y = 340;
+  if (v.kind === "recipe") { const r = v.r, pages = Math.ceil(r.steps.length / 3);
+    return PH(72, Y, 760, 472, v.pic, true) + T(106, Y + 352, 52, r.dish, "b") + T(108, Y + 420, 30, `${r.servings}인분 · 일반 요리법`, "m") +
+      T(872, Y, 32, "재료 · 장보기 목록에 그대로 들어가요", "b") + chips(872, Y + 50, 976, 124, r.ingredients.map(i => `${esc(i.name)} <b>${esc(i.amount)}</b>`)) +
+      T(872, Y + 196, 32, `만드는 순서${pages > 1 ? ` · ${v.page + 1}/${pages}` : ""}`, "b") + stepList(872, Y + 248, 976, r.steps, v.page); }
+  if (v.kind === "hobby") { const r = v.r, pages = Math.ceil(r.steps.length / 3);
+    return PH(72, Y, 720, 472, v.pic, true) + TX(104, Y + 290, 660, 44, r.topic, "b", 1) + TX(106, Y + 352, 660, 28, "기록 팁 · " + r.record_tip, "", 3) +
+      T(832, Y, 32, "준비물", "b") + chips(832, Y + 50, 1016, 124, r.prep.map(esc)) +
+      T(832, Y + 196, 32, `이렇게 시작해요${pages > 1 ? ` · ${v.page + 1}/${pages}` : ""}`, "b") + stepList(832, Y + 248, 1016, r.steps, v.page); }
+  if (v.kind === "places") { const cul = v.theme === "culture"; let h = "";
+    if (!v.cards.length) h += BOX(72, Y, 1120, 472) + TX(112, Y + 40, 1040, 34, v.e.say + " 다른 방송에서 찾아볼게요.", "b", 3);
+    const cw = v.cards.length === 1 ? 1140 : 560;   // 한 곳뿐이면 넓은 카드 한 장
+    v.cards.forEach((c, i) => { const x = 72 + i * 580;
+      h += BOX(x, Y, cw, 472, cul ? "paper" : "") + PH(x, Y, cw, 300, c.pic, false) + T(x + 24, Y + 318, 36, c.p.name, cul ? "b ink" : "b") +
+        T(x + 24, Y + 368, 28, [c.p.region, c.p.kind].filter(Boolean).join(" · "), cul ? "ink2" : "d") + TX(x + 24, Y + 410, cw - 48, 28, c.p.note || "", cul ? "ink" : "", 1) +
+        (cul ? `<div class="el stamp sm" style="left:${x + cw - 140}px;top:${Y + 20}px;transform:rotate(-10deg)">${esc(c.p.kind || "탐방")}</div>` : "") +
+        `<div class="el tag${c.saved ? " on" : ""}" style="left:${x + 18}px;top:${Y + 240}px">${c.saved ? (cul ? "✓ 수첩에 담음" : "♥ 담았어요") : "확인 = 담기"}</div>` + F("c" + i, x, Y, cw, 472); });
+    return h + fxMine(v, 1232, Y, 616, 472); }
+  if (v.kind === "saved") { let h = "";
+    if (!v.tiles.length) h += BOX(72, Y, 1120, 472) + TX(112, Y + 40, 1040, 34, "방송에 나온 곳 카드에서 확인을 누르면 여기에 모여요.", "b", 3);
+    v.tiles.forEach((x, i) => { const cx = 72 + (i % 3) * 380, cy = Y + Math.floor(i / 3) * 246;
+      h += PH(cx, cy, 360, 190, x.pic, false, 16) + TX(cx + 4, cy + 198, 352, 28, `${v.tiles.length > 0 && v.theme !== "culture" ? (v.mine.indexOf(x.p) + 1) + "  " : ""}${x.p.name}`, "b", 1); });
+    return h + fxMine(v, 1232, Y, 616, 472); }
+  if (v.kind === "memory") return fxMemoryBody(v, Y);
+  if (v.kind === "fan") return fxFanBody(v, Y);
+  if (v.kind === "exercise") return fxExerciseBody(v, Y);
+  return BOX(72, Y, 1776, 472) + TX(112, Y + 40, 1696, 34, (v.lines || []).filter(Boolean).join("\n"), "pre", 8, 1.5);
+}
+// 오른쪽: 내가 모은 곳 — 여행 = 지도 그림 + 번호, 문화 = 탐방 도장
+function fxMine(v, x, y, w, h) {
+  if (v.theme === "culture") { const got = v.mine.filter(p => CULTURE.includes(p.kind));
+    return BOX(x, y, w, h, "paper") + T(x + 28, y + 22, 32, `내 탐방 수첩 · 도장 ${got.length}개`, "b ink") + stamps(x + 40, y + 84, w - 80, got.slice(-6)); }
+  return BOX(x, y, w, h) + T(x + 28, y + 22, 32, `가고 싶은 곳 ${v.mine.length}곳`, "b") + koreaMap(x + 16, y + 74, 300, 384, v.mine) + placeLegend(x + 330, y + 84, w - 350, v.mine);
+}
+function fxMemoryBody(v, Y) {
+  const PIX = ["mem_singing", "mem_vinyl", "mem_show"]; let h = "";
+  const items = v.fav.items.slice(0, 3);
+  if (!items.length) h += BOX(72, Y, 1000, 472) + TX(112, Y + 40, 920, 32, v.fav.say, "b", 4);
+  items.forEach((it, i) => { const x = 72 + i * 340, a = it.airings[0];
+    h += BOX(x, Y, 320, 472) + PH(x, Y, 320, 240, picOf("", PIX[i]), false) + `<div class="el tag on" style="left:${x + 14}px;top:${Y + 186}px">${esc(it.reason)}</div>` +
+      TX(x + 20, Y + 256, 280, 30, it.title, "b", 2) + TX(x + 20, Y + 346, 280, 28, a ? `다음 방송 ${md(a.start)} ${hm(a.start)}` : "이번 주 방송 없음", "d", 2); });
+  const c = v.con.concerts[0], X = 1112, W = 736;
+  if (!c) return h + BOX(X, Y, W, 472, "dash") + TX(X + 40, Y + 60, W - 80, 32, v.con.say, "b", 4) + TX(X + 40, Y + 250, W - 80, 28, "공연 일정은 KOPIS(공연예술통합전산망)에서 찾아요", "d", 2);
+  const s = new Date(c.start.replace(/\./g, "-") + "T00:00"), e = new Date(c.end.replace(/\./g, "-") + "T23:59"), now = new Date(), dd = Math.ceil((s - new Date(now.toDateString())) / 864e5);
+  const dtag = now >= s && now <= e ? "공연 중" : dd > 0 ? `D-${dd}` : "끝남";
+  h += BOX(X, Y, W, 472, "paper") + `<div class="el stub" style="left:${X}px;top:${Y}px;height:472px${c.poster ? `;background-image:linear-gradient(#0008,#0008),url('${c.poster.replace(/'/g, "%27")}')` : ""}"><b>${dtag}</b><span>${s.getMonth() + 1}월 ${s.getDate()}일</span><span>${WD[s.getDay()]}요일</span></div>` +
+    `<div class="el notch" style="left:${X + 218}px;top:${Y - 22}px"></div><div class="el notch" style="left:${X + 218}px;top:${Y + 450}px"></div>` +
+    TX(X + 270, Y + 30, W - 300, 34, c.title, "b ink", 2) + TX(X + 270, Y + 130, W - 300, 28, `${c.venue} (${c.area})`, "ink", 1) +
+    TX(X + 270, Y + 176, W - 300, 28, c.times || `${c.start} ~ ${c.end}`, "ink", 2) + TX(X + 270, Y + 258, W - 300, 28, c.price, "ink2", 1) +
+    TX(X + 270, Y + 304, W - 300, 28, c.sellers.length ? "예매 · " + c.sellers.map(x => x.name).join(", ") : "예매처 정보 없음", "ink2", 1) +
+    (v.con.concerts.length > 1 ? TX(X + 270, Y + 400, W - 300, 28, `다른 공연 ${v.con.concerts.length - 1}건 더`, "ink2", 1) : "");
+  return h;
+}
+function fxFanBody(v, Y) {
+  const g = v.r.games, n = g[0], today = new Date((n ? new Date(n.start) : new Date()).toDateString()); let h = "";   // 달력 첫 칸 = 기능 API 의 오늘(첫 경기 날) — 시연 DB 날짜와 맞춤
+  const badge = (x, y, s, t) => `<div class="el emb" style="left:${x}px;top:${y}px;width:${s}px;height:${s}px;font-size:${Math.round(s / 3.6)}px">${esc(t)}</div>`;
+  if (n) h += BOX(72, Y, 1776, 200) + badge(104, Y + 30, 140, (n.team || "경기").slice(0, 3)) + T(280, Y + 28, 28, "다음 경기", "d") + TX(280, Y + 66, 1180, 40, n.title, "b", 1) +
+    T(280, Y + 128, 34, `${md(n.start)} ${WD[new Date(n.start).getDay()]}요일 ${hm(n.start)}`, "m") + `<div class="el tag on big" style="left:1480px;top:${Y + 68}px">시작 10분 전 알림</div>`;
+  else h += BOX(72, Y, 1776, 200) + TX(112, Y + 60, 1700, 34, v.r.say, "b", 2);
+  for (let i = 0; i < 7; i++) { const d = new Date(today); d.setDate(d.getDate() + i);
+    const day = g.filter(x => new Date(x.start).toDateString() === d.toDateString()), x = 72 + i * 254, y = Y + 232;
+    h += BOX(x, y, 238, 240, i === 0 ? "today" : "") + T(x + 20, y + 18, 28, `${i === 0 ? "오늘" : WD[d.getDay()] + "요일"} · ${d.getDate()}일`, "b");
+    h += day.length ? badge(x + 20, y + 72, 64, (day[0].team || "경기").slice(0, 2)) + T(x + 98, y + 84, 34, hm(day[0].start), "b") + TX(x + 20, y + 150, 200, 28, day[0].title + (day.length > 1 ? ` 외 ${day.length - 1}` : ""), "", 2)
+      : T(x + 20, y + 100, 28, "경기 없음", "d"); }
+  return h;
+}
+function fxExerciseBody(v, Y) {
+  const r = v.r, rec = r.record, wk = rec.week && rec.week.length ? rec.week : []; let h = BOX(72, Y, 860, 472) + T(112, Y + 30, 30, "이번 주 따라 한 운동", "d") +
+    (rec.days ? T(112, Y + 80, 76, `${rec.days}일 · ${rec.minutes}분`, "b") : T(112, Y + 92, 52, "첫 도장을 찍어 볼까요?", "b"));
+  wk.forEach((d, i) => { const x = 112 + i * 112, y = Y + 250, dt = new Date(d.day + "T00:00");
+    h += T(x + 14, y - 46, 28, WD[dt.getDay()], "d") + `<div class="el dot${d.minutes ? " on" : ""}" style="left:${x}px;top:${y}px">${d.minutes ? "✓" : ""}</div>` + T(x + (d.minutes >= 100 ? 0 : 8), y + 104, 28, d.minutes ? `${d.minutes}분` : "", "m"); });
+  const slots = (r.slots.filter(s => s.when !== "other").length ? r.slots.filter(s => s.when !== "other") : r.slots).slice(0, 3);
+  h += T(972, Y, 32, "오늘 운동 방송", "b");
+  if (!slots.length) h += BOX(972, Y + 56, 876, 140) + T(1004, Y + 102, 30, "오늘은 운동 방송이 없어요", "m");
+  slots.forEach((s, i) => { const y = Y + 56 + i * 140;
+    h += BOX(972, y, 876, 124) + `<img alt="" src="${ART[s.when === "evening" ? "moon" : "sun"]}" style="position:absolute;left:996px;top:${y + 16}px;width:92px;height:92px">` +
+      T(1110, y + 20, 40, hm(s.start), "b") + T(1250, y + 30, 28, s.when === "morning" ? "아침" : s.when === "evening" ? "저녁" : "오늘", "d") + TX(1110, y + 72, 710, 30, s.title, "", 1); });
+  return h;
+}
+// LG 연동 미리 보기 (실제 연동 전): 버디 = 가족 카카오톡 문구 · Travel+ = 여행 영상 · My Page = 응원 팀 위젯
+function fxSheet(kind, v) {
+  let h = `<div class="shade" style="background:#000c"></div>` + BOX(360, 120, 1200, 820, "", ";background:#20232a");
+  if (kind === "buddy") h += T(410, 160, 38, "LG 버디로 가족 카카오톡에 보내기", "b") + TX(410, 220, 1100, 28, "가족이 받는 내용 미리 보기 · 시연에서는 실제로 보내지 않아요 (LG 버디 연동 자리)", "d", 2) +
+    `<div class="el t" style="left:410px;top:310px;width:1100px;max-height:500px;overflow:hidden;font-size:30px;line-height:1.5;white-space:pre-line;background:#fae100;color:#191919;text-shadow:none;border-radius:18px;padding:24px 30px">${esc(v.share || "보낼 내용이 아직 없어요.")}</div>`;
+  if (kind === "travel") { const a = v.lg[1]; h += T(410, 160, 38, "LG Travel+ 로 이어서 보기", "b") + TX(410, 220, 1100, 28, "LG 스마트 TV 무료 여행 앱 · 시연에서는 여기까지 보여 드려요 (연동 자리)", "d", 2) +
+    PH(410, 300, 520, 330, a.pic, false) + TX(970, 300, 540, 40, a.place.name, "b", 2) + TX(970, 410, 540, 30, `${a.place.region || ""} 여행 영상과 가기 좋은 때를 큰 화면으로 보여 드려요. 마음에 들면 앱에 담아 두고, 특가는 휴대폰으로 이어서 볼 수 있어요.`, "", 5, 1.45); }
+  if (kind === "mypage") { const g = v.lg[1].game; h += T(410, 160, 38, "홈 화면 My Page 응원 팀 위젯에 담기", "b") + TX(410, 220, 1100, 28, "TV를 켜면 홈에서 다음 경기가 바로 보여요 · 시연에서는 미리 보기만 (webOS 연동 자리)", "d", 2) +
+    BOX(560, 330, 800, 300, "", ";background:#f4f5f7") + `<div class="el emb" style="left:600px;top:390px;width:160px;height:160px;font-size:44px">${esc((g.team || "경기").slice(0, 3))}</div>` +
+    TX(800, 380, 520, 28, "다음 경기", "ink2", 1) + TX(800, 424, 520, 36, g.title, "b ink", 2) + TX(800, 520, 520, 32, `${md(g.start)} ${hm(g.start)}`, "m ink", 1); }
+  return h + B("pclose", 1310, 840, 200, 72, "닫기", true);
 }
 function fxGrid() {
-  const f = st.fx; if (f.preview) return [["pclose"]];
-  return [FX.map((_, i) => "t" + i), (f.view && f.view.acts || []).map((_, i) => "a" + i), ["share", "close"]].filter(r => r.length);
+  const f = st.fx, v = f.view || {}; if (f.preview) return [["pclose"]];
+  return [FX.map((_, i) => "t" + i), (v.cards || []).map((_, i) => "c" + i), (v.acts || []).map((_, i) => "a" + i), [...(v.lg ? ["lg"] : []), ...(v.share ? ["share"] : []), "close"]].filter(r => r.length);
 }
 function fxRender() {
-  const f = st.fx, t = FX[f.tab], v = f.view || {lines: [], acts: []}, hasMap = (v.map || []).some(p => p.lat != null);
-  let h = head("ZONE 기능 · 리모컨 ◀▶ 로 다른 기능") + T(72, 130, 44, t.name, "b");
-  FX.forEach((x, i) => { h += B("t" + i, 72 + i * 254, 210, 236, 72, x.short, i === f.tab); });
-  h += `<div class="panel" style="left:72px;top:310px;width:1776px;height:500px"></div>` +
-    `<div class="el t" style="left:110px;top:336px;width:${hasMap ? 820 : 1700}px;height:450px;overflow:hidden;font-size:30px;line-height:1.55;white-space:pre-line">${esc(v.lines.filter(Boolean).slice(0, 9).join("\n"))}</div>` +
-    (hasMap ? mapBox(960, 326, 872, 468, v.map) : "");
-  (v.acts || []).forEach(([label], i) => { h += B("a" + i, 72 + i * 450, 836, 430, 76, esc(label)); });
-  h += B("share", 1160, 950, 420, 72, "카카오톡으로 보내기", false, !v.share) + B("close", 1600, 950, 248, 72, "닫기");
-  if (f.preview) h += sharePreview(v.share);
+  const f = st.fx, t = FX[f.tab], v = f.view || {kind: "msg", lines: [], acts: []};
+  let h = head("ZONE 기능 · 리모컨 ◀▶ 로 다른 기능") + T(72, 112, 40, t.name, "b");
+  FX.forEach((x, i) => { h += B("t" + i, 72 + i * 254, 176, 236, 68, x.short, i === f.tab); });
+  if (v.why) h += `<div class="el why" style="left:72px;top:266px;width:1776px">${esc(v.why)}</div>`;
+  h += fxBody(v);
+  (v.acts || []).forEach(([label], i) => { h += B("a" + i, 72 + i * 438, 836, 420, 72, esc(label)); });
+  const row = [...(v.lg ? [["lg", v.lg[0]]] : []), ...(v.share ? [["share", v.shareLabel || "가족에게 보내기"]] : []), ["close", "닫기"]];
+  let x = 1848; row.slice().reverse().forEach(([id, label]) => { const w = id === "close" ? 220 : 520; x -= w; h += B(id, x, 944, w, 76, esc(label), id !== "close"); x -= 20; });
+  if (f.preview) h += fxSheet(f.preview, v);
   return h;
 }
 function fxAct(id) {
-  const f = st.fx; if (!id) { render(); return; }
-  if (id === "pclose") { f.preview = false; st.f = GRID().flat().indexOf("share"); }
+  const f = st.fx, v = f.view || {}; if (!id) { render(); return; }
+  if (id === "pclose") { const back = f.preview === "buddy" ? "share" : "lg"; f.preview = false; st.f = Math.max(0, GRID().flat().indexOf(back)); }
   else if (id === "close") { st.s = st.hist.pop() || "s06"; st.f = 0; }
-  else if (id === "share") { if (f.view && f.view.share) { f.preview = true; st.f = 0; } else say("보낼 문구가 아직 없어요."); }
+  else if (id === "share") { if (v.share) { f.preview = "buddy"; st.f = 0; } else say("보낼 내용이 아직 없어요."); }
+  else if (id === "lg") { if (v.lg) { f.preview = v.lg[1].kind; st.f = 0; } }
   else if (id[0] === "t") { f.tab = +id.slice(1); f.ti = 0; fxLoad(); return; }
-  else if (id[0] === "a") { const a = f.view.acts[+id.slice(1)]; if (a) { a[1](); return; } }
+  else if (id[0] === "c") { const fn = (v.pick || [])[+id.slice(1)]; if (fn) { fn(); return; } }
+  else if (id[0] === "a") { const a = (v.acts || [])[+id.slice(1)]; if (a) { a[1](); return; } }
   render();
 }
 

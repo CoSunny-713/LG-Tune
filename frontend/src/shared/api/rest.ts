@@ -615,6 +615,12 @@ export interface components {
              * @description 예매처 (KOPIS 상세 relates)
              */
             sellers?: components["schemas"]["ConcertSeller"][];
+            /**
+             * Poster
+             * @description 공연 포스터 주소 (KOPIS 상세 poster, 샘플이면 빈 글자)
+             * @default
+             */
+            poster: string;
         };
         /** ConcertSeller */
         ConcertSeller: {
@@ -753,6 +759,19 @@ export interface components {
             /** Videos */
             videos: components["schemas"]["DemoVideo"][];
         };
+        /** ExerciseDay */
+        ExerciseDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Minutes
+             * @description 그날 따라 본 운동 방송 분 (5분 미만 시청은 뺌, 안 본 날 0)
+             */
+            minutes: number;
+        };
         /** ExerciseRecord */
         ExerciseRecord: {
             /**
@@ -764,6 +783,11 @@ export interface components {
             minutes: number;
             /** Titles */
             titles: string[];
+            /**
+             * Week
+             * @description 최근 7일 날짜순 (도장 줄)
+             */
+            week?: components["schemas"]["ExerciseDay"][];
         };
         /** ExerciseResponse */
         ExerciseResponse: {
@@ -856,6 +880,12 @@ export interface components {
             recipe_url: string;
             /** Sources */
             sources?: components["schemas"]["FeatureSource"][];
+            /**
+             * Image
+             * @description 사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소
+             * @default
+             */
+            image: string;
         };
         /** FeatureEpisode */
         FeatureEpisode: {
@@ -916,6 +946,12 @@ export interface components {
              * @description 이 이름이 나온 출처 (없으면 저장 안 함)
              */
             sources?: components["schemas"]["FeatureSource"][];
+            /**
+             * Image
+             * @description 사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소
+             * @default
+             */
+            image: string;
         };
         /** FeaturePrefs */
         FeaturePrefs: {
@@ -1031,6 +1067,12 @@ export interface components {
              * @default AI 정리
              */
             label: string;
+            /**
+             * Image
+             * @description 사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소
+             * @default
+             */
+            image: string;
         };
         /** HobbyRequest */
         HobbyRequest: {
@@ -1159,6 +1201,12 @@ export interface components {
              * @description 장보기 목록 카카오톡으로 보내기 본문
              */
             share_text: string;
+            /**
+             * Image
+             * @description 사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소
+             * @default
+             */
+            image: string;
         };
         /** SavedPlace */
         SavedPlace: {
@@ -1189,6 +1237,12 @@ export interface components {
              * @description 이 이름이 나온 출처 (없으면 저장 안 함)
              */
             sources?: components["schemas"]["FeatureSource"][];
+            /**
+             * Image
+             * @description 사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소
+             * @default
+             */
+            image: string;
             /** Id */
             id: number;
             /**

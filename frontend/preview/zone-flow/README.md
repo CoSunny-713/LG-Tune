@@ -60,7 +60,7 @@ new BroadcastChannel("tv-remote").postMessage({ tvRemote: "down" });  // 같은 
 | s04 홈 | `nz` `nt` `nmic` · `watch` `sched` · `all` · ZONE 타일 `z2`(오늘 뭐 먹지?) `z1`(훌쩍 떠나고 싶은 오후) `z0`(그 시절 우리가 사랑한 방송) `z3`(주말에 뭐 배워볼까?) (조합 ZONE 더하면 `znew` 맨 앞) · `resume` | ZONE 탐색 · 내 취향 관리 · 지금 시청 · 편성표 · 추천 ZONE · ZONE 열기 · 이어보기 | s03 | `GET /api/zones/{senior_id}?at=` |
 | s05 전체 편성표 | `watch` · `l0`~`l4` | 그 방송 재생 → 03 | s04 | `GET /api/schedules/{senior_id}` |
 | s06 ZONE | `start` `fork` `more` · `c0`~ | ZONE 방송 시작 · 취향 더하기·넓히기 · 이 ZONE 기능 → fx · 그 방송 재생 | s04 | `GET /api/zones/{senior_id}/{ref}?at=` |
-| fx ZONE 기능 | `t0`~`t6` (기능 칸) · `a0`~ (결과에 딸린 동작) · `share` `close` (미리 보기 중엔 `pclose`) | 기능 바꾸기 · 레시피·인원수·장소 저장·지우기·다른 방송 · 카카오톡 문구 미리 보기 · 닫기 | 미리 보기 닫기, 아니면 s06 | 아래 '확인 화면이 부르는 ZONE 기능 API' |
+| fx ZONE 기능 | `t0`~`t6` (기능 칸) · `c0`~ (장소 카드, 확인 = 담기) · `a0`~ (결과에 딸린 동작) · `lg` `share` `close` (미리 보기 중엔 `pclose`) | 기능 바꾸기 · 장소 담기 · 다음 순서·다른 음식·인원수·지우기·다른 방송 · LG 연동 미리 보기(Travel+·My Page) · LG 버디(가족 카카오톡) 문구 미리 보기 · 닫기 | 미리 보기 닫기, 아니면 s06 | 아래 '확인 화면이 부르는 ZONE 기능 API' |
 | s07 취향 더하기·넓히기 | `deeper` `wider` · `keep` (저절로 떴을 땐 + `skip7`) | 고르기 → 03 (다음 ZONE 방송, 띠에 바뀐 칸) · 그대로 · 건너뛰기 | 저절로 떴으면 건너뛰기와 같음, 아니면 s06 | 띄울지 `GET …/{ref}/taste/ask?program_id=&watched_min=` → `countdown_sec`(30) 동안 건너뛰기 버튼이 차오르고 다 차면 `POST …/taste {direction:"skip"}`. 고르기 `POST …/taste {direction}` |
 | s08 바뀐 편성 확인 | (흐름에서 빠짐, 12/8 밤) | 바뀐 칸은 03 띠에서 보여 줌 | | |
 | s09 추천 ZONE | `add` `later` | 내 ZONE 에 추가 → 06 · 나중에 → 04 | s04 | `POST /api/zones/{senior_id}/mix` · `…/mix/reject` |
@@ -85,16 +85,30 @@ ZONE `ref`: `theme:food`(오늘 뭐 먹지?) · `theme:travel`(훌쩍 떠나고 
 
 | 기능 칸 | 부르는 API |
 | --- | --- |
-| 레시피·장보기 | `GET …/features/where?title=&theme=food` → 음식 고르면 `POST …/features/recipe {dish, program_id, servings?}` (일반 요리법 + 장보기 `share_text`) |
+| 레시피·장보기 | `GET …/features/where?title=&theme=food` → 첫 음식 레시피를 바로 `POST …/features/recipe {dish, program_id, servings?}` (일반 요리법 + 장보기 `share_text`) |
 | 가고 싶은 곳 | `GET …/features/where?title=&theme=travel` → `POST …/features/places` · `GET …/features/places` · `DELETE …/features/places/{id}` |
 | 최애·공연 | `GET …/features/favorites` · `GET …/features/concerts` · `GET·PUT …/features/prefs` (가수 정하기) |
 | 취미 가이드 | `POST …/features/hobby {topic}` |
 | 문화 탐방 | `GET …/features/culture-note?title=&theme=culture` (+ 장소 저장) |
 | 팬 캘린더 · 운동 기록 | `GET …/features/fan-calendar` · `GET …/features/exercise` |
 
+**12/10 기능 화면 모양** (글자 목록 → 한눈에): 맨 위 `내 취향` 한 줄(왜 이걸 보여 주는지) + 기능마다 그림.
+
+| 기능 칸 | 화면 | LG 연동 자리 (지금은 미리 보기만) |
+| --- | --- | --- |
+| 레시피·장보기 | 음식 사진 크게 + 재료 칩(그대로 장보기 목록) + 순서 3개씩 | LG 버디로 가족에게 장보기 부탁 |
+| 가고 싶은 곳 | 방송 속 장소 사진 카드(확인 = 담기) + 우리나라 지도 그림에 담은 곳 번호 핀 · 모아 보기 | LG Travel+ (여행 영상·가기 좋은 때) · LG 버디 |
+| 최애·공연 | 최애 방송 포스터 카드 3장 + 공연 티켓(D-day·장소·예매처, KOPIS 포스터 있으면 씀) | LG 버디로 예매 부탁 |
+| 취미 가이드 | 주제 그림 + 준비물 칩 + 순서 + 기록 팁 | — |
+| 문화 탐방 | 종이 수첩 카드 + 종류 도장(유적·전시), 오른쪽 '내 탐방 수첩' 도장 6칸 | LG Travel+ · LG 버디 |
+| 팬 캘린더 | 다음 경기 큰 카드 + 7일 달력 | webOS My Page 응원 팀 위젯 |
+| 운동 기록 | 이번 주 일수·분 + 7일 도장 줄 + 오늘 아침·저녁 운동 방송 | — |
+
+사진: API `image` 가 `sample:<이름>` 이면 이 파일에 든 예시 사진(실제 그곳·그 음식 사진 아님 → TV 밖 API 줄에 적음), 비어 있으면 주제 그림(직접 그린 SVG). 실제 서비스는 이 칸에 식약처 레시피 DB 완성 사진·한국관광공사 TourAPI 사진 주소를 넣으면 화면은 그대로. 지도 그림은 타일·인터넷 없이 그리는 한 장(해안선 대략, 울릉도·독도 포함) → 아래 OpenStreetMap 지도는 이제 My Point(10)만 씀.
+
 음성 "이 레시피 정리해줘" = 지금 방송(요리가 아니면 예시 요리 방송)의 첫 음식 레시피를 바로 연 fx 화면 (`TVRemote.say`).
 
-**지도** (가고 싶은 곳 · 문화 탐방 · My Point): OpenStreetMap 타일 그림(`https://tile.openstreetmap.org/{z}/{x}/{y}.png`, **API 키 필요 없음**)을 칸에 깔고 장소 좌표(`lat`·`lng`)에 번호 핀. 리모컨 화면이라 끌기·확대 없이 장소가 다 들어오는 한 장. 출처 표시 `© OpenStreetMap contributors` 필수, 타일 서버는 많이 쓰면 막히므로 시연용(실제 서비스는 자체·유료 타일 서버). 좌표는 지금 시연 샘플(시군청 근처 대략값)이라 같은 시군 장소는 핀이 옆으로 나란히 꽂힘. 실제 좌표는 `ZONE_GEOCODER=nominatim`(역시 키 없음)으로 켬.
+**지도** (My Point): OpenStreetMap 타일 그림(`https://tile.openstreetmap.org/{z}/{x}/{y}.png`, **API 키 필요 없음**)을 칸에 깔고 장소 좌표(`lat`·`lng`)에 번호 핀. 리모컨 화면이라 끌기·확대 없이 장소가 다 들어오는 한 장. 출처 표시 `© OpenStreetMap contributors` 필수, 타일 서버는 많이 쓰면 막히므로 시연용(실제 서비스는 자체·유료 타일 서버). 좌표는 지금 시연 샘플(시군청 근처 대략값)이라 같은 시군 장소는 핀이 옆으로 나란히 꽂힘. 실제 좌표는 `ZONE_GEOCODER=nominatim`(역시 키 없음)으로 켬.
 
 `title=` 는 편성표 id 대신 방송 이름: 편성표에 있으면 그날 회차, 없으면(확인 화면 예시 방송) 저장 안 하는 임시 방송으로 회차 정보를 찾고 `program_id = title:<주제>:<날짜>:<이름>` 을 돌려준다. 이 id 로 레시피·장소 저장을 그대로 부르면 된다.
 

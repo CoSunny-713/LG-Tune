@@ -3,7 +3,7 @@
 팀 contracts/rest.py 는 고치지 않으려고 여기 둔다 (openapi 에는 그대로 실림 → pnpm gen 으로 화면 타입 생성).
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -169,12 +169,20 @@ class FeaturePlace(BaseModel):
     sources: list[FeatureSource] = Field(
         default_factory=list, description="이 이름이 나온 출처 (없으면 저장 안 함)"
     )
+    image: str = Field(
+        default="",
+        description="사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소",
+    )
 
 
 class FeatureDish(BaseModel):
     name: str
     recipe_url: str = Field(default="", description="방송사가 공개한 레시피 주소 (출처에 있을 때만)")
     sources: list[FeatureSource] = Field(default_factory=list)
+    image: str = Field(
+        default="",
+        description="사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소",
+    )
 
 
 class FeatureEpisode(BaseModel):
@@ -245,6 +253,10 @@ class RecipeResponse(BaseModel):
     label: str = Field(description="'일반 요리법' — 방송 레시피 그대로가 아님을 화면에 표시")
     recipe_url: str = Field(default="", description="방송사 공개 레시피가 있으면 그 주소")
     share_text: str = Field(description="장보기 목록 카카오톡으로 보내기 본문")
+    image: str = Field(
+        default="",
+        description="사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소",
+    )
 
 
 class FavoriteAiring(BaseModel):
@@ -282,6 +294,7 @@ class ConcertItem(BaseModel):
     times: str = ""
     price: str = ""
     sellers: list[ConcertSeller] = Field(default_factory=list, description="예매처 (KOPIS 상세 relates)")
+    poster: str = Field(default="", description="공연 포스터 주소 (KOPIS 상세 poster, 샘플이면 빈 글자)")
 
 
 class ConcertsResponse(BaseModel):
@@ -303,6 +316,10 @@ class HobbyGuide(BaseModel):
     prep: list[str]
     record_tip: str
     label: str = Field(default="AI 정리", description="화면 표시용")
+    image: str = Field(
+        default="",
+        description="사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소",
+    )
 
 
 class GameItem(BaseModel):
@@ -329,10 +346,16 @@ class ExerciseSlot(BaseModel):
     when: Literal["morning", "evening", "other"]
 
 
+class ExerciseDay(BaseModel):
+    day: date
+    minutes: int = Field(description="그날 따라 본 운동 방송 분 (5분 미만 시청은 뺌, 안 본 날 0)")
+
+
 class ExerciseRecord(BaseModel):
     days: int = Field(description="최근 7일 중 운동 방송을 따라 본 날")
     minutes: int
     titles: list[str]
+    week: list[ExerciseDay] = Field(default_factory=list, description="최근 7일 날짜순 (도장 줄)")
 
 
 class ExerciseResponse(BaseModel):

@@ -8,6 +8,7 @@
 """
 
 import json
+import re
 import urllib.parse
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
@@ -63,6 +64,7 @@ class Concert:
     times: str = ""
     price: str = ""
     sellers: list[dict] = field(default_factory=list)  # {name, url}
+    poster: str = ""  # KOPIS 포스터 주소
 
 
 class ZoneAI(Protocol):
@@ -105,6 +107,17 @@ class FakeAI:
     def recipe(self, dish: str, servings: int) -> Recipe:
         self.calls += 1
         n = max(1, servings)
+        r = SAMPLES.get("recipes", {}).get(dish)
+        if r:  # 시연용 일반 요리법 샘플 (2인분 기준 → 인원수만큼)
+            ing = [{"name": a, "amount": scale_amount(b, n / 2)} for a, b in r["ingredients"]]
+            return Recipe(
+                dish=dish,
+                servings=n,
+                ingredients=ing,
+                steps=list(r["steps"]),
+                shopping=[i["name"] for i in ing],
+                general=True,
+            )
         return Recipe(
             dish=dish,
             servings=n,
@@ -119,12 +132,38 @@ class FakeAI:
 
     def hobby_guide(self, topic: str) -> Guide:
         self.calls += 1
+        g = SAMPLES.get("hobbies", {}).get(topic)
+        if g:
+            return Guide(
+                topic=topic, steps=list(g["steps"]), prep=list(g["prep"]), record_tip=g["record_tip"]
+            )
         return Guide(
             topic=topic,
             steps=[f"{topic} 기초 방송 한 편 보기", "준비물 갖추기", "하루 10분씩 따라 해 보기"],
             prep=["편한 옷", "메모할 공책"],
             record_tip="한 날마다 한 줄씩 적어 두면 늘어난 게 보여요.",
         )
+
+
+_FRAC = {"½": 0.5, "¼": 0.25, "¾": 0.75}
+_NUM = re.compile(r"^(\d+(?:\.\d+)?|[½¼¾])")
+
+
+def scale_amount(amount: str, k: float) -> str:
+    """'300g' × 1.5 → '450g', '½모' × 2 → '1모'. 앞 숫자가 없으면 그대로 ('적당량')."""
+    m = _NUM.match(amount)
+    if not m or k == 1:
+        return amount
+    v = (_FRAC.get(m.group(1)) or float(m.group(1))) * k
+    whole, part = int(v), round(v - int(v), 2)
+    frac = {0.25: "¼", 0.5: "½", 0.75: "¾"}.get(part)
+    if part == 0:
+        txt = str(whole)
+    elif frac:
+        txt = f"{whole if whole else ''}{frac}"
+    else:
+        txt = f"{v:.1f}"
+    return txt + amount[m.end() :]
 
 
 # ---------------------------------------------------------------- 진짜 (Claude)
@@ -429,6 +468,7 @@ class KopisConcerts:
                     times=d.findtext("dtguidance", ""),
                     price=d.findtext("pcseguidance", ""),
                     sellers=sellers,
+                    poster=d.findtext("poster", ""),
                 )
             )
         return out
