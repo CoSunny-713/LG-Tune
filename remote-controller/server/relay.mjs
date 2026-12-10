@@ -1,13 +1,19 @@
 // 중계 서버: 폰 리모컨 → TV 웹페이지로 버튼 신호를 그대로 전달한다. (본 레포 백엔드와 별개)
 // 실행: pnpm relay  (기본 포트 8787, 바꾸려면 PORT=9000 pnpm relay)
 // 접속하는 쪽은 먼저 {type:'ui.ready', data:{screen:'remote'|'tv'}} 를 보낸다.
-// remote 가 보낸 remote.press 는 연결된 모든 tv 에 전달된다.
+// remote 가 보낸 remote.press(버튼)·voice.text(말한 글자)는 연결된 모든 tv 에,
+// tv 가 보낸 voice.reply(들은 말·대답)는 연결된 모든 remote 에 전달된다.
 import { WebSocketServer } from 'ws'
 import os from 'node:os'
 
 const PORT = Number(process.env.PORT ?? 8787)
 const wss = new WebSocketServer({ port: PORT, host: '0.0.0.0' })
 const screens = new Map() // socket → 'remote' | 'tv'
+// 누가 보낸 어떤 신호를 어느 쪽으로 넘기나
+const ROUTES = {
+  remote: { 'remote.press': 'tv', 'voice.text': 'tv' },
+  tv: { 'voice.reply': 'remote' },
+}
 
 function count(kind) {
   return [...screens.values()].filter((k) => k === kind).length
@@ -32,13 +38,15 @@ wss.on('connection', (socket) => {
       status()
       return
     }
-    if (msg.type === 'remote.press' && screens.get(socket) === 'remote') {
-      const text = JSON.stringify(msg)
-      for (const [target, kind] of screens) {
-        if (kind === 'tv' && target.readyState === target.OPEN) target.send(text)
-      }
-      console.log(`[relay] ${msg.data?.button} → TV ${count('tv')}개`)
+    const from = screens.get(socket)
+    const to = ROUTES[from]?.[msg.type]
+    if (!to) return
+    const text = JSON.stringify(msg)
+    for (const [target, kind] of screens) {
+      if (kind === to && target.readyState === target.OPEN) target.send(text)
     }
+    const what = msg.type === 'remote.press' ? msg.data?.button : `${msg.type} "${msg.data?.heard ?? msg.data?.text ?? ''}"`
+    console.log(`[relay] ${what} → ${to === 'tv' ? 'TV' : '리모컨'} ${count(to)}개`)
   })
 
   socket.on('close', () => {

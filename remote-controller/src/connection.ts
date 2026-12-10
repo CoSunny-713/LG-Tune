@@ -1,4 +1,4 @@
-// 중계 서버와 연결하고 리모컨 버튼을 remote.press 로 보낸다.
+// 중계 서버와 연결하고 리모컨 버튼을 remote.press 로, 말한 글자를 voice.text 로 보낸다. TV 의 대답은 voice.reply 로 받는다.
 // 서버 주소 고르는 순서:
 //   ① 주소창 ?server=  (예: ?server=192.168.0.10:8787 → ws://192.168.0.10:8787/ws, 또는 전체 주소 ?server=wss://…/relay)
 //   ② 빌드 환경변수 VITE_RELAY_URL  (Vercel: wss://d3gg6c84ek76tu.cloudfront.net/relay, AWS 중계 서버)
@@ -35,8 +35,11 @@ function envelope(type: string, data: object): string {
   return JSON.stringify({ v: 1, type, ts: new Date().toISOString(), id: newId(), data })
 }
 
-/** 끊기면 2초 뒤 다시 붙는 연결. press(button) 으로 버튼을 보낸다. */
-export function connect(onStatus: (s: Status) => void) {
+/** TV 가 돌려주는 음성 대답 (voice.reply). status: do 실행 · confirm 되물음 · guide 안내 · retry 다시 · cancel 취소 */
+export type VoiceReply = { heard: string; status: string; say: string }
+
+/** 끊기면 2초 뒤 다시 붙는 연결. press(button) 으로 버튼을, voice(text) 로 말한 글자를 보낸다. */
+export function connect(onStatus: (s: Status) => void, onReply: (r: VoiceReply) => void = () => {}) {
   let ws: WebSocket | null = null
   let stopped = false
   let retry: ReturnType<typeof setTimeout> | undefined
@@ -59,7 +62,15 @@ export function connect(onStatus: (s: Status) => void) {
       onStatus('closed')
       if (!stopped) retry = setTimeout(open, 2000)
     }
-    // 서버가 보내는 clock.tick 등은 리모컨에서는 안 씀
+    // TV 가 보낸 voice.reply 만 씀 (clock.tick 등은 리모컨에서는 안 씀)
+    ws.onmessage = (e) => {
+      try {
+        const m = JSON.parse(e.data)
+        if (m?.type === 'voice.reply' && m.data) onReply(m.data as VoiceReply)
+      } catch {
+        // JSON 이 아니면 무시
+      }
+    }
   }
   open()
 
@@ -67,6 +78,12 @@ export function connect(onStatus: (s: Status) => void) {
     press(button: RemoteButton): boolean {
       if (ws?.readyState !== WebSocket.OPEN) return false
       ws.send(envelope('remote.press', { button }))
+      return true
+    },
+    /** 말한 글자 → TV. TV 가 음성 API 에 묻고 실행하고 대답을 소리로 읽는다. alts = 받아쓰기의 다른 후보 */
+    voice(text: string, alts: string[] = []): boolean {
+      if (ws?.readyState !== WebSocket.OPEN) return false
+      ws.send(envelope('voice.text', { text, alts }))
       return true
     },
     close() {

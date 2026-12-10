@@ -2,6 +2,9 @@
 
 폰 리모컨 웹 → 중계 서버 → TV 웹 화면
 
+> 팀원 저장소 [lgax-team2/remote-controller](https://github.com/lgax-team2/remote-controller) main `6d91906` 을 복사해 온 것 (12/10). 여기서 '눌러서 말하기 → TV 대답' 을 붙임. 원본 저장소는 건드리지 않음.
+> 저장소 맨 위 폴더에서: 처음 한 번 `pnpm remote:setup` → `pnpm relay`(중계 8787) · `pnpm remote`(리모컨 5174). TV 확인 화면은 `pnpm dev:be` 뒤 `http://localhost:8000/api/zones/demo1/voice/tv?relay=ws://localhost:8787`
+
 ## 실행
 ```bash
 pnpm install
@@ -16,4 +19,8 @@ pnpm dev   # 리모컨 웹(:5174) + 로컬 중계 서버(:8787)
 
 ## 신호
 - 접속: `{"type":"ui.ready","data":{"screen":"remote"}}`
-- 버튼: `{"type":"remote.press","data":{"button":"up"}}`
+- 버튼: `{"type":"remote.press","data":{"button":"up"}}` (리모컨 → TV)
+- 말: `{"type":"voice.text","data":{"text":"소리 키워줘","alts":["소리 키워 줘"]}}` (리모컨 → TV). 눌러서 말하기를 누른 채 말하고 떼면 브라우저 받아쓰기(ko-KR) 결과를 보냄
+- 대답: `{"type":"voice.reply","data":{"heard":"소리 키워줘","status":"do","say":"소리를 2칸 키웠어요."}}` (TV → 리모컨). TV 가 음성 API 에 묻고 실행한 뒤 대답을 소리로 읽고, 리모컨 화면에도 글자로 보여 줌
+
+마이크(받아쓰기)는 https 주소나 localhost 에서만 켜진다. 폰에서 `http://노트북IP:5174` 로 열면 마이크가 안 되니 글자로 보내는 칸이 나옴(시험용, 아무 주소에서나 `?typing` 으로도 켬).

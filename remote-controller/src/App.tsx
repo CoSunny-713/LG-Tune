@@ -1,7 +1,8 @@
 // 폰 리모컨 화면 (디자인: 텔레비:ZONE 리모컨 시안).
 // 버튼을 누르면 중계 서버로 remote.press 를 보낸다. 방향키·음량·채널은 꾹 누르면 반복.
 import { useEffect, useRef, useState } from 'react'
-import { connect, type RemoteButton, type Status } from './connection'
+import { connect, type RemoteButton, type Status, type VoiceReply } from './connection'
+import { cannotListen, listen } from './listen'
 import { MicIcon, MinusIcon, PlusIcon, Triangle } from './icons'
 
 // 머리 로고·이름. 로고 파일은 public/logo_lg.svg 에 넣기 (없으면 글자만 보임)
@@ -22,11 +23,20 @@ const CONN_COLOR: Record<Status, string> = { connecting: 'bg-conn-wait', open: '
 export default function App() {
   const [status, setStatus] = useState<Status>('connecting')
   const [talking, setTalking] = useState(false)
+  const [heard, setHeard] = useState('') // 들은 말
+  const [answer, setAnswer] = useState('') // TV 의 대답 (TV 가 소리로도 읽음)
   const conn = useRef<ReturnType<typeof connect> | null>(null)
+  const mic = useRef<{ stop(): void } | null>(null)
+  // 받아쓰기를 못 쓰는 곳(폰에서 http 주소 등)이거나 주소에 ?typing 이 있으면 글자로 보내는 칸을 보여 줌 (시험용)
+  const [noMic] = useState(cannotListen)
+  const typing = noMic !== null || new URLSearchParams(location.search).has('typing')
   const timers = useRef<{ delay?: ReturnType<typeof setTimeout>; every?: ReturnType<typeof setInterval> }>({})
 
   useEffect(() => {
-    conn.current = connect(setStatus)
+    conn.current = connect(setStatus, (r: VoiceReply) => {
+      setHeard(r.heard)
+      setAnswer(r.say)
+    })
     return () => conn.current?.close()
   }, [])
 
@@ -56,16 +66,39 @@ export default function App() {
     onPointerCancel: stopRepeat,
   })
 
-  // 말하기: 누르고 있는 동안만 "듣는 중" (음성 인식 연결은 다음 단계)
+  // 말한 글자 → 중계 → TV. TV 가 음성 API 에 묻고, 실행하고, 대답을 소리로 읽고, voice.reply 로 돌려줌
+  const sendVoice = (text: string, alts: string[] = []) => {
+    setHeard(text)
+    setAnswer(conn.current?.voice(text, alts) ? 'TV에 전하는 중…' : 'TV와 연결되지 않았어요.')
+  }
+
+  // 말하기: 누르고 있는 동안 듣고, 떼면 들은 말을 TV 로
+  const stopTalk = () => {
+    setTalking(false)
+    mic.current?.stop()
+    mic.current = null
+  }
   const talk = {
     onPointerDown: (e: React.PointerEvent) => {
       e.preventDefault()
-      setTalking(true)
       navigator.vibrate?.(20)
+      if (noMic) {
+        setAnswer(noMic)
+        return
+      }
+      setTalking(true)
+      setHeard('')
+      setAnswer('')
+      mic.current = listen(sendVoice, (why) => {
+        setTalking(false)
+        setAnswer(why)
+      })
     },
-    onPointerUp: () => setTalking(false),
-    onPointerLeave: () => setTalking(false),
-    onPointerCancel: () => setTalking(false),
+    onPointerUp: stopTalk,
+    onPointerLeave: () => {
+      if (talking) stopTalk()
+    },
+    onPointerCancel: stopTalk,
   }
 
   return (
@@ -92,8 +125,34 @@ export default function App() {
       >
         <MicIcon />
         <strong className="mt-1 text-[17px] font-bold">{talking ? '듣고 있어요…' : '눌러서 말하기'}</strong>
-        <small className="text-[11px] text-sub">“요리 ZONE 열어줘”</small>
+        <small className="text-[11px] text-sub">“요리 틀어줘”</small>
       </button>
+
+      {/* 들은 말 · TV 대답 (TV 는 대답을 소리로도 읽음) */}
+      {(heard || answer) && (
+        <p className="-mt-2 text-center text-[15px] leading-snug" aria-live="polite">
+          {heard && <span className="block text-sub">“{heard}”</span>}
+          {answer && <span className="block font-semibold">{answer}</span>}
+        </p>
+      )}
+      {typing && (
+        <form
+          className="-mt-2 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const input = e.currentTarget.elements.namedItem('say') as HTMLInputElement
+            if (input.value.trim()) sendVoice(input.value.trim())
+            input.value = ''
+          }}
+        >
+          <input
+            name="say"
+            className="min-w-0 flex-1 rounded-xl bg-chip px-3 py-2.5 text-[15px]"
+            placeholder="글자로 말하기 (시험용)"
+          />
+          <button className="rounded-xl bg-chip px-4 text-[15px] font-semibold active:bg-chip-press">보내기</button>
+        </form>
+      )}
 
       {/* 방향키: 원 안에 45° 돌린 2×2 칸 → 위·오른쪽·왼쪽·아래 네 조각 */}
       <section className="relative mx-auto mt-0.5 size-dpad overflow-hidden rounded-full" aria-label="방향키">
