@@ -1,0 +1,344 @@
+{
+ "_설명": "광고 후보: LG전자 공식 유튜브 채널의 15~60초 영상. checked = oEmbed 퍼가기 확인일. zones = 어울리는 ZONE 테마.",
+ "ads": [
+  {
+   "id": "q_VCiwcf0VM",
+   "title": "깔끔한 워터라이프의 시작 I LG퓨리케어 오브제컬렉션 라이트온 정수기",
+   "channel": "LG전자",
+   "duration_sec": 29,
+   "product_category": "주방",
+   "zones": [
+    "food"
+   ],
+   "embed_url": "https://www.youtube.com/embed/q_VCiwcf0VM?rel=0",
+   "checked": "2026-12-10",
+   "product": "정수기"
+  },
+  {
+   "id": "ZEMFqUW4mgk",
+   "title": "깨끗한 워터라이프의 시작 I LG퓨리케어 오브제컬렉션 라이트온 정수기",
+   "channel": "LG전자",
+   "duration_sec": 26,
+   "product_category": "주방",
+   "zones": [
+    "food"
+   ],
+   "embed_url": "https://www.youtube.com/embed/ZEMFqUW4mgk?rel=0",
+   "checked": "2026-12-10",
+   "product": "정수기"
+  },
+  {
+   "id": "BqUq44surRs",
+   "title": "간편한 워터라이프의 시작 I LG퓨리케어 오브제컬렉션 라이트온 정수기",
+   "channel": "LG전자",
+   "duration_sec": 27,
+   "product_category": "주방",
+   "zones": [
+    "food"
+   ],
+   "embed_url": "https://www.youtube.com/embed/BqUq44surRs?rel=0",
+   "checked": "2026-12-10",
+   "product": "정수기"
+  },
+  {
+   "id": "gVj9cWs4K3U",
+   "title": "당신의 첫 얼음정수기 편 I LG퓨리케어 오브제컬렉션 얼음정수기",
+   "channel": "LG전자",
+   "duration_sec": 32,
+   "product_category": "주방",
+   "zones": [
+    "food"
+   ],
+   "embed_url": "https://www.youtube.com/embed/gVj9cWs4K3U?rel=0",
+   "checked": "2026-12-10",
+   "product": "얼음정수기"
+  },
+  {
+   "id": "Epu4J0AutDc",
+   "title": "당신의 얼음정수기엔 냉동실 있나요?｜LG 퓨리케어 오브제컬렉션 냉동얼음정수기",
+   "channel": "LG전자",
+   "duration_sec": 31,
+   "product_category": "주방",
+   "zones": [
+    "food"
+   ],
+   "embed_url": "https://www.youtube.com/embed/Epu4J0AutDc?rel=0",
+   "checked": "2026-12-10",
+   "product": "얼음정수기"
+  },
+  {
+   "id": "A97VIkRGGfY",
+   "title": "LG 가전 세척 - 식기세척기 편",
+   "channel": "LG전자",
+   "duration_sec": 43,
+   "product_category": "주방",
+   "zones": [
+    "food"
+   ],
+   "embed_url": "https://www.youtube.com/embed/A97VIkRGGfY?rel=0",
+   "checked": "2026-12-10",
+   "product": "식기세척기 세척"
+  },
+  {
+   "id": "FTHM10PUSyY",
+   "title": "LG 가전 세척 서비스 - 광파오븐 편",
+   "channel": "LG전자",
+   "duration_sec": 43,
+   "product_category": "주방",
+   "zones": [
+    "food"
+   ],
+   "embed_url": "https://www.youtube.com/embed/FTHM10PUSyY?rel=0",
+   "checked": "2026-12-10",
+   "product": "광파오븐 세척"
+  },
+  {
+   "id": "7y1ygsCnqGU",
+   "title": "한 대로 끝내주는 스타일러, 완벽한대 | LG 스타일러 AI 오브제컬렉션 | 패딩 스타일링 편",
+   "channel": "LG전자",
+   "duration_sec": 16,
+   "product_category": "생활",
+   "zones": [
+    "travel",
+    "memory",
+    "culture"
+   ],
+   "embed_url": "https://www.youtube.com/embed/7y1ygsCnqGU?rel=0",
+   "checked": "2026-12-10",
+   "product": "스타일러"
+  },
+  {
+   "id": "5x3JM_ay_Rc",
+   "title": "한 대로 끝내주는 스타일러, 완벽한대 | LG 스타일러 AI 오브제컬렉션 | 탈취 편",
+   "channel": "LG전자",
+   "duration_sec": 21,
+   "product_category": "생활",
+   "zones": [
+    "travel",
+    "memory",
+    "culture"
+   ],
+   "embed_url": "https://www.youtube.com/embed/5x3JM_ay_Rc?rel=0",
+   "checked": "2026-12-10",
+   "product": "스타일러"
+  },
+  {
+   "id": "uN25jtVLj3g",
+   "title": "한 대로 끝내주는 스타일러, 완벽한대 | LG 스타일러 AI 오브제컬렉션 | 살균 편",
+   "channel": "LG전자",
+   "duration_sec": 21,
+   "product_category": "생활",
+   "zones": [
+    "travel",
+    "memory",
+    "culture"
+   ],
+   "embed_url": "https://www.youtube.com/embed/uN25jtVLj3g?rel=0",
+   "checked": "2026-12-10",
+   "product": "스타일러"
+  },
+  {
+   "id": "V5fqUbS0mt4",
+   "title": "한 대로 끝내주는 스타일러, 완벽한대 | LG 스타일러 AI 오브제컬렉션 | 빌트인 고압 스티머 편",
+   "channel": "LG전자",
+   "duration_sec": 21,
+   "product_category": "생활",
+   "zones": [
+    "travel",
+    "memory",
+    "culture"
+   ],
+   "embed_url": "https://www.youtube.com/embed/V5fqUbS0mt4?rel=0",
+   "checked": "2026-12-10",
+   "product": "스타일러"
+  },
+  {
+   "id": "Bto4yWWeP2g",
+   "title": "AI로 제대로 돌아가는 세탁건조 - 대용량세탁건조 편ㅣ LG트롬 AI 워시콤보",
+   "channel": "LG전자",
+   "duration_sec": 46,
+   "product_category": "생활",
+   "zones": [
+    "travel",
+    "memory",
+    "culture"
+   ],
+   "embed_url": "https://www.youtube.com/embed/Bto4yWWeP2g?rel=0",
+   "checked": "2026-12-10",
+   "product": "워시콤보"
+  },
+  {
+   "id": "vSMyixynTPA",
+   "title": "AI로 제대로 돌아가는 세탁건조-AI 세탁건조 편ㅣ  LG트롬 AI 워시콤보",
+   "channel": "LG전자",
+   "duration_sec": 16,
+   "product_category": "생활",
+   "zones": [
+    "travel",
+    "memory",
+    "culture"
+   ],
+   "embed_url": "https://www.youtube.com/embed/vSMyixynTPA?rel=0",
+   "checked": "2026-12-10",
+   "product": "워시콤보"
+  },
+  {
+   "id": "lPLHIiZfKWw",
+   "title": "AI로 제대로 돌아가는 세탁건조-대용량 편ㅣ  LG트롬 AI 워시콤보",
+   "channel": "LG전자",
+   "duration_sec": 16,
+   "product_category": "생활",
+   "zones": [
+    "travel",
+    "memory",
+    "culture"
+   ],
+   "embed_url": "https://www.youtube.com/embed/lPLHIiZfKWw?rel=0",
+   "checked": "2026-12-10",
+   "product": "워시콤보"
+  },
+  {
+   "id": "17j-LZfPmeM",
+   "title": "LG 가전 세척 - 제습기 편",
+   "channel": "LG전자",
+   "duration_sec": 43,
+   "product_category": "생활",
+   "zones": [
+    "travel",
+    "memory",
+    "culture"
+   ],
+   "embed_url": "https://www.youtube.com/embed/17j-LZfPmeM?rel=0",
+   "checked": "2026-12-10",
+   "product": "제습기 세척"
+  },
+  {
+   "id": "7X3IPKeVMgE",
+   "title": "케어해드리지 못하는 부모님껜 구독이득 | LG전자 구독",
+   "channel": "LG전자",
+   "duration_sec": 31,
+   "product_category": "생활",
+   "zones": [
+    "travel",
+    "memory",
+    "culture"
+   ],
+   "embed_url": "https://www.youtube.com/embed/7X3IPKeVMgE?rel=0",
+   "checked": "2026-12-10",
+   "product": "가전 구독"
+  },
+  {
+   "id": "Lye29nJlh1I",
+   "title": "밤에 보던 그 선명함, 한낮에도 그대로 | LG 올레드 evoAI",
+   "channel": "LG전자",
+   "duration_sec": 28,
+   "product_category": "TV",
+   "zones": [
+    "memory",
+    "travel",
+    "culture"
+   ],
+   "embed_url": "https://www.youtube.com/embed/Lye29nJlh1I?rel=0",
+   "checked": "2026-12-10",
+   "product": "올레드 TV"
+  },
+  {
+   "id": "R84hHgjDZnA",
+   "title": "노벨상 기술로 완성한 압도적 공기 청정 (M7 GAS HUNTERS 편 30초) | LG 퓨리케어 AI 공기청정기 M7",
+   "channel": "LG전자",
+   "duration_sec": 31,
+   "product_category": "공기·건강",
+   "zones": [
+    "culture",
+    "memory"
+   ],
+   "embed_url": "https://www.youtube.com/embed/R84hHgjDZnA?rel=0",
+   "checked": "2026-12-10",
+   "product": "공기청정기"
+  },
+  {
+   "id": "PY1nYf0O2Zs",
+   "title": "LG 퓨리케어 AI 공기청정기 M7 출시",
+   "channel": "LG전자",
+   "duration_sec": 33,
+   "product_category": "공기·건강",
+   "zones": [
+    "culture",
+    "memory"
+   ],
+   "embed_url": "https://www.youtube.com/embed/PY1nYf0O2Zs?rel=0",
+   "checked": "2026-12-10",
+   "product": "공기청정기"
+  },
+  {
+   "id": "R9m8Z5hdo4Q",
+   "title": "AI콜드프리로 온도를 넘어 습도까지 완벽한 바람 | LG 휘센AI 오브제컬렉션",
+   "channel": "LG전자",
+   "duration_sec": 31,
+   "product_category": "공기·건강",
+   "zones": [
+    "culture",
+    "memory"
+   ],
+   "embed_url": "https://www.youtube.com/embed/R9m8Z5hdo4Q?rel=0",
+   "checked": "2026-12-10",
+   "product": "에어컨"
+  },
+  {
+   "id": "3O0FRC3sQtU",
+   "title": "AI콜드프리로 온도를 넘어 습도까지 완벽한 바람(수면 편) | LG 휘센AI 오브제컬렉션",
+   "channel": "LG전자",
+   "duration_sec": 17,
+   "product_category": "공기·건강",
+   "zones": [
+    "culture",
+    "memory"
+   ],
+   "embed_url": "https://www.youtube.com/embed/3O0FRC3sQtU?rel=0",
+   "checked": "2026-12-10",
+   "product": "에어컨"
+  },
+  {
+   "id": "LYaq1j7oRHg",
+   "title": "AI콜드프리로 온도를 넘어 습도까지 완벽한 바람(신혼 편) | LG 휘센AI 오브제컬렉션",
+   "channel": "LG전자",
+   "duration_sec": 16,
+   "product_category": "공기·건강",
+   "zones": [
+    "culture",
+    "memory"
+   ],
+   "embed_url": "https://www.youtube.com/embed/LYaq1j7oRHg?rel=0",
+   "checked": "2026-12-10",
+   "product": "에어컨"
+  },
+  {
+   "id": "Xt926imgvxE",
+   "title": "바스룸, 머물고 싶은 프리미엄 (메인편) l LG PuriCare 바스에어시스템",
+   "channel": "LG전자",
+   "duration_sec": 39,
+   "product_category": "공기·건강",
+   "zones": [
+    "culture",
+    "memory"
+   ],
+   "embed_url": "https://www.youtube.com/embed/Xt926imgvxE?rel=0",
+   "checked": "2026-12-10",
+   "product": "욕실 공기 시스템"
+  },
+  {
+   "id": "-1FfAA1fN-4",
+   "title": "머물고 싶은 프리미엄 (온풍편) l LG PuriCare 바스에어시스템",
+   "channel": "LG전자",
+   "duration_sec": 25,
+   "product_category": "공기·건강",
+   "zones": [
+    "culture",
+    "memory"
+   ],
+   "embed_url": "https://www.youtube.com/embed/-1FfAA1fN-4?rel=0",
+   "checked": "2026-12-10",
+   "product": "욕실 공기 시스템"
+  }
+ ]
+}

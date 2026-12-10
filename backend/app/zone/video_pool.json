@@ -1,0 +1,3042 @@
+{
+ "_설명": "ZONE 편성 후보 유튜브 영상 (방송사·기관 공식 채널). checked = 유튜브 oEmbed 로 '있음 + 퍼가기 허용'을 확인한 날. duration_sec = 채널·재생목록 페이지에 표시된 길이. facets = themes.FACETS 의 세부 주제 (제목 규칙으로 붙임). 영상은 저장하지 않고 유튜브 재생기로만 튼다.",
+ "videos": [
+  {
+   "zone": "food",
+   "id": "TyQ9pjMC3tg",
+   "title": "\"며느리 덕에 좋은 경험을 하네\" 웅장한 아파트에 맛있는 산해진미까지! 중국 며느리의 고향에서 새로운 문화를 경험한 시어머니｜다문화 고부열전｜알고e즘",
+   "channel": "EBSCulture (EBS 교양)",
+   "program": "",
+   "facets": [
+    "향토음식"
+   ],
+   "duration_sec": 1208,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/TyQ9pjMC3tg?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=TyQ9pjMC3tg"
+  },
+  {
+   "zone": "food",
+   "id": "XM0ANHhqA3s",
+   "title": "한 그릇 1,200원 태국 가성비 맛집 | 예약하기 어렵다는 핫한 일본 닌자 카페 | 곽튜브 먹방 모음.zip 2편 #곽준빈의세계기사식당 #몰아보기",
+   "channel": "EBS",
+   "program": "세계기사식당",
+   "facets": [
+    "맛집"
+   ],
+   "duration_sec": 1309,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/XM0ANHhqA3s?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=XM0ANHhqA3s"
+  },
+  {
+   "zone": "food",
+   "id": "pUuZiyUEm20",
+   "title": "전 세계에서 오직 3명만 레시피를 알고 있다… 100년 넘게 줄 서는 수도원 옆 에그타르트 | KBS 걸어서 세계 속으로 20260326 방송",
+   "channel": "KBS 다큐",
+   "program": "걸어서 세계속으로",
+   "facets": [
+    "집밥"
+   ],
+   "duration_sec": 1219,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/pUuZiyUEm20?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=pUuZiyUEm20"
+  },
+  {
+   "zone": "food",
+   "id": "36aWTvsVopY",
+   "title": "넓고 긴 파초잎에 돼지고기를 감싸 솥에 삶았더니... | KBS 한국인의 밥상 20261203 방송",
+   "channel": "KBS 다큐",
+   "program": "한국인의 밥상",
+   "facets": [
+    "향토음식"
+   ],
+   "duration_sec": 2921,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/36aWTvsVopY?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=36aWTvsVopY"
+  },
+  {
+   "zone": "food",
+   "id": "TNPy-mBzfw4",
+   "title": "부산에 일정이 있는 부부. 일정을 마친 뒤 만날 아들, 딸을 위해 미애 씨는 직접 김치를 담그며 엄마의 솜씨를 발휘한다. [인간극장] KBS 261204 방송",
+   "channel": "KBS 교양",
+   "program": "",
+   "facets": [
+    "집밥"
+   ],
+   "duration_sec": 1465,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/TNPy-mBzfw4?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=TNPy-mBzfw4"
+  },
+  {
+   "zone": "food",
+   "id": "yYqhxtSKNL4",
+   "title": "씹고 뜯고 맛보고 즐기고🎶 해산물이 들어간 이색 갈비찜부터 화끈한 매운 갈비찜까지! 갈비찜 모음집🍖 Korean Food｜KBS 방송",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "맛집"
+   ],
+   "duration_sec": 1803,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/yYqhxtSKNL4?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=yYqhxtSKNL4"
+  },
+  {
+   "zone": "food",
+   "id": "lTHd8ytg5mU",
+   "title": "남녀노소 누구나 사랑하는~~짜장면~~",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "맛집"
+   ],
+   "duration_sec": 3197,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/lTHd8ytg5mU?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=lTHd8ytg5mU"
+  },
+  {
+   "zone": "food",
+   "id": "zXACjJqYiWQ",
+   "title": "송이장아찌를 아시나요? 버섯요리의 끝판왕! 버섯밥상 | KBS 211028 방송",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "향토음식"
+   ],
+   "duration_sec": 2850,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/zXACjJqYiWQ?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=zXACjJqYiWQ"
+  },
+  {
+   "zone": "food",
+   "id": "nNNMsmnSPQE",
+   "title": "가격, 맛 모두 잡은 '3천 원' 맛집만 모았다🍜 짜장면 모음 zip | KBS 방송",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "맛집"
+   ],
+   "duration_sec": 3370,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/nNNMsmnSPQE?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=nNNMsmnSPQE"
+  },
+  {
+   "zone": "food",
+   "id": "YTO4VEjHdyE",
+   "title": "반찬 고민 끝! 편스토랑 김재중X남보라X김용빈이 공개한★초특급 밥도둑 레시피★ | KBS 방송",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "집밥"
+   ],
+   "duration_sec": 1207,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/YTO4VEjHdyE?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=YTO4VEjHdyE"
+  },
+  {
+   "zone": "food",
+   "id": "zrWZGmo6HkM",
+   "title": "산에는 누리대, 바다에는 제철 부새우와 오징어... 초여름 강릉·동해의 맛 | KBS 250605 방송",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "향토음식"
+   ],
+   "duration_sec": 1218,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/zrWZGmo6HkM?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=zrWZGmo6HkM"
+  },
+  {
+   "zone": "food",
+   "id": "sQUjpIjL1Oo",
+   "title": "40년 전통 노포부터 핫🔥한 맛집까지! 얼큰하고 뜨끈~하게🔥🔥 속풀어줄 짬뽕 요리 모음! | KBS 240228 방송",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "맛집"
+   ],
+   "duration_sec": 3997,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/sQUjpIjL1Oo?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=sQUjpIjL1Oo"
+  },
+  {
+   "zone": "food",
+   "id": "cO1CT3YFHzA",
+   "title": "섬진강과 지리산이 어머니의 품처럼 한 아름 감싸 안은 동네 '남원' 한 바퀴｜김영철의 동네 한 바퀴 KBS 20210410",
+   "channel": "한국맛집K",
+   "program": "동네 한 바퀴",
+   "facets": [
+    "향토음식"
+   ],
+   "duration_sec": 3080,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/cO1CT3YFHzA?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=cO1CT3YFHzA"
+  },
+  {
+   "zone": "food",
+   "id": "nL0FbvGmEbk",
+   "title": "경상도 사람들은 봄 제철 음식으로 무엇을 먹을까? 경상도 봄 밥상 모음집 Korean Food｜KBS 방송",
+   "channel": "한국맛집K",
+   "program": "상도",
+   "facets": [
+    "맛집",
+    "향토음식"
+   ],
+   "duration_sec": 4688,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/nL0FbvGmEbk?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=nL0FbvGmEbk"
+  },
+  {
+   "zone": "food",
+   "id": "wmWNfAJ-1e8",
+   "title": "경상도에 가면 꼭 먹어야하는 음식 12탄! Korean Food｜팔도밥상🍚 KBS 20170723",
+   "channel": "한국맛집K",
+   "program": "상도",
+   "facets": [
+    "향토음식"
+   ],
+   "duration_sec": 1704,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/wmWNfAJ-1e8?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=wmWNfAJ-1e8"
+  },
+  {
+   "zone": "food",
+   "id": "T7ybzOCZ9TM",
+   "title": "장마철☔️☔️에 생각나는 막걸리🍶 한 잔! 한국인의 밥상 막걸리 모음집!｜KBS 방송",
+   "channel": "한국맛집K",
+   "program": "한국인의 밥상",
+   "facets": [
+    "맛집",
+    "향토음식"
+   ],
+   "duration_sec": 1855,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/T7ybzOCZ9TM?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=T7ybzOCZ9TM"
+  },
+  {
+   "zone": "food",
+   "id": "vGKEqsypqFc",
+   "title": "(2시간) 배 위에서만 먹을 수 있다는 갈치 활어회부터 갈치 구이 그리고 갈치 젓갈까지! 갈치의 모든 것을 담은 갈치 밥상 모음집 Korean Food｜한국인의밥상🍚 KBS 방송",
+   "channel": "한국맛집K",
+   "program": "한국인의 밥상",
+   "facets": [
+    "향토음식"
+   ],
+   "duration_sec": 6423,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/vGKEqsypqFc?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=vGKEqsypqFc"
+  },
+  {
+   "zone": "food",
+   "id": "JLUucLVpMj4",
+   "title": "화순적벽 아래 잠긴 마을, 돌아갈 수 없는 고향... 그리움을 담아 차려낸 한 끼의 밥상 | KBS 261001 방송",
+   "channel": "한국맛집K",
+   "program": "한국인의 밥상",
+   "facets": [
+    "향토음식"
+   ],
+   "duration_sec": 1539,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/JLUucLVpMj4?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=JLUucLVpMj4"
+  },
+  {
+   "zone": "food",
+   "id": "yk13oaNaQj4",
+   "title": "따뜻한 햇볕에 정성스럽게 말린 보약들 '말린 음식 밥상', 반건조 가자미, 표고버섯, 시래기,  Korean Food｜최불암의 한국인의밥상🍚 KBS 20220113",
+   "channel": "한국맛집K",
+   "program": "한국인의 밥상",
+   "facets": [
+    "향토음식"
+   ],
+   "duration_sec": 2379,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/yk13oaNaQj4?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=yk13oaNaQj4"
+  },
+  {
+   "zone": "food",
+   "id": "pWhKLVE57Y8",
+   "title": "2부🎞️ 17살에 시집와 93세가 되기까지 4대 대가족 밥상을 차리는 할머니의 사랑 #인간극장 | 봄처녀와옥구슬 | KBS 2020.02.17",
+   "channel": "KBS 같이삽시다",
+   "program": "",
+   "facets": [
+    "향토음식"
+   ],
+   "duration_sec": 3740,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/pWhKLVE57Y8?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=pWhKLVE57Y8"
+  },
+  {
+   "zone": "food",
+   "id": "E2jdud4zADc",
+   "title": "캄보디아 친정에서 시어머니를 위해 김치를 담근 며느리, 한입 맛본 어머니의 대답｜다문화 고부 열전｜알고e즘",
+   "channel": "EBSCulture (EBS 교양)",
+   "program": "",
+   "facets": [
+    "집밥"
+   ],
+   "duration_sec": 1956,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/E2jdud4zADc?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=E2jdud4zADc"
+  },
+  {
+   "zone": "food",
+   "id": "x1fS74OcUi8",
+   "title": "아버지 월급날 누런 봉투에 담아 품에 안고 오시던 그 맛 그대로🍗 가마솥 통닭 모음집 Korean Food｜KBS 방송",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "맛집"
+   ],
+   "duration_sec": 2269,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/x1fS74OcUi8?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=x1fS74OcUi8"
+  },
+  {
+   "zone": "food",
+   "id": "AixOf2Vp3ok",
+   "title": "떡볶이는 못참지~#한국맛집K",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "맛집"
+   ],
+   "duration_sec": 2645,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/AixOf2Vp3ok?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=AixOf2Vp3ok"
+  },
+  {
+   "zone": "food",
+   "id": "zS-2gKNJWnI",
+   "title": "밤에 봤다가 밥솥 열어보는 영상;; 입맛 돌아오게 하는 자연 밥상! | KBS 210826 방송",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "향토음식"
+   ],
+   "duration_sec": 2854,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/zS-2gKNJWnI?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=zS-2gKNJWnI"
+  },
+  {
+   "zone": "food",
+   "id": "I0Ald-TBEY8",
+   "title": "🚨공복 주의🚨정호영·양치승도 놀란 역대급 초가성비 서울 맛집 투어 | KBS 260726 방송",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "맛집"
+   ],
+   "duration_sec": 1496,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/I0Ald-TBEY8?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=I0Ald-TBEY8"
+  },
+  {
+   "zone": "food",
+   "id": "y7Ct1GHRKTM",
+   "title": "닭백숙에 당귀만큼 좋은 게 없다?! 당귀백숙부터 마른오징어김치까지... 곰배령의 늦가을 밥상 | KBS 261031 방송",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "향토음식",
+    "집밥"
+   ],
+   "duration_sec": 1251,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/y7Ct1GHRKTM?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=y7Ct1GHRKTM"
+  },
+  {
+   "zone": "food",
+   "id": "mz1Wnv2R0yY",
+   "title": "배로 한 시간 걸리던 곳이 이제는 차로 10분! 1004개의 섬으로 이뤄진 천사의 섬 '신안' 한 바퀴, 우럭, 김, 묵 ｜김영철의 신안 한 바퀴🚶♂️ KBS 20200201",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "향토음식"
+   ],
+   "duration_sec": 2140,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/mz1Wnv2R0yY?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=mz1Wnv2R0yY"
+  },
+  {
+   "zone": "food",
+   "id": "qjoviljkHds",
+   "title": "산속에서 발견한 보물⁉️ 이 맛에 자연에 산다! 숲🌱에서 먹는 자연 밥상! | KBS 240926 방송 #한국인의밥상",
+   "channel": "한국맛집K",
+   "program": "한국인의 밥상",
+   "facets": [
+    "향토음식"
+   ],
+   "duration_sec": 2827,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/qjoviljkHds?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=qjoviljkHds"
+  },
+  {
+   "zone": "food",
+   "id": "xzWhH569tdA",
+   "title": "천 년 넘는 쌈의 문화가 만든 찰떡궁합 '쌈 밥상'🍃, 부추, 머위, 방풍, Korean Food｜최불암의 한국인의밥상🍚 KBS 20170518",
+   "channel": "한국맛집K",
+   "program": "한국인의 밥상",
+   "facets": [
+    "향토음식"
+   ],
+   "duration_sec": 2394,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/xzWhH569tdA?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=xzWhH569tdA"
+  },
+  {
+   "zone": "food",
+   "id": "wefilfrgUWE",
+   "title": "전국 팔도 면 요리를 다 모았다! 🍜팔도면객 모음집 Korean Food｜KBS 방송",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "맛집"
+   ],
+   "duration_sec": 2516,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/wefilfrgUWE?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=wefilfrgUWE"
+  },
+  {
+   "zone": "food",
+   "id": "8AMJkozmjXY",
+   "title": "[생생레전드]시원한 물냉면 vs 매콤 달달한 비빔냉면 #한국맛집k",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "맛집"
+   ],
+   "duration_sec": 3576,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/8AMJkozmjXY?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=8AMJkozmjXY"
+  },
+  {
+   "zone": "food",
+   "id": "yx0_MaxhQcw",
+   "title": "강원도에 가면 꼭 먹어야하는 음식 10탄! Korean Food｜팔도밥상🍚 KBS 20181125",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "향토음식"
+   ],
+   "duration_sec": 1708,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/yx0_MaxhQcw?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=yx0_MaxhQcw"
+  },
+  {
+   "zone": "food",
+   "id": "xF-GvlmQxxk",
+   "title": "'나 혼자'라도 잘 차려 먹는다! 자연 속에서 찾은 1인분의 행복, 혼밥 밥상 | KBS 260822 방송",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "향토음식"
+   ],
+   "duration_sec": 2246,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/xF-GvlmQxxk?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=xF-GvlmQxxk"
+  },
+  {
+   "zone": "food",
+   "id": "P35DoG9LzPg",
+   "title": "\"26년 김장 여기서 끝냅니다\" 전국 김치통이 강원도 평창으로 모인 이유｜새벽 냉수 세척부터 12시간 절임까지 하루 20톤 쏟아지는 배추 수확 현장｜김장 축제｜극한직업｜#골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "",
+   "facets": [
+    "집밥"
+   ],
+   "duration_sec": 1170,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/P35DoG9LzPg?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=P35DoG9LzPg"
+  },
+  {
+   "zone": "food",
+   "id": "q4aBR-fMZow",
+   "title": "주민 중 가장 어린 사람이 60대｜대체 이 말도 안되는 깊은 산골에서 노인밖에 없는 주민들은 뭘 먹고 어떻게 살아갈까?｜세계테마기행｜#골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "세계테마기행",
+   "facets": [
+    "향토음식"
+   ],
+   "duration_sec": 1006,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/q4aBR-fMZow?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=q4aBR-fMZow"
+  },
+  {
+   "zone": "food",
+   "id": "piYLKq0-Nz8",
+   "title": "사업 실패 후 아이들 키우려고 시작한 떡집이 대박. 엄마의 레시피 덕! 매일 새벽 3시에 문 열고 갓 지은 떡 판매하는 소문난 여수의 떡집｜한국기행｜#골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "한국기행",
+   "facets": [
+    "집밥"
+   ],
+   "duration_sec": 897,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/piYLKq0-Nz8?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=piYLKq0-Nz8"
+  },
+  {
+   "zone": "food",
+   "id": "h52J9jYrIg4",
+   "title": "전국에 ‘단 7명’ 뿐인 김치 명인! | 김치 명인의 김치는 어떻게 만들어질까? 황태김치 만드는 과정 | #서장훈의이웃집백만장자",
+   "channel": "EBS",
+   "program": "",
+   "facets": [
+    "집밥"
+   ],
+   "duration_sec": 598,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/h52J9jYrIg4?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=h52J9jYrIg4"
+  },
+  {
+   "zone": "food",
+   "id": "wdNagIa5Xcc",
+   "title": "파리지앵한테 맛집 추천받은 2파리지앵(?) 인생 조개 요리를 맛보다🦪｜#곽준빈의세계기사식당",
+   "channel": "EBS",
+   "program": "세계기사식당",
+   "facets": [
+    "맛집"
+   ],
+   "duration_sec": 547,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/wdNagIa5Xcc?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=wdNagIa5Xcc"
+  },
+  {
+   "zone": "food",
+   "id": "Gx7mh-KifVU",
+   "title": "1년에 김치 3천 포기 담그는 돌냄비 김치찌개... 겨울 월동준비가 따로 없네 | KBS VJ 특공대 20121026 방송",
+   "channel": "KBS 다큐",
+   "program": "",
+   "facets": [
+    "집밥"
+   ],
+   "duration_sec": 965,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/Gx7mh-KifVU?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=Gx7mh-KifVU"
+  },
+  {
+   "zone": "food",
+   "id": "_T-L5bJalBM",
+   "title": "바다 건너 타향까지, 어디든 찾아갔던 최불암의 발걸음 [밥상지기 최불암, 당신을 기억합니다] | KBS 261101 방송",
+   "channel": "KBS 다큐",
+   "program": "",
+   "facets": [
+    "향토음식"
+   ],
+   "duration_sec": 356,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/_T-L5bJalBM?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=_T-L5bJalBM"
+  },
+  {
+   "zone": "food",
+   "id": "rsb5fjg7BpU",
+   "title": "[한국인의 밥상] 정성껏 손님상에 올리던 ‘파초수육’ | KBS 261203 방송",
+   "channel": "KBS 다큐",
+   "program": "한국인의 밥상",
+   "facets": [
+    "향토음식"
+   ],
+   "duration_sec": 483,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/rsb5fjg7BpU?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=rsb5fjg7BpU"
+  },
+  {
+   "zone": "food",
+   "id": "zBml18fW7Yk",
+   "title": "19년 동안 할머니 손에 자란 손녀. 다 자란 손녀는 이젠 할머니를 돌봅니다. 고마운 손녀에게 할머니의 밥상을 배달합니다. [2TV 생생정보] KBS 261203 방송",
+   "channel": "KBS 교양",
+   "program": "",
+   "facets": [
+    "향토음식"
+   ],
+   "duration_sec": 899,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/zBml18fW7Yk?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=zBml18fW7Yk"
+  },
+  {
+   "zone": "food",
+   "id": "sEldtB6VNQA",
+   "title": "말려야 제맛! 가지솥밥부터 시래기메기매운탕까지, 눈먼 엄마와 딸의 애틋한 밥상 | KBS 261121 방송",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "향토음식"
+   ],
+   "duration_sec": 768,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/sEldtB6VNQA?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=sEldtB6VNQA"
+  },
+  {
+   "zone": "food",
+   "id": "z4olte-_Xtc",
+   "title": "✨한국인의 밥상 하이라이트✨ 먹으려고 반차까지 쓴다고?😮😮 이모카세의 위력! 🔥연탄불 음식🔥들 모음zip | KBS 241219 방송",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "맛집"
+   ],
+   "duration_sec": 1181,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/z4olte-_Xtc?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=z4olte-_Xtc"
+  },
+  {
+   "zone": "food",
+   "id": "zpGtkeNWJQo",
+   "title": "[종로구] 30분씩 줄 서던 찐맛집!👍 메밀 100% 이유있는 사장의 고집! 종로 '전복메밀막국수' 맛집 (KBS_20210423)",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "맛집"
+   ],
+   "duration_sec": 840,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/zpGtkeNWJQo?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=zpGtkeNWJQo"
+  },
+  {
+   "zone": "food",
+   "id": "yYh1PihU330",
+   "title": "[4K/ENG] 한국인의오래된밥집#5ㅣ\"원님 잔치때부터 시작된 떡갈비\" 어머니와 사남매가 함께 만드는 114년 전통 담양 수제 떡갈비집",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "맛집",
+    "집밥"
+   ],
+   "duration_sec": 888,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/yYh1PihU330?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=yYh1PihU330"
+  },
+  {
+   "zone": "food",
+   "id": "yh-ASSVmHW0",
+   "title": "동치미도 김치도 아닌 반지?! 민어섞박지까지 맛보는 광주 김치 명인의 전통 밥상 | KBS 261114 방송",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "향토음식",
+    "집밥"
+   ],
+   "duration_sec": 492,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/yh-ASSVmHW0?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=yh-ASSVmHW0"
+  },
+  {
+   "zone": "food",
+   "id": "u1M77DuHAx0",
+   "title": "쌍둥이 엄마 한그루, 선배들 위한 정성 가득 집밥 레시피 공개 | KBS 260121 방송",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "집밥"
+   ],
+   "duration_sec": 340,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/u1M77DuHAx0?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=u1M77DuHAx0"
+  },
+  {
+   "zone": "food",
+   "id": "rgXU1HBOS9w",
+   "title": "아들이 보증하는 데는 다 이유가 있다! 정통파 어머니의 안동찜닭 특급 레시피 | KBS 261001 방송",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "집밥"
+   ],
+   "duration_sec": 640,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/rgXU1HBOS9w?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=rgXU1HBOS9w"
+  },
+  {
+   "zone": "food",
+   "id": "z5Seoi0gsnk",
+   "title": "그냥 깻잎과는 쓰임부터 다르다... 산메기매운탕부터 단풍깻잎김치까지, 인제의 가을 밥상 | KBS 261010 방송",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "향토음식",
+    "집밥"
+   ],
+   "duration_sec": 500,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/z5Seoi0gsnk?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=z5Seoi0gsnk"
+  },
+  {
+   "zone": "food",
+   "id": "0gWZPsUy48g",
+   "title": "빅마마와 함께하는 강원도 양구 맛집~~",
+   "channel": "한국맛집K",
+   "program": "",
+   "facets": [
+    "맛집"
+   ],
+   "duration_sec": 607,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/0gWZPsUy48g?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=0gWZPsUy48g"
+  },
+  {
+   "zone": "food",
+   "id": "xtARfmByAII",
+   "title": "[마장동] 김영철의동네한바퀴🚶‍♀️🚶‍♂️｜ 마장동 시장한바퀴 '돼지껍질 묵, 왕십리 곱창, 오토바이 배달달인' (KBS_20200215)",
+   "channel": "한국맛집K",
+   "program": "동네 한 바퀴",
+   "facets": [
+    "시장"
+   ],
+   "duration_sec": 958,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/xtARfmByAII?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=xtARfmByAII"
+  },
+  {
+   "zone": "food",
+   "id": "86SSxiW3s8g",
+   "title": "경상도 소고기뭇국은 원래 빨갛다?! 50시간 달인 무조청부터 갈치무조림까지, 고랭지 무의 무한 변신 | KBS 261128 방송",
+   "channel": "한국맛집K",
+   "program": "상도",
+   "facets": [
+    "향토음식"
+   ],
+   "duration_sec": 588,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/86SSxiW3s8g?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=86SSxiW3s8g"
+  },
+  {
+   "zone": "travel",
+   "id": "wzFI8GSNxMk",
+   "title": "\"말로만 듣던 한국이 이렇구나..!\" 신기한 풍경과 따뜻한 한국 인심에 반한 네팔 가족 #몰아볼교양",
+   "channel": "EBSCulture (EBS 교양)",
+   "program": "",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 2565,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/wzFI8GSNxMk?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=wzFI8GSNxMk"
+  },
+  {
+   "zone": "travel",
+   "id": "PMG6F2_bB2M",
+   "title": "“간 맞춘 이장님 폭풍 긴장” 마을 할머니 다 모여 국밥 품평회｜진한 국물의 시골 소고기 국밥 잔치｜한국기행｜알고e즘",
+   "channel": "EBSCulture (EBS 교양)",
+   "program": "한국기행",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 1723,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/PMG6F2_bB2M?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=PMG6F2_bB2M"
+  },
+  {
+   "zone": "travel",
+   "id": "5lEvBN-toB0",
+   "title": "전 세계 유일무이 아무나 만들 수 없는 한국만의 과학적 난방 방식 구들을 장인이 3평짜리 이동식 주택으로 만들었더니｜폭설 와도 비가 와도 한겨울에 절절 끓는다｜극한직업｜#골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 1845,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/5lEvBN-toB0?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=5lEvBN-toB0"
+  },
+  {
+   "zone": "travel",
+   "id": "S76kBgBhft0",
+   "title": "파리지앤과 떠나는 프랑스 기행 ㅣ숨은 도시 찾기, 브르타뉴ㅣ프랑스의 알프스! 생제르베, 에비앙ㅣ세봉! 리옹, 보졸레ㅣ낭만 여행의 고전! 파리, 프로방스ㅣ세계테마기행 ㅣ모여라 클립",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "세계테마기행",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 5938,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/S76kBgBhft0?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=S76kBgBhft0"
+  },
+  {
+   "zone": "travel",
+   "id": "eVd4MJgxT_E",
+   "title": "캐고, 건지고, 맛보는 '타이완의 가을'?!ㅣ가을엔 타이완, 맛있는 발견ㅣ세계테마기행ㅣTV로 보는 #골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "세계테마기행",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 6786,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/eVd4MJgxT_E?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=eVd4MJgxT_E"
+  },
+  {
+   "zone": "travel",
+   "id": "y8h5-8jAN6c",
+   "title": "한국이 맞나 싶을정도로 아름다운 설경. 새하얀 눈꽃 세상이 펼쳐지는 설산 기행｜겨울 산의 매력｜한국기행｜#골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "한국기행",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 4461,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/y8h5-8jAN6c?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=y8h5-8jAN6c"
+  },
+  {
+   "zone": "travel",
+   "id": "j_xlFK9cqyA",
+   "title": "서로 만난 것이 가장 큰 행운인 인생 단짝들 ㅣ너는 내 운명?!ㅣ돌고 돌아 잣떡ㅣ내 껌딱지들ㅣ산과 함께ㅣ짝 찾아 지구 반 바퀴ㅣ한국기행 ㅣTV로 보는 골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "한국기행",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 2450,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/j_xlFK9cqyA?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=j_xlFK9cqyA"
+  },
+  {
+   "zone": "travel",
+   "id": "bWTNe6mTOm4",
+   "title": "고운 빛깔로 물든 이 찬란한 가을을 사부작사부작?!ㅣ가을바람따라 사부작사부작ㅣ한국기행ㅣTV로 보는 #골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "한국기행",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 2913,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/bWTNe6mTOm4?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=bWTNe6mTOm4"
+  },
+  {
+   "zone": "travel",
+   "id": "SRL0J0CbN7k",
+   "title": "75세를 70세로 보고 85세를 70세로 본다? 나이를 묻는 대신 태어난 해를 묻는 섬 | KBS 수요기획 20130403 방송",
+   "channel": "KBS 다큐",
+   "program": "",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 2850,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/SRL0J0CbN7k?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=SRL0J0CbN7k"
+  },
+  {
+   "zone": "travel",
+   "id": "lzLEspkVvQo",
+   "title": "앙코르와트보다 300년 먼저 지어졌다? 1000년 동안 땅속에 파묻혀 있던 피라미드 정체 | KBS 걸어서 세계 속으로 20260401 방송",
+   "channel": "KBS 다큐",
+   "program": "걸어서 세계속으로",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 1522,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/lzLEspkVvQo?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=lzLEspkVvQo"
+  },
+  {
+   "zone": "travel",
+   "id": "vs29KGi41rk",
+   "title": "환갑에 웨딩드레스를 처음 입은 미애 씨. 사랑의 도시락 배달도 해보고 남편과 함께 당구도 쳐보며 신혼 생활을 만끽중이다. [인간극장] KBS 261203 방송",
+   "channel": "KBS 교양",
+   "program": "",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 1424,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/vs29KGi41rk?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=vs29KGi41rk"
+  },
+  {
+   "zone": "travel",
+   "id": "280kkdBjQPU",
+   "title": "‘추억의 45년 빈대떡’ 자연인 윤택과 광명전통시장 한 바퀴 & 광명의 랜드마크 ‘광명동굴’ [동네 한 바퀴] | KBS 260725 방송",
+   "channel": "KBS 교양",
+   "program": "동네 한 바퀴",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 1214,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/280kkdBjQPU?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=280kkdBjQPU"
+  },
+  {
+   "zone": "travel",
+   "id": "wSMrpZC6kGA",
+   "title": "크로아티아 두브로브니크 여행 [ 걸어서 세계속으로 36회 풀버전 ] KBS 060812 방송",
+   "channel": "KBS 트래블-걸어서 세계속으로",
+   "program": "걸어서 세계속으로",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 3158,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/wSMrpZC6kGA?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=wSMrpZC6kGA"
+  },
+  {
+   "zone": "travel",
+   "id": "wS6RDF-pnXc",
+   "title": "6월에 가면 인생샷을 찍을 수 있는 나라 '그리스' [4K 걸어서세계속으로] KBS 190608 방송",
+   "channel": "KBS 트래블-걸어서 세계속으로",
+   "program": "걸어서 세계속으로",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 2939,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/wS6RDF-pnXc?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=wS6RDF-pnXc"
+  },
+  {
+   "zone": "travel",
+   "id": "zDtNOjQa2yk",
+   "title": "[✨NEW✨#걸어서세계속으로📺] 유럽 대륙의 중심이자 천 년 넘게 이어온 유구한 역사의 나라 '체코' 여행' Trip to Czech Republic (KBS_20231118)",
+   "channel": "KBS 트래블-걸어서 세계속으로",
+   "program": "걸어서 세계속으로",
+   "facets": [
+    "해외여행",
+    "문화유산"
+   ],
+   "duration_sec": 1402,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/zDtNOjQa2yk?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=zDtNOjQa2yk"
+  },
+  {
+   "zone": "travel",
+   "id": "dOjoksz6eh4",
+   "title": "[옛걸세]라벤더 향기 가득한 홋카이도에 갈까? #KBS여행",
+   "channel": "KBS 트래블-걸어서 세계속으로",
+   "program": "걸어서 세계속으로",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 2679,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/dOjoksz6eh4?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=dOjoksz6eh4"
+  },
+  {
+   "zone": "travel",
+   "id": "zVf_iKeDtE8",
+   "title": "[잠들기 전 떠나는 여행😴] 대자연과 호흡하는 길 '호주 오버랜드 트랙' KBS 방송",
+   "channel": "KBS 트래블-걸어서 세계속으로",
+   "program": "걸어서 세계속으로",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 2938,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/zVf_iKeDtE8?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=zVf_iKeDtE8"
+  },
+  {
+   "zone": "travel",
+   "id": "ecy-jYDdvw8",
+   "title": "[잠들기 전 떠나는 여행😴] 잉카 문명의 꽃이자 남미의 심장 '볼리비아' KBS 방송",
+   "channel": "KBS 트래블-걸어서 세계속으로",
+   "program": "명의",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 2812,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/ecy-jYDdvw8?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=ecy-jYDdvw8"
+  },
+  {
+   "zone": "travel",
+   "id": "j4gSj5RNr3k",
+   "title": "\"시장 점유율 90%가 한국 제품\" 초경량 캠핑 장비에 열광하기 시작한 미국인들에게 입소문 나기 시작하더니 폴대 하나로 세계 1등 ㅎㄷㄷ #몰아볼교양",
+   "channel": "EBSCulture (EBS 교양)",
+   "program": "",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 2504,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/j4gSj5RNr3k?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=j4gSj5RNr3k"
+  },
+  {
+   "zone": "travel",
+   "id": "2N_xYQ9XqHs",
+   "title": "세계 최초 기술로 지어진 인천대교. 요즘에는 잘 모르는 건설과정 다시보기｜수심 30m 암흑 속 잠수사부터 9,000톤 케이슨 해상 운반까지｜극한직업｜#골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 2913,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/2N_xYQ9XqHs?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=2N_xYQ9XqHs"
+  },
+  {
+   "zone": "travel",
+   "id": "Iz_-vaXAPX0",
+   "title": "하루 어획량만 20톤. 수익 1억 원이라는 초대형 양식장의 정체｜필리핀 국민 생선 방우스 양식장 출하 작업｜동네 사람 모두가 고기잡이 품앗이하는 팍다닥리스｜세계테마기행｜#골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "세계테마기행",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 1591,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/Iz_-vaXAPX0?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=Iz_-vaXAPX0"
+  },
+  {
+   "zone": "travel",
+   "id": "wfzRCqol9Uo",
+   "title": "새벽 예불 시작되자 법당 들어와 눈 감고 기도하는 사찰견｜절에서 돼지고기까지 삶는 이유｜컴퓨터 판 돈 대신 말 데려왔다가 동물 26마리 키우게 된 가족｜한국기행｜#골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "한국기행",
+   "facets": [
+    "국내여행",
+    "문화유산"
+   ],
+   "duration_sec": 4550,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/wfzRCqol9Uo?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=wfzRCqol9Uo"
+  },
+  {
+   "zone": "travel",
+   "id": "507fkmgSVT8",
+   "title": "200년 전 조선사람이 세계일주? 어부의 놀라운 이야기 | KBS 20090808 방송",
+   "channel": "KBS 다큐",
+   "program": "",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 3430,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/507fkmgSVT8?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=507fkmgSVT8"
+  },
+  {
+   "zone": "travel",
+   "id": "Lv1uNua49kE",
+   "title": "하얀 얼음이 새까만 빙하로 변했다.. 3,478m 천둥빙하의 비밀 | KBS 걸어서 세계 속으로 20260324 방송",
+   "channel": "KBS 다큐",
+   "program": "걸어서 세계속으로",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 1691,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/Lv1uNua49kE?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=Lv1uNua49kE"
+  },
+  {
+   "zone": "travel",
+   "id": "thyGPp7ITfc",
+   "title": "이탈리아 여행 [걸어서세계속으로 700회 풀버전] KBS 210619 방송",
+   "channel": "KBS 트래블-걸어서 세계속으로",
+   "program": "걸어서 세계속으로",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 2882,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/thyGPp7ITfc?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=thyGPp7ITfc"
+  },
+  {
+   "zone": "travel",
+   "id": "tl9PmzNx9Ac",
+   "title": "[4K 걸어서세계속으로📺] 저렴한 물가, 가까운 거리, 맛있는 음식 '동남아시아' Trip to Southeast Asia KBS 20200718",
+   "channel": "KBS 트래블-걸어서 세계속으로",
+   "program": "걸어서 세계속으로",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 2927,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/tl9PmzNx9Ac?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=tl9PmzNx9Ac"
+  },
+  {
+   "zone": "travel",
+   "id": "ya2tKxkhBc0",
+   "title": "[✨NEW✨걸어서세계속으로📺] 유럽의 가을, 그 색채에 스며들다 '체코, 독일, 포르투갈' 여행 (KBS 20241102)",
+   "channel": "KBS 트래블-걸어서 세계속으로",
+   "program": "걸어서 세계속으로",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 2798,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/ya2tKxkhBc0?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=ya2tKxkhBc0"
+  },
+  {
+   "zone": "travel",
+   "id": "35UXP2BPwek",
+   "title": "[다시갈까]캐도캐도 북해도 또 가볼까? #2배속보기권장 #kbs여행 #나래#국주",
+   "channel": "KBS 트래블-걸어서 세계속으로",
+   "program": "걸어서 세계속으로",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 2394,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/35UXP2BPwek?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=35UXP2BPwek"
+  },
+  {
+   "zone": "travel",
+   "id": "zPNoC9lU3_4",
+   "title": "[잠들기 전 떠나는 여행😴] 가을이면 꼭 가봐야하는 산! 지리산, 천관산 (KBS 방송)",
+   "channel": "KBS 트래블-걸어서 세계속으로",
+   "program": "걸어서 세계속으로",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 3026,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/zPNoC9lU3_4?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=zPNoC9lU3_4"
+  },
+  {
+   "zone": "travel",
+   "id": "hGwMSr94M2s",
+   "title": "“한국은 정말 신기한 곳이에요!” 난생처음 한국에 온 네팔 가족, 공항버스 창밖으로 펼쳐진 풍경에 연신 감탄하는 이유｜아빠 찾아 삼만리｜알고e즘",
+   "channel": "EBSCulture (EBS 교양)",
+   "program": "",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 1305,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/hGwMSr94M2s?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=hGwMSr94M2s"
+  },
+  {
+   "zone": "travel",
+   "id": "tNo8fhiCihQ",
+   "title": "비가오나 눈이오나 그냥 밥이나 준비해 먹는다｜설산에 사는 사람들 모음｜방구석에서 보는 겨울 세상｜한국기행｜#골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "한국기행",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 5292,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/tNo8fhiCihQ?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=tNo8fhiCihQ"
+  },
+  {
+   "zone": "travel",
+   "id": "6h-WlFm_UOk",
+   "title": "해발 2,000m 정상, 피레네산맥의 설산과 협곡을 품은 호수의 정체 | KBS 걸어서 세계 속으로 20260331 방송",
+   "channel": "KBS 다큐",
+   "program": "걸어서 세계속으로",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 1535,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/6h-WlFm_UOk?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=6h-WlFm_UOk"
+  },
+  {
+   "zone": "travel",
+   "id": "klq5lVLjC8E",
+   "title": "네덜란드 여행 [걸어서 세계속으로 20회 풀버전] KBS 060422 방송",
+   "channel": "KBS 트래블-걸어서 세계속으로",
+   "program": "걸어서 세계속으로",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 3219,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/klq5lVLjC8E?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=klq5lVLjC8E"
+  },
+  {
+   "zone": "travel",
+   "id": "fwdbp1gsXLU",
+   "title": "[걸세4K]모래 위에 뜬 미래 도시, 사우디 #kbs여행",
+   "channel": "KBS 트래블-걸어서 세계속으로",
+   "program": "걸어서 세계속으로",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 2837,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/fwdbp1gsXLU?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=fwdbp1gsXLU"
+  },
+  {
+   "zone": "travel",
+   "id": "ucPYWuLsk2w",
+   "title": "작은 섬 살던 며느리가 8년 만에 고향 가서 놀았더니 생긴 일│다문화 고부열 │알고e즘",
+   "channel": "EBSCulture (EBS 교양)",
+   "program": "",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 1035,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/ucPYWuLsk2w?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=ucPYWuLsk2w"
+  },
+  {
+   "zone": "travel",
+   "id": "X7Ds3LByYXg",
+   "title": "“160명쯤 되나~” 박사 학위 너무 흔해 기억도 못 하는 시골 마을, 특산물도 기막혀｜한국기행｜알고e즘",
+   "channel": "EBSCulture (EBS 교양)",
+   "program": "한국기행",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 901,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/X7Ds3LByYXg?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=X7Ds3LByYXg"
+  },
+  {
+   "zone": "travel",
+   "id": "qq0_WWVDcxo",
+   "title": "신도시 한복판인데 장작 패야 겨울을 난다. 바닥난방 대신 벽난로 하나로 사는 콘크리트 집｜조소 작업실 때문에 보일러 깔 수 없었던 동굴집｜김포 단독주택｜건축탐구 집｜#골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 1188,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/qq0_WWVDcxo?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=qq0_WWVDcxo"
+  },
+  {
+   "zone": "travel",
+   "id": "y1OO07XEBks",
+   "title": "연하 남편 만나 한국 시골에 시집 왔다. 러시아 여자 처음 본 시골 할매들 반응｜#골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "한국기행",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 747,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/y1OO07XEBks?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=y1OO07XEBks"
+  },
+  {
+   "zone": "travel",
+   "id": "jZSNqZ2WFrE",
+   "title": "한 마리 20만 원 다금바리 어떻게 알고 6마리씩 주워 담는 노부부. 30년 만에 처음으로 회 썰어 먹었는데｜하루 6마리 대박에 라면에 회까지 선상만찬｜한국기행｜#골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "한국기행",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 574,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/jZSNqZ2WFrE?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=jZSNqZ2WFrE"
+  },
+  {
+   "zone": "travel",
+   "id": "yhCmT2QZBfw",
+   "title": "휘파람이 언어라고요?! | 진짜로 의사소통 가능한지 확인해 봤다 | #세계테마기행",
+   "channel": "EBS",
+   "program": "세계테마기행",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 743,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/yhCmT2QZBfw?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=yhCmT2QZBfw"
+  },
+  {
+   "zone": "travel",
+   "id": "YqJG5qscCE4",
+   "title": "억대 연봉 포기하고 납작복숭아🍑 농사짓는 대기업 출신 농사꾼 | 유럽에서 먹었던 납작복숭아를 한국에서! | #한국기행",
+   "channel": "EBS",
+   "program": "한국기행",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 541,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/YqJG5qscCE4?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=YqJG5qscCE4"
+  },
+  {
+   "zone": "travel",
+   "id": "zvjdKPKiniI",
+   "title": "세계 무대에 선 이건희 컬렉션, 첫 해외 순회전 [특집 다큐 - K 아트 세계에 서다] | KBS 261128 방송",
+   "channel": "KBS 다큐",
+   "program": "",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 366,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/zvjdKPKiniI?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=zvjdKPKiniI"
+  },
+  {
+   "zone": "travel",
+   "id": "w_CSuBUmwYg",
+   "title": "소꿉친구에서 부부로, 봉평 토박이 부부의 메밀간장국수 [동네 한 바퀴] | KBS 261017 방송",
+   "channel": "KBS 교양",
+   "program": "동네 한 바퀴",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 505,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/w_CSuBUmwYg?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=w_CSuBUmwYg"
+  },
+  {
+   "zone": "travel",
+   "id": "wlrXbHU-P6k",
+   "title": "고원의 푸른 심장, 반(Van) [걸어서 세계속으로] | KBS 261205 방송",
+   "channel": "KBS 트래블-걸어서 세계속으로",
+   "program": "걸어서 세계속으로",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 800,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/wlrXbHU-P6k?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=wlrXbHU-P6k"
+  },
+  {
+   "zone": "travel",
+   "id": "zfVc_rbxpt0",
+   "title": "네덜란드 델프트 여행 [ 걸어서 세계속으로 847회 ] KBS 240629 방송",
+   "channel": "KBS 트래블-걸어서 세계속으로",
+   "program": "걸어서 세계속으로",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 749,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/zfVc_rbxpt0?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=zfVc_rbxpt0"
+  },
+  {
+   "zone": "travel",
+   "id": "OquXbaEDI9g",
+   "title": "[2009년] 시골 완행버스에서 만난 우리 어머니, 아버지 인생 이야기｜한국기행｜알고e즘",
+   "channel": "EBSCulture (EBS 교양)",
+   "program": "한국기행",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 934,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/OquXbaEDI9g?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=OquXbaEDI9g"
+  },
+  {
+   "zone": "travel",
+   "id": "AKcPILz5JY0",
+   "title": "도시에 살던 부모님이 평범한 시골집을 떠나지 못하는 이유｜평범해 보여도 부모님을 위해 영혼을 갈아 지은 하나뿐인 집｜건축탐구 집｜#골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 1101,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/AKcPILz5JY0?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=AKcPILz5JY0"
+  },
+  {
+   "zone": "travel",
+   "id": "xwnPonIPWwg",
+   "title": "걸어온 길이 험난했다던 여든 어머니를 이번엔 아들이 업었다. 업고 들어선 엄마의 길｜서울에 가로수길이 있다면 곡성엔 엄마의 길｜한국기행｜#골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "한국기행",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 929,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/xwnPonIPWwg?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=xwnPonIPWwg"
+  },
+  {
+   "zone": "travel",
+   "id": "bhIfhBOFyaY",
+   "title": "서울에서도 못 먹어본 사람이 태반. 한강에서 1년 내내 잡히는데 한겨울이 가장 맛있다는 가성비 횟감｜29년 차 한강 어부가 먹고 사는 법｜추운 겨울 제철 숭어｜한국기행｜#골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "한국기행",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 887,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/bhIfhBOFyaY?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=bhIfhBOFyaY"
+  },
+  {
+   "zone": "travel",
+   "id": "vaiUenZp8nU",
+   "title": "한 올 한 올, 60년 세월을 엮어온 홍성댕댕이장 부부 [동네 한 바퀴] | KBS 261205 방송",
+   "channel": "KBS 교양",
+   "program": "동네 한 바퀴",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 629,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/vaiUenZp8nU?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=vaiUenZp8nU"
+  },
+  {
+   "zone": "travel",
+   "id": "uj4vTSnynL4",
+   "title": "순천 조계산 트레킹 [트레킹노트 세상을 걷다 399회] KBS 260103 방송",
+   "channel": "KBS 트래블-걸어서 세계속으로",
+   "program": "걸어서 세계속으로",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 889,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/uj4vTSnynL4?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=uj4vTSnynL4"
+  },
+  {
+   "zone": "travel",
+   "id": "eDVh4Mky1IE",
+   "title": "요르단 여행 [ 걸어서 세계속으로 885회 ] KBS 250426 방송",
+   "channel": "KBS 트래블-걸어서 세계속으로",
+   "program": "걸어서 세계속으로",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 879,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/eDVh4Mky1IE?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=eDVh4Mky1IE"
+  },
+  {
+   "zone": "travel",
+   "id": "GVoF70iBewg",
+   "title": "\"잘 안 보여 주는 건데 직접 판 비밀 동굴 보여줄게요.\" 꿈꾸던 시골 로망 그대로 보내는 일상｜한국기행｜알고e즘",
+   "channel": "EBSCulture (EBS 교양)",
+   "program": "한국기행",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 928,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/GVoF70iBewg?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=GVoF70iBewg"
+  },
+  {
+   "zone": "travel",
+   "id": "xUrq94vXDKM",
+   "title": "일본에서도 찾아온다. 아는 사람만 안다는 55년 전통의 수제 맷돌 두유｜전라도 숨은 맛집｜한국기행｜#골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "한국기행",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 937,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/xUrq94vXDKM?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=xUrq94vXDKM"
+  },
+  {
+   "zone": "travel",
+   "id": "vMkyK4nE0wI",
+   "title": "뜨개질 고수의 원조, 80년 경력의 뜨개질 장인 이정자 씨 [동네 한 바퀴] | KBS 260328 방송",
+   "channel": "KBS 교양",
+   "program": "동네 한 바퀴",
+   "facets": [
+    "국내여행"
+   ],
+   "duration_sec": 538,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/vMkyK4nE0wI?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=vMkyK4nE0wI"
+  },
+  {
+   "zone": "travel",
+   "id": "rMgqCkNz4pc",
+   "title": "사이판 휴양지 여행 [ 걸어서 세계속으로 899회 ] KBS 250809 방송",
+   "channel": "KBS 트래블-걸어서 세계속으로",
+   "program": "걸어서 세계속으로",
+   "facets": [
+    "해외여행"
+   ],
+   "duration_sec": 851,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/rMgqCkNz4pc?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=rMgqCkNz4pc"
+  },
+  {
+   "zone": "memory",
+   "id": "7u3B7Qx3iLA",
+   "title": "ㄱ1억ㄴrㄴi...?☃️겨울을 따뜻하게 만들어준 겨울 음악 무대 모음.zip #겨울노래 KBS 레전드 무대 모음🎶#kpop #겨울 #플리ㅣKBS 방송 [레전드 무대 모음]",
+   "channel": "KBS 레전드 케이팝",
+   "program": "",
+   "facets": [
+    "옛가요"
+   ],
+   "duration_sec": 2495,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/7u3B7Qx3iLA?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=7u3B7Qx3iLA"
+  },
+  {
+   "zone": "memory",
+   "id": "ulIpI5wPJC0",
+   "title": "[#서울의달/Moon of the Seoul] 70~72회 몰아보기 | 두 여자에게 고백하는 한석규와 중대한 결심을 내린 채시라, 이들의 운명은? MBC940904방송",
+   "channel": "옛드",
+   "program": "",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 4482,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/ulIpI5wPJC0?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=ulIpI5wPJC0"
+  },
+  {
+   "zone": "memory",
+   "id": "tdVuqSYPllU",
+   "title": "[#대장금] 49-52회 |오랜 인연이었던 장금이와 중종? 장금이를 향한 민정호와 중종의 대결? #Jewel in the palace MBC040308방송",
+   "channel": "옛드",
+   "program": "대장금",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 8614,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/tdVuqSYPllU?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=tdVuqSYPllU"
+  },
+  {
+   "zone": "memory",
+   "id": "xca-7BlBFJM",
+   "title": "[#상도] 25~27회 | 사극 원톱 이병훈 감독의 숨겨진 수작 «상도» 25~27회 몰아보기 MBC020107방송",
+   "channel": "옛드",
+   "program": "상도",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 7198,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/xca-7BlBFJM?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=xca-7BlBFJM"
+  },
+  {
+   "zone": "memory",
+   "id": "vicgKXprwAg",
+   "title": "[#영웅시대] 1~2회 몰아보기 | 영웅 서사의 시작, 궂은 일도 마다않던 소년이 세기그룹 회장 최불암이 되기까지 MBC040705방송",
+   "channel": "옛드",
+   "program": "영웅시대",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 3482,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/vicgKXprwAg?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=vicgKXprwAg"
+  },
+  {
+   "zone": "memory",
+   "id": "zVr4qG2vq7U",
+   "title": "[#육남매] 97화 l 말순이는 친구의 생일잔치가 부러운데... MBC991126방송",
+   "channel": "옛드",
+   "program": "육남매",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 1744,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/zVr4qG2vq7U?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=zVr4qG2vq7U"
+  },
+  {
+   "zone": "memory",
+   "id": "zd9grIvSx4Q",
+   "title": "[#전원일기] 90분 몰아보기 | 예의 없는 요즘 애들 혼낸 김 회장, 집까지 찾아온 무리가 보상금을 요구하는데... MBC19871006방송 l 340~342회",
+   "channel": "옛드",
+   "program": "전원일기",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 4109,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/zd9grIvSx4Q?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=zd9grIvSx4Q"
+  },
+  {
+   "zone": "memory",
+   "id": "vuoaz3IQiJY",
+   "title": "[#전원일기] 90분 몰아보기 | 의사가 된 중학교 동창을 만나 괜히 설레는 복길 엄마 MBC19861202방송 l 298~300회",
+   "channel": "옛드",
+   "program": "전원일기",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 4391,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/vuoaz3IQiJY?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=vuoaz3IQiJY"
+  },
+  {
+   "zone": "memory",
+   "id": "zpF1lMXLVNE",
+   "title": "[#허준]46-48회 | 허준의 외면..? 사신의 수청을 들게 된 예진 자진을 시도하다?!#TheLegendary Doctor Hur Jun🔥MBC000425방송",
+   "channel": "옛드",
+   "program": "허준",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 3376,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/zpF1lMXLVNE?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=zpF1lMXLVNE"
+  },
+  {
+   "zone": "memory",
+   "id": "_CbnnNzkMUs",
+   "title": "[스페셜] 그 시절 우리가 사랑했던 2000년대 감성 발라드 모음집 #빈칸채우기",
+   "channel": "MBN MUSIC",
+   "program": "",
+   "facets": [
+    "옛이야기"
+   ],
+   "duration_sec": 1238,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/_CbnnNzkMUs?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=_CbnnNzkMUs"
+  },
+  {
+   "zone": "memory",
+   "id": "nhQx_4P8_Xw",
+   "title": "20년 만에 만나는 잊지 못한 첫사랑. 그때 못 한 고백을 오늘 하고 싶습니다. #사랑을싣고 | 심현섭 | KBS 2006.08.01",
+   "channel": "KBS 같이삽시다",
+   "program": "",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 1421,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/nhQx_4P8_Xw?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=nhQx_4P8_Xw"
+  },
+  {
+   "zone": "memory",
+   "id": "pKysfNjNHLU",
+   "title": "12월에 장마가 웬 말이더냐!? 축축한 겨울비 감성 노래 모음 [MZ담당자 몰래 부장Pick] |  KBS 방송",
+   "channel": "Again 가요톱10 : KBS KPOP Classic",
+   "program": "",
+   "facets": [
+    "옛가요"
+   ],
+   "duration_sec": 1536,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/pKysfNjNHLU?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=pKysfNjNHLU"
+  },
+  {
+   "zone": "memory",
+   "id": "zLhLgqRMw-w",
+   "title": "[#LizaPick] 가을감성 TOP10 (완곡 ver.) 🍁| Autumn-Inspired K-Pop Songs TOP10 | KBS 방송",
+   "channel": "Again 가요톱10 : KBS KPOP Classic",
+   "program": "가요톱10",
+   "facets": [
+    "옛가요"
+   ],
+   "duration_sec": 2146,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/zLhLgqRMw-w?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=zLhLgqRMw-w"
+  },
+  {
+   "zone": "memory",
+   "id": "r0KUJrFZLjg",
+   "title": "[사극픽][태조왕건 모음.Zip] [Ep47] 혁명을 하기로 한 신검 | KBS 방송",
+   "channel": "KBS Drama Classic",
+   "program": "태조 왕건",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 1886,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/r0KUJrFZLjg?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=r0KUJrFZLjg"
+  },
+  {
+   "zone": "memory",
+   "id": "zUD86nieMlk",
+   "title": "[베스트무대💎] 유난히 긴장하는 후배들(!) 선배 장윤정 노래 완벽 소화한 커버 무대 모음 #트롯라디오 #TVCHOSUNMUSIC (TV CHOSUN 260417 방송 외)",
+   "channel": "TVCHOSUN MUSIC",
+   "program": "",
+   "facets": [
+    "옛가요",
+    "트로트"
+   ],
+   "duration_sec": 1949,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/zUD86nieMlk?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=zUD86nieMlk"
+  },
+  {
+   "zone": "memory",
+   "id": "4PftsqAQxJk",
+   "title": "[베스트무대💎] 금금에서 100점 받으려면 이 정도는 불러야죠🏆 미스터트롯3 TOP7 만점 모음🔥 #트롯라디오 #TVCHOSUNMUSIC (TV CHOSUN 260508 방송 외)",
+   "channel": "TVCHOSUN MUSIC",
+   "program": "미스터트롯",
+   "facets": [
+    "트로트"
+   ],
+   "duration_sec": 1345,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/4PftsqAQxJk?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=4PftsqAQxJk"
+  },
+  {
+   "zone": "memory",
+   "id": "SITjnU95VT8",
+   "title": "[베스트무대💎] 결방 아쉬우신 분🙋‍♀️ 그래서 준비했어요📢 '미스트롯 포유' 최신 무대.zip #트롯라디오 #TVCHOSUNMUSIC (TV CHOSUN 261119 방송 외)",
+   "channel": "TVCHOSUN MUSIC",
+   "program": "미스트롯",
+   "facets": [
+    "트로트"
+   ],
+   "duration_sec": 1858,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/SITjnU95VT8?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=SITjnU95VT8"
+  },
+  {
+   "zone": "memory",
+   "id": "tyLL7Bwn4-M",
+   "title": "[#서울의달/Moon of the Seoul] 34~36회 몰아보기 | 정체를 들킨 한석규, 최민식은 갈 곳 없는 김원희를 도와주게 되는데... MBC940501방송",
+   "channel": "옛드",
+   "program": "",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 4498,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/tyLL7Bwn4-M?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=tyLL7Bwn4-M"
+  },
+  {
+   "zone": "memory",
+   "id": "_Kli2Kx8UQ8",
+   "title": "[#대장금/Jewel in the palace] 29-32회 | 장금이에게 생긴 또 다른 스승님들?! 인복 터지는 장금이의 새로운 도전은 의녀 시험?! MBC031222방송",
+   "channel": "옛드",
+   "program": "대장금",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 8887,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/_Kli2Kx8UQ8?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=_Kli2Kx8UQ8"
+  },
+  {
+   "zone": "memory",
+   "id": "vE1qQbPr1yQ",
+   "title": "[#상도] 22~24회 | \"우리 만상이 망했다는 겁니까?\" 사극 원톱 이병훈 감독의 숨겨진 수작 «상도» 22~24회 몰아보기 MBC011225방송",
+   "channel": "옛드",
+   "program": "상도",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 6759,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/vE1qQbPr1yQ?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=vE1qQbPr1yQ"
+  },
+  {
+   "zone": "memory",
+   "id": "oy1V--2Mf2w",
+   "title": "[#영웅시대] 17~18회 몰아보기 | 징용을 피해 광산 운송업을 맡게 된 차인표와 그들을 막는 또 다른 세력 MBC040830방송",
+   "channel": "옛드",
+   "program": "영웅시대",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 3386,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/oy1V--2Mf2w?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=oy1V--2Mf2w"
+  },
+  {
+   "zone": "memory",
+   "id": "tVn0FDwHlgo",
+   "title": "[#육남매] 94화 l 숙희는 분이에게 오빠와 헤어지라고 부탁하는데... MBC991105방송",
+   "channel": "옛드",
+   "program": "육남매",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 1772,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/tVn0FDwHlgo?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=tVn0FDwHlgo"
+  },
+  {
+   "zone": "memory",
+   "id": "wa4fpf5MJSs",
+   "title": "[#전원일기] 435화ㅣ아직도 품안 MBC 19890926 방송",
+   "channel": "옛드",
+   "program": "전원일기",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 1504,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/wa4fpf5MJSs?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=wa4fpf5MJSs"
+  },
+  {
+   "zone": "memory",
+   "id": "vumE5q7T_9s",
+   "title": "[#전원일기] 90분 몰아보기 | 편찮은 아버지 김회장을 보고 아내와 약속한 처가에 가기를 망설이는 용진 MBC19860826방송 l 286~288회",
+   "channel": "옛드",
+   "program": "전원일기",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 4373,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/vumE5q7T_9s?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=vumE5q7T_9s"
+  },
+  {
+   "zone": "memory",
+   "id": "zWiPkd7ELA0",
+   "title": "[#허준]28-30회 | 자진한 유의태 내 몸을 해부해서 그리거라..마지막 유언! #TheLegendary Doctor Hur Jun🔥MBC000222방송",
+   "channel": "옛드",
+   "program": "허준",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 3383,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/zWiPkd7ELA0?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=zWiPkd7ELA0"
+  },
+  {
+   "zone": "memory",
+   "id": "MqWKq1Lm1_A",
+   "title": "[전국노래자랑] 연륜이 묻어나는 72세 할아버지의 인생 노래 한 곡..🎶👴🏻 | 경남진해시 | KBS 1998.04.12",
+   "channel": "KBS 같이삽시다",
+   "program": "",
+   "facets": [
+    "옛가요"
+   ],
+   "duration_sec": 3504,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/MqWKq1Lm1_A?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=MqWKq1Lm1_A"
+  },
+  {
+   "zone": "memory",
+   "id": "ZEr00BdFlkY",
+   "title": "[#again_playlist] 한 장 남은 달력에 괜히 마음이 두근대🧶 연말의 시작을 설레게 하는 노래 모음🧣💕 | KBS 방송",
+   "channel": "Again 가요톱10 : KBS KPOP Classic",
+   "program": "",
+   "facets": [
+    "옛가요"
+   ],
+   "duration_sec": 5849,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/ZEr00BdFlkY?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=ZEr00BdFlkY"
+  },
+  {
+   "zone": "memory",
+   "id": "TCwl7DNtBq4",
+   "title": "[#LizaPick] 우리 삼촌 소개팅 성공기원🙏 #성공보장곡_TOP11 | When you go on a blind date | KBS 방송",
+   "channel": "Again 가요톱10 : KBS KPOP Classic",
+   "program": "가요톱10",
+   "facets": [
+    "옛가요"
+   ],
+   "duration_sec": 2916,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/TCwl7DNtBq4?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=TCwl7DNtBq4"
+  },
+  {
+   "zone": "memory",
+   "id": "oZktGqcHUQg",
+   "title": "[사극픽][태조왕건 모음.Zip] [Ep36] 왕건의 황후로 책봉된 오씨 | KBS 방송",
+   "channel": "KBS Drama Classic",
+   "program": "태조 왕건",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 1886,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/oZktGqcHUQg?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=oZktGqcHUQg"
+  },
+  {
+   "zone": "memory",
+   "id": "r9S1o9U44HQ",
+   "title": "[#트롯키친달리는디너쇼] 공주님 찾는 안성훈🤴 누나들 심장 저격하는 진해성💖 8회 무대.zip📂 #TVCHOSUNMUSIC (TV CHOSUN 261129 방송)",
+   "channel": "TVCHOSUN MUSIC",
+   "program": "",
+   "facets": [
+    "트로트"
+   ],
+   "duration_sec": 1382,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/r9S1o9U44HQ?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=r9S1o9U44HQ"
+  },
+  {
+   "zone": "memory",
+   "id": "s5IAqk46Rto",
+   "title": "[#서울의달/Moon of the Seoul] 7~9회 몰아보기 | 최민식은 결혼정보회사에 가입하고 한석규는 제비 기술을 전수받는데... MBC940129방송",
+   "channel": "옛드",
+   "program": "",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 4185,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/s5IAqk46Rto?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=s5IAqk46Rto"
+  },
+  {
+   "zone": "memory",
+   "id": "_BxrdQDv_iU",
+   "title": "[#대장금] 53-54(최종회) | 민정호와 딸과 함께 다시 궁으로 돌아가는 장금! 대장금 그 이야기의 끝은?#Jewel in the palace🔥 MBC040322방송",
+   "channel": "옛드",
+   "program": "대장금",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 5008,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/_BxrdQDv_iU?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=_BxrdQDv_iU"
+  },
+  {
+   "zone": "memory",
+   "id": "tJ2aIcJRxLY",
+   "title": "[#상도] 16~18회 | ‘호랑이를 잡으려’ 송방 정보석과 만상 이재룡의 본격적인 싸움!  사극 원톱 이병훈 감독의 수작 «상도» 16~18회 몰아보기 MBC011204방송",
+   "channel": "옛드",
+   "program": "상도",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 6759,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/tJ2aIcJRxLY?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=tJ2aIcJRxLY"
+  },
+  {
+   "zone": "memory",
+   "id": "TQXgGV_IsTw",
+   "title": "[#영웅시대] 21~22회 몰아보기 | 새롭게 시작하는 차인표의 자동차 공장과 하루 아침에 강영감을 잃게 된 두 사람 MBC040913방송",
+   "channel": "옛드",
+   "program": "영웅시대",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 3102,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/TQXgGV_IsTw?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=TQXgGV_IsTw"
+  },
+  {
+   "zone": "memory",
+   "id": "yiySS2Xd8hc",
+   "title": "마이진 - 흔들린 우정 [불후의 명곡2 전설을 노래하다/Immortal Songs 2] | KBS 261205 방송",
+   "channel": "KBS 레전드 케이팝",
+   "program": "",
+   "facets": [
+    "옛가요"
+   ],
+   "duration_sec": 277,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/yiySS2Xd8hc?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=yiySS2Xd8hc"
+  },
+  {
+   "zone": "memory",
+   "id": "wM0hl_Ou3OI",
+   "title": "서유석 - 가는 세월(서유석) [가요무대/Music Stage] | KBS 261123 방송",
+   "channel": "KBS 레전드 케이팝",
+   "program": "가요무대",
+   "facets": [
+    "옛가요",
+    "트로트"
+   ],
+   "duration_sec": 254,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/wM0hl_Ou3OI?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=wM0hl_Ou3OI"
+  },
+  {
+   "zone": "memory",
+   "id": "zlkaFnEbnt0",
+   "title": "김연자 + 뉴위즈덤하모니 - 어머니의 계절 [열린 음악회/Open Concert] | KBS 261122 방송",
+   "channel": "KBS 레전드 케이팝",
+   "program": "열린음악회",
+   "facets": [
+    "옛가요"
+   ],
+   "duration_sec": 280,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/zlkaFnEbnt0?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=zlkaFnEbnt0"
+  },
+  {
+   "zone": "memory",
+   "id": "nkHo4BjZSuY",
+   "title": "[#전원일기] 423화ㅣ고향 사람 MBC 19890704 방송",
+   "channel": "옛드",
+   "program": "전원일기",
+   "facets": [
+    "옛드라마"
+   ],
+   "duration_sec": 1144,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/nkHo4BjZSuY?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=nkHo4BjZSuY"
+  },
+  {
+   "zone": "memory",
+   "id": "a081gkIrvSc",
+   "title": "트롯 가수들의 자존심 대결! 불꽃 튀는 전주 퀴즈🔥 | 사내라면 22화",
+   "channel": "MBN MUSIC",
+   "program": "",
+   "facets": [
+    "트로트"
+   ],
+   "duration_sec": 1049,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/a081gkIrvSc?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=a081gkIrvSc"
+  },
+  {
+   "zone": "memory",
+   "id": "2rXNlFGV4Aw",
+   "title": "이선희(Lee Sunhee) - 아! 옛날이여 x 갈등 [윤도현의 러브레터] | KBS 20060526 방송",
+   "channel": "Again 가요톱10 : KBS KPOP Classic",
+   "program": "",
+   "facets": [
+    "옛이야기"
+   ],
+   "duration_sec": 303,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/2rXNlFGV4Aw?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=2rXNlFGV4Aw"
+  },
+  {
+   "zone": "memory",
+   "id": "za5r_EzZBoQ",
+   "title": "김태화(Kim Taihwa) - 안녕 [꿈의 콘서트] | KBS 19940201 방송",
+   "channel": "Again 가요톱10 : KBS KPOP Classic",
+   "program": "",
+   "facets": [
+    "옛가요"
+   ],
+   "duration_sec": 276,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/za5r_EzZBoQ?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=za5r_EzZBoQ"
+  },
+  {
+   "zone": "memory",
+   "id": "yidSEhI9czc",
+   "title": "동물원(Zoo) - 시청 앞 지하철 역에서 [노영심의 작은 음악회] | KBS 19920815 방송",
+   "channel": "Again 가요톱10 : KBS KPOP Classic",
+   "program": "",
+   "facets": [
+    "옛가요"
+   ],
+   "duration_sec": 285,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/yidSEhI9czc?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=yidSEhI9czc"
+  },
+  {
+   "zone": "memory",
+   "id": "yjcJA80jpGg",
+   "title": "양파 - '애송이의 사랑' | Yangpa - 'Young Love' 【가요톱10 골든컵 970416】",
+   "channel": "Again 가요톱10 : KBS KPOP Classic",
+   "program": "가요톱10",
+   "facets": [
+    "옛가요"
+   ],
+   "duration_sec": 262,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/yjcJA80jpGg?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=yjcJA80jpGg"
+  },
+  {
+   "zone": "memory",
+   "id": "8F0P_XtqLBA",
+   "title": "최백호(Choi Baekho) - 9월의 노래 [콘서트7080] | KBS 2009.09.20 방송",
+   "channel": "Again 가요톱10 : KBS KPOP Classic",
+   "program": "콘서트7080",
+   "facets": [
+    "옛가요"
+   ],
+   "duration_sec": 273,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/8F0P_XtqLBA?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=8F0P_XtqLBA"
+  },
+  {
+   "zone": "memory",
+   "id": "zDnHDXrkCYc",
+   "title": "임지훈 - '고엽' [콘서트7080, 2005] |  Lim Ji Hoon",
+   "channel": "Again 가요톱10 : KBS KPOP Classic",
+   "program": "콘서트7080",
+   "facets": [
+    "옛가요"
+   ],
+   "duration_sec": 285,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/zDnHDXrkCYc?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=zDnHDXrkCYc"
+  },
+  {
+   "zone": "memory",
+   "id": "u1Pw5Bo261E",
+   "title": "[장르가 몇 개?🎭] 뮤지컬 넘버까지 소화하면 어떡해😱 다시 봐도 놀라운 그 시절 정동원 #트롯라디오 #TVCHOSUNMUSIC (TV CHOSUN 210108 방송 외)",
+   "channel": "TVCHOSUN MUSIC",
+   "program": "",
+   "facets": [
+    "트로트",
+    "옛이야기"
+   ],
+   "duration_sec": 605,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/u1Pw5Bo261E?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=u1Pw5Bo261E"
+  },
+  {
+   "zone": "memory",
+   "id": "rwctWH6yYrQ",
+   "title": "[베스트무대💎] 트롯신들도 벌벌🥶 ✨2026 트로트 4대천왕 후보✨ 미스터트롯 경연 무대 모음🎤 #트롯라디오 #TVCHOSUNMUSIC (TV CHOSUN 250306 방송 외)",
+   "channel": "TVCHOSUN MUSIC",
+   "program": "미스터트롯",
+   "facets": [
+    "트로트"
+   ],
+   "duration_sec": 1132,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/rwctWH6yYrQ?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=rwctWH6yYrQ"
+  },
+  {
+   "zone": "memory",
+   "id": "V0JUmzkr9yw",
+   "title": "[클린버전] 윤태화 - 회초리 ❤미스트롯 포유 27화❤ TV CHOSUN 261203 방송",
+   "channel": "TVCHOSUN MUSIC",
+   "program": "미스트롯",
+   "facets": [
+    "트로트"
+   ],
+   "duration_sec": 243,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/V0JUmzkr9yw?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=V0JUmzkr9yw"
+  },
+  {
+   "zone": "memory",
+   "id": "vHDECkyTXEM",
+   "title": "전유진 - 그 겨울의 찻집 [불후의 명곡2 전설을 노래하다/Immortal Songs 2] | KBS 261205 방송",
+   "channel": "KBS 레전드 케이팝",
+   "program": "",
+   "facets": [
+    "옛가요"
+   ],
+   "duration_sec": 250,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/vHDECkyTXEM?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=vHDECkyTXEM"
+  },
+  {
+   "zone": "memory",
+   "id": "qLuPr6QnbbY",
+   "title": "금잔디 - 나를 살게 하는 사랑(금잔디) [가요무대/Music Stage] | KBS 261026 방송",
+   "channel": "KBS 레전드 케이팝",
+   "program": "가요무대",
+   "facets": [
+    "옛가요",
+    "트로트"
+   ],
+   "duration_sec": 247,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/qLuPr6QnbbY?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=qLuPr6QnbbY"
+  },
+  {
+   "zone": "memory",
+   "id": "yJNFLW9vUR8",
+   "title": "안치환 밴드 - 사람이 꽃보다 아름다워 [열린 음악회/Open Concert] | KBS 261108 방송",
+   "channel": "KBS 레전드 케이팝",
+   "program": "열린음악회",
+   "facets": [
+    "옛가요"
+   ],
+   "duration_sec": 309,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/yJNFLW9vUR8?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=yJNFLW9vUR8"
+  },
+  {
+   "zone": "memory",
+   "id": "sJ0lfEb_eOc",
+   "title": "김정수(급행열차) (Kim Jungsu) - 내 마음 당신곁으로 [꿈의 콘서트] | KBS 19940118 방송",
+   "channel": "Again 가요톱10 : KBS KPOP Classic",
+   "program": "",
+   "facets": [
+    "옛가요"
+   ],
+   "duration_sec": 243,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/sJ0lfEb_eOc?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=sJ0lfEb_eOc"
+  },
+  {
+   "zone": "memory",
+   "id": "s0q6uOQUda8",
+   "title": "권인하(Kwon Inha) - 오래 전에 [노영심의 작은 음악회] | KBS 19920718 방송",
+   "channel": "Again 가요톱10 : KBS KPOP Classic",
+   "program": "",
+   "facets": [
+    "옛가요"
+   ],
+   "duration_sec": 261,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/s0q6uOQUda8?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=s0q6uOQUda8"
+  },
+  {
+   "zone": "memory",
+   "id": "svYZb4F5AI0",
+   "title": "마로니에 - '칵테일 사랑'(1994) | Marronnier - 'Cocktail Love' 【가요톱10 골든컵 940720】",
+   "channel": "Again 가요톱10 : KBS KPOP Classic",
+   "program": "가요톱10",
+   "facets": [
+    "옛가요"
+   ],
+   "duration_sec": 342,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/svYZb4F5AI0?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=svYZb4F5AI0"
+  },
+  {
+   "zone": "memory",
+   "id": "xPxxPh5OVDg",
+   "title": "신계행- '안개 걷히는 날' [콘서트7080, 2004] | Shin Kye-haeng",
+   "channel": "Again 가요톱10 : KBS KPOP Classic",
+   "program": "콘서트7080",
+   "facets": [
+    "옛가요"
+   ],
+   "duration_sec": 261,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/xPxxPh5OVDg?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=xPxxPh5OVDg"
+  },
+  {
+   "zone": "culture",
+   "id": "QOs3pzUXsjQ",
+   "title": "빙하기가 끝나갈 무렵, 사람들은 왜 다시 북쪽으로 갔을까? 기후로 따라가 본 우리 조상의 발자취｜취미는 과학｜#알고e즘",
+   "channel": "EBSCulture (EBS 교양)",
+   "program": "",
+   "facets": [
+    "취미"
+   ],
+   "duration_sec": 1215,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/QOs3pzUXsjQ?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=QOs3pzUXsjQ"
+  },
+  {
+   "zone": "culture",
+   "id": "xXGSN403aKQ",
+   "title": "[EBS 특집다큐] 정원의 시대｜꽃바람 이 박사가 전하는 자연과의 공존 철학",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "",
+   "facets": [
+    "취미"
+   ],
+   "duration_sec": 2749,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/xXGSN403aKQ?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=xXGSN403aKQ"
+  },
+  {
+   "zone": "culture",
+   "id": "le5FAHb5bZI",
+   "title": "태어난 집이자 인생 마지막 집, 4층짜리 대저택에서 홀로 살아가는 94세 할아버지가 이토록 건강하게 잘 사는 이유｜건축탐구 집｜#골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 3479,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/le5FAHb5bZI?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=le5FAHb5bZI"
+  },
+  {
+   "zone": "culture",
+   "id": "r6L9P8NUdsY",
+   "title": "저혈압인 줄 알고 병원에 갔더니, 의사가 짚은 건 기저질환이었다│혈압 수치와 함께 살펴야 할 것│귀하신 몸│#EBS건강",
+   "channel": "EBS 건강",
+   "program": "",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 2603,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/r6L9P8NUdsY?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=r6L9P8NUdsY"
+  },
+  {
+   "zone": "culture",
+   "id": "z5S47v-sqI8",
+   "title": "\"여행도 잘 다녔었는데..\" 멀쩡하던 고관절이 갑자기 망가져 걷지도 못하게 된 중년 여성｜귀하신 몸｜#EBS건강",
+   "channel": "EBS 건강",
+   "program": "",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 2270,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/z5S47v-sqI8?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=z5S47v-sqI8"
+  },
+  {
+   "zone": "culture",
+   "id": "xAvyFN_fX1Y",
+   "title": "“절대 무시하면 안 되는 발목 통증의 경고” 무심코 지나친 통증이 방치되면 걷지 못하게 되는 무서운 관절염의 진실｜명의｜#EBS건강",
+   "channel": "EBS 건강",
+   "program": "명의",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 1739,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/xAvyFN_fX1Y?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=xAvyFN_fX1Y"
+  },
+  {
+   "zone": "culture",
+   "id": "wXMrcf9w2eo",
+   "title": "\"그냥 좀 시끄럽다고 생각했는데\" 뇌까지 영향을 미치며 진짜 위험한 증상 코골이｜코골이 수술｜명의｜#EBS건강",
+   "channel": "EBS 건강",
+   "program": "명의",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 1350,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/wXMrcf9w2eo?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=wXMrcf9w2eo"
+  },
+  {
+   "zone": "culture",
+   "id": "rueybVMPdS4",
+   "title": "건강검진을 위해 병원을 찾은 기보 씨는 건강에 적신호가 켜졌음을 알게 되고. 그런 아버지가 걱정되어 아들 호진 씨가 양조장을 찾아온다. [인간극장] KBS 261125 방송",
+   "channel": "KBS 교양",
+   "program": "",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 1487,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/rueybVMPdS4?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=rueybVMPdS4"
+  },
+  {
+   "zone": "culture",
+   "id": "wfL1KArc1i4",
+   "title": "노후와 치매의 문턱에서 묻다. 우리는 어떤 돌봄을 원하고 어떤 요양원을 만들 것인가 I KBS 다큐 온 20260131 방송",
+   "channel": "KBS 생로병사의 비밀",
+   "program": "생로병사의 비밀",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 2841,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/wfL1KArc1i4?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=wfL1KArc1i4"
+  },
+  {
+   "zone": "culture",
+   "id": "k8MARmmkqxA",
+   "title": "[3주 프로젝트] 밥보다 간식을 찾던 이들의 반전, 식습관과 운동이 만든 놀라운 신체 변화 I KBS 생로병사의 비밀 20250226 방송",
+   "channel": "KBS 생로병사의 비밀",
+   "program": "생로병사의 비밀",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 1325,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/k8MARmmkqxA?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=k8MARmmkqxA"
+  },
+  {
+   "zone": "culture",
+   "id": "FC7EgQTaNdo",
+   "title": "\"이걸로 망가진 심장도 살리는 법\" - 심장전문 이종영 교수 종합편",
+   "channel": "KBS 생로병사의 비밀",
+   "program": "생로병사의 비밀",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 2778,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/FC7EgQTaNdo?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=FC7EgQTaNdo"
+  },
+  {
+   "zone": "culture",
+   "id": "wl8dc2TI7tE",
+   "title": "[심포니 S.O.N.G] 베토벤과 브루크너 2부 | KBS 251008 방송",
+   "channel": "KBS클래식 Classic",
+   "program": "",
+   "facets": [
+    "클래식"
+   ],
+   "duration_sec": 3002,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/wl8dc2TI7tE?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=wl8dc2TI7tE"
+  },
+  {
+   "zone": "culture",
+   "id": "gwYSuUKDMPU",
+   "title": "[KBS 국악관현악단] 제264회 정기연주회 1부 | KBS 250702 방송",
+   "channel": "KBS클래식 Classic",
+   "program": "",
+   "facets": [
+    "국악"
+   ],
+   "duration_sec": 2112,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/gwYSuUKDMPU?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=gwYSuUKDMPU"
+  },
+  {
+   "zone": "culture",
+   "id": "zGeDSMyfHPU",
+   "title": "[어니스트 필하모닉 오케스트라] Mozart: Symphony No. 41 in C major, K. 551, “Jupiter Symphony” | KBS 250417 방송",
+   "channel": "KBS클래식 Classic",
+   "program": "",
+   "facets": [
+    "클래식"
+   ],
+   "duration_sec": 2290,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/zGeDSMyfHPU?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=zGeDSMyfHPU"
+  },
+  {
+   "zone": "culture",
+   "id": "e2vX11FYGSs",
+   "title": "목과 머리를 따로 받치는 이유는? 집에 있는 수건 두 장으로 만드는 경추 베개와 잠자리 자세│귀하신 몸│#EBS건강",
+   "channel": "EBS 건강",
+   "program": "",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 2539,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/e2vX11FYGSs?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=e2vX11FYGSs"
+  },
+  {
+   "zone": "culture",
+   "id": "xYPuxPImRno",
+   "title": "\"왜 운동 치료를 안 해봤을까..\"｜고관절 통증 있던 사례자들에게 공통적으로 발견된 허리 문제｜무슨 수를 써도 낫지 않던 고관절 통증 잡아준 기적의 운동법｜귀하신 몸｜#EBS건강",
+   "channel": "EBS 건강",
+   "program": "",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 3144,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/xYPuxPImRno?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=xYPuxPImRno"
+  },
+  {
+   "zone": "culture",
+   "id": "vEPlyn4DqsQ",
+   "title": "\"디스크 환자 필수 시청 영상!\" 지긋지긋한 허리 통증으로 고통받는 환자들을 수술 없이 치료하는 방법을 알리는 척추의 신 정선근 교수의 비수술 디스크 재생법 │명의│#EBS건강",
+   "channel": "EBS 건강",
+   "program": "명의",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 2534,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/vEPlyn4DqsQ?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=vEPlyn4DqsQ"
+  },
+  {
+   "zone": "culture",
+   "id": "vzJxLDu7Clw",
+   "title": "“위험한 순간 계속 왔었는데” 정상인과 같아진 혈당│당뇨 환자의 일상을 평범하게 바꿔주는 최신 치료법│명의│#EBS건강",
+   "channel": "EBS 건강",
+   "program": "명의",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 1832,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/vzJxLDu7Clw?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=vzJxLDu7Clw"
+  },
+  {
+   "zone": "culture",
+   "id": "YTE81kL_3U0",
+   "title": "뇌경색으로 쓰러져 건강에 신경을 많이 쓰는 인효 씨. 아픈데 당구를 치고 왔다는남편 때문에 미애 씨가 화났다! [인간극장] KBS 261201 방송",
+   "channel": "KBS 교양",
+   "program": "",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 1526,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/YTE81kL_3U0?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=YTE81kL_3U0"
+  },
+  {
+   "zone": "culture",
+   "id": "fm0sWWbdcgw",
+   "title": "식후혈당 상승과 비만·만성질환 악화를 막는 생활습관·식단 교정 전략 I KBS 생로병사의 비밀 20231220 방송",
+   "channel": "KBS 생로병사의 비밀",
+   "program": "생로병사의 비밀",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 1337,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/fm0sWWbdcgw?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=fm0sWWbdcgw"
+  },
+  {
+   "zone": "culture",
+   "id": "SoyfNMVlCtY",
+   "title": "[4주 프로젝트] 의사들이 \"첫 운동은 무조건 최고 강도의 60% 이하로 하라\"고 경고하는 이유 I KBS 생로병사의 비밀 20170920 방송",
+   "channel": "KBS 생로병사의 비밀",
+   "program": "생로병사의 비밀",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 1509,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/SoyfNMVlCtY?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=SoyfNMVlCtY"
+  },
+  {
+   "zone": "culture",
+   "id": "DnECaJGySFs",
+   "title": "[라이브] \"심장병 앓았는데, 운동을 해도 될까요?\" 강북삼성병원 순환기내과 이종영 교수 시청자 Q&A",
+   "channel": "KBS 생로병사의 비밀",
+   "program": "생로병사의 비밀",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 4751,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/DnECaJGySFs?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=DnECaJGySFs"
+  },
+  {
+   "zone": "culture",
+   "id": "y0xx0sUNp2A",
+   "title": "[한국플루트협회 (Korea Flute Association)] 제16회 정기연주회 2부 | KBS 250618 방송",
+   "channel": "KBS클래식 Classic",
+   "program": "",
+   "facets": [
+    "클래식"
+   ],
+   "duration_sec": 2250,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/y0xx0sUNp2A?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=y0xx0sUNp2A"
+  },
+  {
+   "zone": "culture",
+   "id": "CSUAGFBuTv4",
+   "title": "도파민이 많아서가 아니었다. 너무 자주 받다 보니 수용체를 줄여버린 뇌｜도파민 중독인 줄 알았던 증상의 정체｜숏폼·게임 끊기 어려운 이유｜취미는 과학｜#골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "",
+   "facets": [
+    "취미"
+   ],
+   "duration_sec": 2533,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/CSUAGFBuTv4?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=CSUAGFBuTv4"
+  },
+  {
+   "zone": "culture",
+   "id": "HSpg43dVFUU",
+   "title": "술 한 잔 안 마셨는데 간이 굳어가고 있었다│매 끼 밥 3분의 1만 남겼을 뿐인데 3주 만에 달라진 간 상태│지방간 없애는 식단│귀하신 몸│#EBS건강",
+   "channel": "EBS 건강",
+   "program": "",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 2293,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/HSpg43dVFUU?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=HSpg43dVFUU"
+  },
+  {
+   "zone": "culture",
+   "id": "xQcLDMN1pkc",
+   "title": "병원 다니고, 수술해도 나아지지 않던 허리 통증│수술 없이 생활습관만 바꿨더니 2주만에 달라진 허리 상태│절대 하면 안되는 최악의 허리 자세│귀하신 몸│#EBS건강",
+   "channel": "EBS 건강",
+   "program": "",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 1724,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/xQcLDMN1pkc?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=xQcLDMN1pkc"
+  },
+  {
+   "zone": "culture",
+   "id": "sQyIUaRWrVQ",
+   "title": "10년 동안 오른쪽으로만 누워 잔 남자, 반듯이 누우면 숨이 찼던 이유｜명의 | #EBS건강",
+   "channel": "EBS 건강",
+   "program": "명의",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 1772,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/sQyIUaRWrVQ?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=sQyIUaRWrVQ"
+  },
+  {
+   "zone": "culture",
+   "id": "vaMP1j2nJS4",
+   "title": "\"단순한 목 디스크인 줄 알았는데...\" 오랫동안 앉아 일해서 그런 줄 알았다. 빨리 치료하지 않으면 전신마비까지 이어지는 경추 척수증의 공포｜명의｜#EBS건강",
+   "channel": "EBS 건강",
+   "program": "명의",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 1756,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/vaMP1j2nJS4?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=vaMP1j2nJS4"
+  },
+  {
+   "zone": "culture",
+   "id": "2FeCHCappn0",
+   "title": "\"건강검진에서 발견해서 정말 다행이죠\" 위 선종 제거 시술 이후 건강을 회복하고 있는 팝핀현준 ❤️ 박애리 부부 [아침마당] KBS 261130 방송",
+   "channel": "KBS 교양",
+   "program": "",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 2331,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/2FeCHCappn0?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=2FeCHCappn0"
+  },
+  {
+   "zone": "culture",
+   "id": "PxfjQ9nyDHI",
+   "title": "우유와 된장을 섞어 끓인다고? 낯선 조합이 바꾼 어르신 식탁의 반전 I KBS 특집 20261206 방송",
+   "channel": "KBS 생로병사의 비밀",
+   "program": "생로병사의 비밀",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 2896,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/PxfjQ9nyDHI?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=PxfjQ9nyDHI"
+  },
+  {
+   "zone": "culture",
+   "id": "HBqUdlnrxGg",
+   "title": "[2주 프로젝트] '신이 주신 선물'이라 부르는 여주, 당뇨 합병증까지 막아주는 쓴맛의 놀라운 비밀 I KBS 생로병사의 비밀 20130925 방송",
+   "channel": "KBS 생로병사의 비밀",
+   "program": "생로병사의 비밀",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 1279,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/HBqUdlnrxGg?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=HBqUdlnrxGg"
+  },
+  {
+   "zone": "culture",
+   "id": "s0PalIU4wR0",
+   "title": "[U27] 심포니 S.O.N.G [스티븐 허프]  1부 | KBS 251211 방송",
+   "channel": "KBS클래식 Classic",
+   "program": "",
+   "facets": [
+    "클래식"
+   ],
+   "duration_sec": 2450,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/s0PalIU4wR0?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=s0PalIU4wR0"
+  },
+  {
+   "zone": "culture",
+   "id": "nE-Ob_LL9e0",
+   "title": "[지식이 되는 10분] 내 마음을 그림일기로 그려봐",
+   "channel": "EBSCulture (EBS 교양)",
+   "program": "",
+   "facets": [
+    "취미"
+   ],
+   "duration_sec": 554,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/nE-Ob_LL9e0?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=nE-Ob_LL9e0"
+  },
+  {
+   "zone": "culture",
+   "id": "Ftc33l89JY4",
+   "title": "세계 최고 정원사를 울산까지 초청했는데 결과물이 왜 맨땅이지,  3년 뒤 일어난 반전｜자연주의 정원｜#골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "",
+   "facets": [
+    "클래식",
+    "취미"
+   ],
+   "duration_sec": 632,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/Ftc33l89JY4?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=Ftc33l89JY4"
+  },
+  {
+   "zone": "culture",
+   "id": "jt1S4cuaNnQ",
+   "title": "[HERE, HEART] 기와로드 여!기와랑 EP.5 〈혼자서는 완성할 수 없는〉 | 완주 드림뜰힐링팜·무주 정원산책·진안 원연장새마을회·전주 기접놀이보존회·완주 봉강요",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "",
+   "facets": [
+    "취미"
+   ],
+   "duration_sec": 282,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/jt1S4cuaNnQ?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=jt1S4cuaNnQ"
+  },
+  {
+   "zone": "culture",
+   "id": "_5MCJoQkmTw",
+   "title": "오전엔 밀린 업무, 오후엔 설원 위 컵라면｜해발 400m 나리분지에서 찾은 직장인 꿈의 워케이션｜눈부신 바다보며 일하는 겨울방학｜한국기행｜#골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "한국기행",
+   "facets": [
+    "취미"
+   ],
+   "duration_sec": 893,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/_5MCJoQkmTw?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=_5MCJoQkmTw"
+  },
+  {
+   "zone": "culture",
+   "id": "ABBKNGfNPR0",
+   "title": "불안·우울 밀려올 때 1분 만에 마음 진정시키는 법 (뇌과학·심리학)｜클래스e | #EBS건강",
+   "channel": "EBS 건강",
+   "program": "",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 896,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/ABBKNGfNPR0?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=ABBKNGfNPR0"
+  },
+  {
+   "zone": "culture",
+   "id": "yIbI9JFS5OY",
+   "title": "[#그대로따라하기] 통증 잡고 통풍 잡는 통통 운동! | 귀하신 몸 - 54화 통풍이 무서운 진짜 이유 | 귀하신 몸 | #EBS건강",
+   "channel": "EBS 건강",
+   "program": "",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 717,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/yIbI9JFS5OY?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=yIbI9JFS5OY"
+  },
+  {
+   "zone": "culture",
+   "id": "qTJGh7IVlXo",
+   "title": "어깨 통증, 수술 없이도 나을 수 있을까? 비수술 치료의 골든타임│명의│#EBS건강",
+   "channel": "EBS 건강",
+   "program": "명의",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 1081,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/qTJGh7IVlXo?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=qTJGh7IVlXo"
+  },
+  {
+   "zone": "culture",
+   "id": "zROm0e_rE5I",
+   "title": "퇴근하고 먹는 삼겹살에 소주, 치킨과 맥주 먹었더니 생긴 몸의 변화│통풍 때문에 일상 생활조차 불가능해진 사람들│명의│#EBS건강",
+   "channel": "EBS 건강",
+   "program": "명의",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 915,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/zROm0e_rE5I?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=zROm0e_rE5I"
+  },
+  {
+   "zone": "culture",
+   "id": "yb_RXtidf8Q",
+   "title": "맛과 건강을 모두 챙길 수 있는 우유를 활용한 건강식! [특집 다큐 - 노년을 건강하게, 다시만난 우유] | KBS 261206 방송",
+   "channel": "KBS 다큐",
+   "program": "",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 329,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/yb_RXtidf8Q?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=yb_RXtidf8Q"
+  },
+  {
+   "zone": "culture",
+   "id": "xrSPMyCLufw",
+   "title": "음이온이 도심의 2배 이상? 약만으로는 채워지지 않는 마음, 숲에서 15분 머물 때 알파파가 올라가는 이유 I KBS 알약톡톡 20150418 방송",
+   "channel": "KBS 생로병사의 비밀",
+   "program": "생로병사의 비밀",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 919,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/xrSPMyCLufw?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=xrSPMyCLufw"
+  },
+  {
+   "zone": "culture",
+   "id": "shDNCb5MfsQ",
+   "title": "[톡톡! 생로병사의 비밀] 비만 치료제의 모든 것, 비만은 질병이다? | 2편",
+   "channel": "KBS 생로병사의 비밀",
+   "program": "생로병사의 비밀",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 914,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/shDNCb5MfsQ?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=shDNCb5MfsQ"
+  },
+  {
+   "zone": "culture",
+   "id": "vicufo9MJBQ",
+   "title": "[4주 프로젝트] 만성 두통과 작별하는 법! 4주간의 '두통 극복 프로젝트'가 가져온 놀라운 변화 I KBS 생로병사의 비밀 20170301 방송",
+   "channel": "KBS 생로병사의 비밀",
+   "program": "생로병사의 비밀",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 838,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/vicufo9MJBQ?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=vicufo9MJBQ"
+  },
+  {
+   "zone": "culture",
+   "id": "rC4DCcn6FIs",
+   "title": "예민한 나, 병일까?! 인간관계 스트레스, 이 '세 가지'를 해보세요ㅣ생로의사의 비밀",
+   "channel": "KBS 생로병사의 비밀",
+   "program": "생로병사의 비밀",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 1120,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/rC4DCcn6FIs?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=rC4DCcn6FIs"
+  },
+  {
+   "zone": "culture",
+   "id": "pGGtcHOpGuQ",
+   "title": "프랑스 메츠 국립 오케스트라(Orchestre national de Metz) - J.Offenbach / ＜Orphee aux Enfers＞Can Can | KBS20220622",
+   "channel": "KBS클래식 Classic",
+   "program": "",
+   "facets": [
+    "클래식"
+   ],
+   "duration_sec": 413,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/pGGtcHOpGuQ?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=pGGtcHOpGuQ"
+  },
+  {
+   "zone": "culture",
+   "id": "Cah_Of6iIyo",
+   "title": "이젠 뛰지말고 걷자. 도시를 떠나 시골집 지은 은퇴 부부의 꽃으로 가득한 정원｜특집 다큐 정원의 시대｜#골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "",
+   "facets": [
+    "취미"
+   ],
+   "duration_sec": 644,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/Cah_Of6iIyo?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=Cah_Of6iIyo"
+  },
+  {
+   "zone": "culture",
+   "id": "OLoosw0fEdM",
+   "title": "모두가 꺼려 하는 북향집. 2층 허공에 정원을 띄웠더니｜1m 높이 차이를 극복한 도쿄 협소 주택의 반전 구조｜안도 다다오 제자가 설계한 문 하나 없는 집｜건축탐구 집｜#골라듄다큐",
+   "channel": "EBSDocumentary (EBS 다큐)",
+   "program": "",
+   "facets": [
+    "취미"
+   ],
+   "duration_sec": 1154,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/OLoosw0fEdM?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=OLoosw0fEdM"
+  },
+  {
+   "zone": "culture",
+   "id": "x3EepsofNiY",
+   "title": "오십견(동결견) 통증 때문에 혼자 옷 입는 것도 힘들었던 사례자│악화될까 봐 스트레칭 안 하면 더 심해진다│오십견에 도움 되는 스트레칭 운동 자세│귀하신 몸│#EBS건강",
+   "channel": "EBS 건강",
+   "program": "",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 1161,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/x3EepsofNiY?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=x3EepsofNiY"
+  },
+  {
+   "zone": "culture",
+   "id": "Zg89lPghh5I",
+   "title": "[콕!클립] 2편 통합돌봄 | 퇴원 후 혼자 남은 부모님, 어떡하죠?",
+   "channel": "EBS 건강",
+   "program": "",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 260,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/Zg89lPghh5I?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=Zg89lPghh5I"
+  },
+  {
+   "zone": "culture",
+   "id": "ykb25en0X-o",
+   "title": "\"전반적인 식습관을 바꿔야 합니다\"│한국인이 점점 많이 걸리고 있는 심혈관 질환을 유발하는 최악의 식습관│심혈관 질환에 좋은 식단│명의│#EBS건강",
+   "channel": "EBS 건강",
+   "program": "명의",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 1025,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/ykb25en0X-o?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=ykb25en0X-o"
+  },
+  {
+   "zone": "culture",
+   "id": "xswBSW5HP4Y",
+   "title": "건강한 영양섭취와 발달에 핵심적인 역할을 하는 우유 [특집 다큐 - 노년을 건강하게, 다시만난 우유] | KBS 261206 방송",
+   "channel": "KBS 다큐",
+   "program": "",
+   "facets": [
+    "건강"
+   ],
+   "duration_sec": 276,
+   "checked": "2026-12-10",
+   "embed_url": "https://www.youtube.com/embed/xswBSW5HP4Y?rel=0",
+   "watch_url": "https://www.youtube.com/watch?v=xswBSW5HP4Y"
+  }
+ ]
+}
