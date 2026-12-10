@@ -39,13 +39,25 @@ function show(r) {
   $("say").textContent = r.say;
   $("meta").textContent = `${r.status} · ${r.actions.map(a => a.intent + (a.zone_name ? "(" + a.zone_name + ")" : "") + (a.value ? ":" + a.value : "") + (a.number ? " " + a.number + "번" : "")).join(" + ") || "-"} · ${r.via}` + (r.stt_ms != null ? ` · 받아쓰기 ${r.stt_ms}ms` : "");
   pending = r.status === "confirm" ? r.actions[0] : null;   // 되물음이면 다음 말에 같이 보냄
-  if (r.status === "do" && tv) {  // TV 화면으로: 리모컨 버튼 일은 버튼을 그 횟수만큼, 나머지는 같은 뜻 문장
+  // TV 화면으로: 리모컨 버튼 일은 버튼을 그 횟수만큼, 나머지는 같은 뜻 문장. 대답(say)은 TV 가 소리로 읽음.
+  // 되물음·못 알아들음도 TV 가 대답함. TV 창이 없으면(0.4초 안에 tvHeard 가 안 오면) 이 화면이 대신 읽음.
+  const id = String(++sent), speak = r.say || "";
+  if (r.status === "do") {
     const keys = r.actions.filter(a => a.press), tune = r.actions.find(a => a.number);
-    if (tune) tv.postMessage({tvChannel: tune.number});  // "7번 틀어줘" → 시연 채널표 번호로
-    else if (keys.length) keys.forEach(a => { for (let i = 0; i < (a.count || 1); i++) tv.postMessage({tvRemote: a.press}); });
-    else tv.postMessage(r.match ? {tvSay: r.match} : {tvVoice: r});
-  }
-  if ("speechSynthesis" in window && r.say) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(r.say); u.lang = "ko-KR"; u.rate = 0.9; speechSynthesis.speak(u); }  // 임시 TTS (브라우저 내장)
+    if (tune) tv.postMessage({tvChannel: tune.number, speak, id});  // "7번 틀어줘" → 시연 채널표 번호로
+    else if (keys.length) { keys.forEach(a => { for (let i = 0; i < (a.count || 1); i++) tv.postMessage({tvRemote: a.press}); }); tv.postMessage({tvSpeak: speak, id}); }
+    else tv.postMessage(r.match ? {tvSay: r.match, speak, id} : {tvVoice: r, id});
+  } else tv.postMessage({tvSpeak: speak, id});
+  clearTimeout(selfTimer);
+  selfTimer = setTimeout(() => { if (heard !== id) speakHere(speak); }, 400);
+}
+// TV 창이 없을 때만 쓰는 예비 읽기 (TV 화면의 speakOut 과 같은 규칙: 한국어 목소리 없으면 글자만)
+let sent = 0, heard = null, selfTimer = null;
+if (bc) bc.onmessage = e => { if (e.data && e.data.tvHeard) heard = e.data.tvHeard; };
+function speakHere(text) {
+  if (!("speechSynthesis" in window) || !text) return;
+  const ko = speechSynthesis.getVoices().find(v => /^ko/i.test(v.lang)); if (!ko) return;
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/\s*\([^)]*\)/g, "")); u.voice = ko; u.lang = ko.lang; u.rate = 0.9; speechSynthesis.speak(u);
 }
 const post = text => fetch(BASE, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text, pending})}).then(x => x.json());
 // alts = 받아쓰기의 다른 후보. 첫 후보를 못 알아들었을 때만 두 개까지 더 물어본다 ("존"을 "좀"으로 듣는 일이 잦음)

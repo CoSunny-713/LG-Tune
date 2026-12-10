@@ -206,6 +206,21 @@ ANTHROPIC_API_KEY=sk-ant-...
 지킬 것
 - **휴대폰 마이크는 https 나 localhost 에서만 켜진다** (두 방법 모두). 폰에서 `http://192.168.…` 로 열면 안 됨 → 시연 땐 https 주소(터널 등)가 필요
 
+### TV 가 말로 대답하기 (12/10, `index.html` 의 `speakOut` 한 곳)
+
+| 규칙 | 내용 |
+| --- | --- |
+| 언제 읽나 | **말로 물었을 때만.** 음성 시트 문장 · `TVRemote.say` · `{tvVoice}` · `{tvSpeak}`. 예고 띠·자동 전환·리모컨 버튼 결과는 소리 없음 (예고 소리 기본 꺼짐 결정 그대로) |
+| 무엇을 읽나 | 화면이 따로 대답(토스트)하면 그 말, 없으면 서버 `say`. 괄호 속 시연 안내는 안 읽음. 되물음·못 알아들음도 TV 가 읽음 |
+| 끊기 | 새 대답이 오면 하던 말을 끊음. 대답 뒤 5초 안의 늦은 대답(담기 등)도 읽고, 그 사이 리모컨 버튼을 누르면 끝 |
+| 방송 소리 | 말하는 동안 시연 영상 소리를 30% 로 줄였다 되돌림 |
+| 목소리 | 브라우저 내장(`speechSynthesis`, ko-KR, 키·서버 없음). 한국어 목소리가 없으면 글자만. 크롬은 그 탭을 한 번 눌러야(클릭) 소리가 남 |
+| 끄기 | 오른쪽 아래 `TV 말소리(대답 읽기)` 버튼 · `?speech=off` · `TVRemote.speech(false)` (브라우저에 기억) |
+| 밖에서 보낼 때 | `{tvSay, speak, id}` · `{tvChannel, speak, id}` · `{tvSpeak, id}` · `{tvVoice: 응답, id}`. `id` 가 있으면 TV 가 `{tvHeard: id}` 로 답함 → 말하기 시험 화면은 TV 탭이 없을 때만 직접 읽음 |
+| 갈아 끼우기 | 팀원 TTS(`app/voice` 어댑터)로 바꿀 땐 `speakOut(text)` 안만 바꿈 (서버 wav 를 `new Audio` 로 재생 등) |
+
+폰 리모컨(팀 중계)은 지금 버튼(`remote.press`)만 넘겨서, 폰에서 말한 내용과 대답은 TV 에 안 온다. 중계가 위 모양(`{tvVoice: 응답}` 등)을 TV 로 넘겨 주면 TV 가 그대로 읽는다 (중계 `onmessage` → `fromOutside`).
+
 혼자 시험: 서버를 켜고(`pnpm dev:be`) 같은 브라우저에서 두 탭을 연다.
 - `http://localhost:8000/api/zones/demo1/voice/tv` : 이 확인 화면
 - `http://localhost:8000/api/zones/demo1/voice/test` : 눌러서 말하기 (글자로도 시험 가능). 알아들은 말이 TV 탭으로 넘어감
