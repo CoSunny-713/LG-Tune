@@ -256,10 +256,20 @@ def test_video_filter_rules():
     assert unfit("memory", "누나의 남자친구가 50살 우리 아빠였다", "KBS") == "자극적"
     assert unfit("food", "가성비 횟감", "EBS") == "광고성"
     # 프로그램 이름·낱말 일부는 안 걸림
-    assert not unfit("culture", "혈압 관리 | 생로병사의 비밀", "KBS") and not unfit(
-        "food", "담양 죽순 밥상", "KBS"
+    for theme, ok in (("culture", "혈압 관리 | 생로병사의 비밀"), ("food", "담양 죽순 밥상"), ("food", "바지락 칼국수 맛집"),
+                      ("food", "광장시장 마약김밥"), ("food", "동네 한의원 이야기"), ("food", "전복죽이 일품"), ("food", "호박죽은 따뜻해")):  # fmt: skip
+        assert not unfit(theme, ok, "KBS"), ok
+    assert (
+        unfit("food", "칼을 든 남자", "x")
+        and unfit("travel", "죽음의 계곡", "x")
+        and unfit("food", "마약 사건", "x")
     )
     assert unfit("food", "아무 제목", "x", video_id=next(iter(DROP_IDS))) == "검토 제외"
+    from app.zone.video_filter import KEEP_IDS
+
+    assert len(KEEP_IDS) == 13 and not KEEP_IDS & DROP_IDS
+    pool_ids = {v.id.removeprefix("yt:") for vs in fill.youtube_pool().values() for v in vs}
+    assert not pool_ids & DROP_IDS
 
 
 def test_lg_contents_titles_are_marked_sample_but_broadcasts_are_not():

@@ -21,7 +21,7 @@ from pathlib import Path
 import youtube_api as api
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app.zone.video_filter import unfit
+from app.zone.video_filter import KEEP_IDS, unfit
 
 ZONE_DIR = Path(__file__).resolve().parents[1] / "app" / "zone"
 THEMES = ("food", "memory", "culture", "travel")  # 같은 영상은 앞 테마 하나에만
@@ -237,6 +237,13 @@ def pick(items: list[dict], used: set[str]) -> list[dict]:
             g.sort(key=lambda r: r["id"])
         per_channel: Counter = Counter()
         got = 0
+        for k, g in groups.items():  # 되살린 영상(KEEP_IDS) 먼저
+            for r in [r for r in g if r["id"] in KEEP_IDS]:
+                g.remove(r)
+                titles.add(re.sub(r"[^가-힣]", "", r["title"])[:14] or r["id"])
+                out.append(r)
+                per_channel[k[0]] += 1
+                got += 1
         while got < quota and any(groups.values()):
             for k in sorted(groups, key=lambda k: (per_channel[k[0]], k)):
                 if groups[k] and got < quota:
