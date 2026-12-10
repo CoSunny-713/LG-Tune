@@ -362,7 +362,7 @@ function GRID() {
       return rows; }
     case "s02": return [PLAT.map((_, i) => "pl" + i), ["make"]];
     case "s03": return SIDE() ? sideGrid() : st.info ? [[...(CHANGED() ? ["undo3"] : []), "more3", "mp3"]] : [["noop"]];
-    case "s04": return [["nz", "nt", "nmic"], ["watch", "sched"], ["all"], HOME_ORDER().map(k => "z" + k), ["resume"]];
+    case "s04": return [["nmic"], ["watch", "sched"], ["all"], HOME_ORDER().map(k => "z" + k), ["resume"]];
     case "s05": return [["watch"], LIST.map((_, i) => "l" + i)];
     case "s06": return [["start", "fork", ...(ZMORE() ? ["more"] : [])], zoneOf().items.map((_, i) => "c" + i)];
     case "s07": return [["deeper", "wider"], st.auto ? ["keep", "skip7"] : ["keep"]];
@@ -1184,45 +1184,49 @@ function render() {
   } else if (s === "fx") {
     h = fxRender();
   } else if (s === "s04") {
-    // PDF 1쪽 새 메인 홈: 위 메뉴 · AI 맞춤 편성 큰 화면 · 나의 ZONE 4칸 · 최근 시청 이어보기
-    const nav = (id, x, w, label) => { FOC.push(id); return `<div class="el t m f${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:50px;font-size:30px;padding:6px 14px;border-radius:12px;cursor:pointer">${label}</div>`; };
-    h = `<div class="el" style="left:88px;top:56px"><svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="#c8102e"/><path d="M12 9v14h7" stroke="#fff" stroke-width="2.6" fill="none"/><circle cx="21" cy="12" r="1.8" fill="#fff"/></svg></div>` +
-      T(132, 54, 30, "LG 테레비:ZONE", "b") + `<div class="el" style="left:388px;top:62px;width:2px;height:22px;background:#4a4f5a"></div>` + T(408, 54, 30, "나만의 방송국", "b") +
-      nav("nz", 640, 0, "ZONE 탐색") + nav("nt", 810, 0, "내 취향 관리") +
-      `<div class="panel" style="left:1040px;top:46px;width:624px;height:54px;border-radius:14px;background:#262a33"></div>` + T(1090, 57, 24, "검색어를 입력해 주세요", "d") +
-      `<div class="el" style="left:1058px;top:61px"><svg width="22" height="22" viewBox="0 0 22 22"><circle cx="9" cy="9" r="7" stroke="#cfd3da" stroke-width="2.4" fill="none"/><path d="M14 14l6 6" stroke="#cfd3da" stroke-width="2.4"/></svg></div>` +
-      `<div class="btn f${foc() === "nmic" ? " on" : ""}" data-id="nmic" style="left:1712px;top:44px;width:60px;height:60px;cursor:pointer"><svg width="22" height="28" viewBox="0 0 26 30"><rect x="8" y="1" width="10" height="18" rx="5" fill="#f4f5f7"/><path d="M3 14a10 10 0 0 0 20 0" stroke="#f4f5f7" stroke-width="2.5" fill="none"/><line x1="13" y1="24" x2="13" y2="29" stroke="#f4f5f7" stroke-width="2.5"/></svg></div>` +
-      `<div class="btn" style="left:1790px;top:44px;width:60px;height:60px;font-size:26px">영</div>`;
+    // 피그마 03 LG 테레비 ZONE 메인홈 (좌표·색·글자 그대로). ZONE 칸은 우리 앞줄(5개 안팎) → 4칸이 보이고 포커스가 넘어가면 줄이 옆으로 밀림
+    h = `<div class="el" style="left:0;top:0;width:1920px;height:1080px;background:linear-gradient(150.6deg,#0B1120,#111827)"></div>` + FHEAD() +
+      RB(1292, 48, 388, 48, 12, "#222D3D") +
+      `<svg class="el" style="left:1306px;top:62px" width="20" height="20" viewBox="1306 62 20 20"><path d="M1314.33 63.75C1310.7 63.75 1307.75 66.6975 1307.75 70.3333C1307.75 73.9692 1310.7 76.9167 1314.33 76.9167C1315.88 76.9167 1317.3 76.3826 1318.43 75.4886L1322.55 79.6136C1322.85 79.9065 1323.32 79.9065 1323.61 79.6136C1323.91 79.3207 1323.91 78.8459 1323.61 78.553L1319.49 74.4279C1320.38 73.3039 1320.92 71.881 1320.92 70.3333C1320.92 66.6975 1317.97 63.75 1314.33 63.75ZM1309.25 70.3333C1309.25 67.5259 1311.53 65.25 1314.33 65.25C1317.14 65.25 1319.42 67.5259 1319.42 70.3333C1319.42 73.1408 1317.14 75.4167 1314.33 75.4167C1311.53 75.4167 1309.25 73.1408 1309.25 70.3333Z" fill-rule="evenodd" fill="#F3F3F3"/></svg>` +
+      FT(1332, 78, 16, "검색어를 입력해주세요.", "#F3F3F3");
     FOC.push("nmic");
-    // 큰 화면
-    h += `<div class="panel" style="left:80px;top:133px;width:1758px;height:397px;border-radius:40px;background:#000;overflow:hidden"></div>` +
-      I(846, 133, 992, 397, ENG.hero ? ENG.hero.img : "homehero", false, ";border-radius:0 40px 40px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%);mask-image:linear-gradient(90deg,transparent,#000 22%)") +
-      `<div class="pill" style="left:160px;top:173px;width:150px;height:42px;font-size:22px;background:#c8102e">AI 맞춤 편성</div>` +
-      T(160, 234, 30, "오늘은 이런 방송 어떠세요?", "m") + T(158, 282, 56, ENG.hero ? ENG.hero.title : "요리 대결의 맛있고 짜릿한 순간", "b") + T(160, 362, 30, ENG.hero ? ENG.hero.line : "즐겨 보신 요리 서바이벌 취향을 담았어요", "d") +
-      B("watch", 160, 430, 230, 68, "▶ 지금 시청하기", true) + B("sched", 412, 430, 200, 68, "편성표 보기");
+    h += `<div class="el f${foc() === "nmic" ? " on" : ""}" data-id="nmic" style="left:1720px;top:48px;width:48px;height:48px;border-radius:24px;background:#222D3D;cursor:pointer"><svg width="48" height="48" viewBox="1720 48 48 48"><path d="M1744 59.0771C1745.62 59.0771 1746.93 60.4385 1746.93 62.1179V70.4799C1746.93 72.1592 1745.62 73.5206 1744 73.5206C1742.38 73.5206 1741.07 72.1592 1741.07 70.4799V62.1179C1741.07 60.4385 1742.38 59.0771 1744 59.0771Z" fill="none" stroke-width="1.52036" stroke="#F0F4F9"/><path d="M1737.41 68.9595C1737.41 76.0545 1739.61 79.602 1744 79.602M1744 79.602C1748.39 79.602 1750.59 76.0545 1750.59 68.9595M1744 79.602V84.9233M1744 84.9233H1738.88M1744 84.9233H1749.12" fill="none" stroke-width="1.52036" stroke-linecap="round" stroke-linejoin="round" stroke="#F0F4F9"/></svg></div>` +
+      RB(1792, 48, 48, 48, 24, "#222D3D") + FT(1806, 80, 22, "영", "#D6DBE8");
+    // 큰 화면 (80,133 1759×397 둥글기 40). 피그마 그림은 왼쪽이 검게 빠진 한 장 → 우리 그림 + 왼쪽 검정 그라데이션
+    h += `<div class="el" style="left:80px;top:133px;width:1759px;height:397px;border-radius:40px;overflow:hidden;background:#000">` +
+        `<div style="position:absolute;left:640px;top:0;right:0;bottom:0;background:url('${P[ENG.hero ? ENG.hero.img : "homehero"] || ENG.hero && ENG.hero.img}') center/cover"></div>` +
+        `<div style="position:absolute;inset:0;background:linear-gradient(90deg,#000 0,#000 36%,rgba(0,0,0,.55) 52%,rgba(0,0,0,0) 72%)"></div></div>` +
+      `<div class="pill" style="left:160px;top:175px;width:128px;height:37px">AI 맞춤 편성</div>` +
+      FT(160, 262, 28, "오늘은 이런 방송 어떠세요?") + FE(160, 331, 900, 53, ENG.hero ? ENG.hero.title : "요리 대결의 맛있고 짜릿한 순간", "#fff", 700) +
+      FE(160, 390, 900, 28, ENG.hero ? ENG.hero.line : "즐겨 보신 요리 서바이벌 취향을 담았어요", "#BFBFBF") +
+      FB("watch", 160, 433, 166, 56, `<svg width="11" height="14" viewBox="184 454 11 14"><path d="M184 454V468L195 461L184 454Z" fill="#2F2F2F"/></svg>지금 시청하기`, "pri") +
+      FB("sched", 350, 433, 131, 56, "편성표 보기", "g");
     // 나의 ZONE
-    h += T(80, 562, 32, "나의 ZONE", "b") + `<div class="el" style="left:268px;top:574px;width:2px;height:22px;background:#4a4f5a"></div>` + T(288, 564, 28, (() => { const k = String(foc() || ""), z = /^z(\d+|new)$/.test(k) ? (k === "znew" ? NEWZONE : ZONES[+k.slice(1)]) : null; return z ? z.theme : "내 취향대로 편성되는 방송 공간"; })(), "d");
+    h += FT(80, 592, 28, "나의 ZONE", "#D6DBE8", 700) + VBAR(226, 575.5) + FT(243, 592, 28, "내 취향대로 편성되는 방송 공간", "#ABB0BC");
     FOC.push("all");
-    h += `<div class="el t m f${foc() === "all" ? " on" : ""}" data-id="all" style="right:82px;top:558px;font-size:28px;padding:4px 12px;border-radius:12px;cursor:pointer">${st.added ? "전체보기 ›" : "✦ 추천 ZONE 1개 · 전체보기 ›"}</div>`;
-    // 12/10 기본 장르를 한 줄에 (칸 수에 맞춰 폭을 나눔). 칸 = 위 짧은 말(음식·여행…) + 이름 두 줄. 아래 줄(요리 · 맛집 …)은 고른 칸 것만 '나의 ZONE' 옆에
-    const HO = HOME_ORDER(), HSTEP = Math.floor(1776 / HO.length), HW = HSTEP - 18;
+    h += `<div class="el f${foc() === "all" ? " on" : ""}" data-id="all" style="left:1744px;top:566px;height:34px;padding:0 8px;border-radius:8px;display:flex;align-items:center;gap:10px;font-size:20px;color:#D6DBE8;cursor:pointer">전체보기<svg width="9" height="15" viewBox="1831 575 9 15"><path d="M1831.55 575.302C1831.26 575.595 1831.26 576.07 1831.55 576.363L1837.69 582.499L1831.55 588.636C1831.26 588.928 1831.26 589.403 1831.55 589.696C1831.85 589.989 1832.32 589.989 1832.61 589.696L1839.28 583.03C1839.57 582.737 1839.57 582.262 1839.28 581.969L1832.61 575.302C1832.32 575.009 1831.85 575.009 1831.55 575.302Z" fill="#D6DBE8"/></svg></div>`;
+    // ZONE 칸 422×220, 간격 24. 다섯째부터는 포커스가 가면 줄이 밀림 (TV 가로 줄처럼)
+    const HO = HOME_ORDER(), fk = String(foc() || ""), fi = HO.findIndex(k => "z" + k === fk);
+    if (fi >= 0) st.homeOff = Math.min(Math.max(0, HO.length - 4), Math.max(fi - 3, Math.min(st.homeOff || 0, fi)));
+    const off = Math.min(st.homeOff || 0, Math.max(0, HO.length - 4));
+    h += `<div class="el" style="left:0;top:623px;width:1920px;height:228px;overflow:hidden">`;
     HO.forEach((k, i) => {
-      const z = k === "new" ? NEWZONE : ZONES[k], [c1, c2, ic] = k === "new" ? TILE.new : tileOf(k), x = 80 + i * HSTEP, id = "z" + k;
+      const z = k === "new" ? NEWZONE : ZONES[k], [c1, c2, ic, cc] = k === "new" ? TILE.new : tileOf(k), x = 80 + (i - off) * 446, id = "z" + k, nm = zname(z), two = nm.length > 11;
       FOC.push(id);
-      h += `<div class="el f${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:623px;width:${HW}px;height:220px;border-radius:24px;background:linear-gradient(120deg,${c1},${c2});overflow:hidden;cursor:pointer">` +
-        `<div style="position:absolute;right:16px;top:14px;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center"><svg width="36" height="36" viewBox="0 0 72 72">${ICON[ic]}</svg></div>` +
-        `<div style="position:absolute;left:20px;top:26px;display:flex;align-items:center;gap:10px;white-space:nowrap">` +
-          (k === "new" ? "" : `<span style="font-size:28px;font-weight:600;color:rgba(255,255,255,.92)">${esc(z.tile)}</span>`) +
-          (i === 0 || k === "new" ? `<span style="font-size:21px;font-weight:600;padding:5px 12px;border-radius:20px;background:rgba(255,255,255,.88);color:#1c3f92">${k === "new" ? "새 ZONE" : "AI 맞춤"}</span>` : "") + `</div>` +
-        `<div style="position:absolute;left:20px;right:14px;bottom:20px;font-size:28px;font-weight:700;line-height:1.25;color:#fff;white-space:normal;word-break:keep-all">${esc(zname(z))}</div></div>`;
+      h += `<div class="el f${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:0;width:422px;height:220px;border-radius:28px;background:linear-gradient(90deg,${c1},${c2});overflow:hidden;cursor:pointer">` +
+        `<div style="position:absolute;left:230px;top:28px;width:164px;height:164px;border-radius:82px;background:${cc};opacity:.25"></div><div style="position:absolute;left:254px;top:52px;width:116px;height:116px;border-radius:58px;background:${cc};opacity:.25"></div>` +
+        ficon(ic, 312, 110) +
+        (i === 0 || k === "new" ? `<div style="position:absolute;left:40px;top:36px;width:${k === "new" ? 100 : 128}px;height:37px;border-radius:18.5px;background:#A8C1EA;color:#09409F;font-size:18px;display:flex;align-items:center;justify-content:center">${k === "new" ? "새 ZONE" : "AI 맞춤 편성"}</div>` : "") +
+        `<div style="position:absolute;left:40px;top:${(two ? 131 - 34 : 131) - 28 * .95}px;width:${two ? 300 : 360}px;font-size:28px;line-height:34px;color:#fff;white-space:normal;word-break:keep-all">${esc(nm)}</div>` +
+        `<div style="position:absolute;left:40px;top:${169 - 22 * .95}px;font-size:22px;line-height:1.19;color:#DADADA;white-space:nowrap">${dotted(k === "new" ? z.theme : z.theme)}</div></div>`;
     });
-    // 나만의 편성표 · 이어보기
-    h += T(80, 872, 32, "나만의 편성표", "b") + `<div class="el" style="left:304px;top:884px;width:2px;height:22px;background:#4a4f5a"></div>` + T(324, 874, 28, "취향에 딱 맞는 프로그램으로 편성표를 구성해 드릴게요.", "d") +
-      `<div class="panel" style="left:80px;top:928px;width:1758px;height:110px;border-radius:26px;background:#232835"></div>` +
-      `<div class="panel" style="left:116px;top:951px;width:64px;height:64px;border-radius:16px;background:#33405a;display:flex;align-items:center;justify-content:center"><svg width="34" height="34" viewBox="0 0 34 34"><path d="M8 17h18M17 8v18" stroke="#fff" stroke-width="0"/><polygon points="12,9 26,17 12,25" fill="#fff"/></svg></div>` +
-      T(208, 963, 30, "최근 시청 이어보기", "b") + `<div class="el" style="left:496px;top:974px;width:2px;height:22px;background:#4a4f5a"></div>` +
-      T(516, 965, 28, `어제 보던 ‘${st.prog}’을(를) 이어서 보세요`, "d") +
-      B("resume", 1626, 950, 180, 66, "바로 보기");
+    h += `</div>`;
+    // 나만의 편성표 · 최근 시청 이어보기
+    h += FT(80, 905, 28, "나만의 편성표", "#D6DBE8", 700) + VBAR(248, 888.5) + FT(265, 905, 28, "취향에 딱 맞는 프로그램으로 편성표를 구성해드릴게요.", "#ABB0BC") +
+      RB(80, 928, 1760, 104, 28, "#253043") + RB(120, 948, 64, 64, 18, "rgba(63,84,120,.8)") +
+      `<svg class="el" style="left:132px;top:962px" width="40" height="40" viewBox="132 962 40 40"><path d="M152 973.333C146.483 973.333 142 977.817 142 983.333C142 986.517 143.467 988.217 144.867 989.883C145.4 990.5 145.95 991.15 146.45 991.9C146.75 992.35 146.967 992.85 147.117 993.333H145.333V996.667H158.667V993.333H156.883C157.05 992.85 157.25 992.35 157.55 991.9C158.05 991.167 158.583 990.517 159.117 989.9C160.533 988.233 162 986.5 162 983.333C162 977.817 157.517 973.333 152 973.333ZM156.567 987.733C156 988.4 155.367 989.133 154.767 990.033C154.05 991.1 153.65 992.283 153.417 993.317H150.55C150.317 992.283 149.917 991.1 149.2 990.033C148.583 989.117 147.95 988.367 147.383 987.7C146.133 986.233 145.317 985.267 145.317 983.317C145.317 979.633 148.3 976.65 151.983 976.65C155.667 976.65 158.65 979.633 158.65 983.317C158.65 985.25 157.817 986.233 156.55 987.717L156.567 987.733ZM150.333 967.083V970H153.667V964.167H150.333V967.083ZM136.25 971.95L135.333 973.333L134.417 974.717L136.917 976.383L139.417 978.05L140.333 976.667L141.25 975.283L138.75 973.617L136.25 971.95ZM143.383 965.75L142 966.667L140.617 967.583L142.283 970.083L143.95 972.583L145.333 971.667L146.717 970.75L145.05 968.25L143.383 965.75ZM167.75 971.95L165.25 973.617L162.75 975.283L163.667 976.667L164.583 978.05L167.083 976.383L169.583 974.717L168.667 973.333L167.75 971.95ZM158.95 968.25L157.283 970.75L158.667 971.667L160.05 972.583L161.717 970.083L163.383 967.583L162 966.667L160.617 965.75L158.95 968.25Z" fill="#fff"/></svg>` +
+      FT(216, 990, 28, "최근 시청 이어보기", "#D6DBE8", 700) + VBAR(439, 973) + FE(456, 990, 1150, 28, `어제 보던 ‘${st.prog}’을(를) 이어서 보세요`, "#ABB0BC") +
+      FB("resume", 1666, 952, 134, 56, "바로 보기", "l");
   } else if (s === "s05") {
     const pg = PG[LIST[0][1]];
     h = head(ENG.plan ? ENG.today : "오늘 · 12월 8일") + H1("전체 편성표", "지금 보고 있는 방송과 이어서 볼 방송을 확인하세요.") +
@@ -1891,16 +1895,6 @@ document.querySelectorAll("[data-combo]").forEach(b => b.addEventListener("click
 // 다른 창·탭에서 보낼 땐 postMessage({tvRemote: "ok"}) 또는 BroadcastChannel("tv-remote") 로 같은 모양을 보냄.
 const KEYMAP = {up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", ok: "Enter", back: "Escape", home: "Home"};
 const remoteListeners = [];
-// flows.js(사이드 드로어·새 ZONE·고급 기능 동작, 다른 스레드)가 끼어드는 갈고리. 메인 스크립트가 { } 블록 안이라
-// window.act 를 바꿔도 안쪽 호출은 안 바뀜 → 여기서 블록 안 이름을 직접 바꿔 끼움. wrap(이름, 원래 함수 => 새 함수)
-window.ZF_HOOK = {
-  get st() { return st; },
-  wrap(name, make) { switch (name) {
-    case "act": act = make(act); break; case "back": back = make(back); break; case "go": go = make(go); break;
-    case "voiceText": voiceText = make(voiceText); break; case "render": render = make(render); break; case "key": key = make(key); break;
-    case "home": home = make(home); break; case "move": move = make(move); break; default: throw new Error("ZF_HOOK.wrap: " + name); } },
-  get: () => ({ZONES, ENG, PG, P, COPY, NEWZONE, HOME_ORDER, engLearn, engItems, say, api, buddySend, jfetch, ZAPI, zoneOf, play, openZone, GRID, esc}),
-};
 window.TVRemote = {
   press(b) {
     if (b === "mic") { sheet.classList.toggle("open"); return true; }
