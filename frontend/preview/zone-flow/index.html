@@ -474,11 +474,10 @@ function mapBox(x, y, w, h, pts) {
     `<div style="position:absolute;right:0;bottom:0;background:#fffd;color:#222;font-size:20px;padding:4px 12px;border-top-left-radius:10px">© OpenStreetMap contributors</div></div>`;
 }
 
-// 방송 중 ZONE 사이드바 (12/10 사용자 정정): 사이드바엔 'ZONE 들어가는 입구'만. 기능(레시피 등)까지 다 띄우면 보기 피곤 → 기능은 ZONE 안에서.
+// 방송 중 ZONE 사이드바 (12/10 사용자 정정): 사이드바엔 'ZONE 들어가는 입구'만. 기능(레시피 등)은 띄우지도 적지도 않음(보기 피곤) → 기능은 ZONE 안에서.
 // 여는 법: 방송 중 확인 두 번 빠르게(당장은 이 방식, 바뀔 수 있음) 또는 정보 띠의 '이 방송 더 보기'. 확인 한 번 = 정보 띠(편성)는 원래대로.
 // 위 = 지금 방송의 ZONE 큰 카드, 아래 = 나의 ZONE 나머지. 확인 = 그 ZONE 화면(06, 뒤로 = 방송), 뒤로 = 닫기(연 곳으로)
 const SIDE_ZONE = {food: "food", travel: "travel", memory: "memory", culture: "culture", drama: "memory", variety: "memory"};
-const INSIDE = {food: "레시피 · 장보기", travel: "가고 싶은 곳 · LG Travel+", memory: "최애 모음 · 공연 일정", culture: "취미 가이드 · 문화 탐방"};
 const zname = z => z.name.replace(/\s*ZONE$/, "");
 const progZone = () => { const k = curTheme(); return ZONES.findIndex(z => z.key === (SIDE_ZONE[k] || k)); };
 function moreOfThis(from = "btn") {
@@ -501,7 +500,7 @@ function sideHtml() {
   let h = `<div class="shade" style="background:linear-gradient(90deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.6))"></div><div class="el sidebar" style="left:1188px;top:0;width:732px;height:1080px"></div>`, y;
   if (cur) {
     h += T(X, 52, 28, "지금 보는 방송의 ZONE", "d") + I(X, 100, W, 300, cur.z.img, true) +
-      TX(X + 28, 236, W - 56, 36, zname(cur.z), "b", 2, 1.2) + TX(X + 28, 340, W - 56, 28, "안에: " + (INSIDE[cur.z.key] || cur.z.tile), "", 1) + F("sz0", X, 100, W, 300);
+      TX(X + 28, 290, W - 56, 36, zname(cur.z), "b", 2, 1.2) + F("sz0", X, 100, W, 300);   // 이름만 (12/10 사용자: 안에 든 기능 줄은 넣지 않음)
     y = 436;
   } else {
     h += BOX(X, 52, W, 170) + TX(X + 28, 78, W - 56, 30, `‘${st.prog}’은 아직 나의 ZONE에 없는 방송이에요. 이런 ZONE은 어떠세요?`, "", 3);
