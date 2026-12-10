@@ -1,0 +1,159 @@
+// 폰 리모컨 화면 (디자인: 텔레비:ZONE 리모컨 시안).
+// 버튼을 누르면 중계 서버로 remote.press 를 보낸다. 방향키·음량·채널은 꾹 누르면 반복.
+import { useEffect, useRef, useState } from 'react'
+import { connect, type RemoteButton, type Status } from './connection'
+import { MicIcon, MinusIcon, PlusIcon, Triangle } from './icons'
+
+// 머리 로고·이름. 로고 파일은 public/logo_lg.svg 에 넣기 (없으면 글자만 보임)
+const LOGO_SRC = '/logo_lg.svg'
+const BRAND_NAME = '텔레비:ZONE'
+
+const REPEAT_DELAY_MS = 400 // 꾹 누르면 이만큼 뒤부터
+const REPEAT_EVERY_MS = 150 // 이 간격으로 반복
+const REPEATABLE: RemoteButton[] = ['up', 'down', 'left', 'right', 'vol_up', 'vol_down', 'ch_up', 'ch_down']
+
+// 여러 번 쓰는 버튼 모양
+const QUAD = 'grid place-items-center bg-panel transition-colors duration-100 active:bg-chip-press [&>svg]:-rotate-45' // 돌린 칸 안에서 화살표는 똑바로
+const PILL = 'h-14.5 min-w-19.5 rounded-full bg-chip px-5 text-[15px] font-semibold active:bg-chip-press'
+const ROCKER = 'flex flex-col items-center gap-1 rounded-2xl bg-chip px-3.5 pt-5.5 pb-3.5'
+const PAIR_BTN = 'grid h-13 w-16 place-items-center rounded-xl active:bg-chip-press'
+const CONN_COLOR: Record<Status, string> = { connecting: 'bg-conn-wait', open: 'bg-conn-open', closed: 'bg-conn-closed' }
+
+export default function App() {
+  const [status, setStatus] = useState<Status>('connecting')
+  const [talking, setTalking] = useState(false)
+  const conn = useRef<ReturnType<typeof connect> | null>(null)
+  const timers = useRef<{ delay?: ReturnType<typeof setTimeout>; every?: ReturnType<typeof setInterval> }>({})
+
+  useEffect(() => {
+    conn.current = connect(setStatus)
+    return () => conn.current?.close()
+  }, [])
+
+  const send = (b: RemoteButton) => {
+    if (conn.current?.press(b)) navigator.vibrate?.(12)
+  }
+
+  const stopRepeat = () => {
+    clearTimeout(timers.current.delay)
+    clearInterval(timers.current.every)
+  }
+
+  // 버튼 공통: 누르는 순간 한 번 보내고, 반복 버튼이면 꾹 누르는 동안 계속
+  const press = (b: RemoteButton) => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      e.preventDefault()
+      send(b)
+      if (REPEATABLE.includes(b)) {
+        stopRepeat()
+        timers.current.delay = setTimeout(() => {
+          timers.current.every = setInterval(() => send(b), REPEAT_EVERY_MS)
+        }, REPEAT_DELAY_MS)
+      }
+    },
+    onPointerUp: stopRepeat,
+    onPointerLeave: stopRepeat,
+    onPointerCancel: stopRepeat,
+  })
+
+  // 말하기: 누르고 있는 동안만 "듣는 중" (음성 인식 연결은 다음 단계)
+  const talk = {
+    onPointerDown: (e: React.PointerEvent) => {
+      e.preventDefault()
+      setTalking(true)
+      navigator.vibrate?.(20)
+    },
+    onPointerUp: () => setTalking(false),
+    onPointerLeave: () => setTalking(false),
+    onPointerCancel: () => setTalking(false),
+  }
+
+  return (
+    <main
+      className="mx-auto flex min-h-dvh max-w-[430px] flex-col gap-5.5 px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-[calc(env(safe-area-inset-bottom)+24px)]"
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {/* 머리: 로고 + 이름 + 연결 점 */}
+      <header className="flex items-center gap-1.5 border-b-[1.5px] border-line pb-3.5">
+        <img className="h-5.5" src={LOGO_SRC} alt="" onError={(e) => (e.currentTarget.style.display = 'none')} />
+        <span className="text-[18px] font-bold tracking-[-0.3px]">{BRAND_NAME}</span>
+        <span
+          className={`ml-auto size-2 rounded-full ${CONN_COLOR[status]}`}
+          title={status === 'open' ? 'TV와 연결됨' : '연결 안 됨'}
+        />
+      </header>
+
+      {/* 눌러서 말하기 */}
+      <button
+        className={`flex min-h-32 flex-col items-center justify-center gap-1.5 rounded-[20px] transition-[background-color,scale] duration-[120ms] active:scale-[0.98] active:bg-accent-press ${
+          talking ? 'scale-[0.98] bg-accent-press' : 'bg-accent'
+        }`}
+        {...talk}
+      >
+        <MicIcon />
+        <strong className="mt-1 text-[17px] font-bold">{talking ? '듣고 있어요…' : '눌러서 말하기'}</strong>
+        <small className="text-[11px] text-sub">“요리 ZONE 열어줘”</small>
+      </button>
+
+      {/* 방향키: 원 안에 45° 돌린 2×2 칸 → 위·오른쪽·왼쪽·아래 네 조각 */}
+      <section className="relative mx-auto mt-0.5 size-dpad overflow-hidden rounded-full" aria-label="방향키">
+        <div className="absolute inset-0 grid rotate-45 grid-cols-2 grid-rows-2 gap-2.5">
+          <button className={QUAD} aria-label="위" {...press('up')}>
+            <Triangle dir="up" />
+          </button>
+          <button className={QUAD} aria-label="오른쪽" {...press('right')}>
+            <Triangle dir="right" />
+          </button>
+          <button className={QUAD} aria-label="왼쪽" {...press('left')}>
+            <Triangle dir="left" />
+          </button>
+          <button className={QUAD} aria-label="아래" {...press('down')}>
+            <Triangle dir="down" />
+          </button>
+        </div>
+        <button
+          className="absolute top-1/2 left-1/2 size-ok -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent text-[19px] font-bold shadow-[0_0_0_12px_var(--color-bg)] transition-colors duration-100 active:bg-accent-press"
+          {...press('ok')}
+        >
+          확인
+        </button>
+      </section>
+
+      {/* 뒤로·홈 */}
+      <section className="flex justify-between">
+        <button className={PILL} {...press('back')}>
+          뒤로
+        </button>
+        <button className={PILL} {...press('home')}>
+          홈
+        </button>
+      </section>
+
+      {/* 음량·채널 */}
+      <section className="mt-1.5 grid grid-cols-2 gap-3.5">
+        <div className={ROCKER}>
+          <span className="text-[15px] font-semibold">음량</span>
+          <div className="flex w-full justify-around">
+            <button className={PAIR_BTN} aria-label="음량 올리기" {...press('vol_up')}>
+              <PlusIcon />
+            </button>
+            <button className={PAIR_BTN} aria-label="음량 내리기" {...press('vol_down')}>
+              <MinusIcon />
+            </button>
+          </div>
+        </div>
+        <div className={ROCKER}>
+          <span className="text-[15px] font-semibold">채널</span>
+          <div className="flex w-full justify-around">
+            <button className={PAIR_BTN} aria-label="채널 올리기" {...press('ch_up')}>
+              <Triangle dir="up" size={28} />
+            </button>
+            <button className={PAIR_BTN} aria-label="채널 내리기" {...press('ch_down')}>
+              <Triangle dir="down" size={28} />
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  )
+}
