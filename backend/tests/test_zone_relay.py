@@ -71,3 +71,8 @@ def test_remote_page_served():
         assert r.status_code == 200
         assert "/api/zones/relay" in r.text
         assert "/api/zones/relay" in c.get("/api/zones/demo1/voice/tv").text  # TV 화면도 같은 중계에 붙음
+        phone = c.get(
+            "/api/zones/demo1/voice/phone"
+        )  # 말하기·받은 글·사진 보내기 폰 리모컨 (빌드본을 한 장으로)
+        assert phone.status_code == 200 and "./assets/" not in phone.text
+        assert "buddy.note" in phone.text and '"/api/zones/relay"' in phone.text

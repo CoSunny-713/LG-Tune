@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.api.schedules import get_session, open_session
 from app.main import app
-from app.zone import voice
+from app.zone import themes, voice
 from app.zone.voice_eval import CASES, LLM_CACHE, LLM_REAL, ZONES, CachedLLM, judge
 
 
@@ -67,7 +67,7 @@ def test_what_is_that_goes_to_my_point():
     for said in ("저게 뭐야?", "저거 뭐야", "저게 머여", "저 음식 뭐야", "이게 뭐예요", "마이 포인트"):
         p = run(said)
         assert (p.status, p.actions[0].intent) == ("do", "where"), said
-    for said in ("자막이 뭐야", "저 배우 이름이 뭐야", "존 이라는 게 뭐야"):
+    for said in ("자막이 뭐야", "존 이라는 게 뭐야", "너 이름이 뭐니", "대통령이 누구야", "야구 언제 해"):
         assert not [a for a in voice.classify(said, ZONES)[0] if a.intent == "where"], said
     # 12/10 사용자: "저 음식이 뭐야" 를 못 알아들음 → 이/가 붙은 말·'이름이 뭐야'·'무슨 음식이야' 도 My Point
     for said in (
@@ -79,8 +79,24 @@ def test_what_is_that_goes_to_my_point():
     ):
         p = run(said)
         assert (p.status, p.actions[0].intent) == ("do", "where"), said
-    for said in ("가수 이름이 뭐야", "저 사람 누구야"):
+    for said in ("가수 이름이 뭐야", "다음 방송은 몇 시야", "저 사람 누군지 모르겠네"):
         assert not [a for a in voice.classify(said, ZONES)[0] if a.intent == "where"], said
+
+
+def test_screen_questions_ask_as_is():
+    # 12/10 사용자: 음식뿐 아니라 화면 속 질문은 다 받기 → where + topic ask (화면이 질문 그대로 /features/ask 에 물음)
+    for said in (
+        "저 사람 누구야",
+        "저 배우 이름이 뭐야",
+        "지금 나오는 노래 제목이 뭐야",
+        "저 강아지 무슨 종이야",
+        "이거 언제 끝나",
+        "이 방송 몇 번 채널이야",
+        "줄거리 좀 알려줘",
+    ):
+        p = run(said)
+        assert (p.status, p.actions[0].intent, p.actions[0].topic) == ("do", "where", "ask"), said
+    assert run("저게 뭐야").actions[0].topic is None  # 그냥 '저게 뭐야' 는 곳·음식 찾기 그대로
 
 
 def test_five_groups_new_intents():
@@ -190,8 +206,11 @@ def test_with_claude_answers(split):
     verdicts = [(judge(t, w, llm), t, w) for _, t, w in cases(split)]
     bad = [(t, w, v[1]) for v, t, w in verdicts if v[0] == "bad" and t not in RELABELED_1210]
     assert not bad, bad
-    good = sum(v[0] in ("ok", "ask_ok") for v, _, _ in verdicts)
-    assert good / len(verdicts) >= 0.97, f"{split}: {good}/{len(verdicts)}"
+    scored = [
+        v for v, t, _ in verdicts if t not in RELABELED_1210
+    ]  # 다시 붙인 문장은 받아 둔 답이 옛 이름표라 셈에서 뺌
+    good = sum(v[0] in ("ok", "ask_ok") for v in scored)
+    assert good / len(scored) >= 0.97, f"{split}: {good}/{len(scored)}"
 
 
 # 사람이 봐도 답이 갈리는 문장 (화면 속 행사장이 어디냐는 말로도 읽힘). 고치지 않고 적어 둠
@@ -205,6 +224,20 @@ RELABELED_1210 = {
     "딴 걸로 좀 추천해 봐라",
     "딴 걸로 바꿔 주이소 이건 싫으이",
     "교양 존 틀고 더 보여 줘",
+    # 12/10 화면 속 질문(사람·노래 등)을 where 로 다시 붙임 — 받아 둔 Claude 답은 옛 지시문('사람·노래는 아님')
+    "지금 나오는 노래 제목이 뭐야",
+    "저 사람 어디 사람이야",
+    "저 사람 이름이 뭐야?",
+    "저 가수 몇 살이고?",
+    "저 배우 이름이 뭐야",
+    "저 사람 누구야 가수야",
+    "이 가수 이름이 뭐야",
+    "이 배우 몇 살이야",
+    "저 배우 몇 살이야",
+    "저 가수 이름이 어떻게 돼",
+    "저 여자 몇 살이야",
+    "이 노래 제목이 뭐야?",
+    "저 사람 누구야",
 }
 
 
@@ -215,8 +248,11 @@ def test_with_real_claude_answers(split):
     verdicts = [(judge(t, w, llm), t, w) for _, t, w in cases(split)]
     bad = [(t, w, v[1]) for v, t, w in verdicts if v[0] == "bad" and t not in DEBATABLE | RELABELED_1210]
     assert not bad, bad
-    good = sum(v[0] in ("ok", "ask_ok") for v, _, _ in verdicts)
-    assert good / len(verdicts) >= 0.97, f"{split}: {good}/{len(verdicts)}"
+    scored = [
+        v for v, t, _ in verdicts if t not in RELABELED_1210
+    ]  # 다시 붙인 문장은 받아 둔 답이 옛 이름표라 셈에서 뺌
+    good = sum(v[0] in ("ok", "ask_ok") for v in scored)
+    assert good / len(scored) >= 0.97, f"{split}: {good}/{len(scored)}"
 
 
 def test_claude_and_rules_check_each_other():
@@ -375,3 +411,136 @@ def test_out_of_scope_gets_its_own_guide():
     assert "소리 작게" in run("음소거 해줘").say
     assert "번호로 말씀해" in run("OCN 틀어줘").say
     assert run("오늘 기분이 좋네").say == voice.GUIDE
+
+
+def test_saying_a_taste_brings_that_zone_to_the_front():
+    """12/10 오후 사용자: "나 로맨스 재밌어해" → 숨긴 사랑 ZONE 이 홈 앞줄로 (틀지는 않음, POST …/show 길).
+
+    또렷한 취향 말에만. 지나가는 말·묻는 말·남 얘기·싫다는 말엔 앞줄이 안 바뀐다. 숨김 ZONE 전체에 같은 규칙."""
+    zones = [voice.ZoneName(f"theme:{t.key}", t.name, (t.key,)) for t in themes.THEMES]
+
+    def said(text):
+        p = asyncio.run(voice.understand(text, zones))
+        a = p.actions[0] if p.actions else None
+        return (p.status, a.intent, a.zone.ref) if a and a.zone else (p.status, a.intent if a else None, None)
+
+    for text, ref in {
+        "나 로맨스 재밌어해": "theme:love",
+        "나는 연애 프로 좋아해": "theme:love",
+        "나 야구 좋아해": "theme:sports",
+        "난 드라마 즐겨 봐": "theme:drama",
+        "동물 방송 좋아하거든": "theme:animal",
+    }.items():
+        assert said(text) == ("do", "zone_like", ref), text
+    for text in (
+        "로맨스가 뭐야",
+        "우리 딸이 로맨스 좋아해",
+        "요리 방송 좋네",
+        "이 노래 좋아",
+    ):
+        assert said(text)[1] != "zone_like", text
+    assert said("연애 방송 틀어줘") == ("do", "zone_on", "theme:love")  # 틀라는 말은 그대로 틀기
+    assert voice.GROUP["zone_like"] == "내 편성 맞추기"
+    off = asyncio.run(voice.understand("나 로맨스 안 좋아해", zones))  # 되돌리기 = 반대로 말하기
+    a = off.actions[0]
+    assert (off.status, a.intent, a.value, a.zone.ref) == ("do", "zone_like", "off", "theme:love")
+    assert "앞줄에서 내릴게요" in off.say
+    assert said("우리 영감은 야구 싫어해")[1] != "zone_like"
+    p = asyncio.run(voice.understand("나 로맨스 재밌어해", zones))
+    assert "내가 중매 서고 싶네 ZONE" in p.say and "홈 앞줄" in p.say
+
+
+# ── 일반 질문 대답 (12/10 사용자: 셋톱처럼 웬만한 건 대답. 버튼 누르고 말하기, 날씨는 안 함) ──
+
+
+class _Chat:
+    """가짜 Haiku: 정해 둔 답을 돌려주고 몇 번 불렸는지 셈."""
+
+    def __init__(self, reply="에베레스트산이 가장 높아요. 높이는 팔천팔백 미터쯤이에요.", wait=0.0):
+        self.reply_text, self.wait, self.calls = reply, wait, 0
+
+    async def reply(self, system, messages):
+        self.calls += 1
+        await asyncio.sleep(self.wait)
+        assert "존댓말" in system and "UNSURE" in system
+        return self.reply_text
+
+
+def test_general_questions_answer_without_ai_where_they_can():
+    from datetime import datetime
+
+    from app.zone import smalltalk
+
+    zones = [voice.ZoneName(f"theme:{t.key}", t.name, (t.key,)) for t in themes.THEMES]
+    now = datetime(2026, 12, 10, 13, 5, tzinfo=smalltalk.KST)
+    llm = _Chat()
+
+    def ask(text, llm=llm):
+        return asyncio.run(smalltalk.answer(text, zones, llm=llm, now=now, timeout_s=0.2))
+
+    assert ask("지금 몇 시야").say == "지금은 오후 1시 5분이에요."
+    assert ask("오늘 며칠이야").say == "오늘은 12월 10일 목요일이에요."
+    assert ask("오늘 무슨 요일이지").say == "오늘은 12월 10일 목요일이에요."
+    assert "테레비:ZONE" in ask("넌 누구야").say and "별말씀" in ask("고마워").say
+    for text in ("혈압에 좋은 음식 뭐야", "무릎이 아픈데 어떡하지", "이 약 같이 먹어도 돼"):
+        assert "의사나 약사" in ask(text).say, text
+    for text in ("요즘 주식 어때", "보험 해지해도 될까"):
+        assert "가족이나 은행" in ask(text).say, text
+    assert "119" in ask("영감이 쓰러졌어").say
+    news = ask("오늘 뉴스 뭐 있어")  # 지어내지 않고 뉴스 ZONE 을 틀지 되물음
+    assert (news.status, news.actions[0].intent, news.actions[0].zone.ref) == (
+        "confirm",
+        "zone_on",
+        "theme:news",
+    )
+    assert llm.calls == 0  # 여기까지 AI 를 한 번도 안 부름
+
+    got = ask("세상에서 제일 높은 산이 뭐야")
+    assert (got.status, got.via, llm.calls) == ("answer", "llm", 1) and got.say.startswith("에베레스트산")
+    # 방송 시각을 묻는 말은 지금 시각으로 답하지 않음
+    assert (
+        smalltalk.quick("가요무대 몇 시에 해", now) is None
+        and smalltalk.quick("그거 며칠 동안 해", now) is None
+    )
+
+
+def test_general_answers_fall_back_when_ai_is_missing_slow_or_odd():
+    from app.zone import smalltalk
+
+    zones = [voice.ZoneName(f"theme:{t.key}", t.name, (t.key,)) for t in themes.THEMES]
+
+    def ask(text, llm):
+        return asyncio.run(smalltalk.answer(text, zones, llm=llm, timeout_s=0.05))
+
+    q = "세상에서 제일 높은 산이 뭐야"
+    assert ask(q, None) is None  # 키 없음(가짜 AI) → 원래 안내 문장
+    assert ask(q, _Chat(wait=0.5)) is None  # 늦음
+    assert ask(q, _Chat("UNSURE")) is None  # 뜻을 모르겠다는 답
+    assert ask(q, _Chat("에베레스트야. 제일 높아.")) is None  # 반말 → 읽지 않음
+    assert ask(q, _Chat("Mount Everest is the highest.")) is None
+    cmd = _Chat()
+    assert ask("그 뭐냐 그거 좀 틀어봐라", cmd) is None and cmd.calls == 0  # 시키는 말 같으면 AI 에 안 물음
+    long = ask(q, _Chat("**에베레스트산**이 가장 높아요. " + "높이는 아주 높아요. " * 20))
+    assert (
+        long.say == "에베레스트산이 가장 높아요. 높이는 아주 높아요." and len(long.say) <= smalltalk.MAX_CHARS
+    )
+
+
+def test_voice_api_keeps_commands_and_answers_general_questions(client):
+    post = lambda body: client.post("/api/zones/demo1/voice", json=body).json()
+    r = post({"text": "지금 몇 시야", "clock": "13:30"})
+    assert (r["status"], r["actions"], r["say"], r["examples"]) == (
+        "answer",
+        [],
+        "지금은 오후 1시 30분이에요.",
+        [],
+    )
+    assert post({"text": "요리 틀어줘"})["actions"][0]["intent"] == "zone_on"  # 명령은 그대로
+    assert post({"text": "오늘 날씨 어때"})["say"] == "날씨는 아직 알려 드리지 못해요."  # 날씨는 안 함
+    # test 프로필 = 가짜 AI → 상식 질문은 원래 안내 문장
+    r = post({"text": "세상에서 제일 높은 산이 뭐야"})
+    assert r["status"] == "guide" and r["examples"]
+    r = post({"text": "오늘 뉴스 뭐 있어"})
+    assert r["status"] == "confirm" and r["actions"][0]["zone_ref"] == "theme:news"
+    r = post({"text": "응", "pending": r["actions"][0]})
+    assert r["status"] == "do" and r["actions"][0]["intent"] == "zone_on"

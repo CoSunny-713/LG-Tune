@@ -11,8 +11,9 @@ const wss = new WebSocketServer({ port: PORT, host: '0.0.0.0' })
 const screens = new Map() // socket → 'remote' | 'tv'
 // 누가 보낸 어떤 신호를 어느 쪽으로 넘기나
 const ROUTES = {
-  remote: { 'remote.press': 'tv', 'voice.text': 'tv' },
-  tv: { 'voice.reply': 'remote' },
+  // 12/10: buddy.note = TV → 폰 글(내 폰으로 보내기), buddy.ack = 폰이 받았다는 알림, buddy.photo = 폰 → TV 앨범 사진
+  remote: { 'remote.press': 'tv', 'voice.text': 'tv', 'buddy.ack': 'tv', 'buddy.photo': 'tv' },
+  tv: { 'voice.reply': 'remote', 'buddy.note': 'remote' },
 }
 
 function count(kind) {

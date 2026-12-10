@@ -183,3 +183,15 @@ def test_zone_items_follow_team_auto_schedule(client):
             assert x["embed_url"]
     for z in body["zones"]:
         assert all(a["end"] <= b["start"] for a, b in pairwise(z["items"]))
+
+
+def test_plan_puts_a_zone_the_viewer_said_they_like_in_front(client):
+    """12/10 오후: "나 로맨스 재밌어해" → 숨긴 사랑 ZONE 을 맨 앞에 (show). 말 안 하면 숨김 그대로, 모르는 이름은 버림."""
+    plain = client.post("/api/zones/demo1/tv/plan", json={"genres": ["요리·음식"]}).json()
+    assert "love" not in plain["themes"] and plain["themes"][0] == "food"
+    body = client.post(
+        "/api/zones/demo1/tv/plan", json={"genres": ["요리·음식"], "show": ["love", "없는주제", "love"]}
+    ).json()
+    assert body["themes"][:2] == ["love", "food"] and body["themes"].count("love") == 1
+    assert body["zones"][0]["key"] == "love" and body["zones"][0]["name"] == "내가 중매 서고 싶네 ZONE"
+    assert [z["key"] for z in body["zones"][1:]] == [z["key"] for z in plain["zones"]]

@@ -116,12 +116,13 @@ def test_theme_tags_by_program_name():
     ]  # 추억 오탐 X, 뉴스 ZONE
 
 
-def test_animal_zone_is_hidden_and_takes_animal_shows(client):
-    """12/9 오후 사용자: 동물 방송(TV 동물농장 등)은 배움이 아니라 숨겨 두는 동물 ZONE. 어린이 동물 방송은 안 넣음."""
+def test_animal_zone_takes_animal_shows(client):
+    """12/9 오후 사용자: 동물 방송(TV 동물농장 등)은 배움이 아니라 동물 ZONE. 어린이 동물 방송은 안 넣음.
+    12/10: 기본 6개로 앞에 띄움 (이름 '말은 못 해도 다 아는 녀석들')."""
     from types import SimpleNamespace as P
 
     a = themes.BY_KEY["animal"]
-    assert a.name == "멍 때리기 좋은 멍멍 ZONE" and not a.featured and a.mixable
+    assert a.name == "말은 못 해도 다 아는 녀석들 ZONE" and a.featured and a.mixable
     for title, genres in (
         ("TV 동물농장", ["교양"]),
         ("개는 훌륭하다", ["교양"]),
@@ -132,14 +133,16 @@ def test_animal_zone_is_hidden_and_takes_animal_shows(client):
         assert "animal" in got and "culture" not in got, (title, got)
     assert themes.themes_of(P(title="어린이 동물티비", genre="어린이", genres=["어린이"])) == []
     j = client.get("/api/zones/s1/theme:animal", params={"date": D}).json()
-    assert j["name"] == "멍 때리기 좋은 멍멍 ZONE" and j["items"]
+    assert j["name"] == "말은 못 해도 다 아는 녀석들 ZONE" and j["items"]
     assert all("animal" in i["themes"] for i in j["items"] if i["source"] != "ad")
 
 
 def test_list_has_all_themes(client):
-    """앞 = 기본 4개 + 요즘 즐겨 보는 숨김 ZONE(s1 샘플은 일일드라마를 날마다 봄), 나머지는 '더 보기'."""
+    """앞 = 기본 5개(12/10: 음식·여행·추억·배움·동물) + 요즘 즐겨 보는 숨김 ZONE
+    (s1 샘플은 일일드라마를 날마다 봄), 나머지는 '더 보기'. 사랑 ZONE 은 12/10 오후 숨김으로(이름은 그대로)."""
     j = client.get("/api/zones/s1", params={"date": D}).json()
     assert sorted(z["ref"] for z in j["zones"]) == [
+        "theme:animal",  # 12/10 기본 장르로 앞에 (샘플 '동물 친구들'·'동물 이야기')
         "theme:culture",
         "theme:drama",
         "theme:food",
@@ -147,11 +150,12 @@ def test_list_has_all_themes(client):
         "theme:travel",
     ]
     assert {z["ref"]: z["shown"] for z in j["zones"]}["theme:drama"] == "liked"
-    assert all(z["kind"] == "theme" and z["count"] > 0 and z["intro"] for z in j["zones"])
+    assert all(z["kind"] == "theme" and z["intro"] for z in j["zones"])
+    assert all(z["count"] for z in j["zones"])
     # 트로트 오디션(추억+예능)만 봐서는 예능 ZONE 을 안 꺼냄. 뉴스는 한두 번이라 숨김 그대로
     assert sorted(z["ref"] for z in j["more"]) == [
-        "theme:animal",  # 12/9 오후 동물 ZONE (샘플 '동물 친구들'·'동물 이야기')
         "theme:exercise",
+        "theme:love",  # 12/10 오후: 숨김 (이름 '내가 중매 서고 싶네' 그대로)
         "theme:news",
         "theme:sports",
         "theme:variety",
@@ -195,7 +199,7 @@ def test_list_order_follows_recent_taste(client, session):
         watch(session, "s1", "gayo", d, 60)  # 예전엔 가요무대
     session.commit()
     first = lambda: client.get("/api/zones/s1", params={"date": D}).json()["zones"][0]["ref"]
-    assert first() == "theme:memory"  # 트로트는 '그 시절 우리가 사랑한 방송' 에 듦
+    assert first() == "theme:memory"  # 트로트는 추억 ZONE('추억의 테레비 극장') 에 듦
     for d in (1, 2):  # 이틀 전부터 요리 방송
         watch(session, "s1", "baekban", d, 50)
         watch(session, "s1", "bapsang", d, 50)
@@ -298,10 +302,10 @@ def test_mix_suggestion_named_from_bridge_program(client, session):
     assert (
         s["key"] == "food+memory+travel" and s["main"] == "memory" and s["copy_key"] == "memory>food+travel"
     )
-    assert s["name"] == "고향 장터 가는 완행열차" and sum(s["shares"].values()) in (99, 100, 101)
+    assert s["name"] == "기차 타고 먹던 삶은 달걀" and sum(s["shares"].values()) in (99, 100, 101)
     assert s["features"][:2] == [
         "AI 최애 모음 (좋아하는 가수·배우의 옛 방송 모아 보기)",
-        "좋아하는 가수 공연 일정·예매처 안내 카카오톡으로 보내기",
+        "좋아하는 가수 공연 일정 내 폰으로 보내기 (예매는 추후 연동)",
     ]
     assert len(s["features"]) == 4  # 주 2개 + 부 주제마다 1개
     assert s["anchor"] == "식객 허영만의 백반기행" and s["anchor_from"] == "watched"
@@ -317,7 +321,7 @@ def test_accept_mix_then_list_schedule_delete(client, session):
     r = client.post("/api/zones/s1/mix", json={"key": "food+memory+travel", "date": D})
     assert r.status_code == 201
     card = r.json()
-    assert card["name"] == "고향 장터 가는 완행열차" and card["kind"] == "mix" and card["main"] == "memory"
+    assert card["name"] == "기차 타고 먹던 삶은 달걀" and card["kind"] == "mix" and card["main"] == "memory"
     assert card["sub"] == "추억 + 요리 + 여행" and card["intro"].startswith(
         "추억의 노래와 옛 방송을 중심으로"
     )
@@ -483,11 +487,11 @@ def test_copy_table_covers_every_combo_and_matches_themes():
     t = mix.copy_table()
     assert list(t["themes"]) == [
         th.key for th in themes.THEMES
-    ]  # 10개 주제 (12/9 뉴스·드라마·예능·응원·운동·동물)
-    keys = mix.MIX_KEYS  # 조합 재료 9개 (뉴스 빼고)
-    assert len(keys) == 9 and "news" not in keys
+    ]  # 11개 주제 (12/9 뉴스·드라마·예능·응원·운동·동물, 12/10 사랑)
+    keys = mix.MIX_KEYS  # 조합 재료 10개 (뉴스 빼고)
+    assert len(keys) == 10 and "news" not in keys
     combos = {mix.mix_key(c) for n in (2, 3) for c in combinations(keys, n)}
-    assert set(t["mixes"]) == combos and len(combos) == 120  # 빠짐없이
+    assert set(t["mixes"]) == combos and len(combos) == 165  # 빠짐없이
     names = [v["name"] for v in t["mixes"].values()]
     assert len(set(names)) == len(names) and all(v["intro"] for v in t["mixes"].values())
     for th in themes.THEMES:  # 엔진 주제 이름 = 표 이름
@@ -509,8 +513,8 @@ def test_main_topic_by_share_changes_copy():
     a, sa = mix.ranked(parts, {"travel": 600, "food": 200, "memory": 200})
     b, _ = mix.ranked(parts, {"memory": 600, "food": 200, "travel": 200})
     assert (a, b) == ("travel", "memory") and round(sa["travel"], 2) == 0.6
-    assert mix.default_name(parts, a) == "추억의 맛 찾아 완행열차 타는 날"
-    assert mix.default_name(parts, b) == "고향 장터 가는 완행열차"
+    assert mix.default_name(parts, a) == "신혼여행 그 식당 아직 있을까"
+    assert mix.default_name(parts, b) == "기차 타고 먹던 삶은 달걀"
     assert mix.intro_of(parts, a).startswith("여행 방송을 중심으로")
     assert mix.features_of(parts, a)[0] == "가고 싶은 곳 지도 (방송 속 장소를 지도에 저장)"
     # 드라마·예능·뉴스는 기능 없음(12/9 사용자) → 주 주제가 드라마면 부 주제 몫만
@@ -531,14 +535,14 @@ def test_add_mix_with_main_topic_key(client, session):
     r = client.post("/api/zones/s1/mix", json={"key": "travel>food+memory", "date": D})
     assert (
         r.status_code == 201
-        and r.json()["name"] == "추억의 맛 찾아 완행열차 타는 날"
+        and r.json()["name"] == "신혼여행 그 식당 아직 있을까"
         and r.json()["main"] == "travel"
     )
     assert r.json()["sub"] == "여행 + 요리 + 추억"
 
 
 def test_ordered_copy_covers_every_main_and_subs():
-    """주 주제 9개 × 부 주제(1개 8가지 + 2개 28가지) = 324가지, 이름 겹침 없음. 기능 표: 드라마·예능·동물은 기능 없음."""
+    """주 주제 10개 × 부 주제(1개 9가지 + 2개 36가지) = 450가지, 이름 겹침 없음. 기능 표: 드라마·예능은 기능 없음."""
     from itertools import combinations
 
     from app.zone import mix
@@ -550,10 +554,18 @@ def test_ordered_copy_covers_every_main_and_subs():
         for n in (1, 2)
         for c in combinations([k for k in mix.MIX_KEYS if k != m], n)
     }
-    assert set(t["ordered"]) == want and len(want) == 324
+    assert set(t["ordered"]) == want and len(want) == 450
     names = [v["name"] for v in t["ordered"].values()]
-    assert len(set(names)) == 324 and all(v["intro"] for v in t["ordered"].values())
-    assert set(t["features"]) - {"_설명"} == {"food", "travel", "memory", "culture", "sports", "exercise"}
+    assert len(set(names)) == 450 and all(v["intro"] for v in t["ordered"].values())
+    assert set(t["features"]) - {"_설명"} == {
+        "food",
+        "travel",
+        "memory",
+        "culture",
+        "sports",
+        "exercise",
+        "animal",
+    }  # 사랑은 숨김 ZONE, 기능 없음
 
 
 _LIVE_COMBOS = ["+".join(sorted(c)) for n in (2, 3) for c in __import__("itertools").combinations(

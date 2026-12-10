@@ -29,13 +29,16 @@ INTENTS = (
     "other_now",  # "딴 거 틀어줘"              → 이번 칸만 같은 시간 다른 방송 (하루표는 그대로)
     "zone_side",  # "이거 더 보여줘"            → 이 방송의 ZONE 사이드바
     "save",  # "이거 담아 줘"                   → 화면 속 레시피·장소 등 담기
-    "share",  # "딸한테 보내 줘"                → LG 버디로 가족에게 보낼 내용
+    "share",  # "내 폰으로 보내 줘"·"딸한테 보내 줘" → LG 버디로 내 폰에 보냄 (12/10: 가족 카카오톡 → 내 폰)
+    # 12/10 오후 사용자: "나 로맨스 재밌어해" 처럼 취향을 말하면 그 ZONE(숨긴 것도)이 홈 앞줄로
+    "zone_like",  # "나 로맨스 재밌어해"         → 그 ZONE 을 홈 앞줄에 올림 (POST …/{ref}/show). 틀지는 않음.
+    #                 "로맨스 안 좋아해"(value off) → 도로 내림 (DELETE …/{ref})
 )
 # 온보딩·안내용 목적 5묶음 (뜻 → 묶음). 화면·문서가 같은 이름을 쓴다
 GROUP = {
     **dict.fromkeys(("zone_on", "channel", "next_program", "other_now", "go_back"), "틀기·바꾸기"),
     **dict.fromkeys(("where", "zone_side", "recipe", "save", "share"), "이 방송 더 알기"),
-    **dict.fromkeys(("more_like", "other_mood", "exclude"), "내 편성 맞추기"),
+    **dict.fromkeys(("more_like", "other_mood", "exclude", "zone_like"), "내 편성 맞추기"),
     **dict.fromkeys(("volume", "caption", "home", "screen_back"), "TV 조작"),
     "help": "도움",
 }
@@ -49,6 +52,7 @@ SAY_HELP = "이렇게 말씀해 보세요. “{}”, “{}”, “{}”.".format
 # 테마 ZONE 을 부르는 말 (정규식, 긴 것부터 맞춤). "추억여행" 은 추억 ZONE 의 감성 이름
 ALIASES: dict[str, tuple[str, ...]] = {
     "memory": (
+        "테레비극장",
         "추억여행",
         "그때그시절",
         "우리가사랑한",
@@ -61,9 +65,30 @@ ALIASES: dict[str, tuple[str, ...]] = {
         "옛(?=드라마|연속극|노래|가요|프로|방송)",
     ),
     "trot": ("트로트", "트롯", "뽕짝", "가요(?=무대|존|방송|프로|좀|틀)", "노래"),
-    "travel": ("훌쩍떠나", "떠나고싶은", "여행", "관광", "유람", "나들이", "놀러가는"),
-    "food": ("뭐먹지", "요리", "음식", "먹방", "먹는방송", "밥상", "집밥"),
-    "culture": ("배워볼까", "뭐배워", "교양", "다큐멘터리", "다큐", "역사", "취미", "원예"),
+    "travel": (
+        "세계일주",
+        "리모컨들고",
+        "훌쩍떠나",
+        "떠나고싶은",
+        "여행",
+        "관광",
+        "유람",
+        "나들이",
+        "놀러가는",
+    ),
+    "food": ("금강산도", "식후경", "뭐먹지", "요리", "음식", "먹방", "먹는방송", "밥상", "집밥"),
+    "culture": (
+        "나도한번해볼까",
+        "한번해볼까",
+        "배워볼까",
+        "뭐배워",
+        "교양",
+        "다큐멘터리",
+        "다큐",
+        "역사",
+        "취미",
+        "원예",
+    ),
     # 12/9 숨겨 두는 ZONE (앞에 안 보여도 말하면 바로 나옴)
     "news": ("별일없었나", "무슨일있었지", "뉴스", "시사", "토론"),
     "drama": ("출생의비밀", "다음회가", "드라마", "연속극", "일일극", "주말극", "사극"),
@@ -83,7 +108,9 @@ ALIASES: dict[str, tuple[str, ...]] = {
     "exercise": ("가볍게움직", "운동", "체조", "(?<!가)요가", "스트레칭", "몸풀"),
     # 12/9 오후: 동물 ZONE (숨김). "동물 다큐"는 먼저 말한 '동물' 쪽 (다큐 = 배움 ZONE 별칭)
     "animal": (
-        "멍때리기좋은",
+        "말은못해도",
+        "다아는녀석들",
+        "멍때리기좋은",  # 12/9 이름
         "멍멍",
         "바둑아이리온",  # 처음 이름 (12/9 바꿈)
         "바둑이",
@@ -94,6 +121,18 @@ ALIASES: dict[str, tuple[str, ...]] = {
         "애완견",
         "애완동물",
         "반려동물",
+    ),
+    # 12/10 사랑 = 연애 리얼리티·인연 예능 ('우리가 사랑한' 은 추억 쪽이 먼저 잡음)
+    "love": (
+        "로맨스",
+        "중매",
+        "연애",
+        "짝짓기",
+        "소개팅",
+        "맞선",
+        "나는솔로",
+        "돌싱",
+        "사랑(?=존|zone|방송|프로|예능|틀|좀)",
     ),
 }
 _ZONE_WORDS = "|".join(f"(?:{w})" for words in ALIASES.values() for w in words)
@@ -180,6 +219,22 @@ R_WHAT = (
     + R_WHAT_END
     + r"|마이포인트"
 )
+# 12/10 사용자: 음식뿐 아니라 화면 속 질문을 다 받기 → where + topic "ask" (화면이 질문 그대로 …/features/ask 에 물음, ask.py)
+# 무엇을 묻는지(사람·노래·동물·줄거리·언제·채널·이름) + 묻는 말투가 둘 다 있어야. 시키는 말·TV 기능 질문은 아님
+R_ASK_PTR = (
+    r"(저|이|그|요|지금나오는|나오는|방금나온|화면에나온|화면속|여기|저기)"
+    r"(사람|분|양반|남자|여자|아저씨|아줌마|총각|아가씨|할머니|할아버지|가수|배우|출연자|진행자|사회자|아나운서|선수|"
+    r"노래|곡|음악|동물|강아지|개|고양이|새|애|드라마|프로|방송|거|게|건)"
+)
+R_ASK_TOPIC = (
+    r"누구|누군|누가|이름|제목|몇살|나이|어디사람|무슨종|품종|줄거리|내용|결말|언제끝|끝나|몇시까지|언제까지|몇번|무슨채널|어느채널|"
+    r"왜저래|왜그래|무슨일|어떻게돼|어떻게된"
+)
+R_ASK_BARE = r"^(줄거리|내용|결말)(이|가|좀|는|은)*(뭐|알려|말해|어떻게)"
+R_ASK_NOT = (
+    r"다음|내일|어제|모레|주말|이따|나중|틀어|켜|꺼|보여|바꿔|넘겨|돌려|줄여|키워|저장|담아|보내|자막|리모컨|존|zone|"
+    r"말하면|어떻게하|해줘|해주|그만|싫|너|넌|니가|대통령|중에|제일|생각|전화|모르겠|같으니|내나이|만들었"
+)
 # 화면 속 장소를 묻는 말이려면 가리키는 말이 있어야 ("대한민국 수도가 어디야?" 는 아님). "어디야?" 한마디는 됨
 R_POINT = r"여기|저기|거기|장소|여가|저가|여그|저그|여긴|저긴|저(곳|게|건|동네|바닷가|산|데|집|마을|섬|절|시장)|이(곳|게|데)|화면|지금|나오는|방금|^.{0,3}$"
 R_QUESTION = r"어떤|무슨|몇|뭐가|뭐야|뭐예요|뭔가요|있어요|있나요|나와요|나오나요|인가요|주로"  # ZONE 을 묻는 말 (틀라는 말 아님)
@@ -204,6 +259,11 @@ R_SIDE = (
     r"^(이거|이것|이건|요거|이방송|이프로|지금거|지금방송)?(좀|조금|쪼금)?(더|자세히|자세하게)(좀)?(보여|알려|봐|볼래)|"
     r"^(존|zone)(좀)?(보여|열어|띄워|봐)|사이드바|옆(에|으로)?(좀)?(띄워|열어)"
 )
+# 취향을 또렷이 말하는 말만 ("좋아해·재밌어해·즐겨 봐"). "좋네·재밌다" 같은 지나가는 말, 묻는 말, 남 얘기는 아님
+R_LIKE = r"좋아(해|한다|합니다|하거든|하는데|하지|하니까|함)|(재밌|재미있|재미나)어(해|한다|합니다|하거든|하는데|하지)|즐겨(봐|본다|봅니다|보거든|보는데|보지)|(내|제)취향|팬이(야|에요|라|거든)|없(으면|이는)못살"
+R_UNLIKE = r"안좋아(해|한다|합니다|하거든|하는데|함)|싫어(해|한다|합니다|하거든|하는데|함)|이제안(봐|본다|봅니다)|관심없|흥미없"  # 올린 걸 도로 내림
+R_LIKE_OTHERS = r"(손주|손자|손녀|아들|딸|며느리|사위|영감|할멈|남편|아내|마누라|친구|엄마|아빠|걔|쟤|그사람|저사람)(가|이|는|은|도|들)"
+R_LIKE_NOT = r"안좋아|안재밌|안재미|않|싫|별로|(손주|손자|손녀|아들|딸|며느리|사위|영감|할멈|남편|아내|마누라|친구|엄마|아빠|걔|쟤|그사람|저사람)(가|이|는|은|도|들)"
 R_SAVE = r"(담아|담어|저장해|찜해|보관해)(둬|도|놔|놓|두|줘|주|라|요|$)|^찜(해|좀|$)|^저장$"
 R_SHARE = (
     r"(가족|딸|아들|며느리|사위|손주|손자|손녀|자식|애들|카톡|카카오톡?|버디|폰|핸드폰|휴대폰)"
@@ -278,7 +338,9 @@ class Action:
     intent: str
     zone: ZoneName | None = None
     value: str | None = None  # caption: on | off · volume·channel: up | down
-    topic: str | None = None  # help: say(뭐라고 말하면 돼) | now(지금 무슨 방송) | None(이 화면 쓰는 법)
+    topic: str | None = (
+        None  # help: say(뭐라고 말하면 돼) | now(지금 무슨 방송) | None(이 화면 쓰는 법) · where: ask(화면 속 질문 그대로 묻기)
+    )
     sure: bool = True  # False → 되묻기
     count: int = 1  # volume: 몇 칸 (리모컨 버튼을 몇 번 누른 셈)
     number: int | None = None  # channel set: 채널 번호 (channels.CHANNELS)
@@ -542,10 +604,21 @@ def _rule(c: str, zones: list[ZoneName]) -> Action | None:
         return Action("where")
     if _has(R_WHAT, c):
         return Action("where")
+    if ((_has(R_ASK_PTR, c) and _has(R_ASK_TOPIC, c)) or _has(R_ASK_BARE, c)) and not _has(R_ASK_NOT, c):
+        return Action("where", topic="ask")  # 화면 속 질문 (누구·노래·동물·줄거리·언제·채널)
     if _has(R_MORE, c) and "존" not in c:
         return Action("more_like")  # "이런 요리 방송 더 보여 줘" 는 ZONE 켜기가 아니라 더 보여 달라는 말
     if _has(R_SIDE, c) and not zone:
         return Action("zone_side")
+    if (
+        zone
+        and not negated
+        and _has(R_LIKE, c)
+        and not _has(R_LIKE_NOT + "|" + STRONG_VERB + "|" + R_QUESTION, q)
+    ):
+        return Action("zone_like", zone=zone)  # "나 로맨스 재밌어해" — 틀라는 말이 아니라 취향
+    if zone and _has(R_UNLIKE, c) and not _has(R_LIKE_OTHERS + "|" + STRONG_VERB + "|" + R_QUESTION, q):
+        return Action("zone_like", zone=zone, value="off")  # "로맨스 안 좋아해" — 앞줄에서 도로 내림
     if (
         zone
         and not negated
@@ -723,7 +796,7 @@ share  지금 화면에 나온 것을 가족·카톡으로 보내 달라 (전화
 help  이 화면·리모컨을 어떻게 쓰는지, 뭐라고 말하면 되는지, 지금 무슨 방송인지 알려 달라
 caption:on  자막을 켜 달라 (말소리가 안 들려 글자로 보고 싶다는 말 포함)
 caption:off  자막을 꺼 달라 (글씨를 치워라·내려라·없애라 포함)
-where  지금 화면에 나오는 곳·음식이 어디인지, 뭔지, 이름이 뭔지 알려 달라 ("저게 뭐야?" 포함. 사람·노래는 아님)
+where  지금 화면·방송에 대해 묻는 말: 나오는 곳·음식·사람·노래·동물이 뭔지·누군지, 줄거리, 언제 끝나는지, 몇 번 채널인지 ("저게 뭐야?" 포함)
 recipe  지금 방송에 나온 음식 만드는 법을 정리해·적어 달라
 volume:up  소리(음량)를 키워 달라
 volume:down  소리(음량)를 줄여 달라
@@ -737,7 +810,7 @@ none  그 밖 전부
 판단 순서
 1. 말한 사람이 "지금" TV에게 그 동작을 시키는가? 아니면 none.
    none 인 말: 지난 일, 앞으로의 계획·생각("내일은 ~해볼까 생각 중"), 추측·가정("~하면 ~하겠지", "~하면 어떻게 돼?"), 남의 말을 옮김("~하라고 하더라"), 하지 말라는 말, 옆 사람에게 한 말, 그런 기능이 있는지만 묻는 말, 낱말 뜻 질문, 감상·잡담.
-   또 none: 음소거·전원·밝기, 위 번호표에 없는 방송국 이름, 유튜브 틀기, 날씨·시간, 화면 속 사람이 누구인지, 화면과 상관없는 장소.
+   또 none: 음소거·전원·밝기, 위 번호표에 없는 방송국 이름, 유튜브 틀기, 날씨·시간, 화면과 상관없는 장소·사람.
    뉴스·드라마·예능·스포츠·운동·동물을 틀어 달라는 말은 그 ZONE 이다(zone_on). 언제 하는지·점수가 몇인지만 묻는 말은 none.
 2. 시키는 말이면 말투는 상관없다. 반말·부탁·질문 모양("~해 줄래?", "~할 수 있어? 해 줘")도 명령이다. 사투리 어미(-유, -래유, -드래요, -노, -꼬, -이소, -랑께, -봐라)는 남의 말을 옮긴 것이 아니라 말투다. 앞에 사정·푸념이 길게 붙어도 끝에 시키는 말이 있으면 명령이다.
 3. ZONE 은 이름을 정확히 안 불러도 내용으로 고른다("먹는 존", "배우는 존", "노래 나오는 데"). 소리가 비슷한 오타도 같은 것으로 본다("교향"=교양). 받아쓰기는 "존"을 "좀·종·전·줌"으로 자주 잘못 듣는다: ZONE 이름 바로 뒤에 오면 "존"이다. "추억여행 ZONE"은 여행이 아니라 추억(memory) ZONE 의 다른 이름이다.
@@ -802,6 +875,7 @@ ZONE_HINT = {
     "sports": "스포츠·야구·축구·배구·경기 응원",
     "exercise": "운동·체조·요가·스트레칭",
     "animal": "동물·강아지·고양이·동물 다큐",
+    "love": "연애 리얼리티·짝 찾기·중매·인연 예능 (연애 드라마 아님)",
 }
 
 
@@ -874,6 +948,8 @@ def _ch(a: Action) -> str:
 def question(a: Action) -> str:
     return {
         "zone_on": f"{a.zone.name if a.zone else 'ZONE'}을 틀어 드릴까요?",
+        "zone_like": f"{a.zone.name if a.zone else 'ZONE'}을 홈 앞줄"
+        + ("에서 내릴까요?" if a.value == "off" else "에 올려 드릴까요?"),
         "more_like": "이런 방송을 더 넣어 드릴까요?",
         "other_mood": "다른 분위기 방송으로 바꿔 드릴까요?",
         "exclude": "이 방송을 편성에서 뺄까요?",
@@ -892,7 +968,7 @@ def question(a: Action) -> str:
         "other_now": "지금 하는 다른 방송으로 바꿔 드릴까요?",
         "zone_side": "이 방송의 ZONE을 옆에 띄워 드릴까요?",
         "save": "지금 화면에 있는 걸 담아 둘까요?",
-        "share": "가족에게 보낼 내용을 보여 드릴까요?",
+        "share": "지금 화면 내용을 내 폰으로 보내 드릴까요?",
     }[a.intent]
 
 
@@ -921,6 +997,9 @@ def done(a: Action, screen: str | None, program: str | None) -> str:
     this = f"‘{program}’" if program else "이 방송"
     return {
         "zone_on": f"{a.zone.name if a.zone else 'ZONE'}을 틀어 드릴게요.",
+        "zone_like": f"알겠어요. {a.zone.name if a.zone else 'ZONE'}을 홈 앞줄에서 내릴게요."
+        if a.value == "off"
+        else f"좋아하시는군요. {a.zone.name if a.zone else 'ZONE'}을 홈 앞줄에 올려 드릴게요.",
         "more_like": "이런 방송을 더 넣어 드릴게요.",
         "other_mood": "다른 분위기 방송을 찾아 드릴게요.",
         "exclude": f"{this}을 편성에서 뺄게요.",
@@ -939,7 +1018,7 @@ def done(a: Action, screen: str | None, program: str | None) -> str:
         "other_now": "지금 하는 다른 방송으로 바꿔 드릴게요. 하루 편성은 그대로예요.",
         "zone_side": "이 방송의 ZONE을 옆에 띄웠어요.",
         "save": "담아 둘게요.",
-        "share": "LG 버디로 가족에게 보낼 내용을 보여 드릴게요.",
+        "share": "LG 버디로 내 폰에 보내 드릴게요.",
     }[a.intent]
 
 
@@ -1072,6 +1151,8 @@ async def understand(
                     a.count = vol_steps(compact(text))
                 if a.intent == "help":
                     a.topic = help_topic(compact(text))
+                if a.intent == "where" and not _has(R_WHAT, compact(text)):
+                    a.topic = "ask"  # "저게 뭐야" 같은 말이 아니면 질문 그대로 화면 속 질문으로 (ask.py)
             actions, via = judged, "llm"
     if not actions:
         return Parsed("guide", [], "none", guide(text))

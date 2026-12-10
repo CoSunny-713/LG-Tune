@@ -331,6 +331,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/zones/{senior_id}/features/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ask
+         * @description 화면 속 질문 하나 (누구·노래·동물·줄거리·언제·채널·음식·장소). 편성표 사실 → 회차 정보 → 회차 웹 검색 순, 못 찾으면 그렇다고 답함.
+         */
+        get: operations["ask_api_zones__senior_id__features_ask_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/zones/{senior_id}/features/culture-note": {
         parameters: {
             query?: never;
@@ -360,6 +380,26 @@ export interface paths {
         put?: never;
         /** Save Place */
         post: operations["save_place_api_zones__senior_id__features_places_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zones/{senior_id}/features/outing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Outing
+         * @description 나들이 계획: 담아 둔 곳을 한 지역으로 묶어 가까운 순서로 3곳까지 (AI 안 씀, 여는 시간은 만들지 않음).
+         */
+        get: operations["outing_api_zones__senior_id__features_outing_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -458,8 +498,31 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Fan Calendar */
+        /**
+         * Fan Calendar
+         * @description 경기 방송만(제목 앞 '[팀:팀]'), at 뒤 것만.
+         */
         get: operations["fan_calendar_api_zones__senior_id__features_fan_calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zones/{senior_id}/features/animals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Animals
+         * @description 동물 ZONE: 오늘 남은 동물 방송을 제목에 적힌 동물로 묶어 보기 (편성표 사실만).
+         */
+        get: operations["animals_api_zones__senior_id__features_animals_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -557,6 +620,42 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AnimalGroup */
+        AnimalGroup: {
+            /**
+             * Animal
+             * @description 제목에 적힌 동물로 묶은 이름 (강아지·고양이·야생 동물·새·물속 친구·여러 동물)
+             */
+            animal: string;
+            /**
+             * Image
+             * @description 사진: 'sample:<이름>' = 확인 화면에 든 예시 사진
+             * @default
+             */
+            image: string;
+            /**
+             * Count
+             * @description 오늘 남은 방송 편수
+             */
+            count: number;
+            /**
+             * Airings
+             * @description 시작 순, 최대 3편
+             */
+            airings?: components["schemas"]["ThemeAiring"][];
+        };
+        /** AnimalsResponse */
+        AnimalsResponse: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Groups */
+            groups: components["schemas"]["AnimalGroup"][];
+            /** Say */
+            say: string;
+        };
         /**
          * ChatRequest
          * @description 글자로 AI 친구에게 말 걸기 (음성 연결 전 1단계).
@@ -865,8 +964,61 @@ export interface components {
         FavoritesResponse: {
             /** Items */
             items: components["schemas"]["FavoriteItem"][];
+            /**
+             * People
+             * @description 좋아하는 분 고르기 보기 — 편성표 출연자 칸에 적힌 이름만 (많이 나오는 순 3)
+             */
+            people?: string[];
             /** Say */
             say: string;
+        };
+        /**
+         * FeatureAnswer
+         * @description 화면 속 질문 하나의 답 (12/10 사용자: 음식뿐 아니라 많은 질문이 들어올 텐데 다 대처).
+         *     답의 근거 = 편성표 사실(채널·시각·장르·출연자) → 회차 정보(곳·음식) → 그 회차 웹 검색(근거 문장에 나온 이름만).
+         *     못 찾으면 지어내지 않고 '방송 정보에서 찾지 못했어요'.
+         */
+        FeatureAnswer: {
+            /** Program Id */
+            program_id: string;
+            /** Title */
+            title: string;
+            /** Air Date */
+            air_date: string;
+            /** Question */
+            question: string;
+            /**
+             * Kind
+             * @description 질문 종류: 언제·채널·사람·노래·음식·장소·동물·줄거리·그 밖
+             * @enum {string}
+             */
+            kind: "when" | "channel" | "who" | "song" | "food" | "place" | "animal" | "story" | "other";
+            /**
+             * Status
+             * @description found 회차 정보·웹 검색 근거로 답함 · schedule 편성표 사실로 답함 · none 못 찾음 · error 찾다 실패
+             * @enum {string}
+             */
+            status: "found" | "schedule" | "none" | "error";
+            /**
+             * Say
+             * @description TV 가 읽어 줄 대답
+             */
+            say: string;
+            /**
+             * Names
+             * @description 답에 나온 이름 (출처 문장에 나온 것만)
+             */
+            names?: string[];
+            /** Sources */
+            sources?: components["schemas"]["FeatureSource"][];
+            about?: components["schemas"]["ProgramAbout"] | null;
+            /** @description 음식·장소 질문이면 회차 정보 (지도·레시피 버튼에 씀) */
+            episode?: components["schemas"]["FeatureEpisode"] | null;
+            /**
+             * Sample
+             * @default false
+             */
+            sample: boolean;
         };
         /** FeatureDish */
         FeatureDish: {
@@ -1018,6 +1170,8 @@ export interface components {
              * Format: date-time
              */
             start: string;
+            /** End */
+            end?: string | null;
             /** Channel Id */
             channel_id: string;
             /**
@@ -1026,6 +1180,23 @@ export interface components {
              * @default
              */
             team: string;
+            /**
+             * Sides
+             * @description 대진 두 쪽 — 제목 앞 '[팀:팀]' 그대로
+             */
+            sides?: string[];
+            /**
+             * League
+             * @description 대회 이름 (제목에서 대진·(생) 표시를 뗀 것)
+             * @default
+             */
+            league: string;
+            /**
+             * Live
+             * @description 제목에 (생) = 생중계
+             * @default false
+             */
+            live: boolean;
             /**
              * Alert
              * @description 시작 알림 문구
@@ -1088,6 +1259,91 @@ export interface components {
             /** Amount */
             amount: string;
         };
+        /**
+         * OutingResponse
+         * @description 나들이 계획 (12/10 사용자: 자식에게 부탁하던 일을 대신). 담아 둔 곳을 지역으로 묶고 가까운 순서로 잇기만 함.
+         *
+         *     여는 시간·걸리는 시간·입장료는 자료가 없어 만들지 않는다 (tips 에 '가기 전에 확인' 안내).
+         */
+        OutingResponse: {
+            /**
+             * Region
+             * @description 이번 나들이 지역 (없으면 빈 글자)
+             */
+            region: string;
+            /**
+             * Stops
+             * @description 도는 순서. 하루 3곳까지
+             */
+            stops: components["schemas"]["OutingStop"][];
+            /**
+             * Later
+             * @description 같은 지역인데 다음으로 미룬 곳
+             */
+            later?: string[];
+            /**
+             * Regions
+             * @description 담아 둔 곳의 지역들 (?region= 으로 다시 짜기)
+             */
+            regions?: string[];
+            /** Tips */
+            tips?: string[];
+            /**
+             * Share Text
+             * @description 내 폰으로 보내기 본문 (지도 주소 포함)
+             */
+            share_text: string;
+            /** Say */
+            say: string;
+            /**
+             * Sample
+             * @default false
+             */
+            sample: boolean;
+        };
+        /** OutingStop */
+        OutingStop: {
+            /** Order */
+            order: number;
+            /** Name */
+            name: string;
+            /**
+             * Region
+             * @default
+             */
+            region: string;
+            /**
+             * Kind
+             * @default
+             */
+            kind: string;
+            /**
+             * Program Title
+             * @description 이 곳이 나온 방송 (저장할 때 적힌 것)
+             * @default
+             */
+            program_title: string;
+            /**
+             * Image
+             * @default
+             */
+            image: string;
+            /**
+             * From Prev Km
+             * @description 앞 곳에서 직선거리(km). 좌표로 계산한 값이고 길 거리·걸리는 시간이 아님. 좌표 없으면 null
+             */
+            from_prev_km?: number | null;
+            /**
+             * Map Url
+             * @description 폰에서 여는 지도 주소 (카카오맵 길찾기, 좌표 없으면 이름 검색)
+             */
+            map_url: string;
+            /**
+             * Sample
+             * @default false
+             */
+            sample: boolean;
+        };
         /** PlaceSaveRequest */
         PlaceSaveRequest: {
             /** Name */
@@ -1114,7 +1370,7 @@ export interface components {
             places: components["schemas"]["SavedPlace"][];
             /**
              * Share Text
-             * @description 카카오톡으로 보내기 본문
+             * @description 내 폰으로 보내기 본문 (LG 버디 연동 자리)
              */
             share_text: string;
             /**
@@ -1417,6 +1673,39 @@ export interface components {
              */
             ok: boolean;
         };
+        /**
+         * ThemeAiring
+         * @description 편성표의 방송 한 편 (동물 ZONE 기능 카드). 전부 편성표 칸 그대로.
+         */
+        ThemeAiring: {
+            /** Program Id */
+            program_id: string;
+            /**
+             * Title
+             * @description 재방송 표시를 뗀 제목
+             */
+            title: string;
+            /**
+             * Channel
+             * @description 채널 이름
+             */
+            channel: string;
+            /**
+             * Number
+             * @description 채널 번호
+             */
+            number?: number | null;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1436,7 +1725,7 @@ export interface components {
              * Intent
              * @enum {string}
              */
-            intent: "zone_on" | "more_like" | "other_mood" | "exclude" | "go_back" | "help" | "caption" | "where" | "recipe" | "volume" | "channel" | "home" | "screen_back" | "next_program" | "other_now" | "zone_side" | "save" | "share";
+            intent: "zone_on" | "more_like" | "other_mood" | "exclude" | "go_back" | "help" | "caption" | "where" | "recipe" | "volume" | "channel" | "home" | "screen_back" | "next_program" | "other_now" | "zone_side" | "save" | "share" | "zone_like";
             /**
              * Zone Ref
              * @description zone_on 일 때 틀 ZONE (theme:trot | zone:3)
@@ -1454,6 +1743,11 @@ export interface components {
              * @description channel set 일 때 채널 번호 (app/zone/channels.py 시연 채널표, 확인 화면 tvChannel)
              */
             number?: number | null;
+            /**
+             * Topic
+             * @description where 의 ask = 화면 속 질문(누구·노래·동물·줄거리·언제·채널) → 들은 말 그대로 …/features/ask?q= 에 물음 (12/10)
+             */
+            topic?: string | null;
             /**
              * Press
              * @description 리모컨 버튼으로 되는 일이면 TVRemote.press 에 넣을 값 (volUp·volDown·chUp·chDown·home·back)
@@ -1512,6 +1806,11 @@ export interface components {
             candidates?: string[];
             /** Date */
             date?: string | null;
+            /**
+             * Clock
+             * @description 화면의 가상 시각 HH:MM (시연용 ?clock=). "지금 몇 시야" 답에 씀. 없으면 실제 한국 시각
+             */
+            clock?: string | null;
         };
         /** VoiceResponse */
         VoiceResponse: {
@@ -1522,10 +1821,10 @@ export interface components {
             heard: string;
             /**
              * Status
-             * @description do 바로 실행 · confirm 되물음(say 를 들려주고 답을 pending 과 함께 다시 보냄) · guide 할 수 없는 말(예시 안내) · retry 못 들음 · cancel 되물음에 '아니'
+             * @description do 바로 실행 · confirm 되물음(say 를 들려주고 답을 pending 과 함께 다시 보냄) · guide 할 수 없는 말(예시 안내) · retry 못 들음 · cancel 되물음에 '아니' · answer 명령이 아닌 일반 질문에 대답(할 일 없음, say 만 읽음. smalltalk.py)
              * @enum {string}
              */
-            status: "do" | "confirm" | "guide" | "retry" | "cancel";
+            status: "do" | "confirm" | "guide" | "retry" | "cancel" | "answer";
             /**
              * Actions
              * @description 할 일 (두 명령이면 2개, 말한 순서)
@@ -2766,6 +3065,46 @@ export interface operations {
             };
         };
     };
+    ask_api_zones__senior_id__features_ask_get: {
+        parameters: {
+            query: {
+                /** @description 어르신이 한 질문 (받아쓴 글자 그대로) */
+                q: string;
+                program_id?: string | null;
+                /** @description 편성표 id 대신 방송 이름 (확인 화면 예시 방송) */
+                title?: string | null;
+                /** @description 이름으로 부를 때 주제 food·travel·culture (편성표에 없을 때 장르로 씀) */
+                theme?: string;
+                date?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     culture_note_api_zones__senior_id__features_culture_note_get: {
         parameters: {
             query?: {
@@ -2857,6 +3196,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SavedPlace"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    outing_api_zones__senior_id__features_outing_get: {
+        parameters: {
+            query?: {
+                region?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutingResponse"];
                 };
             };
             /** @description Validation Error */
@@ -2974,6 +3346,7 @@ export interface operations {
         parameters: {
             query?: {
                 date?: string | null;
+                at?: string | null;
             };
             header?: never;
             path: {
@@ -3042,6 +3415,7 @@ export interface operations {
             query?: {
                 date?: string | null;
                 days?: number;
+                at?: string | null;
             };
             header?: never;
             path: {
@@ -3071,10 +3445,45 @@ export interface operations {
             };
         };
     };
+    animals_api_zones__senior_id__features_animals_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+                at?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnimalsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     exercise_api_zones__senior_id__features_exercise_get: {
         parameters: {
             query?: {
                 date?: string | null;
+                at?: string | null;
             };
             header?: never;
             path: {

@@ -6,8 +6,9 @@ POST /api/zones/{senior_id}/voice/audio    녹음 그대로 (본문 = 소리 파
 이 API 는 '무슨 뜻인지'만 답한다. 실제 동작은 화면이 버튼을 눌렀을 때와 같은 길로 한다 (말·버튼이 같은 결과).
 """
 
+import re
 import time
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -20,7 +21,7 @@ from ..api.schedules import get_session
 from ..engine.service import SeniorNotFound
 from ..llm import make_llm
 from ..settings import settings
-from . import service, stt, voice
+from . import service, smalltalk, stt, voice
 
 router = APIRouter(tags=["zones"])
 DB = Annotated[Session, Depends(get_session)]
@@ -43,6 +44,7 @@ Intent = Literal[
     "zone_side",
     "save",
     "share",
+    "zone_like",
 ]
 # 뜻 → 폰 리모컨 버튼 (확인 화면 TVRemote.press 값). 버튼과 같은 길로 실행
 PRESS = {
@@ -80,6 +82,10 @@ class VoiceAction(BaseModel):
         default=None,
         description="channel set 일 때 채널 번호 (app/zone/channels.py 시연 채널표, 확인 화면 tvChannel)",
     )
+    topic: str | None = Field(
+        default=None,
+        description="where 의 ask = 화면 속 질문(누구·노래·동물·줄거리·언제·채널) → 들은 말 그대로 …/features/ask?q= 에 물음 (12/10)",
+    )
     press: str | None = Field(
         default=None,
         description="리모컨 버튼으로 되는 일이면 TVRemote.press 에 넣을 값 (volUp·volDown·chUp·chDown·home·back)",
@@ -109,13 +115,19 @@ class VoiceRequest(BaseModel):
         default_factory=list, description="화면이 아는 음성 문장 목록 (TVRemote.state().voice)"
     )
     date: str | None = None
+    clock: str | None = Field(
+        default=None,
+        pattern=r"^\d{2}:\d{2}$",
+        description='화면의 가상 시각 HH:MM (시연용 ?clock=). "지금 몇 시야" 답에 씀. 없으면 실제 한국 시각',
+    )
 
 
 class VoiceResponse(BaseModel):
     heard: str = Field(description="들은 말")
-    status: Literal["do", "confirm", "guide", "retry", "cancel"] = Field(
+    status: Literal["do", "confirm", "guide", "retry", "cancel", "answer"] = Field(
         description="do 바로 실행 · confirm 되물음(say 를 들려주고 답을 pending 과 함께 다시 보냄) · "
-        "guide 할 수 없는 말(예시 안내) · retry 못 들음 · cancel 되물음에 '아니'"
+        "guide 할 수 없는 말(예시 안내) · retry 못 들음 · cancel 되물음에 '아니' · "
+        "answer 명령이 아닌 일반 질문에 대답(할 일 없음, say 만 읽음. smalltalk.py)"
     )
     actions: list[VoiceAction] = Field(description="할 일 (두 명령이면 2개, 말한 순서)")
     say: str = Field(description="어르신께 보여 주고 읽어 줄 한 줄 (TTS 에 그대로)")
@@ -139,6 +151,12 @@ def _out(a: voice.Action, senior_id: str, zone_ref: str | None, day: str | None)
     api = None
     if a.intent == "zone_on" and a.zone:
         api = f"GET /api/zones/{senior_id}/{a.zone.ref}"
+    elif a.intent == "zone_like" and a.zone:  # 숨긴 ZONE 을 앞에 꺼내는 기존 길 (12/9)
+        api = (
+            f"DELETE /api/zones/{senior_id}/{a.zone.ref}"
+            if a.value == "off"
+            else f"POST /api/zones/{senior_id}/{a.zone.ref}/show"
+        )
     elif a.intent in ("more_like", "other_mood") and zone_ref:
         direction = "deeper" if a.intent == "more_like" else "wider"
         api = f'POST /api/zones/{senior_id}/{zone_ref}/taste {{"direction": "{direction}"}}'
@@ -150,6 +168,7 @@ def _out(a: voice.Action, senior_id: str, zone_ref: str | None, day: str | None)
         press=PRESS.get((a.intent, a.value)),
         count=a.count,
         number=a.number,
+        topic=a.topic if a.intent == "where" else None,
         screen=SCREEN.get(a.intent),
         api=api,
         group=voice.GROUP.get(a.intent),
@@ -188,6 +207,7 @@ async def _answer(
             sure=False,
             count=req.pending.count,
             number=req.pending.number,
+            topic=req.pending.topic,
         )
     llm = None if settings.profile == "test" or settings.llm_provider == "fake" else make_llm(settings)
     p = await voice.understand(
@@ -199,6 +219,13 @@ async def _answer(
         llm=llm,
         timeout_s=settings.llm_timeout_s,
     )
+    if (
+        p.status == "guide" and p.say == voice.GUIDE
+    ):  # 명령이 아니었고 따로 안내할 말도 없을 때만 일반 질문으로
+        now = datetime.now(smalltalk.KST)
+        if req.clock:
+            now = now.replace(hour=int(req.clock[:2]) % 24, minute=int(req.clock[3:]) % 60)
+        p = await smalltalk.answer(req.text, zones, llm=llm, now=now, timeout_s=settings.llm_timeout_s) or p
     return VoiceResponse(
         heard=req.text,
         status=p.status,
@@ -276,16 +303,44 @@ def voice_tv_page(senior_id: str) -> HTMLResponse:
 
 
 def _with_videos(name: str) -> str:
-    """확인 화면이 옆 파일(demo-videos.js = 시연용 대체 영상 목록)을 부르는 줄을 파일 내용으로 바꿔 한 장으로 내줌."""
+    """확인 화면이 옆 파일(demo-videos.js = 시연용 대체 영상 목록, pics.js = 예시 그림, flows.js = 새 화면 동작)을 부르는 줄을 파일 내용으로 바꿔 한 장으로 내줌."""
     page = (_PREVIEW / name).read_text(encoding="utf-8")
-    js = (_PREVIEW / "demo-videos.js").read_text(encoding="utf-8")
-    return page.replace('<script src="demo-videos.js"></script>', f"<script>\n{js}</script>")
+    for side in ("demo-videos.js", "pics.js", "flows.js"):
+        tag = f'<script src="{side}"></script>'
+        if tag in page:
+            page = page.replace(tag, f"<script>\n{(_PREVIEW / side).read_text(encoding='utf-8')}</script>")
+    return page
 
 
 @router.get("/{senior_id}/voice/video-check", response_class=HTMLResponse, include_in_schema=False)
 def video_check_page(senior_id: str) -> HTMLResponse:
     """시연용 대체 영상 점검 화면: 목록의 영상을 유튜브에서 하나씩 틀어 보고 막힌 영상을 찾음 (localhost 라 재생됨)."""
     return HTMLResponse(_with_videos("video-check.html"))
+
+
+_PHONE = _PREVIEW.parent / "phone"
+# 폰 리모컨이 이 서버의 중계에 붙게 주소에 ?server= 를 채움 (빌드본 기본값은 배포 주소라서)
+_PHONE_HERE = """<script>(function(){var q=new URLSearchParams(location.search);if(q.get("server"))return;
+q.set("server",(location.protocol==="https:"?"wss://":"ws://")+location.host+"/api/zones/relay");
+history.replaceState(null,"",location.pathname+"?"+q.toString());})();</script>"""
+
+
+@router.get("/{senior_id}/voice/phone", response_class=HTMLResponse, include_in_schema=False)
+def voice_phone_page(senior_id: str) -> HTMLResponse:
+    """말하기·받은 글·사진 보내기가 되는 폰 리모컨(frontend/preview/phone, remote-controller 빌드본)을 한 장으로 내줌.
+
+    TV 화면(/voice/tv)과 같은 ?room= 으로 열면 같은 방. 이 서버의 중계(/api/zones/relay)에 붙는다."""
+    page = (_PHONE / "index.html").read_text(encoding="utf-8")
+
+    def inline(m: re.Match) -> str:
+        body = (_PHONE / m.group(2)).read_text(encoding="utf-8").replace("</script", "<\\/script")
+        return (
+            f'<script type="module">{body}</script>' if m.group(1) == "script" else f"<style>{body}</style>"
+        )
+
+    page = re.sub(r'<(script)[^>]*src="\./(assets/[\w.-]+\.js)"[^>]*></script>', inline, page)
+    page = re.sub(r'<(link)[^>]*href="\./(assets/[\w.-]+\.css)"[^>]*>', inline, page)
+    return HTMLResponse(page.replace("<head>", "<head>\n    " + _PHONE_HERE, 1))
 
 
 @router.get("/{senior_id}/voice/remote", response_class=HTMLResponse, include_in_schema=False)
