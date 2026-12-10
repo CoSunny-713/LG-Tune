@@ -452,7 +452,7 @@ const clockKo = hm => { const [h, m] = String(hm).split(":").map(Number); return
 // 지금 보는 칸: 채널 ▲▼·번호로 튼 방송이면 그 채널의 지금 방송, 아니면 하루표·ZONE 에서 배운 칸
 const mpItem = t => { const c = ENG.chProg === t && ENG.plan ? ENG.plan.channels.find(c => c.number === ENG.ch && c.now) : null; return c ? c.now : ENG.item[t]; };
 function mpLocal(t) {   // 서버 편성표에 없는 칸(LG 채널·유튜브·예시 방송): 화면에 이미 보이는 정보(어디서 하는지·전체 제목)만으로 한 줄
-  const it = mpItem(t), n = it && it.title ? it.title : t, where = ((PG[t] || {}).sub || "").split(" · ")[0];
+  const it = mpItem(t), n = (it && it.title ? String(it.title).replace(/^(\[[^\]]*\]\s*)+/, "").trim() : "") || t, where = ((PG[t] || {}).sub || "").split(" · ")[0];
   return `지금 보시는 건 ${where ? where + " " : ""}‘${n}’${ida(n)}.`;
 }
 function mpLoad() {
