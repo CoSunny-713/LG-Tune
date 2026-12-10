@@ -27,7 +27,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,"Ap
 .btn.g{background:#352D2F;box-shadow:none}.btn.l{background:#C5D6F2;color:#253043;box-shadow:none;font-size:20px}
 .btn.off{opacity:.4}
 .mapnote{display:none;position:absolute;left:0;right:0;top:0;background:#20232aee;color:#f4f5f7;font-size:28px;padding:12px 20px}.nomap .mapnote{display:block}
-.f.on{outline:4px solid var(--focus);outline-offset:5px}
+.f.on{outline:4px solid var(--focus);outline-offset:5px}.f.on.fz{outline:none}
 .pill{position:absolute;border-radius:999px;background:var(--acc);color:#fff;font-size:18px;font-weight:400;display:flex;align-items:center;justify-content:center}
 .chk{position:absolute;width:52px;height:52px;border-radius:50%;background:#f4f5f7;color:#111;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center}
 .toast{position:absolute;right:72px;top:150px;max-width:760px;white-space:normal;background:#f4f5f7;color:#111;border-radius:16px;padding:20px 28px;font-size:28px;font-weight:600}
@@ -366,7 +366,7 @@ function GRID() {
     case "s04": return [["nmic"], ["watch", "sched"], ["all"], HOME_ORDER().map(k => "z" + k), ["resume"]];
     case "s05": return [["watch"], LIST.map((_, i) => "l" + i)];
     case "s06": return [["start", "fork", ...(ZMORE() ? ["more"] : [])], zoneOf().items.map((_, i) => "c" + i)];
-    case "s07": return [["deeper", "wider"], st.auto ? ["keep", "skip7"] : ["keep"]];
+    case "s07": return st.s07p ? [["p7"]] : [st.auto ? ["keep", "skip7"] : ["keep"], ["deeper", "wider"]];
     case "s08": return [["undo", "apply"]];
     case "s09": return [["add", "later"]];
     case "s10": return st.mp && st.mp.preview ? [["pclose"]] : MP_BARE() ? [["close"], ["adv"]] : [["save", "kakao", "close"], ["adv"]];
@@ -390,7 +390,7 @@ const zoneOf = () => {
 const platOf = n => { const x = ENG.item && ENG.item[n]; if (!x) return n === "걸어서 세계속으로" || n === "동네 한 바퀴" ? "IPTV" : "LG Channels";
   return ({lg: "LG Channels", yt: "YouTube", ad: "LG Channels"})[engSrc(x)] || "IPTV"; };
 const spanOf = (n, t) => (ENG.span && ENG.span(n)) || (() => { const i = DAY.findIndex(d => d[1] === n), a = t || (DAY[i] || [])[0] || "";
-  const b = (DAY[i + 1] || [])[0] || (a ? String(+a.slice(0, 2) + 1).padStart(2, "0") + a.slice(2) : ""); return a && b ? `${a} – ${b}` : a; })();
+  const b = (i >= 0 && DAY[i + 1] || [])[0] || (a ? String(+a.slice(0, 2) + 1).padStart(2, "0") + a.slice(2) : ""); return a && b ? `${a} – ${b}` : a; })();
 const progOf = n => { const x = ENG.item && ENG.item[n], at = engAt();
   if (x && at && x.start && x.end) { const s = Date.parse(x.start), e = Date.parse(x.end), now = Date.parse(at), tot = Math.max(1, Math.round((e - s) / 6e4));
     const left = Math.min(tot, Math.max(0, Math.round((e - now) / 6e4))); return [tot, left]; }
@@ -417,10 +417,15 @@ const skipBtn = () => { FOC.push("skip7"); const p = Math.round((30 - st.cd) / 3
 // 07 이 저절로 뜰 때: 건너뛰기 버튼이 30초 동안 차오르고, 다 차면 무응답으로 넘어감 (넷플릭스 '다음 화'처럼)
 let cdTimer = null;
 function startAsk() {
-  st.hist = []; go("s07"); st.auto = true; st.cd = 30; st.f = 0; clearInterval(cdTimer);
+  st.hist = []; go("s07"); st.auto = true; st.cd = 30; st.s07p = null; st.f = GRID().flat().indexOf("deeper"); clearInterval(cdTimer);
   cdTimer = setInterval(() => { if (st.s !== "s07" || !st.auto) { clearInterval(cdTimer); return; }
     st.cd--; if (st.cd <= 0) { clearInterval(cdTimer); act("skip7"); } else render(); }, 1000);
 }
+// 05.1: 고른 뒤 3.5초(또는 확인) 바뀐 편성을 보여 주고 다음 방송으로
+let s07t = null;
+function s07go() { clearTimeout(s07t); const id = st.s07p; st.s07p = null; nextInZone(`‘${CHANGE[id].label}’를 반영했어요. 바뀐 방송에 ‘바뀜’ 표시를 했어요.`); st.info = true; }
+const genreOf = n => { const x = ENG.item && ENG.item[n]; if (x && x.genres && x.genres[0]) return x.genres[0];
+  const a = String((PG[n] || {}).sub || "").split(" · ")[0]; return PLATC[a] || /Channels|IPTV|YouTube|Wavve/.test(a) ? "" : a; };
 function nextInZone(msg) { const z = zoneOf(), i = z.items.findIndex(x => x[0] === st.prog);
   play(z.items[Math.min(i + 1, z.items.length - 1)][0], true); if (msg) say(msg); }
 
@@ -1252,12 +1257,24 @@ function render() {
       z.items.map(([n, when], i) => card("c" + i, 72 + i * 602, 725, 572, 247, PG[n].img, n, when, true)).join("") +
       foot("ZONE별 편성은 전체 편성표에 반영되며, 원하지 않는 방송은 제외할 수 있어요.");
   } else if (s === "s07") {
-    h = head("시청 후 · 선택 사항") + H1("다음 방송, 어떤 쪽이 좋으세요?", "좋아하는 방송을 더 만나거나 새로운 재미를 발견할 수 있어요.") +
-      `<div class="panel" style="left:72px;top:310px;width:870px;height:520px"></div><div class="panel" style="left:980px;top:310px;width:866px;height:520px"></div>` +
-      I(90, 327, 834, 276, "vinylcard") + T(113, 632, 46, "취향 더하기", "b") + T(113, 712, 26, "좋아하던 음악·인물과 비슷한 방송을", "d") + T(113, 748, 26, "더 찾아서 편성해 드려요.", "d") + F("deeper", 72, 310, 870, 520) +
-      I(998, 327, 830, 276, "village") + T(1017, 632, 46, "취향 넓히기", "b") + T(1017, 712, 26, "익숙한 방송에서 다른 분야로 연결되는", "d") + T(1017, 748, 26, "새로운 프로그램을 추천해 드려요.", "d") + F("wider", 980, 310, 866, 520) +
-      (st.auto ? B("keep", 600, 920, 340, 76, "지금 편성 그대로 보기") + skipBtn() : B("keep", 800, 920, 320, 76, "지금 편성 그대로 보기")) +
-      foot(st.auto ? "1시간 넘게 보신 방송이 끝나서 여쭤봐요. 고르지 않으면 지금 편성 그대로 이어져요. 설정에서 ‘묻지 않기’를 켤 수 있어요." : "선택하지 않으면 기존 편성은 그대로 유지합니다.");
+    // 피그마 05 취향확인 (+ 고른 뒤 잠깐 05.1: 아래 유리판에 바뀐 편성)
+    h = `<div class="el" style="left:0;top:0;width:1920px;height:1080px;background:#08090B"></div>` + FHEAD() +
+      FH1("다음 편성을 어떻게 바꿔볼까요?", "취향에 맞게 이어서 볼 수 있어요. 아무것도 선택하지 않으면 지금 편성대로 재생해요.");
+    [["deeper", 80, "취향 더하기", "좋아하는 방송과 닮은 프로그램을 추천해요."], ["wider", 989, "취향 넓히기", "익숙한 방송에서 새로운 분야로 이어드려요."]].forEach(([id, x, a, b]) => {
+      const it = CHANGE[id].items.find(v => v[1] === "새롭게 추가") || CHANGE[id].items[0], n = it[0], pg = PG[n] || {img: "coast"}, on = foc() === id || st.s07p === id;
+      FOC.push(id);
+      h += `<div class="el f fz${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:335px;width:851px;height:601px;border-radius:23.5px;background:${on ? "#282828" : "#313131"};box-shadow:inset 0 0 0 ${on ? "2px #fff" : "1.5px #505258"};cursor:pointer"></div>` +
+        FT(x + 64, 440, 48, a, "#fff", 700) + FT(x + 64, 489, 28, b, "#C7CBD3") + RB(x + 64, 542, 724, 1, 0, "#B0B0B0") +
+        FT(x + 64, 606, 24, "다음에 볼 프로그램", "#C7CBD3") + RI(x + 64, 632, 443, 237, 16, pg.img) +
+        PTAG(x + 547, 666, platOf(n), 14, 32) + FT(x + 547, 735, 23, spanOf(n, (it[2] || "").split(" · ")[1])) +
+        FE(x + 547, 791, 240, 34.5, n, "#fff", 700) +
+        `<div class="el" style="left:${x + 547}px;top:${829 - 23 * .95}px;font-size:23px;line-height:1.19;color:#C6C6C6;white-space:nowrap">${dotted([genreOf(n), `약 ${progOf(n)[0]}분`].filter(Boolean).join(" · "))}</div>`;
+    });
+    h += FB("keep", 1361.5, 134.5, 198, 54, "기존 편성으로 보기");
+    if (st.auto) { const p = Math.round((30 - st.cd) / 30 * 260); FOC.push("skip7");
+      h += `<div class="btn pri f${foc() === "skip7" ? " on" : ""}" data-id="skip7" style="left:1580px;top:134px;width:260px;height:55px;overflow:hidden;cursor:pointer">${st.cd}초 후 자동으로 다음 방송` +
+        `<i style="position:absolute;left:0;right:0;bottom:0;height:8px;background:#CECECE"></i><i style="position:absolute;left:0;bottom:0;width:${p}px;height:8px;background:#7A7A7A"></i></div>`; }
+    if (st.s07p) { FOC.length = 0; FOC.push("p7"); h += `<div class="el f fz${foc() === "p7" ? " on" : ""}" data-id="p7" style="left:0;top:0;width:1920px;height:1080px"></div><div class="el" style="left:0;top:-16px;width:1920px;height:1080px">${playPanel()}</div>`; }
   } else if (s === "s08") {
     const c = CHANGE[st.change];
     h = head("내 ZONE · 편성 변경") + H1("다음 방송을 이렇게 바꿨어요.", `선택하신 ‘${c.label}’를 반영한 추천입니다.`) +
@@ -1380,7 +1397,7 @@ function act(id) {
   else if (s === "s06") {
     const z = zoneOf();
     if (id === "start") play(z.items[0][0], true);
-    else if (id === "fork") { go("s07"); api("GET /api/zones/{senior_id}/{ref}/taste → 고를 수 있는 세부 주제"); }
+    else if (id === "fork") { go("s07"); st.auto = false; st.s07p = null; st.f = GRID().flat().indexOf("deeper"); api("GET /api/zones/{senior_id}/{ref}/taste → 고를 수 있는 세부 주제"); }
     else if (id === "more") { openFx(z.key, z.items.map(x => x[0])); return; }
     else play(z.items[+id.slice(1)][0], true);
   } else if (s === "s07") {
@@ -1389,8 +1406,9 @@ function act(id) {
       api(`POST /api/zones/{senior_id}/{ref}/taste  {direction: "skip"} (무응답 ${st.skips}번)`); }
     else if (id === "keep") { st.askDone = "keep"; if (was) nextInZone("지금 편성 그대로 볼게요. 오늘은 더 묻지 않아요."); else { st.s = st.hist.pop() || "s03"; st.f = 0; say("지금 편성 그대로 볼게요."); }
       api(`POST /api/zones/{senior_id}/{ref}/taste  {direction: "keep"}`); }
+    else if (id === "p7") { s07go(); return; }
     else { st.askDone = id; st.change = id; if (st.zone === "new") st.zone = null;
-      st.applied[st.zi] = id; nextInZone(`‘${CHANGE[id].label}’를 반영했어요. 바뀐 방송에 ‘바뀜’ 표시를 했어요.`); st.info = true;
+      st.applied[st.zi] = id; st.s07p = id; st.f = 0; clearTimeout(s07t); s07t = setTimeout(() => { if (st.s === "s07" && st.s07p) { s07go(); render(); } }, 3500);
       api(`POST /api/zones/{senior_id}/{ref}/taste  {direction: "${id}"} → 편성 + items[].changed + change.why`); }
   } else if (s === "s08") {
     if (id === "undo") { st.s = "s06"; st.f = 0; say("되돌렸어요. 원래 편성이에요."); api("POST /api/zones/{senior_id}/{ref}/taste/undo"); }
