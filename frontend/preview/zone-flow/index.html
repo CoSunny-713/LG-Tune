@@ -2128,12 +2128,12 @@ function skinDrawer(vm) {
   return h;
 }
 function skinMake(vm) {
-  let h = DRAWER_BG() + BACKARROW + FT(1192, 112, 40, vm.step === 3 ? "ZONE 편성 미리보기" : "새 ZONE 만들기", "#fff", 700);
+  let h = DRAWER_BG() + BACKARROW + FE(1192, 112, 640, 40, vm.step === 3 ? "ZONE 편성 미리보기" : vm.remake ? `‘${vm.remake}’ 다시 만들기` : "새 ZONE 만들기", "#fff", 700);
   if (vm.step === 1) {
     h += FBOX(vm.mic, 1140.5, 164.5, 699, 395, 23.5, "#3D3D3D", "", foc() === vm.mic ? "" : ";box-shadow:inset 0 0 0 1px #fff") +
       `<div class="el" style="left:1442px;top:229px;width:96px;height:96px;border-radius:48px;background:#5A5A5A"></div>` + SVA(1474, 256, 32, 42, IC.mic1) +
       FC(1490, 393, 40, "어떤 방송을 보고 싶으세요?", "#fff", 600) + FC(1490, 446, 26, "리모컨의 마이크를 누르고", "#C8C8C8") + FC(1490, 485, 26, "원하는 분위기나 주제를 말씀해주세요.", "#C8C8C8") +
-      RB(1140, 616, 700, 1, 0, "#919191") + FT(1140, 705, 32, "이렇게 말씀해보세요.", "#fff", 600);
+      (vm.note ? FC(1490, 596, 22, vm.note, "#fff", 500) : "") + RB(1140, 616, 700, 1, 0, "#919191") + FT(1140, 705, 32, "이렇게 말씀해보세요.", "#fff", 600);
     (vm.examples || []).slice(0, 4).forEach((e, i) => { const x = i % 2 ? 1498 : 1140, y = i < 2 ? 747 : 871;
       h += FBOX(e.id, x, y, 342, 108, 16, "#454545") + (String(e.text).includes("\n") ? String(e.text).split("\n").slice(0, 2).map((t, j) => FT(x + 36, y + 46 + j * 30, 20, t)).join("") : FW(x + 36, y + 46, 290, 20, e.text, "#fff", 400, 2, 30)); });
   } else if (vm.step === 2) {
@@ -2158,7 +2158,10 @@ function skinSearch(vm) {
     FBOX(vm.mic, 1140, 164, 700, 120, 24, "#454545", "") + `<div class="el" style="left:1172px;top:188px;width:72px;height:72px;border-radius:36px;background:#5A5A5A"></div>` +
     SVA(1474, 256, 32, 42, IC.mic1, -282, -54) + FT(1272, 220, 24, vm.q ? "말씀하신 내용" : "리모컨의 마이크를 누르고 말씀해주세요.", "#B6B6B6") +
     FE(1272, 258, 540, 28, vm.q || "예) 옛날 노래 나오는 방송 찾아줘", vm.q ? "#fff" : "#8A8F99", vm.q ? 600 : 400);
-  if (vm.q) h += FT(1140, 356, 32, (vm.results || []).length ? "이런 방송을 찾았어요" : "찾는 방송이 없어요", "#fff", 600);
+  const rs = vm.results || [], hint = rs.length && rs.every(r => /^zf:q/.test(r.id));   // 예시 문장 줄만 있으면 = 못 찾았거나 아직 안 물음
+  if (vm.loading) h += FT(1140, 356, 32, "찾고 있어요…", "#fff", 600) + SVA(1420, 508, 141, 141, IC.ring) + SVA(1420, 508, 141, 141, IC.arc, 0, 0, ";animation:zfspin 1.1s linear infinite;transform-origin:70.5px 70px");
+  else if (vm.q || rs.length) h += FT(1140, 356, 32, hint ? (vm.q ? "찾는 방송이 없어요. 이렇게 말씀해 보세요" : "이렇게 말씀해 보세요") : rs.length ? "이런 방송을 찾았어요" : "찾는 방송이 없어요", "#fff", 600);
+  if (vm.loading) return h;
   (vm.results || []).slice(0, 4).forEach((r, i) => { const y = 388 + i * 168;
     h += FBOX(r.id, 1140, y, 700, 152, 24, "#454545") + RI(1172, y + 22, 172, 108, 14, r.img) + FE(1372, y + 66, 430, 30, r.title, "#fff", 600) + FE(1372, y + 108, 430, 24, r.sub || "", "#C8C8C8"); });
   return h;
