@@ -62,6 +62,15 @@ def test_nine_commands():
         assert (p.status, p.actions[0].zone.ref) == ("do", ref), said
 
 
+def test_what_is_that_goes_to_my_point():
+    # 12/10 사용자: "저게 뭐여?" 하고 물으면 My Point (화면 속 곳·음식) → 거기서 그 ZONE 으로
+    for said in ("저게 뭐야?", "저거 뭐야", "저게 머여", "저 음식 뭐야", "이게 뭐예요", "마이 포인트"):
+        p = run(said)
+        assert (p.status, p.actions[0].intent) == ("do", "where"), said
+    for said in ("자막이 뭐야", "저 배우 이름이 뭐야", "존 이라는 게 뭐야"):
+        assert not [a for a in voice.classify(said, ZONES)[0] if a.intent == "where"], said
+
+
 def test_confirm_then_yes_no():
     p = run("말소리가 잘 안 들려 뭐라는지 모르겠네")  # 돌려 말함 → 실행 말고 되묻기
     assert p.status == "confirm" and p.say.endswith("?")

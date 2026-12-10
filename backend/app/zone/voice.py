@@ -17,7 +17,7 @@ INTENTS = (
     "go_back",  # "아까 보던 방송으로 돌아가 줘" → 이전 방송
     "help",  # "이거 어떻게 하는 거야?"         → 지금 화면 쓰는 법
     "caption",  # "자막 켜줘"                   → 자막 켜기·끄기
-    "where",  # "여기 어디야?"                  → My Point
+    "where",  # "여기 어디야?" "저게 뭐야?"     → My Point (화면 속 곳·음식)
     "recipe",  # "이 레시피 정리해줘"           → 고급 AI 기능 안내
     # 12/9 사용자 "최대한 되게": 리모컨 버튼으로 되는 건 말로도 (TVRemote.press 와 같은 길)
     "volume",  # "소리 좀 키워줘"               → 음량 +/− (value up|down)
@@ -150,6 +150,11 @@ R_WHERE = (
     r"(무슨|어느)(동네|나라|지역|도시|고장)|촬영지|어디서찍|(나오는|저|이)(곳|장소)(이름|이어디)"
 )
 R_WHERE_NOT = r"사람|손주|손자|아들|딸|영감|할멈|리모컨|안경|전화|우리집|화장실"
+# 12/10 사용자: "저게 뭐여?" = 화면 속 그것을 묻는 말 → My Point (곳·음식). 가리키는 말 + 뭐 만, 짧은 말만 ("자막이 뭐야"·"가수 이름이 뭐야" 는 아님)
+R_WHAT = (
+    r"^(저|이)(게|거|건|것은|기|음식|요리|장소|곳|동네|집)(는|은)?(대체|도대체)?(뭐|머|뭔|뭣|무엇)"
+    r"(야|여|고|냐|니|지|예요|에요|요|가요|이야|이여|이고|이냐|이지|임|래|데|여유)?$|마이포인트"
+)
 # 화면 속 장소를 묻는 말이려면 가리키는 말이 있어야 ("대한민국 수도가 어디야?" 는 아님). "어디야?" 한마디는 됨
 R_POINT = r"여기|저기|거기|장소|여가|저가|여그|저그|여긴|저긴|저(곳|게|건|동네|바닷가|산|데|집|마을|섬|절|시장)|이(곳|게|데)|화면|지금|나오는|방금|^.{0,3}$"
 R_QUESTION = r"어떤|무슨|몇|뭐가|뭐야|뭐예요|뭔가요|있어요|있나요|나와요|나오나요|인가요|주로"  # ZONE 을 묻는 말 (틀라는 말 아님)
@@ -412,6 +417,8 @@ def _rule(c: str, zones: list[ZoneName]) -> Action | None:
         return Action("help")
     if _has(R_WHERE, c) and not _has(R_WHERE_NOT, c) and _has(R_POINT, re.sub(R_WHERE, "", c) or "여기"):
         return Action("where")
+    if _has(R_WHAT, c):
+        return Action("where")
     if _has(R_MORE, c) and "존" not in c:
         return Action("more_like")  # "이런 요리 방송 더 보여 줘" 는 ZONE 켜기가 아니라 더 보여 달라는 말
     if (
@@ -582,7 +589,7 @@ go_back  아까(조금 전에) 보던 방송으로 돌아가 달라
 help  이 화면·리모컨을 어떻게 쓰는지, 뭐라고 말하면 되는지 알려 달라
 caption:on  자막을 켜 달라 (말소리가 안 들려 글자로 보고 싶다는 말 포함)
 caption:off  자막을 꺼 달라 (글씨를 치워라·내려라·없애라 포함)
-where  지금 화면에 나오는 곳이 어디인지, 이름이 뭔지 알려 달라
+where  지금 화면에 나오는 곳·음식이 어디인지, 뭔지, 이름이 뭔지 알려 달라 ("저게 뭐야?" 포함. 사람·노래는 아님)
 recipe  지금 방송에 나온 음식 만드는 법을 정리해·적어 달라
 volume:up  소리(음량)를 키워 달라
 volume:down  소리(음량)를 줄여 달라
@@ -715,7 +722,7 @@ def question(a: Action) -> str:
         "go_back": "아까 보시던 방송으로 돌아갈까요?",
         "help": "이 화면 쓰는 법을 알려 드릴까요?",
         "caption": "자막을 켜 드릴까요?" if a.value != "off" else "자막을 끌까요?",
-        "where": "화면에 나온 곳이 어디인지 알려 드릴까요?",
+        "where": "화면에 나온 게 뭔지 알려 드릴까요?",
         "recipe": "이 요리 만드는 법을 정리해 드릴까요?",
         "volume": "소리를 키울까요?" if a.value == "up" else "소리를 줄일까요?",
         "channel": "다음 채널로 넘길까요?" if a.value == "up" else "앞 채널로 돌릴까요?",
@@ -755,7 +762,7 @@ def done(a: Action, screen: str | None, program: str | None) -> str:
         "go_back": "아까 보시던 방송으로 돌아갈게요.",
         "help": HELP.get(screen or "", HELP_DEFAULT),
         "caption": "자막을 켰어요." if a.value != "off" else "자막을 껐어요.",
-        "where": "화면에 나온 곳을 찾아 드릴게요.",
+        "where": "화면에 나온 걸 찾아 드릴게요.",
         "recipe": "요리법은 AI가 정리해 드릴 수 있어요. 안내해 드릴게요.",
         "volume": f"소리를 {a.count}칸 " + ("키웠어요." if a.value == "up" else "줄였어요."),
         "channel": "다음 채널로 넘겼어요." if a.value == "up" else "앞 채널로 돌렸어요.",

@@ -64,7 +64,7 @@ new BroadcastChannel("tv-remote").postMessage({ tvRemote: "down" });  // 같은 
 | s07 취향 더하기·넓히기 | `deeper` `wider` · `keep` (저절로 떴을 땐 + `skip7`) | 고르기 → 03 (다음 ZONE 방송, 띠에 바뀐 칸) · 그대로 · 건너뛰기 | 저절로 떴으면 건너뛰기와 같음, 아니면 s06 | 띄울지 `GET …/{ref}/taste/ask?program_id=&watched_min=` → `countdown_sec`(30) 동안 건너뛰기 버튼이 차오르고 다 차면 `POST …/taste {direction:"skip"}`. 고르기 `POST …/taste {direction}` |
 | s08 바뀐 편성 확인 | (흐름에서 빠짐, 12/8 밤) | 바뀐 칸은 03 띠에서 보여 줌 | | |
 | s09 추천 ZONE | `add` `later` | 내 ZONE 에 추가 → 06 · 나중에 → 04 | s04 | `POST /api/zones/{senior_id}/mix` · `…/mix/reject` |
-| s10 My Point (`adv` = 가고 싶은 곳 지도 보기 → fx 저장한 곳) | `save` `kakao` `close` · `adv` (미리 보기 중엔 `pclose`) | 장소면 왼쪽에 지도 + 저장하기 · 카카오톡으로 보내기(보낼 문구 미리 보기). 요리 방송이면 `save` = 레시피 정리, `kakao` = 장보기 문구 미리 보기 · 닫기 · 고급 기능 → 11 | 미리 보기 닫기, 아니면 s03 | 들어올 때 `GET …/features/where?title=<보던 방송>&theme=travel` · 저장 `POST …/features/places {name, program_id}` · 카카오톡 `GET …/features/places` 의 `share_text` (실제 전송 없음) |
+| s10 My Point (`adv` = 그 방송의 ZONE 들어가기 → 06. ZONE 없는 방송이면 레시피·가고 싶은 곳 지도 → fx) | `save` `kakao` `close` · `adv` (미리 보기 중엔 `pclose`) | 장소면 왼쪽에 지도 + 저장하기 · 카카오톡으로 보내기(보낼 문구 미리 보기). 요리 방송이면 `save` = 레시피 정리, `kakao` = 장보기 문구 미리 보기 · 닫기 · 고급 기능 → 11 | 미리 보기 닫기, 아니면 s03 | 들어올 때 `GET …/features/where?title=<보던 방송>&theme=travel` · 저장 `POST …/features/places {name, program_id}` · 카카오톡 `GET …/features/places` 의 `share_text` (실제 전송 없음) |
 | s11~s13 (AI 여행 플래너·이용권·ThinQ) | | **흐름에서 빠짐 (12/9 사용자: 여행 플래너 안 만듦 → '여기 어디야' 지도 + 가고 싶은 곳 저장).** 코드는 남아 있지만 가는 길 없음 | | |
 
 ZONE `ref`: `theme:food`(오늘 뭐 먹지?) · `theme:travel`(훌쩍 떠나고 싶은 오후) · `theme:memory`(그 시절 우리가 사랑한 방송, 트로트 포함) · `theme:culture`(주말에 뭐 배워볼까?) · 숨겨 두는 ZONE `theme:news`·`drama`·`variety`·`sports`·`exercise`·`animal`(바둑아, 이리 온! — 12/9 오후 동물) · 조합 ZONE 은 `zone:<번호>` (이름 예: 주말에 옛 동네로 떠나는 날). '묻지 않기' 설정은 `GET·PUT /api/zones/{senior_id}/settings`.
@@ -92,7 +92,9 @@ ZONE `ref`: `theme:food`(오늘 뭐 먹지?) · `theme:travel`(훌쩍 떠나고 
 | 문화 탐방 | `GET …/features/culture-note?title=&theme=culture` (+ 장소 저장) |
 | 팬 캘린더 · 운동 기록 | `GET …/features/fan-calendar` · `GET …/features/exercise` |
 
-**12/10 방송 중 ZONE 사이드바** (03 에서 확인 → '✦ 이 방송 더 보기'): 방송은 왼쪽에서 계속, 오른쪽에 **지금 방송의 ZONE**(요리 방송 → '오늘 뭐 먹지? ZONE')이 나오고 그 ZONE 기능이 사이드바 안에서 바로 뜸(요리 = 이 방송 음식 레시피, 여행 = 방송 속 장소 담기, 추억 = 최애·공연, 배움 = 취미 가이드, 응원·운동). 포커스 id `sc0`~(장소 카드) · `sa0`~`sa1`(다음 순서·다른 음식 등) · `sshare`(LG 버디) · `slg`(LG Travel+·My Page) · `sbig`(크게 보기 = 기능 화면, 탭 없음, 뒤로 = 방송) · `sz`(그 ZONE 편성 이어 보기). 드라마·예능은 추억 ZONE 안내만(기능 없음), 뉴스·동물은 ZONE 없음. 사이드바 뒤로 = 닫기. 기능 화면과 같은 API·같은 동작.
+**12/10 방송 중 ZONE 사이드바 = ZONE 입구만** (사용자 정정: 기능까지 다 띄우면 보기 피곤 → 사이드바엔 ZONE 들어가는 칸만, 레시피 등 기능은 ZONE 안에서). 여는 법: 03 에서 **확인 두 번 빠르게(0.5초 안)** (당장은 이 방식, 바뀔 수 있음) 또는 정보 띠 '✦ 이 방송 더 보기'. 확인 한 번 = 정보 띠(편성)는 원래대로. 위 = 지금 방송의 ZONE 큰 카드(요리 방송 → '오늘 뭐 먹지? ZONE', '안에: 레시피 · 장보기' 한 줄), 아래 = 나의 ZONE 나머지. 포커스 id `sz0`~ (위에서부터). 확인 = 그 ZONE 화면 06 (뒤로 = 방송), 사이드바 뒤로 = 닫기(두 번 눌러 열었으면 방송만, 버튼으로 열었으면 정보 띠). 드라마·예능은 추억 ZONE, 뉴스·동물 등 ZONE 없는 방송은 '아직 나의 ZONE에 없는 방송' 한 줄 + ZONE 목록.
+
+**12/10 음성 "저게 뭐야?" → My Point → ZONE**: 서버 음성 `where` 가 "저게/저거/이게 뭐야(머여)", "저 음식 뭐야", "마이 포인트"도 알아들음(가리키는 말 + 뭐, 짧은 말만. "자막이 뭐야"·"가수 이름이 뭐야"는 아님) → My Point(10). My Point 맨 아래 `adv` = '{그 방송의 ZONE} 들어가기 ›' → 06 (포커스는 ZONE 기능 버튼, 뒤로 = My Point). ZONE 없는 방송이면 전처럼 레시피·지도.
 
 **12/10 기능 화면 모양** (글자 목록 → 한눈에): 맨 위 `내 취향` 한 줄(왜 이걸 보여 주는지) + 기능마다 그림.
 

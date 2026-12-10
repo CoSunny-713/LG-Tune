@@ -474,86 +474,42 @@ function mapBox(x, y, w, h, pts) {
     `<div style="position:absolute;right:0;bottom:0;background:#fffd;color:#222;font-size:20px;padding:4px 12px;border-top-left-radius:10px">© OpenStreetMap contributors</div></div>`;
 }
 
-// 시청 중 '이 방송 더 보기' = 오른쪽 ZONE 사이드바 (12/10 사용자: 지금 보는 방송이 요리면 '요리 ZONE'이 옆에 나오고 그 ZONE 기능 = 레시피가 바로 뜸).
-// 방송은 왼쪽에서 계속. 위 = 그 방송의 ZONE(이름·사진), 가운데 = 이 방송으로 만든 ZONE 기능(레시피·장소·취미…)을 사이드바 안에서 바로, 아래 = 크게 보기 · ZONE 편성 이어 보기.
-// 기능 결과는 기능 화면(fx)과 같은 API·같은 동작(st.fx 를 같이 씀). 드라마·예능·뉴스·동물은 기능 없음(12/9) → ZONE 안내만
-const SIDE_FX = {food: "food", travel: "travel", memory: "memory", culture: "culture", sports: "sports", exercise: "exercise"};
+// 방송 중 ZONE 사이드바 (12/10 사용자 정정): 사이드바엔 'ZONE 들어가는 입구'만. 기능(레시피 등)까지 다 띄우면 보기 피곤 → 기능은 ZONE 안에서.
+// 여는 법: 방송 중 확인 두 번 빠르게(당장은 이 방식, 바뀔 수 있음) 또는 정보 띠의 '이 방송 더 보기'. 확인 한 번 = 정보 띠(편성)는 원래대로.
+// 위 = 지금 방송의 ZONE 큰 카드, 아래 = 나의 ZONE 나머지. 확인 = 그 ZONE 화면(06, 뒤로 = 방송), 뒤로 = 닫기(연 곳으로)
 const SIDE_ZONE = {food: "food", travel: "travel", memory: "memory", culture: "culture", drama: "memory", variety: "memory"};
-function moreOfThis() {
-  const k = curTheme(), fk = SIDE_FX[k], zi = ZONES.findIndex(z => z.key === (SIDE_ZONE[k] || k));
-  st.side = {k, fk, zi, prog: st.prog}; st.info = false; st.f = 0;
-  if (fk) {   // 기능 화면과 같은 상태를 사이드바용으로 (탭 없음, 이 방송 하나만)
-    st.fx = {tab: FX.findIndex(t => t.key === fk), ti: 0, items: [st.prog], view: null, preview: false, tok: 0, solo: true, side: true};
-    fxLoad();
-  } else { api(`${ZN[k] || "이"} 방송은 ZONE 기능 없음 (12/9 결정) → ZONE 안내만`); render(); }
+const INSIDE = {food: "레시피 · 장보기", travel: "가고 싶은 곳 · LG Travel+", memory: "최애 모음 · 공연 일정", culture: "취미 가이드 · 문화 탐방"};
+const zname = z => z.name.replace(/\s*ZONE$/, "");
+const progZone = () => { const k = curTheme(); return ZONES.findIndex(z => z.key === (SIDE_ZONE[k] || k)); };
+function moreOfThis(from = "btn") {
+  const k = curTheme(), zi = progZone(), all = [...ZONES.map((z, i) => ({z, i})), ...(st.added ? [{z: NEWZONE, i: "new"}] : [])];
+  st.side = {k, zi, prog: st.prog, from, at: Date.now(), list: [...all.filter(x => x.i === zi), ...all.filter(x => x.i !== zi)]};
+  st.info = false; st.f = 0; render();
+  api(`방송 중 ZONE 사이드바 (${from === "ok2" ? "확인 두 번" : "이 방송 더 보기"}) · 이 방송의 ZONE = ${zi >= 0 ? ZONES[zi].name : "없음"} · 목록 = GET /api/zones/{senior_id}`);
 }
 // 사이드바는 그 방송(03)에서만 열려 있음. 화면·방송이 바뀌면 저절로 닫힌 셈
 const SIDE = () => st.side && st.s === "s03" && st.side.prog === st.prog ? st.side : null;
-const sideView = () => st.side.fk && st.fx && st.fx.side ? st.fx.view || {kind: "msg", lines: [], acts: []} : null;
-function sideGrid() {
-  const v = sideView(); if (v && st.fx.preview) return [["pclose"]];
-  return [...(v ? [(v.cards || []).map((_, i) => "sc" + i), (v.acts || []).slice(0, 2).map((_, i) => "sa" + i), [...(v.share ? ["sshare"] : []), ...(v.lg ? ["slg"] : []), "sbig"]] : []),
-    ...(st.side.zi >= 0 ? [["sz"]] : [])].filter(r => r.length);
-}
-function sideClose() { st.side = null; if (st.fx && st.fx.side) st.fx = null; st.info = true; st.f = Math.max(0, GRID().flat().indexOf("more3")); render(); }
+const sideGrid = () => st.side.list.map((_, i) => ["sz" + i]);
+function sideClose() { const from = st.side.from; st.side = null; st.info = from !== "ok2"; st.f = st.info ? Math.max(0, GRID().flat().indexOf("more3")) : 0; render(); }
 function sideAct(id) {
-  const sd = st.side, v = sideView(), f = st.fx; if (!sd || !id) return;
-  if (id === "pclose") { f.preview = false; st.f = 0; }
-  else if (id === "sshare") { f.preview = "buddy"; st.f = 0; }
-  else if (id === "slg") { f.preview = v.lg[1].kind; st.f = 0; }
-  else if (id === "sbig") { f.side = false; st.side = null; go("fx"); }   // 같은 결과를 큰 화면으로 (뒤로 = 방송)
-  else if (id === "sz") { st.side = null; st.zone = null; st.zi = sd.zi; go("s06"); }
-  else if (id.startsWith("sc")) { const fn = (v.pick || [])[+id.slice(2)]; if (fn) { fn(); return; } }
-  else if (id.startsWith("sa")) { const a = (v.acts || [])[+id.slice(2)]; if (a) { a[1](); return; } }
-  render();
-}
-// 사이드바 안 한 칸 그리기: 기능 화면(fx)의 결과를 좁은 칸(780)에 맞춰
-function sideBody(v, X, y, W) {
-  const steps = (list, page, y0, n = 3) => list.slice(page * n, page * n + n).map((s, i) => `<div class="el num" style="left:${X}px;top:${y0 + i * 76}px">${page * n + i + 1}</div>` + TX(X + 64, y0 + i * 76 + 2, W - 64, 28, s, "", 2, 1.25)).join("");
-  if (v.kind === "recipe" || v.kind === "hobby") { const r = v.r, rec = v.kind === "recipe";
-    return PH(X, y, W, 170, v.pic, true) + TX(X + 24, y + 70, W - 48, 40, rec ? r.dish : r.topic, "b", 1) + TX(X + 26, y + 124, W - 48, 28, rec ? `${r.servings}인분 · 일반 요리법` : "기록 팁 · " + r.record_tip, "m", 1) +
-      chips(X, y + 182, W, 112, rec ? r.ingredients.map(i => `${esc(i.name)} <b>${esc(i.amount)}</b>`) : r.prep.map(esc)) + steps(r.steps, v.page, y + 306); }
-  if (v.kind === "places") { let h = "";
-    if (!v.cards.length) return BOX(X, y, W, 200) + TX(X + 28, y + 28, W - 56, 30, v.e.say, "", 3);
-    const cw = v.cards.length === 1 ? W : (W - 20) / 2;
-    v.cards.forEach((c, i) => { const x = X + i * (cw + 20);
-      h += BOX(x, y, cw, 420) + PH(x, y, cw, 260, c.pic, false) + TX(x + 20, y + 274, cw - 40, 32, c.p.name, "b", 1) + TX(x + 20, y + 320, cw - 40, 28, c.p.region || "", "d", 1) +
-        `<div class="el tag${c.saved ? " on" : ""}" style="left:${x + 14}px;top:${y + 206}px">${c.saved ? "♥ 담았어요" : "확인 = 담기"}</div>` + F("sc" + i, x, y, cw, 420); });
-    return h + TX(X, y + 440, W, 28, `가고 싶은 곳에 담아 둔 곳 ${v.mine.length}곳`, "d", 1); }
-  if (v.kind === "memory") { const it = v.fav.items.slice(0, 2), c = v.con.concerts[0], PIX = ["mem_singing", "mem_vinyl"]; let h = "";
-    it.forEach((x, i) => { const cx = X + i * ((W - 20) / 2 + 20), w = (W - 20) / 2;
-      h += BOX(cx, y, w, 300) + PH(cx, y, w, 170, picOf("", PIX[i]), false) + TX(cx + 18, y + 184, w - 36, 30, x.title, "b", 1) + TX(cx + 18, y + 228, w - 36, 28, x.airings[0] ? `다음 ${md(x.airings[0].start)} ${hm(x.airings[0].start)}` : x.reason, "d", 1); });
-    if (!it.length) h += BOX(X, y, W, 300) + TX(X + 28, y + 30, W - 56, 30, v.fav.say, "", 3);
-    return h + (c ? BOX(X, y + 320, W, 150, "paper") + `<div class="el stub" style="left:${X}px;top:${y + 320}px;height:150px;width:180px"><b style="font-size:44px">${(() => { const d = Math.ceil((new Date(c.start.replace(/\./g, "-") + "T00:00") - new Date(new Date().toDateString())) / 864e5); return d > 0 ? "D-" + d : "공연"; })()}</b></div>` +
-      TX(X + 204, y + 340, W - 224, 30, c.title, "b ink", 1) + TX(X + 204, y + 388, W - 224, 28, `${c.start} · ${c.venue}`, "ink2", 1)
-      : BOX(X, y + 320, W, 150, "dash") + TX(X + 28, y + 350, W - 56, 28, v.con.say, "", 2)); }
-  if (v.kind === "fan") { const g = v.r.games.slice(0, 3);
-    if (!g.length) return BOX(X, y, W, 200) + TX(X + 28, y + 28, W - 56, 30, v.r.say, "", 3);
-    return g.map((x, i) => BOX(X, y + i * 128, W, 112, i ? "" : "today") + `<div class="el emb" style="left:${X + 20}px;top:${y + i * 128 + 18}px;width:76px;height:76px;font-size:24px">${esc((x.team || "경기").slice(0, 2))}</div>` +
-      TX(X + 118, y + i * 128 + 16, W - 140, 30, x.title, "b", 1) + TX(X + 118, y + i * 128 + 60, W - 140, 28, `${md(x.start)} ${hm(x.start)}${i ? "" : " · 시작 10분 전 알림"}`, "m", 1)).join(""); }
-  if (v.kind === "exercise") { const r = v.r, wk = r.record.week || [];
-    return BOX(X, y, W, 260) + T(X + 28, y + 24, 28, "이번 주 따라 한 운동", "d") + T(X + 28, y + 66, 44, r.record.days ? `${r.record.days}일 · ${r.record.minutes}분` : "첫 도장을 찍어 볼까요?", "b") +
-      wk.map((d, i) => `<div class="el dot${d.minutes ? " on" : ""}" style="left:${X + 28 + i * 104}px;top:${y + 140}px;width:80px;height:80px">${d.minutes ? "✓" : ""}</div>`).join("") +
-      (r.slots[0] ? BOX(X, y + 280, W, 110) + T(X + 28, y + 300, 36, hm(r.slots[0].start), "b") + TX(X + 160, y + 306, W - 190, 30, r.slots[0].title, "", 1) : ""); }
-  return BOX(X, y, W, 200) + TX(X + 28, y + 28, W - 56, 30, (v.lines || []).filter(Boolean).join("\n"), "pre", 4);
+  const sd = st.side, x = sd && id && id.startsWith("sz") ? sd.list[+id.slice(2)] : null; if (!x) return;
+  st.side = null; if (x.i === "new") st.zone = "new"; else { st.zone = null; st.zi = x.i; } go("s06"); render();
+  api(`GET /api/zones/{senior_id}/${x.i === "new" ? "mix" : "theme:" + x.z.key}?at=… → ZONE 화면 (방송 중 사이드바에서 들어옴, 뒤로 = 방송)`);
 }
 function sideHtml() {
-  const sd = st.side, X = 1090, W = 780, z = ZONES[sd.zi], v = sideView();
-  let h = `<div class="shade" style="background:linear-gradient(90deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.6))"></div><div class="el sidebar" style="left:1040px;top:0;width:880px;height:1080px"></div>`;
-  // 위: 이 방송의 ZONE
-  if (z) h += I(X, 36, W, 150, z.img, true) + TX(X + 24, 72, W - 48, 36, z.name, "b", 1) + TX(X + 26, 124, W - 48, 28, `지금 보시는 ‘${st.prog}’은 이 ZONE 방송이에요`, "", 1);
-  else h += T(X, 56, 36, `${ZN[sd.k] || ""} 방송`, "b") + TX(X, 108, W, 28, `‘${st.prog}’`, "d", 1);
-  if (!v) { h += BOX(X, 220, W, 150) + TX(X + 28, 250, W - 56, 30, `${ZN[sd.k] || "이"} 방송은 따로 ZONE 기능이 없어요.${z ? " 이 ZONE 편성으로 이어 볼 수 있어요." : ""}`, "", 3); }
-  else {
-    if (v.why) h += TX(X, 204, W, 28, v.why, "why2", 2);
-    h += sideBody(v, X, 290, W);
-    (v.acts || []).slice(0, 2).forEach(([label], i) => { h += B("sa" + i, X + i * 400, 830, 380, 68, esc(label)); });
-    const row = [...(v.share ? [["sshare", "LG 버디로 보내기"]] : []), ...(v.lg ? [["slg", v.lg[1].kind === "travel" ? "LG Travel+" : "My Page에 담기"]] : []), ["sbig", "크게 보기"]];
-    const n = row.reduce((a, r) => a + r[1].length + 3, 0); let bx = X;   // 버튼 폭 = 글자 수에 맞춰
-    row.forEach(([id, label]) => { const bw = (W - 20 * (row.length - 1)) * (label.length + 3) / n; h += B(id, bx, 910, bw, 68, esc(label), id !== "sbig"); bx += bw + 20; });
+  const sd = st.side, X = 1236, W = 636, cur = sd.zi >= 0 ? sd.list[0] : null;
+  let h = `<div class="shade" style="background:linear-gradient(90deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.6))"></div><div class="el sidebar" style="left:1188px;top:0;width:732px;height:1080px"></div>`, y;
+  if (cur) {
+    h += T(X, 52, 28, "지금 보는 방송의 ZONE", "d") + I(X, 100, W, 300, cur.z.img, true) +
+      TX(X + 28, 236, W - 56, 36, zname(cur.z), "b", 2, 1.2) + TX(X + 28, 340, W - 56, 28, "안에: " + (INSIDE[cur.z.key] || cur.z.tile), "", 1) + F("sz0", X, 100, W, 300);
+    y = 436;
+  } else {
+    h += BOX(X, 52, W, 170) + TX(X + 28, 78, W - 56, 30, `‘${st.prog}’은 아직 나의 ZONE에 없는 방송이에요. 이런 ZONE은 어떠세요?`, "", 3);
+    y = 252;
   }
-  if (z) h += B("sz", X, v ? 992 : 400, W, 64, `${esc(z.name)} 편성 이어 보기 ›`);
-  if (v && st.fx.preview) h += fxSheet(st.fx.preview, v);
+  h += T(X, y, 28, cur ? "나의 ZONE" : "나의 ZONE 전체", "d");
+  sd.list.forEach((x, i) => { if (cur && !i) return; const ry = y + 48 + (i - (cur ? 1 : 0)) * 138;
+    h += I(X, ry, 186, 124, x.z.img, false) + TX(X + 210, ry + 18, W - 230, 30, zname(x.z), "b", 1) + TX(X + 210, ry + 68, W - 230, 28, x.z.tile, "d", 1) + F("sz" + i, X, ry, W, 124); });
   return h;
 }
 // "이 레시피 정리해줘" · My Point 의 레시피 정리: 지금 방송(요리가 아니면 예시 요리 방송) 음식 레시피가 바로 뜸. share 면 LG 버디(카카오톡) 미리 보기까지
@@ -637,7 +593,7 @@ const FX = [
   {key: "sports", short: "팬 캘린더", name: "응원 팀 팬 캘린더", load: () => fxFan()},
   {key: "exercise", short: "운동 기록", name: "운동 방송 · 이번 주 도장", load: () => fxExercise()},
 ];
-// solo = 방송 중 사이드바에서 연 한 기능만 (기능 탭 없음, 뒤로 = 방송)
+// solo = 한 기능만 (기능 탭 없음)
 function openFx(zoneKey, items, then, solo = false) {
   const k = String(zoneKey || "").split("+")[0], i = FX.findIndex(t => t.key === k);
   st.fx = {tab: Math.max(0, i), ti: 0, items: items || [], view: null, preview: false, tok: 0, then, solo};
@@ -648,7 +604,7 @@ const fxTitle = () => { const f = st.fx, list = fxTitles(FX[f.tab]); return list
 const watching = t => st.fx.items.includes(t);   // 지금(방금) 보던 방송에서 열었는지 → '지금 보신'
 // 방송이 여러 개인 기능은 늘 '다른 방송 보기' 를 맨 끝에
 function fxMore(v) { const f = st.fx;
-  if (!f.side && fxTitles(FX[f.tab]).length > 1 && !(v.acts || []).some(a => a[0] === "다른 방송 보기 ›")) v.acts = [...(v.acts || []), ["다른 방송 보기 ›", () => { f.ti++; fxLoad(); }]];
+  if (fxTitles(FX[f.tab]).length > 1 && !(v.acts || []).some(a => a[0] === "다른 방송 보기 ›")) v.acts = [...(v.acts || []), ["다른 방송 보기 ›", () => { f.ti++; fxLoad(); }]];
   return v; }
 function fxLoad() {
   const f = st.fx, t = FX[f.tab], title = fxTitle(), tok = ++f.tok;
@@ -937,7 +893,7 @@ function render() {
         `<div class="panel" style="left:1050px;top:340px;width:520px;height:80px;background:#33373f"></div>` + `<div class="el" style="left:1086px;top:362px"><svg width="26" height="30" viewBox="0 0 26 30" style="vertical-align:-4px"><rect x="8" y="1" width="10" height="18" rx="5" fill="#f4f5f7"/><path d="M3 14a10 10 0 0 0 20 0" stroke="#f4f5f7" stroke-width="2.5" fill="none"/><line x1="13" y1="24" x2="13" y2="29" stroke="#f4f5f7" stroke-width="2.5"/></svg></div>` + T(1136, 360, 29, mpDish() ? "이 음식은 뭐예요?" : "저 마을은 어디예요?", "m") +
         mpAnswer() +
         (mpDish() ? B("save", 1050, 740, 230, 76, "레시피 정리") : B("save", 1050, 740, 230, 76, st.saved ? "저장했어요" : "저장하기", false, !!(st.mp && st.mp.ep && !mpPlace()))) + B("kakao", 1300, 740, 340, 76, "카카오톡으로 보내기") + B("close", 1660, 740, 150, 76, "닫기") +
-        `<div class="el t d f${foc() === "adv" ? " on" : ""}" data-id="adv" style="left:1050px;top:846px;font-size:28px;padding:4px 10px;border-radius:10px;cursor:pointer">${mpDish() ? "레시피·장보기 더 보기 ›" : "가고 싶은 곳 지도 보기 ›"}</div>` +
+        `<div class="el t d f${foc() === "adv" ? " on" : ""}" data-id="adv" style="left:1050px;top:846px;font-size:28px;padding:4px 10px;border-radius:10px;cursor:pointer">${progZone() >= 0 ? esc(ZONES[progZone()].name) + " 들어가기 ›" : mpDish() ? "레시피·장보기 더 보기 ›" : "가고 싶은 곳 지도 보기 ›"}</div>` +
         T(72, 990, 24, "기본 정보 질문과 간단한 저장은 무료로 이용합니다.", "d");
       FOC.push("adv");
       const mp = mpPlace();
@@ -1051,7 +1007,7 @@ function render() {
   if (st.toast) h += `<div class="toast">${esc(st.toast)}</div>`;
   h += osdHtml();
   tv.innerHTML = h;
-  $("where").textContent = NAMES[s] + (s === "s03" && !st.info ? " (정보 숨김, 확인을 누르면 나와요)" : "");
+  $("where").textContent = NAMES[s] + (s === "s03" && SIDE() ? " + ZONE 사이드바 (뒤로 = 닫기)" : s === "s03" && !st.info ? " (정보 숨김. 확인 = 정보 띠, 확인 두 번 빠르게 = 이 방송의 ZONE)" : "");
 }
 
 // ── 동작 ──
@@ -1113,6 +1069,9 @@ function act(id) {
     else if (id === "save") { mpSave(false); return; }
     else if (id === "kakao") { mpSave(true); return; }
     else if (id === "close") { st.s = "s03"; st.f = 0; }
+    else if (progZone() >= 0) {   // 12/10 사용자: My Point → 그 방송의 ZONE (안에서 레시피·가고 싶은 곳 등 기능). 포커스는 ZONE 기능 버튼에
+      st.zone = null; st.zi = progZone(); go("s06"); st.f = Math.max(0, GRID().flat().indexOf("more"));
+      api(`My Point → GET /api/zones/{senior_id}/theme:${ZONES[st.zi].key}?at=… → ZONE 화면 (뒤로 = My Point)`); }
     else if (mpDish()) { openFx("food", [st.prog]); return; }
     else { openFx("travel", [st.prog], () => fxRun(() => fxSaved(""))); return; }   // 12/9: 여행 플래너(옛 11~13) 대신 가고 싶은 곳 지도
   } else if (s === "s11") { if (id === "make") { go("s12"); api("GET /api/schedules/{id}/premium/pass?at=…  → 이용권 0장이면 이 화면"); } else { st.s = "s10"; st.f = 3; } }
@@ -1133,6 +1092,7 @@ function back() {
   else if (s === "s10") { if (st.mp && st.mp.preview) { st.mp.preview = false; st.f = 1; render(); return; } st.s = "s03"; }
   else if (s === "fx") { if (st.fx.preview) { st.fx.preview = false; st.f = 0; render(); return; } st.s = st.hist.pop() || "s06"; }
   else if (s === "s04") st.s = "s03";
+  else if (s === "s06" && ["s03", "s10"].includes(st.hist[st.hist.length - 1])) st.s = st.hist.pop();   // 방송 중 사이드바·My Point 에서 들어온 ZONE
   else if (s === "s06" || s === "s05" || s === "s09") st.s = "s04";
   else if (s === "s07") { if (st.auto) { act("skip7"); return; } st.s = st.fromZone ? "s03" : "s06"; }
   else if (s === "s08") st.s = "s07";
@@ -1155,11 +1115,15 @@ function move(k) {
   if (k === "ArrowDown" && r < g.length - 1) { r++; c = Math.min(c, g[r].length - 1); }
   st.f = g.slice(0, r).reduce((a, x) => a + x.length, 0) + c; render();
 }
+// 방송 중 확인 두 번 빠르게(0.5초 안) = 이 방송의 ZONE 사이드바 (12/10 사용자: 당장은 이 방식, 바뀔 수 있음). 한 번 = 정보 띠(편성), 원래대로
+const OK2 = 500; let okAt = 0, okS = "";
 function key(k) {
   if (!SIDE()) st.side = null;
-  if (st.side && k === "Escape") { if (st.fx && st.fx.side && st.fx.preview) { st.fx.preview = false; st.f = 0; render(); return; } return sideClose(); }   // 사이드바 뒤로 = 미리 보기 닫기, 아니면 사이드바 닫고 방송 정보로
-  if (st.side && k === "Enter") return sideAct(foc());
+  if (st.side && k === "Escape") return sideClose();   // 사이드바 뒤로 = 닫고 연 곳으로 (두 번 눌러 열었으면 방송만, 버튼으로 열었으면 정보 띠)
+  if (st.side && k === "Enter") return Date.now() - st.side.at < OK2 ? undefined : sideAct(foc());   // 두 번 누름의 둘째가 사이드바 카드를 누르지 않게
   if (st.side && k !== "Home") return move(k);
+  if (k === "Enter") { const now = Date.now(), quick = now - okAt < OK2 && okS === "s03"; okAt = quick ? 0 : now; okS = st.s;
+    if (quick) return st.s === "s03" ? moreOfThis("ok2") : undefined; }   // 첫 번째가 다른 화면으로 넘겼으면 둘째는 무시
   if (k === "Escape") return back();
   if (k === "Home") { st.side = null; return home(); }
   if (k === "Enter") { if (st.s === "s03" && !st.info) { st.info = true; st.f = GRID().flat().indexOf("more3"); render(); return; } return act(foc()); }
@@ -1187,7 +1151,8 @@ const VOICE = [
     say(`‘${was}’ 대신 지금 하는 다른 ${ZN[k]} 방송으로 바꿨어요.`); render(); api(A + " → status switch (같은 시각 그 ZONE 의 다음 후보)"); }],
   ["이 방송 빼줘", () => { if (SETUP()) return; say(`‘${st.prog}’을 오늘 편성에서 뺐어요.`); render(); }],
   ["이 레시피 정리해줘", () => { if (SETUP()) return; recipeNow(); }],
-  ["저 장소 어디야?", () => { if (SETUP()) return; if (st.s !== "s03" || THEME_OF[st.prog] === "food") { st.prog = "걸어서 세계속으로"; st.fromZone = false; } go("s10"); render(); api("POST /api/commands {text:'저 장소 어디야?', program_id}"); }],
+  // 12/10 사용자: "저게 뭐여?" 하고 물으면 My Point(화면 속 곳·음식) → 맨 아래 'ZONE 들어가기'로 그 방송의 ZONE. 서버 음성 where 와 같은 뜻
+  ["저게 뭐야?", () => { if (SETUP()) return; go("s10"); render(); api("POST /api/zones/{senior_id}/voice {text:'저게 뭐야?'} → where → My Point(10) → ‘ZONE 들어가기’ → 06"); }],
   ["가고 싶은 곳 보여줘", () => { if (SETUP()) return; openFx("travel", [st.prog], () => fxRun(() => fxSaved(""))); }],
   ["자막 켜줘", () => { say("자막을 켰어요. (지원하는 방송만)"); render(); }],
 ];
