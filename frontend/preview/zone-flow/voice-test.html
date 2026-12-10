@@ -29,20 +29,9 @@
 // 받아쓰기(브라우저 내장 또는 서버) → POST /voice → 들은 말·뜻·답 → 같은 브라우저의 TV 확인 화면(/voice/tv)으로 BroadcastChannel 전달.
 const SENIOR = "__SENIOR__", BASE = `/api/zones/${SENIOR}/voice`;
 const $ = id => document.getElementById(id);
-// TV 로 보내는 길: 같은 서버 예비 중계(/api/zones/relay, 다른 기기 = 폰도 됨)가 붙어 있으면 그쪽, 아니면 같은 브라우저 BroadcastChannel. 둘 다 보내면 같은 PC 에서 두 번 눌림
-const ROOM = new URLSearchParams(location.search).get("room") || "demo";
+// TV 로 보내는 길: 같은 브라우저 BroadcastChannel (12/10 사용자: 예비 중계 /api/zones/relay 는 쓰지 않음)
 const bc = "BroadcastChannel" in window ? new BroadcastChannel("tv-remote") : null;
-let relay = null;
-(function relayConnect() {
-  try { relay = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/zones/relay?room=${encodeURIComponent(ROOM)}&role=remote`); }
-  catch { relay = null; setTimeout(relayConnect, 2000); return; }
-  relay.onclose = () => { relay = null; setTimeout(relayConnect, 2000); };
-})();
-const tv = {postMessage: m => (relay && relay.readyState === 1 ? relay.send(JSON.stringify(m)) : bc && bc.postMessage(m))};
-if (new URLSearchParams(location.search).has("back")) {  // 폰 리모컨(/voice/remote)에서 왔으면 돌아가는 줄
-  const a = document.createElement("a"); a.href = `remote?room=${encodeURIComponent(ROOM)}`; a.textContent = "← 리모컨으로";
-  a.style.cssText = "position:fixed;left:16px;top:12px;color:#f4f5f7;font-size:24px"; document.body.appendChild(a);
-}
+const tv = {postMessage: m => bc && bc.postMessage(m)};
 let pending = null, rec = null, chunks = [];
 
 function show(r) {

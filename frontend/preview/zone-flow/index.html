@@ -1567,13 +1567,11 @@ if ("BroadcastChannel" in window) new BroadcastChannel("tv-remote").onmessage = 
 
 // ── 폰 리모컨 중계 서버 연결 ─────────────────────────────────────────────
 // 받는 것 {"type":"remote.press","data":{"button": ...}} → TVRemote.press(), {tvRemote}·{tvSay}·{tvVoice} → fromOutside (BroadcastChannel 과 같은 모양)
-// 주소: 주소창 ?relay=wss://… 가 있으면 그것. 우리 백엔드(/api/zones/…)로 열었으면 같은 서버의 예비 중계(/api/zones/relay?room=, 기본 방 demo),
-//       그 밖(Vercel 등)은 팀원 중계 wss://d3gg6c84ek76tu.cloudfront.net/relay. 끊기면 2초 뒤 다시 접속.
+// 주소: 팀 리모컨 저장소(lgax-team2/remote-controller)의 중계 서버 = 기본 wss://d3gg6c84ek76tu.cloudfront.net/relay (release 와 같음).
+//       로컬에서 그 저장소 중계(pnpm relay, 8787)를 띄웠으면 주소창 ?relay=ws://localhost:8787 . 끊기면 2초 뒤 다시 접속.
+//       (12/10 사용자: 예비 중계 /api/zones/relay 는 쓰지 않음 — 서버 코드는 남겨 두지만 화면이 저절로 붙지 않음)
 const RELAY_Q = new URLSearchParams(location.search);
-const RELAY_OURS = location.pathname.startsWith("/api/zones/");
-const RELAY_URL = RELAY_Q.get("relay") || (RELAY_OURS
-  ? `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/zones/relay?room=${encodeURIComponent(RELAY_Q.get("room") || "demo")}&role=tv`
-  : "wss://d3gg6c84ek76tu.cloudfront.net/relay");
+const RELAY_URL = RELAY_Q.get("relay") || "wss://d3gg6c84ek76tu.cloudfront.net/relay";
 const RELAY_NAME = {vol_up: "volUp", vol_down: "volDown", ch_up: "chUp", ch_down: "chDown", ai: "mic"};
 const relayBadge = document.createElement("div");
 relayBadge.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9999;padding:4px 10px;border-radius:999px;font:13px/1.4 sans-serif;background:#000c;pointer-events:none";
