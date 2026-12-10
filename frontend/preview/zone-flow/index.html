@@ -315,11 +315,14 @@ const T = (x, y, px, txt, cls = "") => `<div class="el t ${cls}" style="left:${x
 const I = (x, y, w, h, key, ov = false, extra = "") => `<div class="img${ov ? " ov" : ""}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;background-image:url('${P[key]}')${extra}"></div>`;
 let FOC = [];   // 포커스 칸 목록 [{id, box}]
 const F = (id, x, y, w, h) => { FOC.push(id); return `<div class="el f${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${h > 120 ? 20 : 999}px;cursor:pointer"></div>`; };
-const B = (id, x, y, w, h, label, pri = false, off = false) => { FOC.push(id); return `<div class="btn f${pri ? " pri" : ""}${off ? " off" : ""}${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;cursor:pointer">${label}</div>`; };
+// 피그마에 없는 화면의 큰 버튼: 피그마 버튼 모양(둥글기 16·흰 테두리·흰 주 버튼) + 높이에 맞춘 글자(높이 70 넘으면 24px)
+const B = (id, x, y, w, h, label, pri = false, off = false) => { FOC.push(id); return `<div class="btn f${pri ? " pri" : ""}${off ? " off" : ""}${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;font-size:${h >= 70 ? 24 : 18}px;cursor:pointer">${label}</div>`; };
 const foc = () => GRID().flat()[st.f];
-const head = right => T(74, 60, 34, "LG 테레비:ZONE", "b") + (right ? `<div class="el t d" style="right:74px;top:70px;font-size:24px">${esc(right)}</div>` : "");
+// 피그마에 없는 화면 머리: 피그마 바탕(#08090B) + 머리줄(로고·테레비:ZONE | 나만의 방송국) + 오른쪽 작은 이름
+const head = right => `<div class="el" style="left:0;top:0;width:1920px;height:1080px;background:#08090B"></div>` + FHEAD() +
+  (right ? `<div class="el" style="right:80px;top:${(79 - 23 * .95).toFixed(1)}px;font-size:23px;line-height:1.19;font-weight:500;color:#C7CBD3">${esc(right)}</div>` : "");
 const foot = (txt, y = 1018) => T(74, y, 20, txt, "d");
-const H1 = (a, b) => T(72, 140, 44, a, "b") + T(73, 206, 24, b, "d");
+const H1 = (a, b) => FH1(a, b);
 const card = (id, x, y, w, h, key, title, sub, over) => (over
   ? I(x, y, w, h, key, true) + T(x + 24, y + h - 80, 28, title, "b") + T(x + 24, y + h - 42, 21, sub, "d")
   : `<div class="panel" style="left:${x}px;top:${y}px;width:${w}px;height:${h + 104}px"></div>` + I(x, y, w, h, key) + T(x + 20, y + h + 16, 26, title, "b") + T(x + 20, y + h + 50, 19, sub, "d")) + F(id, x, y, w, over ? h : h + 104);
@@ -367,7 +370,7 @@ function GRID() {
     case "s02": return [PLAT.map((_, i) => "pl" + i), ["make"]];
     case "s03": return SIDE() ? sideGrid() : st.info ? [[...(CHANGED() ? ["undo3"] : []), "more3", "mp3"]] : [["noop"]];
     case "s04": return [["nmic"], ["watch", "sched"], ["all"], HOME_ORDER().map(k => "z" + k), ["resume"]];
-    case "s05": return [["watch"], LIST.map((_, i) => "l" + i)];
+    case "s05": return [["watch"], ...LIST.slice(1, 5).map((_, i) => ["l" + (i + 1)])];
     case "s06": return [["start", "fork", ...(ZMORE() ? ["more"] : [])], zoneOf().items.map((_, i) => "c" + i)];
     case "s07": return st.s07p ? [["p7"]] : [st.auto ? ["keep", "skip7"] : ["keep"], ["deeper", "wider"]];
     case "s08": return [["undo", "apply"]];
@@ -392,7 +395,7 @@ const zoneOf = () => {
 // 피그마 02: 유리판 64,591 1792×425 (둥글기 56, 테두리 #505258) · 왼쪽 지금 방송 · 오른쪽 다음 3칸(376×303)
 const platOf = n => { const x = ENG.item && ENG.item[n]; if (!x) return n === "걸어서 세계속으로" || n === "동네 한 바퀴" ? "IPTV" : "LG Channels";
   return ({lg: "LG Channels", yt: "YouTube", ad: "LG Channels"})[engSrc(x)] || "IPTV"; };
-const spanOf = (n, t) => (ENG.span && ENG.span(n)) || (() => { const i = DAY.findIndex(d => d[1] === n), a = t || (DAY[i] || [])[0] || "";
+const spanOf = (n, t) => (ENG.span && ENG.span(n)) || (() => { let i = DAY.findIndex(d => d[1] === n); if (t && i >= 0 && DAY[i][0] !== t) i = -1; const a = t || (DAY[i] || [])[0] || "";
   const b = (i >= 0 && DAY[i + 1] || [])[0] || (a ? String(+a.slice(0, 2) + 1).padStart(2, "0") + a.slice(2) : ""); return a && b ? `${a} – ${b}` : a; })();
 const progOf = n => { const x = ENG.item && ENG.item[n], at = engAt();
   if (x && at && x.start && x.end) { const s = Date.parse(x.start), e = Date.parse(x.end), now = Date.parse(at), tot = Math.max(1, Math.round((e - s) / 6e4));
@@ -1250,24 +1253,39 @@ function render() {
       FT(216, 990, 28, "최근 시청 이어보기", "#D6DBE8", 700) + VBAR(439, 973) + FE(456, 990, 1150, 28, `어제 보던 ‘${st.prog}’ 이어서 보세요`, "#ABB0BC", 500) +
       FB("resume", 1666, 952, 134, 56, "바로 보기", "l");
   } else if (s === "s05") {
-    const pg = PG[LIST[0][1]];
-    h = head(ENG.plan ? ENG.today : "오늘 · 12월 8일") + H1("전체 편성표", "지금 보고 있는 방송과 이어서 볼 방송을 확인하세요.") +
-      `<div class="panel" style="left:72px;top:276px;width:1776px;height:280px"></div>` + I(72, 276, 590, 280, pg.img) +
-      `<div class="pill" style="left:748px;top:306px;width:104px;height:36px">지금 방송</div>` + T(735, 340, 48, LIST[0][1], "b") +
-      T(737, 406, 27, pg.sub, "d") + T(738, 462, 29, ENG.plan ? ENG.span(LIST[0][1]) : "10:00 – 11:00", "m") + B("watch", 1580, 452, 230, 80, "▶ 지금 보기", true) +
-      T(75, 598, 35, "오늘의 방송", "b") +
-      LIST.map(([t, n], i) => { const x = 72 + i * 360; return T(x + 4, 664, 24, t, "d") + card("l" + i, x, 712, 336, 180, PG[n].img, n, ENG.plan ? PG[n].sub : "공식 시청 경로 연결", false); }).join("") +
-      foot("“이 방송은 빼줘”, “순서 바꿔줘”라고 말하면 가능한 편성을 조정해요.");
+    // 피그마에 없는 화면 → 피그마 06(왼쪽 큰 카드 + 오른쪽 목록) 틀로 초안: 지금 방송 + 이어서 볼 방송 4개
+    const n0 = LIST[0][1], pg = PG[n0] || {img: "coast", sub: ""};
+    h = head(ENG.plan ? ENG.today : "오늘 · 12월 8일") + FH1("오늘의 편성표", "지금 보고 있는 방송과 이어서 볼 방송을 확인하세요.") +
+      FB("watch", 1657, 134, 183, 55, `<svg width="11" height="14" viewBox="1698 361 11 14"><path d="M1698 361V375L1709 368L1698 361Z" fill="#2F2F2F"/></svg>지금 시청하기`, "pri") +
+      `<div class="el" style="left:80.75px;top:290.75px;width:850.5px;height:710.5px;border-radius:23.25px;background:#313131;box-shadow:inset 0 0 0 1.5px #818181"></div>` +
+      `<div class="pill" style="left:174px;top:330px;width:104px;height:37px">지금 방송</div>` +
+      FE(174, 440, 700, 48, n0, "#fff", 700) + FE(174, 489, 700, 28, pg.sub || "", "#C7CBD3") +
+      PROW(174, 510, platOf(n0), spanOf(n0, LIST[0][0]), 14, 32, 23) + RI(174.5, 566.5, 666, 375, 0, pg.img) +
+      FT(989, 341, 36, "이어서 볼 방송", "#fff", 600);
+    LIST.slice(1, 5).forEach(([t, n], j) => { const i = j + 1, y = 383.5 + j * 156, p = PG[n] || {img: "coast", sub: ""};
+      h += FBOX("l" + i, 989, y, 851, 140, 24, "#454545") + RI(1021, y + 18, 156, 104, 14, p.img) +
+        FE(1209, y + 62, 600, 32, n, "#fff", 600) +
+        `<div class="el" style="left:1209px;top:${(y + 106 - 24 * .95).toFixed(1)}px;font-size:24px;line-height:1.19;color:#C7CBD3;white-space:nowrap">${[spanOf(n, t), genreOf(n)].filter(Boolean).map(esc).join('<i style="display:inline-block;width:5px;height:5px;border-radius:50%;background:#D9D9D9;vertical-align:middle;margin:0 12px"></i>')}</div>`; });
   } else if (s === "s06") {
-    const z = zoneOf(), ch = st.zone !== "new" && st.applied[st.zi];
-    h = head("나의 ZONE") + I(570, 144, 1278, 471, z.hero, false, ";-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%);mask-image:linear-gradient(90deg,transparent,#000 25%)") +
-      T(109, 182, z.name.length > 14 ? 44 : 50, z.name, "b") + T(110, 250, 27, z.theme, "d") + T(110, 302, 24, z.line, "d") +
-      T(110, 344, 22, `맞춤 기준: ${z.personal}`, "d") +
-      B("start", 108, 400, 300, 80, "▶ ZONE 방송 시작", true) + B("fork", 430, 400, 380, 80, "✦ 취향 더하기 · 넓히기") + (ZMORE() ? B("more", 832, 400, 320, 80, ({travel: "가고 싶은 곳 지도", memory: "최애·공연 일정", culture: "취미 가이드"})[z.key.split("+")[0]] || "이 ZONE 기능") : "") +
-      T(75, 655, 37, "이 ZONE의 편성", "b") +
-      (ch ? `<div class="el t" style="left:420px;top:664px;font-size:24px">✦ ${esc(CHANGE[ch].label)}를 반영했어요</div>` : "") +
-      z.items.map(([n, when], i) => card("c" + i, 72 + i * 602, 725, 572, 247, PG[n].img, n, when, true)).join("") +
-      foot("ZONE별 편성은 전체 편성표에 반영되며, 원하지 않는 방송은 제외할 수 있어요.");
+    // 피그마에 없는 화면 → 피그마 03 홈 큰 화면 틀로 초안: ZONE 이름·소개·버튼 + 아래 이 ZONE의 편성 3칸
+    const z = zoneOf(), ch = st.zone !== "new" && st.applied[st.zi], fxName = ({travel: "가고 싶은 곳 지도", memory: "최애·공연 일정", culture: "취미 가이드"})[z.key.split("+")[0]] || "이 ZONE 기능";
+    h = `<div class="el" style="left:0;top:0;width:1920px;height:1080px;background:linear-gradient(150.6deg,#0B1120,#111827)"></div>` + FHEAD() +
+      `<div class="el" style="left:80px;top:133px;width:1759px;height:397px;border-radius:40px;overflow:hidden;background:#000">` +
+        `<div style="position:absolute;left:640px;top:0;right:0;bottom:0;background:url('${P[z.hero] || P[z.img]}') center/cover"></div>` +
+        `<div style="position:absolute;inset:0;background:linear-gradient(90deg,#000 0,#000 36%,rgba(0,0,0,.55) 52%,rgba(0,0,0,0) 72%)"></div></div>` +
+      `<div class="pill" style="left:160px;top:175px;width:${st.zone === "new" ? 128 : 104}px;height:37px">${st.zone === "new" ? "AI 추천 ZONE" : "나의 ZONE"}</div>` +
+      `<div class="el" style="left:160px;top:${(262 - 28 * .95).toFixed(1)}px;font-size:28px;line-height:1.19;font-weight:500;color:#fff;white-space:nowrap">${dotted(z.theme)}</div>` +
+      FE(160, 331, 1000, zname(z).length > 16 ? 44 : 53, zname(z), "#fff", 700) + FE(160, 390, 1000, 28, z.line, "#BFBFBF") +
+      FB("start", 160, 433, 210, 56, `<svg width="11" height="14" viewBox="1698 361 11 14"><path d="M1698 361V375L1709 368L1698 361Z" fill="#2F2F2F"/></svg>ZONE 방송 시작`, "pri") +
+      FB("fork", 394, 433, 236, 56, "✦ 취향 더하기 · 넓히기", "g") + (ZMORE() ? FB("more", 654, 433, 200, 56, fxName, "g") : "") +
+      FT(80, 592, 28, "이 ZONE의 편성", "#D6DBE8", 700) + VBAR(282, 575.5) +
+      FE(299, 592, 1300, 28, ch ? `✦ ${CHANGE[ch].label}를 반영했어요` : `맞춤 기준: ${z.personal}`, "#ABB0BC", 500);
+    z.items.slice(0, 3).forEach(([n, when, chg], i) => { const x = 80 + i * 595, p = PG[n] || {img: "coast"};
+      h += FBOX("c" + i, x, 623, 571, 409, 28, `#2A2D34 url('${P[p.img]}') center/cover`,
+        `<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,7,10,.12),rgba(8,10,13,.02) 40%,rgba(8,10,13,.82) 72%,rgba(8,10,13,.98))"></div>` +
+        `<div style="position:absolute;left:36px;top:${336 - 32 * .95}px;width:500px;font-size:32px;font-weight:600;line-height:1.19;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(n)}</div>` +
+        `<div style="position:absolute;left:36px;top:${376 - 24 * .95}px;font-size:24px;line-height:1.19;color:#DADADA;white-space:nowrap">${esc(when)}</div>` +
+        (chg ? `<div style="position:absolute;right:28px;top:28px;height:37px;padding:0 16px;border-radius:18.5px;background:#fff;color:#2F2F2F;font-size:18px;font-weight:600;display:flex;align-items:center">바뀜</div>` : "")); });
   } else if (s === "s07") {
     // 피그마 05 취향확인 (+ 고른 뒤 잠깐 05.1: 아래 유리판에 바뀐 편성)
     h = `<div class="el" style="left:0;top:0;width:1920px;height:1080px;background:#08090B"></div>` + FHEAD() +
