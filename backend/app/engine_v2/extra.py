@@ -6,6 +6,7 @@
 """
 
 import json
+import weakref
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
@@ -53,8 +54,34 @@ class Extra:
         return self.channels.get(channel_id) or ChannelExtra()
 
 
+# 표 구조(표 목록·칸 이름)는 DB(엔진)마다 한 번만 읽어 기억한다. 먼 팀 DB 에서 요청마다 다시 읽으면 왕복이 쌓임.
+# 서버 실행 중 표 구조를 바꿨으면(칸 추가 등) clear_schema_cache() 를 부르거나 서버를 다시 켠다.
+_schema_cache: "weakref.WeakKeyDictionary[object, tuple[set[str], dict[str, set[str]]]]" = (
+    weakref.WeakKeyDictionary()
+)
+
+
+def clear_schema_cache() -> None:
+    _schema_cache.clear()
+
+
+def _schema(session: Session) -> tuple[set[str], dict[str, set[str]]]:
+    bind = session.get_bind()
+    hit = _schema_cache.get(bind)
+    if hit is None:
+        insp = inspect(session.connection())
+        names = set(insp.get_table_names())
+        cols = {
+            t: {c["name"] for c in insp.get_columns(t)}
+            for t in ("programs", "channels", "series")
+            if t != "series" or t in names  # programs·channels 가 없으면 예전처럼 오류
+        }
+        hit = _schema_cache[bind] = (names, cols)
+    return hit
+
+
 def _have(session: Session, name: str, wanted: tuple[str, ...]) -> list[str]:
-    cols = {c["name"] for c in inspect(session.connection()).get_columns(name)}
+    cols = _schema(session)[1].get(name, set())
     return [c for c in wanted if c in cols]
 
 
@@ -81,15 +108,13 @@ def load_extra(session: Session, day_start: datetime) -> Extra:
                 if k in vals:
                     vals[k] = bool(vals[k])
             out.channels[row[0]] = ChannelExtra(**vals)
-    if "series" in inspect(session.connection()).get_table_names() and _have(
-        session, "series", ("origin_country",)
-    ):
+    if "series" in _schema(session)[0] and _have(session, "series", ("origin_country",)):
         t = table("series", column("series_key"), column("origin_country"))
         for key, country in session.execute(
             select(t.c.series_key, t.c.origin_country).where(t.c.origin_country.is_not(None))
         ):
             out.origins[key] = country
-    names = set(inspect(session.connection()).get_table_names())
+    names = _schema(session)[0]
     if "series" in names and _have(session, "series", ("tmdb_id",)):
         t = table("series", column("series_key"), column("tmdb_id"))
         out.tmdb_linked = {
