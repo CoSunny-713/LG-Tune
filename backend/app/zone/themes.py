@@ -303,7 +303,9 @@ GENRE_FACETS = frozenset(
 TAGS_FILE = Path(__file__).parent / "tags.json"
 
 
+@lru_cache(maxsize=65536)
 def norm(text: str | None) -> str:
+    """띄어쓰기 빼고 소문자. 같은 제목·낱말을 하루 편성마다 수백만 번 다시 계산해서 기억해 둠 (결과는 같음)."""
     return "".join((text or "").split()).lower()
 
 

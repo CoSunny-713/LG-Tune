@@ -1308,18 +1308,25 @@ const engImg = x => { const l = ENG_IMG[engKey(x)] || ENG_IMG.culture; return l[
 const engHm = t => String(t).slice(11, 16);
 // 화면 칸에 들어가게 제목을 줄임 ([머리말] 빼고 13자) — 이 짧은 제목이 화면 안에서 방송 이름(열쇠)
 const engLgName = x => /VOD/.test(x.channel_id || "") ? "LG VOD" : "LG 채널";
+// ZONE 칸 출처 (팀 ZONE 자동 편성 ZoneItem.source): live 실시간 · lgch LG채널 · youtube 유튜브 · ad 광고. 화면엔 '샘플' 글자를 안 띄움 (12/1: 샘플 표시는 TV 밖)
+const engSrc = x => x.source === "lgch" || (x.source || "live") === "live" && x.kind === "lg" ? "lg" : x.source === "youtube" ? "yt" : x.source === "ad" ? "ad" : "live";
+const engSrcName = x => ({lg: engLgName(x), yt: "유튜브", ad: "광고"})[engSrc(x)] || "";
+const engVid = u => { const m = /embed\/([\w-]{11})(?:.*[?&]start=(\d+))?/.exec(u || ""); return m ? {id: m[1], start: +(m[2] || 0)} : null; };
 const engShort = t => { const c = String(t).replace(/^(\[[^\]]*\]\s*)+/, "").trim() || String(t); return c.length > 13 ? c.slice(0, 12) + "…" : c; };
 function engLearn(x) {   // 엔진 방송 한 칸 → PG(그림·아래 줄) · THEME_OF(대체 영상 장르)
   const n = engShort(x.title), old = PG[n];
-  const where = x.kind === "lg" ? engLgName(x) : [x.channel_number ? x.channel_number + "번" : "", (ENG.station || {})[x.channel_id] || x.channel_id].filter(Boolean).join(" ");
+  const src = engSrc(x), where = src === "lg" ? engLgName(x) : src === "yt" ? `유튜브 · ${x.channel_id}` : src === "ad" ? `광고 · ${x.channel_id}`
+    : [x.channel_number ? x.channel_number + "번" : "", (ENG.station || {})[x.channel_id] || x.channel_id].filter(Boolean).join(" ");
+  const v = engVid(x.embed_url);   // 유튜브·광고 칸은 그 영상을 그대로 틂 (대체 영상 고르기 대신)
+  if (v) Object.keys(ZN).forEach(k => { dvBy[n + "|" + k] = {...v, title: x.title, channel: x.channel_id, zone: k, checked: 1}; });
   PG[n] = {img: old && !old.eng ? old.img : engImg(x), sub: [where, (x.genres || [])[0]].filter(Boolean).join(" · "), eng: 1};
-  if (!ENG.item[n] || (x.kind === "lg" && ENG.item[n].kind !== "lg")) ENG.item[n] = x;   // 하루표 칸 먼저
+  if (!ENG.item[n] || (src !== "live" && engSrc(ENG.item[n]) === "live")) ENG.item[n] = x;   // 하루표 칸 먼저
   THEME_OF[n] = engKey(x); if (x.channel_number) ENG.chOf[n] = x.channel_number; if (x.series_key) ENG.sk[n] = x.series_key; return n;
 }
 const engAt = () => ENG.plan && ENG.plan.at ? ENG.plan.at : "";
-const engWhen = (x, i) => `${x.kind === "lg" ? engLgName(x) : i ? "이어서" : x.start <= engAt() ? "지금 방송" : "다음 방송"} · ${engHm(x.start)}`;
-// ZONE 카드 3칸: LG 채널 칸(빈 시간에 끼운 무료·광고 방송)이 뒤에 있으면 세 번째 칸으로 당겨 보여 줌 (시각은 그대로 표시)
-const engItems = xs => { const k = xs.findIndex(x => x.kind === "lg"), pick = k >= 3 ? [xs[0], xs[1], xs[k]] : xs.slice(0, 3);
+const engWhen = (x, i) => `${engSrcName(x) || (i ? "이어서" : x.start <= engAt() ? "지금 방송" : "다음 방송")} · ${engHm(x.start)}`;
+// ZONE 카드 3칸 = 광고(이음새)는 빼고 앞에서부터. LG 채널 칸이 뒤에 있으면 세 번째 칸으로 당겨 보여 줌 (시각은 그대로 표시)
+const engItems = all => { const xs = all.filter(x => engSrc(x) !== "ad"), k = xs.findIndex(x => engSrc(x) === "lg"), pick = k >= 3 ? [xs[0], xs[1], xs[k]] : xs.slice(0, 3);
   return pick.map((x, i) => [engShort(x.title), engWhen(x, i), !!x.changed]); };
 ENG.span = n => { const x = (ENG.day || []).find(y => engShort(y.title) === n); return x ? `${engHm(x.start)} – ${engHm(x.end)}` : ""; };
 // 오프닝 정보 띠(DAY 4칸) = 지금 보는 방송부터 하루표 4칸
@@ -1416,7 +1423,7 @@ function engTune(c, how) {
   api(`${how} → ${c.number}번 ${c.name} ‘${n}’ (DB 채널표 · ${engHm(engAt())} 방송) · 직접 돌린 채널 → 그 시간대 자동 편성 멈춤 (실제 셋톱 전환은 연동 몫)`);
 }
 const engOsd = o => `<div class="panel" style="left:72px;top:56px;width:820px;height:196px;background:#0c0e12"></div>` +
-  T(104, 70, 72, o.lg ? o.name : o.n ? `CH ${o.n}` : o.name, "b") + T(104, 166, 34, o.title, "b") +
+  T(104, 70, 72, o.head || (o.n ? `CH ${o.n}` : o.name), "b") + T(104, 166, 34, o.title, "b") +
   T(104, 210, 28, `${o.time}${o.next ? " · 다음 " + o.next : ""}`, "d") +
   `<div class="panel" style="right:72px;top:56px;width:auto;min-width:240px;height:110px;padding:0 36px;background:#0c0e12;display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:700">${esc(o.lg ? "무료 · 광고" : o.name)}</div>`;
 // 편성표·ZONE 에서 방송이 바뀌어 틀릴 때도 채널 띠: 왼쪽 위 번호(LG 채널이면 'LG 채널'), 오른쪽 위 방송사 (12/10 사용자)
@@ -1425,11 +1432,11 @@ function engOsdOnPlay() {
   if (cur === ENG.osdProg) return; ENG.osdProg = cur;
   const z = st.fromZone && ZONES[st.zi] && ZONES[st.zi].eng, same = y => engShort(y.title) === cur;
   const x = cur && ((z && z.items.find(same)) || (ENG.day || []).find(same) || ENG.item[cur]); if (!x || (ENG.osd && ENG.osd.title === cur && Date.now() < ENG.osd.until)) return;
-  const lg = x.kind === "lg";
+  const src = engSrc(x), lg = src === "lg";
   ENG.osd = {n: x.channel_number, name: lg ? engLgName(x) : (ENG.station || {})[x.channel_id] || x.channel_id, title: cur, lg,
-    time: `${engHm(x.start)} – ${engHm(x.end)}`, next: "", until: Date.now() + 4000};
+    head: src === "live" ? "" : engSrcName(x), time: `${engHm(x.start)} – ${engHm(x.end)}`, next: "", until: Date.now() + 4000};
   clearTimeout(ENG.osdT); ENG.osdT = setTimeout(render, 4100);
-  if (lg) api(`LG 채널 칸 ‘${x.title}’ (${engHm(x.start)}–${engHm(x.end)}) — 편성 빈 시간에 무료·광고 방송을 끼움 → 광고 수익 자리`);
+  if (src !== "live") api(`ZONE ${engSrcName(x)} 칸 ‘${x.title}’ (${engHm(x.start)}–${engHm(x.end)}) — 팀 ZONE 자동 편성: ${x.reason || x.label}${lg ? " · 무료·광고 방송 = 광고 수익 자리" : ""}`);
 }
 const engSideBase = side;
 side = function (b) {
@@ -1511,7 +1518,7 @@ addEventListener("keydown", e => {
   if (e.code === "KeyF") { e.preventDefault(); engFastForward(); } else if (e.code === "KeyR") { e.preventDefault(); engFfUndo(); }
 });
 window.__fastForward = engFastForward; window.__fastForwardUndo = engFfUndo;   // 진행자 콘솔용
-engStart(false);   // 처음 열 때 기본 취향(요리·음식 = 바로가기 장면들과 같음)으로 미리 불러 둠. 처음 설정을 마치면 그 취향으로 다시
+if (!SETUP()) engStart(false);   // 처음 설정 없이 열 때만 기본 취향(요리·음식)으로 미리 불러 둠. 처음 설정 중이면 서버를 그 취향 미리 부르기에 비워 둠 (팀 ZONE 편성이 무거워짐)
 // 조합 이름표
 const COMBOS = Object.entries(COPY.mixes);
 $("copyrows").innerHTML = COMBOS.map(([k, v]) => { const parts = ordered(k), live = parts.every(p => LIVE.includes(p));

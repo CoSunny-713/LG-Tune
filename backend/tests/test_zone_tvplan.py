@@ -86,7 +86,7 @@ def test_plan_uses_setup_and_writes_nothing(db, client):
     now = day[body["now_index"]]
     assert now["end"] > "2026-12-01T10:30:00"
     food = next(z for z in body["zones"] if z["key"] == "food")
-    assert food["items"] and all("food" in i["themes"] for i in food["items"])
+    assert food["items"] and all("food" in i["themes"] for i in food["items"] if i["source"] != "ad")
     assert all(i["end"] > "2026-12-01T10:30:00" for i in food["items"])
     assert any(m["key"] == "memory+travel" for m in body["mixes"])
     s = next(open_session(db))
@@ -171,45 +171,15 @@ def test_fast_forward_zero_days_has_no_history(client):
     assert body["history"] == []
 
 
-def _it(h1, m1, h2, m2, n="방송"):
-    d = datetime(2026, 12, 1)
-    return tvplan.TvItem(
-        program_id=f"p{h1}{m1}",
-        title=n,
-        series_key="",
-        channel_id="KBS1",
-        channel_number=9,
-        start=d.replace(hour=h1, minute=m1),
-        end=d.replace(hour=h2, minute=m2),
-        kind="pick",
-        reason="",
-        genres=[],
-        themes=[],
-    )
-
-
-def test_with_lg_fills_first_gap_with_theme_lg_channel():
-    from app.models.db import LgContent
-
-    lgs = [
-        LgContent(id="v", title="LG VOD 사극", genre="요리", duration_min=20, source="LG VOD"),
-        LgContent(id="c", title="LG채널 집밥 한 그릇", genre="요리", duration_min=25, source="LG채널"),
-        LgContent(id="t", title="LG채널 트로트", genre="트로트", duration_min=20, source="LG채널"),
-    ]
-    items = [_it(9, 0, 10, 0), _it(10, 10, 11, 0), _it(12, 0, 13, 0)]  # 10분 틈(짧음) · 1시간 틈
-    out = tvplan.with_lg(items, lgs, ["food"])
-    lg = [x for x in out if x.kind == "lg"]
-    assert len(lg) == 1 and lg[0].channel_id == "LG채널"  # 무료 채널(광고) 먼저
-    assert lg[0].start == items[1].end and lg[0].end <= items[2].start
-    assert [x.start for x in out] == sorted(x.start for x in out)
-    assert tvplan.with_lg(items, lgs, ["sports"]) == items  # 맞는 LG 콘텐츠 없으면 그대로
-
-
-def test_zone_items_carry_lg_channel(client):
+def test_zone_items_follow_team_auto_schedule(client):
+    """ZONE 칸 = 팀 ZONE 자동 편성(실시간 → LG채널·유튜브 → 광고) 그대로. 겹치지 않고, 영상·광고엔 채널 번호를 지어내지 않음."""
     body = client.post("/api/zones/demo1/tv/plan", json={"genres": ["요리·음식"]}).json()
-    lg = [x for z in body["zones"] for x in z["items"] if x["kind"] == "lg"]
-    for x in lg:
-        assert x["channel_id"] in ("LG채널", "LG VOD") and x["channel_number"] is None
+    items = [x for z in body["zones"] for x in z["items"]]
+    assert {x["source"] for x in items} <= {"live", "lgch", "youtube", "ad"}
+    for x in items:
+        if x["source"] != "live":
+            assert x["channel_number"] is None and x["label"]
+        if x["source"] in ("youtube", "ad"):
+            assert x["embed_url"]
     for z in body["zones"]:
-        xs = z["items"]
-        assert all(a["end"] <= b["start"] for a, b in pairwise(xs))  # 끼워도 겹치지 않음
+        assert all(a["end"] <= b["start"] for a, b in pairwise(z["items"]))
