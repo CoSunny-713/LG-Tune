@@ -1305,12 +1305,18 @@ function render() {
       B("make", 110, 726, 380, 80, "여행 일정 만들기", true) + B("skip", 520, 726, 220, 80, "다음에 할게요") +
       foot("기본 장소 안내는 무료입니다. 개인 일정표 생성은 선택형 고급 기능이에요.");
   } else if (s === "s12") {
-    const O = [["광고 보고 무료로 이용", "보상형 광고를 본 뒤", "1회 무료 이용권 받기", "광고 참여 시"], ["1회 이용권 구매", "필요할 때 한 번만", "고급 기능 이용", "금액 별도 안내"], ["ZONE+ 구독", "여러 고급 기능을", "편리하게 반복 이용", "구독 조건 별도 안내"]];
-    h = head("이용권 선택") + H1("어떤 방법으로 이용하시겠어요?", "고급 AI 여행 플래너를 한 번 이용할 수 있어요.") +
-      O.map(([a, b, c, d], i) => { const x = 72 + i * 600; return `<div class="panel" style="left:${x}px;top:340px;width:560px;height:504px"></div>` +
-        T(x + 32, 388, 36, a, "b") + T(x + 33, 460, 26, b, "d") + T(x + 33, 497, 26, c, "d") + `<div class="el" style="left:${x + 32}px;top:612px;width:496px;height:1px;background:#3a3e46"></div>` +
-        T(x + 33, 646, 24, d, "m") + B("o" + i, x + 32, 740, 496, 76, "선택", i === 0); }).join("") +
-      T(74, 910, 25, "광고 시청 및 결제는 사용자가 선택한 경우에만 진행합니다.", "d") + foot("광고 편수·가격·결제 조건은 실제 사업화 및 운영 정책 확정 후 표시합니다.");
+    // 피그마 07.1 MyPoint 이용권선택: 고른(포커스) 카드 = 흰 2px 테두리 + 흰 버튼, 나머지 = #2E2E2E + 검은 버튼
+    const O = [["광고 보고 무료로 이용", ["광고를 시청하면 여행 일정,", "레시피 등 원하는 AI 맞춤 자료를", "한 번 무료로 만들 수 있어요."], "광고 시청 후 1회 무료 이용", "무료로 체험하기"],
+      ["1회 이용권 구매", ["구독하지 않고 필요할 때만 결제하세요.", "원하는 AI 맞춤 자료를", "손쉽게 한 번 만들 수 있어요."], "한 번 결제하고 1회 이용", "1회 구매하기"],
+      ["ZONE+ 구독", ["여행 일정부터 요리, 취미 활동까지", "다양한 AI 맞춤 기능을 구독 기간 동안", "반복해서 이용할 수 있어요."], "정기 구독으로 반복 이용", "구독 알아보기"]];
+    h = `<div class="el" style="left:0;top:0;width:1920px;height:1080px;background:#08090B"></div>` + FHEAD() + FT(80, 184, 53, "AI 맞춤 기능을 어떻게 이용하시겠어요?", "#fff", 600) +
+      FT(80, 240, 28, "방송에서 관심 있는 여행지, 요리, 취미 정보를 AI가 나에게 맞는 일정표나 정리 자료로 만들어 드려요.", "#C7CBD3") +
+      FT(80, 282, 28, "무료 체험, 1회 구매, 구독 중 원하는 방법을 선택해 주세요.", "#C7CBD3");
+    O.forEach(([a, b, c, d], i) => { const x = [81, 677, 1274][i], id = "o" + i, on = foc() === id; FOC.push(id);
+      h += `<div class="el f fz${on ? " on" : ""}" data-id="${id}" style="left:${x}px;top:340px;width:${i ? 566 : 564}px;height:638px;border-radius:24px;background:${on ? "#313131" : "#2E2E2E"};box-shadow:${on ? "inset 0 0 0 2px #fff" : "none"};cursor:pointer"></div>` +
+        FT(x + 65, 435, 40, a, "#fff", 700) + b.map((t, j) => FT(x + 65, 496 + j * 42, 28, t, "#C7CBD3")).join("") + RB(x + 65, 631, i ? 438 : 434, 1, 0, "#B0B0B0") +
+        FT(x + 65, 702, 32, "이용 조건", "#C7CBD3") + FT(x + 65, 760, 32, c, "#C7CBD3", 600) +
+        `<div class="el" style="left:${x + 65}px;top:832px;width:${i ? 437 : 434}px;height:89px;border-radius:16px;background:${on ? "#fff" : "#141414"};box-shadow:${on ? "none" : "inset 0 0 0 1px #DBDBDB"};color:${on ? "#2A2A2A" : "#fff"};font-size:28px;font-weight:600;display:flex;align-items:center;justify-content:center">${d}</div>`; });
   } else if (s === "s13") {
     const D = [["DAY 1", ["포지타노 골목 산책", "해변과 전망대 방문", "지역 음식 맛보기"]], ["DAY 2", ["아말피 구시가지", "해안 산책로", "귀가 일정 확인"]]];
     h = head("AI 여행 플래너") + H1("여행 일정이 준비됐어요.", "방송 속 장소를 바탕으로 만든 예시 일정표입니다.") +
