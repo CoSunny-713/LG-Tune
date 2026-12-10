@@ -5,8 +5,9 @@ import { connect, type BuddyNote, type RemoteButton, type Status, type VoiceRepl
 import { cannotListen, listen } from './listen'
 import { MicIcon, MinusIcon, PlusIcon, Triangle } from './icons'
 
-// 머리 로고·이름. 로고 파일은 public/logo_lg.svg 에 넣기 (없으면 글자만 보임)
-const LOGO_SRC = `${import.meta.env.BASE_URL}logo_lg.svg` // /preview/phone/ 아래에 올려도 찾게
+// 머리 로고·이름 (로고 원본 = public/logo_lg.svg)
+// 로고는 빌드 안에 넣음(?inline) → 서버가 한 장으로 내주는 /voice/phone 에서도 보임
+import LOGO_SRC from '../public/logo_lg.svg?inline'
 const BRAND_NAME = '테레비:ZONE' // 12/9 사용자: 서비스 이름은 '테레비'
 
 const REPEAT_DELAY_MS = 400 // 꾹 누르면 이만큼 뒤부터
@@ -185,6 +186,20 @@ export default function App() {
       <header className="flex items-center gap-1.5 border-b-[1.5px] border-line pb-3.5">
         <img className="h-5.5" src={LOGO_SRC} alt="" onError={(e) => (e.currentTarget.style.display = 'none')} />
         <span className="text-[18px] font-bold tracking-[-0.3px]">{BRAND_NAME}</span>
+        {/* 피그마 모바일리모컨: 오른쪽 위 '✓ 연결됨' (연결 전엔 '연결 중…') */}
+        <span className="ml-auto flex items-center gap-1 text-[12px] text-sub" title={status === 'open' ? 'TV와 연결됨' : '연결 안 됨'}>
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden>
+            <circle cx="6.5" cy="6.5" r="5.8" stroke="currentColor" strokeWidth="1.2" />
+            <path d="M4 6.6l1.7 1.7L9.1 4.9" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span className={status === 'open' ? '' : 'opacity-60'}>{status === 'open' ? '연결됨' : '연결 중…'}</span>
+          <span className={`ml-1 size-1.5 rounded-full ${CONN_COLOR[status]}`} />
+        </span>
+      </header>
+
+      {/* 피그마: '나만의 TV 리모컨' 줄. 사진 보내기·받은 글(우리 기능)은 이 줄 오른쪽에 */}
+      <section className="-mb-1 flex items-center gap-2">
+        <span className="text-[17px]">나만의 TV 리모컨</span>
         <button
           className="ml-auto rounded-full bg-chip px-3 py-1.5 text-[13px] font-semibold active:bg-chip-press"
           onClick={() => file.current?.click()}
@@ -209,11 +224,7 @@ export default function App() {
             받은 글 {notes.length}
           </button>
         )}
-        <span
-          className={`size-2 rounded-full ${CONN_COLOR[status]}`}
-          title={status === 'open' ? 'TV와 연결됨' : '연결 안 됨'}
-        />
-      </header>
+      </section>
 
       {/* 눌러서 말하기 */}
       <button
@@ -232,10 +243,20 @@ export default function App() {
               {answer && <b className="font-semibold text-white">{answer}</b>}
             </>
           ) : (
-            '“요리 틀어줘”'
+            '“요리 ZONE 열어줘”'
           )}
         </small>
       </button>
+
+      {/* 뒤로·홈 (피그마 최신 판: 방향키 위 양쪽) */}
+      <section className="flex justify-between">
+        <button className={PILL} {...press('back')}>
+          뒤로
+        </button>
+        <button className={PILL} {...press('home')}>
+          홈
+        </button>
+      </section>
 
       {/* 방향키: 원 안에 45° 돌린 2×2 칸 → 위·오른쪽·왼쪽·아래 네 조각 */}
       {/* 남는 높이를 다 쓰고, 방향키 원은 그 칸의 가로·세로 중 작은 쪽에 맞춤 (어느 폰이든 스크롤 없이 한 화면) */}
@@ -263,16 +284,6 @@ export default function App() {
           </button>
         </section>
       </div>
-
-      {/* 뒤로·홈 */}
-      <section className="flex justify-between">
-        <button className={PILL} {...press('back')}>
-          뒤로
-        </button>
-        <button className={PILL} {...press('home')}>
-          홈
-        </button>
-      </section>
 
       {/* 음량·채널 */}
       <section className="mt-1.5 grid grid-cols-2 gap-3.5">
