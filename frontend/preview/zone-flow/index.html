@@ -617,10 +617,10 @@ function render() {
     if (s === "ad") {
       h += `<div class="shade" style="background:#000c"></div>` + T(760, 470, 44, "광고 보는 중", "b") + T(760, 540, 28, `${st.ad}초 뒤 1회 무료 이용권을 받아요`, "d");
     } else if (s === "s03") {
-      h += dvBadge(dv);
+      // 12/10 사용자: TV 화면 위 '시연용 대체 영상 · 실제 방송 아님' 표시 안 띄움 (출처는 화면 아래 줄에 남음)
       if (st.info) h += `<div class="shade" style="background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 45%,rgba(0,0,0,.88))"></div>` +
         T(73, 60, 34, "LG 텔레비:ZONE", "b") + `<div class="pill" style="left:88px;top:584px;width:104px;height:38px">${st.fromZone ? "ZONE 방송" : "지금 방송"}</div>` +
-        T(74, 636, 56, st.prog, "b") + T(76, 714, 30, pg.sub || (st.demo ? ZN[st.demo] + " · 대체 영상" : ""), "d") +
+        T(74, 636, 56, st.prog, "b") + T(76, 714, 30, pg.sub || (st.demo ? ZN[st.demo] : ""), "d") +
         B("more3", 1150, 720, 400, 80, "✦ 이 방송 더 보기", true) + B("mp3", 1570, 720, 278, 80, "My Point") +
         `<div class="panel" style="left:72px;top:830px;width:1776px;height:130px;background:rgba(20,22,27,.78)"></div>` + strip() +
         foot(CHANGED() ? "‘바뀜’ 표시가 오늘 고르신 취향으로 새로 들어온 방송이에요. 마음에 안 들면 되돌릴 수 있어요." : `확인을 누르면 이 방송 더 보기 · My Point. 뒤로를 누르면 정보가 사라지고, 한 번 더 누르면 ${BACK_NAME[backTo()]} 가요.`, 1010);
