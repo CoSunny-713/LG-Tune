@@ -143,7 +143,7 @@ def test_lg_samples_file():
     rows = json.loads(fill.LG_SAMPLE_FILE.read_text(encoding="utf-8"))["items"]
     for z in ("food", "travel", "memory", "culture"):
         mine = [r for r in rows if r["zone"] == z]
-        assert 5 <= len(mine) <= 8
+        assert len(mine) == 12
     for r in rows:
         assert r["sample"] and r["title"].startswith("[샘플]") and r["channel_number"] is None
         assert 20 <= r["duration_min"] <= 40 and set(r["facets"]) <= set(FACETS)
@@ -218,6 +218,44 @@ def test_travel_drops_sports_events_only():
 
     assert "travel" not in got("마을 배 당구 챔피언십") and "travel" not in got("여행컵 결승")
     assert "travel" in got("아폴로의 트래블앤트레킹") and "travel" in got("풍경이 있는 낚시터")
+
+
+def test_one_facet_is_capped():
+    hobby = [live(f"h{i}", 6 + 2 * i, 0, 110, title=f"바둑 {i}") for i in range(7)]
+    for i, c in enumerate(hobby):
+        c.program.channel_id, c.program.genre, c.program.genres = f"ch{i}", "취미", ["취미"]
+    got = planner.build(view(hobby), [BY_KEY["culture"]], fit=True)
+    assert got and sum(x.minutes for x in got) <= config.FACET_SHARE_MAX * 16 * 60
+
+
+def test_culture_and_travel_exclusions():
+    from app.zone.themes import themes_of
+
+    def got(title, genre, channel="KBS1"):
+        return themes_of(SimpleNamespace(title=title, genre=genre, genres=[genre], channel_id=channel))
+
+    assert "culture" not in got("건강한가요", "트로트", "SBS")
+    assert "culture" not in got("스타프로리그 2012", "취미", "OGN") and "culture" in got(
+        "바둑 명국", "취미", "바둑TV"
+    )
+    assert "travel" not in got("마을 배구 올스타", "스포츠") and "travel" in got("주말 캠핑 트레킹", "스포츠")
+
+
+def test_video_filter_rules():
+    import sys
+
+    sys.path.insert(0, str(fill.POOL_FILE.parents[2] / "scripts"))
+    from build_video_pool import unfit
+
+    assert unfit("food", "초등학생 요리 대장", "EBS") == "어린이"
+    assert (
+        unfit("travel", "충격의 여행지", "EBS") == "자극적"
+        and unfit("memory", "특가 앨범 광고", "x") == "광고성"
+    )
+    assert unfit("food", "편스토랑 레시피", "KBS") == "무대·연예인" and not unfit(
+        "memory", "미스트롯 무대 모음", "TV"
+    )
+    assert not unfit("culture", "30년 된 정원의 사계절", "EBS")
 
 
 def test_past_days_are_recomputed_for_repeats(tmp_path, monkeypatch):
@@ -301,7 +339,7 @@ def test_pool_files(name, key):
     if key == "videos":
         for z in ("food", "travel", "memory", "culture"):
             mine = [r for r in rows if r["zone"] == z]
-            assert 40 <= len(mine) <= 60 and 2 * sum(r["duration_sec"] >= 1200 for r in mine) >= len(mine)
+            assert 60 <= len(mine) <= 90 and 2 * sum(r["duration_sec"] >= 1200 for r in mine) >= len(mine)
             assert all(r["facets"] and set(r["facets"]) <= set(FACETS) for r in mine)
     else:
         assert all(15 <= r["duration_sec"] <= 60 and r["zones"] for r in rows)

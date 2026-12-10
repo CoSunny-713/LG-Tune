@@ -127,7 +127,7 @@ def fits(x: Slot) -> bool:
 
 def keys_of_slot(x: Slot) -> list[tuple[str, str]]:
     p = x.program
-    return limits.keys(p.title, p.channel_id, limits.is_stage(p.title))
+    return limits.keys(p.title, p.channel_id, limits.is_stage(p.title), facets_of(p))
 
 
 def _over_cap(chosen: list[Slot], view: DayView, parts: list[Theme]) -> Slot | None:

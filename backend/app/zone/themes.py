@@ -38,6 +38,7 @@ class Theme:
     not_keywords: tuple[str, ...] = ()  # 제목에 이 말이 있으면 빼기 (낱말이 우연히 겹치는 것)
     not_channels: tuple[str, ...] = ()  # 이 채널 방송은 빼기 (channel_id = 채널 이름)
     not_events: tuple[str, ...] = ()  # 스포츠 장르이면서 제목에 이 말(대회 이름)이 있으면 빼기
+    sports_words: tuple[str, ...] = ()  # 있으면: 스포츠 장르는 제목에 이 말이 있을 때만 (트레킹·낚시 …)
 
 
 # 12/8 밤 사용자 기준: 감성 ZONE 이름 + 추천 4개(콘텐츠 범위 · 주요 개인화 데이터 표). 순서 = 그 표 순서.
@@ -81,6 +82,19 @@ THEMES: tuple[Theme, ...] = (
         # 12/10: '풍경·마을'이 든 음악 프로그램·드라마, 시사가 들어오던 것
         not_genres=("드라마", "트로트", "시사"),
         not_events=("대회", "결승", "챔피언", "리그", "컵"),  # 트레킹·낚시는 남김
+        sports_words=(
+            "여행",
+            "트레킹",
+            "트래블",
+            "캠핑",
+            "기행",
+            "낚시",
+            "등산",
+            "산행",
+            "걷기",
+            "탐방",
+            "오지",
+        ),
         mixable=True,
         short="여행",
         extra={"personal": "선호 지역 · 여행 방식 · 관심 주제"},
@@ -123,8 +137,19 @@ THEMES: tuple[Theme, ...] = (
         ),
         facets=("취미", "건강", "클래식", "국악"),
         # 12/9: 요가·체조는 '오늘도 가볍게 움직여볼까?' ZONE 몫 (건강+운동 장르가 함께 붙어 옴). 12/10: 시사
-        not_genres=("운동", "시사"),
-        not_keywords=("국정원",),  # '국정원' 속 '정원'
+        # 12/10: 트로트·가요 프로그램('건강' 이 든 노래 방송)·게임(e스포츠)도 배움이 아님
+        not_genres=("운동", "시사", "트로트", "가요", "게임"),
+        # e스포츠는 장르가 '취미' 로 와서 채널·낱말로도 거름
+        not_channels=("OGN",),
+        not_keywords=(
+            "국정원",
+            "스타크래프트",
+            "스타리그",
+            "프로리그2012",
+            "스타프로리그",
+            "e스포츠",
+            "LCK",
+        ),  # '국정원' 속 '정원'
         mixable=True,
         short="배움",
         extra={"personal": "학습 · 취미 관심사"},
@@ -323,8 +348,11 @@ def in_theme(theme: Theme, item: Any) -> bool:
         return False
     if any(norm(k) in norm(title_of(item)) for k in theme.not_keywords):
         return False
-    if "스포츠" in genres_of(item) and any(k in title_of(item) for k in theme.not_events):
-        return False
+    if "스포츠" in genres_of(item):
+        if any(k in title_of(item) for k in theme.not_events):
+            return False
+        if theme.sports_words and not any(k in title_of(item) for k in theme.sports_words):
+            return False
     if set(genres_of(item)) & set(theme.genres):
         return True
     if set(facets_of(item)) & set(theme.facets):

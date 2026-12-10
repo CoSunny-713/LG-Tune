@@ -252,7 +252,7 @@ def _value(combo: tuple, scores: dict) -> float:
 
 def keys_of(v: Video) -> list[tuple[str, str]]:
     channel = "LG채널" if v.source == "lgch" else v.channel
-    return limits.keys(v.program, channel, limits.is_stage(v.title, v.program, v.channel))
+    return limits.keys(v.program, channel, limits.is_stage(v.title, v.program, v.channel), v.facets)
 
 
 def _within(combo: tuple, left) -> bool:
