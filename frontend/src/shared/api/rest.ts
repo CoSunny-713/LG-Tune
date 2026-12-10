@@ -331,6 +331,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/zones/{senior_id}/features/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ask
+         * @description 화면 속 질문 하나 (누구·노래·동물·줄거리·언제·채널·음식·장소). 편성표 사실 → 회차 정보 → 회차 웹 검색 순, 못 찾으면 그렇다고 답함.
+         */
+        get: operations["ask_api_zones__senior_id__features_ask_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/zones/{senior_id}/features/culture-note": {
         parameters: {
             query?: never;
@@ -867,6 +887,54 @@ export interface components {
             items: components["schemas"]["FavoriteItem"][];
             /** Say */
             say: string;
+        };
+        /**
+         * FeatureAnswer
+         * @description 화면 속 질문 하나의 답 (12/10 사용자: 음식뿐 아니라 많은 질문이 들어올 텐데 다 대처).
+         *     답의 근거 = 편성표 사실(채널·시각·장르·출연자) → 회차 정보(곳·음식) → 그 회차 웹 검색(근거 문장에 나온 이름만).
+         *     못 찾으면 지어내지 않고 '방송 정보에서 찾지 못했어요'.
+         */
+        FeatureAnswer: {
+            /** Program Id */
+            program_id: string;
+            /** Title */
+            title: string;
+            /** Air Date */
+            air_date: string;
+            /** Question */
+            question: string;
+            /**
+             * Kind
+             * @description 질문 종류: 언제·채널·사람·노래·음식·장소·동물·줄거리·그 밖
+             * @enum {string}
+             */
+            kind: "when" | "channel" | "who" | "song" | "food" | "place" | "animal" | "story" | "other";
+            /**
+             * Status
+             * @description found 회차 정보·웹 검색 근거로 답함 · schedule 편성표 사실로 답함 · none 못 찾음 · error 찾다 실패
+             * @enum {string}
+             */
+            status: "found" | "schedule" | "none" | "error";
+            /**
+             * Say
+             * @description TV 가 읽어 줄 대답
+             */
+            say: string;
+            /**
+             * Names
+             * @description 답에 나온 이름 (출처 문장에 나온 것만)
+             */
+            names?: string[];
+            /** Sources */
+            sources?: components["schemas"]["FeatureSource"][];
+            about?: components["schemas"]["ProgramAbout"] | null;
+            /** @description 음식·장소 질문이면 회차 정보 (지도·레시피 버튼에 씀) */
+            episode?: components["schemas"]["FeatureEpisode"] | null;
+            /**
+             * Sample
+             * @default false
+             */
+            sample: boolean;
         };
         /** FeatureDish */
         FeatureDish: {
@@ -1454,6 +1522,11 @@ export interface components {
              * @description channel set 일 때 채널 번호 (app/zone/channels.py 시연 채널표, 확인 화면 tvChannel)
              */
             number?: number | null;
+            /**
+             * Topic
+             * @description where 의 ask = 화면 속 질문(누구·노래·동물·줄거리·언제·채널) → 들은 말 그대로 …/features/ask?q= 에 물음 (12/10)
+             */
+            topic?: string | null;
             /**
              * Press
              * @description 리모컨 버튼으로 되는 일이면 TVRemote.press 에 넣을 값 (volUp·volDown·chUp·chDown·home·back)
@@ -2753,6 +2826,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeatureEpisode"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_api_zones__senior_id__features_ask_get: {
+        parameters: {
+            query: {
+                /** @description 어르신이 한 질문 (받아쓴 글자 그대로) */
+                q: string;
+                program_id?: string | null;
+                /** @description 편성표 id 대신 방송 이름 (확인 화면 예시 방송) */
+                title?: string | null;
+                /** @description 이름으로 부를 때 주제 food·travel·culture (편성표에 없을 때 장르로 씀) */
+                theme?: string;
+                date?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureAnswer"];
                 };
             };
             /** @description Validation Error */

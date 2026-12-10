@@ -225,6 +225,31 @@ class FeatureEpisode(BaseModel):
     )
 
 
+class FeatureAnswer(BaseModel):
+    """화면 속 질문 하나의 답 (12/10 사용자: 음식뿐 아니라 많은 질문이 들어올 텐데 다 대처).
+    답의 근거 = 편성표 사실(채널·시각·장르·출연자) → 회차 정보(곳·음식) → 그 회차 웹 검색(근거 문장에 나온 이름만).
+    못 찾으면 지어내지 않고 '방송 정보에서 찾지 못했어요'."""
+
+    program_id: str
+    title: str
+    air_date: str
+    question: str
+    kind: Literal["when", "channel", "who", "song", "food", "place", "animal", "story", "other"] = Field(
+        description="질문 종류: 언제·채널·사람·노래·음식·장소·동물·줄거리·그 밖"
+    )
+    status: Literal["found", "schedule", "none", "error"] = Field(
+        description="found 회차 정보·웹 검색 근거로 답함 · schedule 편성표 사실로 답함 · none 못 찾음 · error 찾다 실패"
+    )
+    say: str = Field(description="TV 가 읽어 줄 대답")
+    names: list[str] = Field(default_factory=list, description="답에 나온 이름 (출처 문장에 나온 것만)")
+    sources: list[FeatureSource] = Field(default_factory=list)
+    about: ProgramAbout | None = None
+    episode: FeatureEpisode | None = Field(
+        default=None, description="음식·장소 질문이면 회차 정보 (지도·레시피 버튼에 씀)"
+    )
+    sample: bool = False
+
+
 class FeaturePrefs(BaseModel):
     teams: list[str] = Field(default_factory=list, description="응원 팀 (팬 캘린더)")
     artists: list[str] = Field(default_factory=list, description="좋아하는 가수·배우 (최애 모음·공연 일정)")

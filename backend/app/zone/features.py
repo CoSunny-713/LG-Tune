@@ -34,6 +34,7 @@ from .contracts import (
     FavoriteAiring,
     FavoriteItem,
     FavoritesResponse,
+    FeatureAnswer,
     FeatureDish,
     FeatureEpisode,
     FeaturePlace,
@@ -118,9 +119,10 @@ def program_by_title(session: Session, title: str, theme: str, day: date) -> Pro
     ]
     if rows:
         return next((p for p in rows if p.start.date() <= day), rows[-1])
-    if theme not in GENRE_OF:
+    # 12/10 화면 속 질문(ask)은 어느 주제든 → 테마 표의 첫 장르로
+    g = GENRE_OF.get(theme) or (BY_KEY[theme].genres[0] if theme in BY_KEY and BY_KEY[theme].genres else "")
+    if not g:
         raise ProgramNotFound(title)
-    g = GENRE_OF[theme]
     start = datetime.combine(day, time(12))
     return Program(
         id=f"{TITLE_ID}{theme}:{day.isoformat()}:{t}",
@@ -205,6 +207,25 @@ def episode_by_title(
 ) -> FeatureEpisode:
     _senior(session, sid)
     return _episode(session, program_by_title(session, title, theme, day), kinds)
+
+
+def ask_of(session: Session, sid: str, pid: str, question: str) -> FeatureAnswer:
+    """화면 속 질문 (ask.py). 편성표 방송 id 로."""
+    from . import ask
+
+    _senior(session, sid)
+    return ask.answer(session, _program(session, pid), question)
+
+
+def ask_by_title(
+    session: Session, sid: str, title: str, theme: str, day: date, question: str
+) -> FeatureAnswer:
+    from . import ask
+
+    _senior(session, sid)
+    return ask.answer(
+        session, program_by_title(session, title, theme if theme in BY_KEY else "culture", day), question
+    )
 
 
 def _about(session: Session, p: Program) -> ProgramAbout | None:

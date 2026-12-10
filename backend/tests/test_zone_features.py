@@ -347,3 +347,71 @@ def test_say_about_reads_schedule_facts_only():
         features.say_about("가요무대", b)
         == "지금 보시는 건 KBS1 ‘가요무대’예요. 오후 10시까지 해요. 가수1, 가수2 님이 나와요."
     )
+
+
+def test_ask_answers_from_schedule_episode_or_says_not_found(client):
+    """12/10 화면 속 질문: 편성표 사실 → 회차 정보 → (가짜는 검색 안 함) 못 찾음. 지어내지 않음."""
+    from app.zone import ask
+
+    ask._CACHE.clear()
+    w = client.get(url("ask"), params={"program_id": NEWS, "q": "이거 언제 끝나"}).json()
+    assert (w["kind"], w["status"]) == ("when", "schedule") and "까지 해요" in w["say"]
+    c = client.get(url("ask"), params={"program_id": NEWS, "q": "이 방송 몇 번 채널이야"}).json()
+    assert (c["kind"], c["status"]) == ("channel", "schedule") and w["about"]["channel"] in c["say"]
+    f = client.get(url("ask"), params={"program_id": BAPSANG, "q": "저 음식 이름이 뭐야"}).json()
+    assert (f["kind"], f["status"]) == ("food", "found") and f["episode"]["dishes"] and f["sample"]
+    s = client.get(url("ask"), params={"program_id": WORLD, "q": "지금 나오는 노래 제목이 뭐야"}).json()
+    assert (s["kind"], s["status"], s["names"]) == ("song", "none", [])
+    assert s["say"].startswith("지금 보시는 건") and s["say"].endswith(
+        "나온 노래는 방송 정보에서 찾지 못했어요."
+    )
+    d = client.get(
+        url("ask"), params={"title": "강아지 대모험", "theme": "animal", "q": "저 강아지 무슨 종이야"}
+    )
+    assert d.status_code == 200 and d.json()["kind"] == "animal" and d.json()["status"] == "none"
+    assert client.get(url("ask"), params={"program_id": NEWS}).status_code == 422  # 질문 없음
+    assert client.get(url("ask"), params={"q": "누구야"}).status_code == 422  # 방송 없음
+
+
+def test_ask_kinds():
+    from app.zone.ask import kind_of
+
+    want = {
+        "저 사람 누구야": "who",
+        "저 가수 이름이 뭐야": "who",
+        "이 노래 제목이 뭐야": "song",
+        "저 강아지 무슨 종이야": "animal",
+        "줄거리 좀 알려줘": "story",
+        "이거 언제 끝나": "when",
+        "몇 번 채널이야": "channel",
+        "저기 어디야": "place",
+        "저 반찬 뭐야": "food",
+    }
+    assert {t: kind_of(t) for t in want} == want
+
+
+def test_claude_answer_dropped_when_a_name_is_not_backed():
+    """질문 답에 검색 근거 없는 이름이 하나라도 있으면 답을 버림 (지어낸 이름 막기)."""
+    res = SearchResult(
+        "이번 회에는 가수 진성이 출연해 안동역에서를 불렀다.",
+        [Source("https://example.kr/ep", "회차 소개")],
+        [("이번 회에는 가수 진성이 출연해 안동역에서를 불렀다.", [0])],
+    )
+    ai = adapters.ClaudeAI.__new__(adapters.ClaudeAI)
+    ai.gate, ai.name = adapters.ZoneGate(1.0), "claude:test"
+    good = {"matched": True, "answer": "진성 님이 ‘안동역에서’를 불렀어요.", "names": ["진성", "안동역에서"]}
+    ai.llm = StubLLM(res, good)
+    got = ai.ask_episode("가요무대", "KBS1", D, "저 노래 뭐야", "song")
+    assert (
+        got.matched
+        and got.names == ["진성", "안동역에서"]
+        and got.sources[0]["url"] == "https://example.kr/ep"
+    )
+    bad = {"matched": True, "answer": "진성 님이 ‘보릿고개’를 불렀어요.", "names": ["진성", "보릿고개"]}
+    ai.llm = StubLLM(res, bad)
+    got = ai.ask_episode("가요무대", "KBS1", D, "저 노래 뭐야", "song")
+    assert not got.matched and got.answer == "" and got.names == []
+    ai.llm = StubLLM(res, {"matched": True, "answer": "좋은 노래예요.", "names": []})
+    assert not ai.ask_episode(
+        "가요무대", "KBS1", D, "저 노래 뭐야", "song"
+    ).matched  # 이름을 묻는데 이름이 없음

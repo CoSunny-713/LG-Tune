@@ -3,6 +3,7 @@
 GET      …/features/who                         화면이 쓸 어르신 id (없는 id 면 DB 첫 어르신 — 시연 화면 demo1)
 GET·PUT  …/features/prefs                       응원 팀·좋아하는 가수·식구 수
 GET      …/features/where?program_id= | ?title=&theme=   여행 '여기 어디야' · 요리 '방송 음식' (회차 정보, 없으면 "방송 정보에 없어요")
+GET      …/features/ask?q=&program_id= | ?q=&title=&theme=   화면 속 질문 (누구·노래·동물·줄거리·언제·채널·음식·장소, ask.py)
 GET      …/features/culture-note?program_id=   배움 문화 탐방 노트 (방송 속 유적·전시)
 GET·POST …/features/places · DELETE …/features/places/{id}   가고 싶은 곳 지도 (+ 카카오톡 본문)
 POST     …/features/recipe                     인원수별 레시피 '일반 요리법' + 장보기 목록
@@ -27,6 +28,7 @@ from .contracts import (
     ExerciseResponse,
     FanCalendarResponse,
     FavoritesResponse,
+    FeatureAnswer,
     FeatureEpisode,
     FeaturePrefs,
     FeatureWho,
@@ -94,6 +96,26 @@ def where(
     day: Day = None,
 ) -> FeatureEpisode:
     return _episode(session, senior_id, program_id, title, theme, day)
+
+
+@router.get("/ask", response_model=FeatureAnswer)
+def ask(
+    senior_id: str,
+    session: DB,
+    q: Annotated[
+        str, Query(min_length=1, max_length=200, description="어르신이 한 질문 (받아쓴 글자 그대로)")
+    ],
+    program_id: str | None = None,
+    title: Title = None,
+    theme: Theme = "",
+    day: Day = None,
+) -> FeatureAnswer:
+    """화면 속 질문 하나 (누구·노래·동물·줄거리·언제·채널·음식·장소). 편성표 사실 → 회차 정보 → 회차 웹 검색 순, 못 찾으면 그렇다고 답함."""
+    if program_id:
+        return _run(f.ask_of, session, senior_id, program_id, q)
+    if not title:
+        raise HTTPException(422, "program_id 나 title 중 하나는 있어야 해요")
+    return _run(f.ask_by_title, session, senior_id, title, theme, day or DEMO_DATE, q)
 
 
 @router.get("/culture-note", response_model=FeatureEpisode)

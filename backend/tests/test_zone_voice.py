@@ -67,7 +67,7 @@ def test_what_is_that_goes_to_my_point():
     for said in ("저게 뭐야?", "저거 뭐야", "저게 머여", "저 음식 뭐야", "이게 뭐예요", "마이 포인트"):
         p = run(said)
         assert (p.status, p.actions[0].intent) == ("do", "where"), said
-    for said in ("자막이 뭐야", "저 배우 이름이 뭐야", "존 이라는 게 뭐야"):
+    for said in ("자막이 뭐야", "존 이라는 게 뭐야", "너 이름이 뭐니", "대통령이 누구야", "야구 언제 해"):
         assert not [a for a in voice.classify(said, ZONES)[0] if a.intent == "where"], said
     # 12/10 사용자: "저 음식이 뭐야" 를 못 알아들음 → 이/가 붙은 말·'이름이 뭐야'·'무슨 음식이야' 도 My Point
     for said in (
@@ -79,8 +79,24 @@ def test_what_is_that_goes_to_my_point():
     ):
         p = run(said)
         assert (p.status, p.actions[0].intent) == ("do", "where"), said
-    for said in ("가수 이름이 뭐야", "저 사람 누구야"):
+    for said in ("가수 이름이 뭐야", "다음 방송은 몇 시야", "저 사람 누군지 모르겠네"):
         assert not [a for a in voice.classify(said, ZONES)[0] if a.intent == "where"], said
+
+
+def test_screen_questions_ask_as_is():
+    # 12/10 사용자: 음식뿐 아니라 화면 속 질문은 다 받기 → where + topic ask (화면이 질문 그대로 /features/ask 에 물음)
+    for said in (
+        "저 사람 누구야",
+        "저 배우 이름이 뭐야",
+        "지금 나오는 노래 제목이 뭐야",
+        "저 강아지 무슨 종이야",
+        "이거 언제 끝나",
+        "이 방송 몇 번 채널이야",
+        "줄거리 좀 알려줘",
+    ):
+        p = run(said)
+        assert (p.status, p.actions[0].intent, p.actions[0].topic) == ("do", "where", "ask"), said
+    assert run("저게 뭐야").actions[0].topic is None  # 그냥 '저게 뭐야' 는 곳·음식 찾기 그대로
 
 
 def test_five_groups_new_intents():
@@ -190,8 +206,11 @@ def test_with_claude_answers(split):
     verdicts = [(judge(t, w, llm), t, w) for _, t, w in cases(split)]
     bad = [(t, w, v[1]) for v, t, w in verdicts if v[0] == "bad" and t not in RELABELED_1210]
     assert not bad, bad
-    good = sum(v[0] in ("ok", "ask_ok") for v, _, _ in verdicts)
-    assert good / len(verdicts) >= 0.97, f"{split}: {good}/{len(verdicts)}"
+    scored = [
+        v for v, t, _ in verdicts if t not in RELABELED_1210
+    ]  # 다시 붙인 문장은 받아 둔 답이 옛 이름표라 셈에서 뺌
+    good = sum(v[0] in ("ok", "ask_ok") for v in scored)
+    assert good / len(scored) >= 0.97, f"{split}: {good}/{len(scored)}"
 
 
 # 사람이 봐도 답이 갈리는 문장 (화면 속 행사장이 어디냐는 말로도 읽힘). 고치지 않고 적어 둠
@@ -205,6 +224,20 @@ RELABELED_1210 = {
     "딴 걸로 좀 추천해 봐라",
     "딴 걸로 바꿔 주이소 이건 싫으이",
     "교양 존 틀고 더 보여 줘",
+    # 12/10 화면 속 질문(사람·노래 등)을 where 로 다시 붙임 — 받아 둔 Claude 답은 옛 지시문('사람·노래는 아님')
+    "지금 나오는 노래 제목이 뭐야",
+    "저 사람 어디 사람이야",
+    "저 사람 이름이 뭐야?",
+    "저 가수 몇 살이고?",
+    "저 배우 이름이 뭐야",
+    "저 사람 누구야 가수야",
+    "이 가수 이름이 뭐야",
+    "이 배우 몇 살이야",
+    "저 배우 몇 살이야",
+    "저 가수 이름이 어떻게 돼",
+    "저 여자 몇 살이야",
+    "이 노래 제목이 뭐야?",
+    "저 사람 누구야",
 }
 
 
@@ -215,8 +248,11 @@ def test_with_real_claude_answers(split):
     verdicts = [(judge(t, w, llm), t, w) for _, t, w in cases(split)]
     bad = [(t, w, v[1]) for v, t, w in verdicts if v[0] == "bad" and t not in DEBATABLE | RELABELED_1210]
     assert not bad, bad
-    good = sum(v[0] in ("ok", "ask_ok") for v, _, _ in verdicts)
-    assert good / len(verdicts) >= 0.97, f"{split}: {good}/{len(verdicts)}"
+    scored = [
+        v for v, t, _ in verdicts if t not in RELABELED_1210
+    ]  # 다시 붙인 문장은 받아 둔 답이 옛 이름표라 셈에서 뺌
+    good = sum(v[0] in ("ok", "ask_ok") for v in scored)
+    assert good / len(scored) >= 0.97, f"{split}: {good}/{len(scored)}"
 
 
 def test_claude_and_rules_check_each_other():

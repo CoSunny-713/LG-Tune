@@ -1647,6 +1647,126 @@
         }
       }
     },
+    "/api/zones/{senior_id}/features/ask": {
+      "get": {
+        "tags": [
+          "zones",
+          "zone-features"
+        ],
+        "summary": "Ask",
+        "description": "화면 속 질문 하나 (누구·노래·동물·줄거리·언제·채널·음식·장소). 편성표 사실 → 회차 정보 → 회차 웹 검색 순, 못 찾으면 그렇다고 답함.",
+        "operationId": "ask_api_zones__senior_id__features_ask_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "어르신이 한 질문 (받아쓴 글자 그대로)",
+              "title": "Q"
+            },
+            "description": "어르신이 한 질문 (받아쓴 글자 그대로)"
+          },
+          {
+            "name": "program_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Program Id"
+            }
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "편성표 id 대신 방송 이름 (확인 화면 예시 방송)",
+              "title": "Title"
+            },
+            "description": "편성표 id 대신 방송 이름 (확인 화면 예시 방송)"
+          },
+          {
+            "name": "theme",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "이름으로 부를 때 주제 food·travel·culture (편성표에 없을 때 장르로 씀)",
+              "default": "",
+              "title": "Theme"
+            },
+            "description": "이름으로 부를 때 주제 food·travel·culture (편성표에 없을 때 장르로 씀)"
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/zones/{senior_id}/features/culture-note": {
       "get": {
         "tags": [
@@ -2964,6 +3084,111 @@
         ],
         "title": "FavoritesResponse"
       },
+      "FeatureAnswer": {
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "title": "Program Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "air_date": {
+            "type": "string",
+            "title": "Air Date"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "when",
+              "channel",
+              "who",
+              "song",
+              "food",
+              "place",
+              "animal",
+              "story",
+              "other"
+            ],
+            "title": "Kind",
+            "description": "질문 종류: 언제·채널·사람·노래·음식·장소·동물·줄거리·그 밖"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "schedule",
+              "none",
+              "error"
+            ],
+            "title": "Status",
+            "description": "found 회차 정보·웹 검색 근거로 답함 · schedule 편성표 사실로 답함 · none 못 찾음 · error 찾다 실패"
+          },
+          "say": {
+            "type": "string",
+            "title": "Say",
+            "description": "TV 가 읽어 줄 대답"
+          },
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Names",
+            "description": "답에 나온 이름 (출처 문장에 나온 것만)"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "about": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProgramAbout"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "episode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeatureEpisode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "음식·장소 질문이면 회차 정보 (지도·레시피 버튼에 씀)"
+          },
+          "sample": {
+            "type": "boolean",
+            "title": "Sample",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "program_id",
+          "title",
+          "air_date",
+          "question",
+          "kind",
+          "status",
+          "say"
+        ],
+        "title": "FeatureAnswer",
+        "description": "화면 속 질문 하나의 답 (12/10 사용자: 음식뿐 아니라 많은 질문이 들어올 텐데 다 대처).\n답의 근거 = 편성표 사실(채널·시각·장르·출연자) → 회차 정보(곳·음식) → 그 회차 웹 검색(근거 문장에 나온 이름만).\n못 찾으면 지어내지 않고 '방송 정보에서 찾지 못했어요'."
+      },
       "FeatureDish": {
         "properties": {
           "name": {
@@ -4061,6 +4286,18 @@
             ],
             "title": "Number",
             "description": "channel set 일 때 채널 번호 (app/zone/channels.py 시연 채널표, 확인 화면 tvChannel)"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic",
+            "description": "where 의 ask = 화면 속 질문(누구·노래·동물·줄거리·언제·채널) → 들은 말 그대로 …/features/ask?q= 에 물음 (12/10)"
           },
           "press": {
             "anyOf": [

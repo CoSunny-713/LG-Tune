@@ -470,9 +470,23 @@ function mpVideo() {
   const v = !yt.dead && curVideo(); if (!v || !(yt.playing && yt.cur === v.id)) return "";
   return String(v.title || "").replace(/^(\s*\[[^\]]*\])+\s*/, "").replace(/\s*[A-Za-z가-힣]+\s*\d{6}\s*방송\s*$/, "").replace(/[“”"]/g, "").trim();
 }
+// 12/10 사용자: 음식뿐 아니라 화면 속 질문 다 받기 → 말로 물은 질문(누구·노래·동물·줄거리·언제·채널…)은 그대로 …/features/ask 에.
+// 답 근거 = 편성표 사실 → 회차 정보 → 회차 웹 검색(근거 있는 이름만). 못 찾으면 그렇다고 답함 (서버 ask.py)
+let mpAskQ = "";
+function mpAsk(mp, t, it, th) {
+  const q = mp.ask, where = it && engSrc(it) === "live" && it.program_id ? `program_id=${enc(it.program_id)}` : `title=${enc(t)}&theme=${th || "culture"}`;
+  const u = `ask?q=${enc(q)}&${where}`;
+  zf(u).then(a => { if (st.mp !== mp) return;
+    const ep = a.episode && a.episode.status === "found" ? {...a.episode, say: a.say} : {status: ["found", "schedule"].includes(a.status) ? "answer" : "none", places: [], dishes: [], about: a.about, title: a.title, say: a.say};
+    if (ep.status === "none") { const v = mpVideo(); if (v) ep.say += ` 지금 화면엔 ‘${v}’ 영상이 나와요.`; }
+    api(`GET …/features/${decodeURIComponent(u)} → ${a.kind} · ${a.status}${a.names.length ? " · " + a.names.join(", ") : ""}`);
+    mp.ep = ep; render(); mpSpeak(mp); })
+    .catch(() => { if (st.mp === mp) { mp.ep = {status: "error", places: [], dishes: [], about: null, say: mpLocal(t) + " 그건 지금 찾아 드리지 못했어요."}; render(); mpSpeak(mp); } });
+}
 function mpLoad() {
-  st.mp = {ep: null, share: "", preview: false, q: "", voice: false}; st.saved = false; if (!ZAPI) return;
+  st.mp = {ep: null, share: "", preview: false, q: "", voice: false, ask: mpAskQ}; mpAskQ = ""; st.saved = false; if (!ZAPI) return;
   const t = st.prog, mp = st.mp, it = mpItem(t), th = THEME_OF[t] || "", k = MP_WANT.includes(th) ? th : "";
+  if (mp.ask) return mpAsk(mp, t, it, th);
   // LG 채널·유튜브 칸은 방송 회차가 아니라 서버에 묻지 않음 (회차 정보로 곳·음식을 찾는 건 편성표 방송만)
   const u = it && engSrc(it) === "live" && it.program_id ? `where?program_id=${enc(it.program_id)}`
     : !it ? `where?title=${enc(t)}&theme=${k || th || "travel"}` : "";
@@ -1292,7 +1306,7 @@ const VOICE = [
   ["이 방송 빼줘", () => { if (SETUP()) return; say(`‘${st.prog}’을 오늘 편성에서 뺐어요.`); render(); }],
   ["이 레시피 정리해줘", () => { if (SETUP()) return; recipeNow(); }],
   // 12/10 사용자: "저게 뭐여?" 하고 물으면 My Point(화면 속 곳·음식) → 맨 아래 'ZONE 들어가기'로 그 방송의 ZONE. 서버 음성 where 와 같은 뜻
-  ["저게 뭐야?", () => { if (SETUP()) return; go("s10"); st.mp.q = "저게 뭐야?"; st.mp.voice = true; if (st.mp.ep) mpSpeak(st.mp); render(); api("POST /api/zones/{senior_id}/voice {text:'저게 뭐야?'} → where → My Point(10) → ‘ZONE 들어가기’ → 06"); }],
+  ["저게 뭐야?", () => { if (SETUP()) return; go("s10"); st.mp.q = st.mp.ask || "저게 뭐야?"; st.mp.voice = true; if (st.mp.ep) mpSpeak(st.mp); render(); api("POST /api/zones/{senior_id}/voice {text:'저게 뭐야?'} → where → My Point(10) → ‘ZONE 들어가기’ → 06"); }],
   // 12/10 음성 5묶음의 새 뜻 (서버 voice: zone_side · save · share · help). 짧은 "더 보여줘"는 하루표를 바꾸지 않고 사이드바만
   ["이거 더 보여줘", () => { if (SETUP()) return; if (st.s === "s03") { say(""); return moreOfThis("voice"); } say("방송을 보다가 말씀하시면 그 방송의 ZONE을 옆에 띄워 드려요."); render(); }],
   ["담아 줘", () => voiceKeep(false)],
@@ -1714,6 +1728,7 @@ async function voiceText(text, alts = []) {
   sheet.classList.remove("open");
   const speak = r.say || "", keys = r.actions.filter(a => a.press), num = r.actions.find(a => a.number);
   if (r.status !== "do") fromOutside({tvSpeak: speak});
+  else if (r.actions[0] && r.actions[0].intent === "where" && r.actions[0].topic === "ask" && !SETUP()) { mpAskQ = r.heard || text; asVoice(VOICE.find(([t]) => t === "저게 뭐야?")[1], speak); }
   else if (r.actions[0] && r.actions[0].intent === "caption") { const on = r.actions[0].value !== "off"; asVoice(() => setCaption(on), on ? "자막을 켰어요." : "자막을 껐어요."); }
   else if (num) fromOutside({tvChannel: num.number, speak});
   else if (keys.length) { keys.forEach(a => { for (let i = 0; i < (a.count || 1); i++) TVRemote.press(a.press); }); fromOutside({tvSpeak: speak}); }

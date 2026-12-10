@@ -80,6 +80,10 @@ class VoiceAction(BaseModel):
         default=None,
         description="channel set 일 때 채널 번호 (app/zone/channels.py 시연 채널표, 확인 화면 tvChannel)",
     )
+    topic: str | None = Field(
+        default=None,
+        description="where 의 ask = 화면 속 질문(누구·노래·동물·줄거리·언제·채널) → 들은 말 그대로 …/features/ask?q= 에 물음 (12/10)",
+    )
     press: str | None = Field(
         default=None,
         description="리모컨 버튼으로 되는 일이면 TVRemote.press 에 넣을 값 (volUp·volDown·chUp·chDown·home·back)",
@@ -150,6 +154,7 @@ def _out(a: voice.Action, senior_id: str, zone_ref: str | None, day: str | None)
         press=PRESS.get((a.intent, a.value)),
         count=a.count,
         number=a.number,
+        topic=a.topic if a.intent == "where" else None,
         screen=SCREEN.get(a.intent),
         api=api,
         group=voice.GROUP.get(a.intent),
@@ -188,6 +193,7 @@ async def _answer(
             sure=False,
             count=req.pending.count,
             number=req.pending.number,
+            topic=req.pending.topic,
         )
     llm = None if settings.profile == "test" or settings.llm_provider == "fake" else make_llm(settings)
     p = await voice.understand(
