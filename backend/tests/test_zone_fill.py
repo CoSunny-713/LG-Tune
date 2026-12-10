@@ -1,0 +1,234 @@
+"""ZONE 자동 편성: 적합 기준선 → 영상 채우기(LG 30%·하루 한 번·개인화) → 광고 자리 → 응답 칸."""
+
+import json
+from datetime import date, datetime, timedelta
+from itertools import pairwise
+from types import SimpleNamespace
+
+import pytest
+
+from app.zone import ads, config, fill, planner
+from app.zone import eval as zone_eval
+from app.zone.planner import Slot
+from app.zone.reader import Cand, DayView, Log
+from app.zone.themes import BY_KEY, FACETS
+
+DAY = date(2026, 12, 1)
+FOOD = [BY_KEY["food"]]
+
+
+def t(h, m=0):
+    return datetime(2026, 12, 1, h, m)
+
+
+@pytest.fixture(autouse=True)
+def _forget():
+    fill.forget()
+    yield
+    fill.forget()
+
+
+def live(pid, h, m, mins, score=0.5, title="한국인의 밥상"):
+    p = SimpleNamespace(
+        id=pid, title=title, series_key=pid, genre="요리", genres=["요리"],
+        start=t(h, m), end=t(h, m) + timedelta(minutes=mins), channel_id="KBS1",
+    )  # fmt: skip
+    return Cand(p, score, 9)
+
+
+def view(cands=(), logs=(), sid="s1", day=DAY):
+    return DayView(SimpleNamespace(id=sid), day, t(6), t(22), list(cands), list(logs))
+
+
+def lg(i, mins):
+    return SimpleNamespace(id=f"lg-{i}", title=f"LG채널 요리 {i}", genre="요리", genres=["요리"], cast=[],
+                           duration_min=mins, source="LG채널")  # fmt: skip
+
+
+def compose(v, lg_rows=(), signals=()):
+    return fill.compose(v, FOOD, planner.build(v, FOOD, signals, fit=True), list(lg_rows), signals)
+
+
+def span(x):
+    return (x.program.start, x.program.end) if isinstance(x, Slot) else (x.start, x.end)
+
+
+def blocks(out, source=None):
+    return [x for x in out if not isinstance(x, Slot) and (source is None or x.source == source)]
+
+
+def test_fit_cut_only_when_asked():
+    v = view([live("low", 9, 0, 60, score=0.1), live("short", 12, 0, 10), live("ok", 14, 0, 60)])
+    assert [s.program.id for s in planner.build(v, FOOD, fit=True)] == ["ok"]
+    assert {s.program.id for s in planner.build(v, FOOD)} == {
+        "low",
+        "short",
+        "ok",
+    }  # 조합 ZONE 제안 쪽 그대로
+
+
+def test_no_overlap_inside_waking_hours_and_each_video_once():
+    out = compose(view([live("a", 9, 0, 60), live("b", 13, 0, 60)]), [lg(1, 25), lg(2, 40)])
+    spans = [span(x) for x in out]
+    assert all(a[1] <= b[0] for a, b in pairwise(spans))
+    assert all(t(6) <= s and e <= t(22) for s, e in spans)
+    ids = [x.ref_id for x in blocks(out) if x.source != "ad"]
+    assert ids and len(ids) == len(set(ids))
+
+
+def test_gap_limits():
+    v = view([live("a", 6, 4, 60), live("b", 7, 4 + 1, 14 * 60)])  # 구간 4분·1분
+    assert not [x for x in blocks(compose(v)) if x.source != "ad" and x.start < t(7, 4)]
+    out = compose(view([live("c", 14, 0, 60)]))
+    for a, b in ((t(6), t(14)), (t(15), t(22))):
+        assert (
+            1
+            <= len([x for x in blocks(out) if x.source != "ad" and a <= x.start < b])
+            <= config.GAP_MAX_ITEMS
+        )
+
+
+def test_lg_share_cap_sample_and_no_channel_number():
+    out = compose(view([live("a", 12, 0, 60)]), [lg(i, 60) for i in range(8)])
+    free = 16 * 60 - 60
+    got = blocks(out, "lgch")
+    assert got and sum(x.minutes for x in got) <= config.LG_SHARE_MAX * free
+    assert all(x.sample and x.embed_url is None for x in got)
+
+
+def test_empty_when_pool_runs_out(monkeypatch):
+    one = fill.Video("yt:only", "youtube", "하나", "ch", "", (), ("food",), 30.0)
+    monkeypatch.setattr(fill, "youtube_pool", lambda: {"food": (one,)})
+    got = [x for x in blocks(compose(view([live("a", 12, 0, 60)]))) if x.source != "ad"]
+    assert [x.ref_id for x in got] == ["yt:only"]  # 되풀이하지 않고 비워 둠
+
+
+def test_one_long_beats_several_short():
+    vs = [
+        fill.Video(f"v{i}", "youtube", "", "", "", (), ("food",), m) for i, m in enumerate((58, 19, 19, 19))
+    ]
+    scores = {v.id: (0.5, "") for v in vs}
+    assert [v.id for v in fill.best_combo(vs, scores, 60, 0)] == ["v0"]
+
+
+def test_personal_order_and_reasons():
+    log = Log(
+        "k", "식객 허영만의 백반기행", "요리", ["요리"], datetime(2026, 11, 30, 12), 50, "chosen", False
+    )
+    pool = fill.candidates(FOOD, [])
+    fan, other = fill.scorer(view(logs=[log]), FOOD, [], set()), fill.scorer(view(sid="s2"), FOOD, [], set())
+
+    def top(s):
+        return [v.id for v in sorted(pool, key=lambda v: -s(v)[0])[:15]]
+
+    assert top(fan) != top(other)
+    assert any("자주 보신" in fan(v)[1] or "즐겨 보신" in fan(v)[1] for v in pool)
+
+
+def test_recent_videos_are_penalized_next_day():
+    first = {x.ref_id for x in blocks(compose(view())) if x.source != "ad"}
+    again = {x.ref_id for x in blocks(compose(view(day=DAY))) if x.source != "ad"}
+    assert first == again  # 같은 날 다시 불러도 같은 편성
+    nxt = fill.recent_ids("s1", "food", DAY + timedelta(days=1))
+    assert nxt == first and not fill.recent_ids(
+        "s1", "food", DAY + timedelta(days=config.VIDEO_REPEAT_DAYS + 1)
+    )
+
+
+def test_ads_only_between_videos_or_before_live_and_rate_limited():
+    out = compose(view([live("a", 9, 0, 60), live("b", 13, 0, 90), live("c", 19, 0, 60)]), [lg(1, 25)])
+    got = blocks(out, "ad")
+    assert got
+    for i, x in enumerate(out):
+        if isinstance(x, Slot) or x.source != "ad":
+            continue
+        before = next(y for y in reversed(out[:i]) if isinstance(y, Slot) or y.source != "ad")
+        assert not isinstance(before, Slot)  # 실시간 바로 뒤엔 안 넣음
+        assert config.AD_MIN_SEC <= (x.end - x.start).total_seconds() <= config.AD_MAX_SEC
+        assert not any(s <= x.start < e for s, e in (span(y) for y in out if isinstance(y, Slot)))
+    starts, run, per_hour = [], 0, {}
+    for x in out:
+        is_ad = not isinstance(x, Slot) and x.source == "ad"
+        run = run + 1 if is_ad else 0
+        assert run <= config.AD_BREAK_MAX_ITEMS
+        if run == 1:
+            starts.append(x.start.replace(minute=0, second=0, microsecond=0))
+    for h in starts:
+        per_hour[h] = per_hour.get(h, 0) + 1
+    assert max(per_hour.values()) <= config.AD_BREAKS_PER_HOUR_MAX
+
+
+def test_one_break_does_not_repeat_a_product():
+    breaks = ads.Breaks("s1", DAY, ["food"])
+    by_id = {a["id"]: a["product"] for a in ads.pool()}
+    for h in range(6, 22):
+        got = breaks.take(t(h), 120)
+        assert len({by_id[x.ref_id.split(":")[1]] for x in got}) == len(got)
+
+
+def test_sample_ad_slot_without_pool(monkeypatch):
+    monkeypatch.setattr(ads, "pool", lambda: ())
+    got = ads.Breaks("s1", DAY, ["food"]).take(t(10), 90)
+    assert [(x.title, x.sample, x.embed_url) for x in got] == [("샘플 광고", True, None)]
+
+
+def test_zone_themed_ads_first():
+    got = ads.Breaks("s1", DAY, ["food"]).take(t(10), 120)
+    food = {a["id"] for a in ads.pool() if "food" in a["zones"]}
+    assert got and all(x.ref_id.split(":")[1] in food for x in got)
+
+
+@pytest.mark.parametrize("name,key", [("video_pool.json", "videos"), ("ad_pool.json", "ads")])
+def test_pool_files(name, key):
+    rows = json.loads((fill.POOL_FILE.parent / name).read_text(encoding="utf-8"))[key]
+    ids = [r["id"] for r in rows]
+    assert len(ids) == len(set(ids)) and all(
+        r["checked"] and r["duration_sec"] and r["embed_url"] for r in rows
+    )
+    if key == "videos":
+        for z in ("food", "travel", "memory", "culture"):
+            mine = [r for r in rows if r["zone"] == z]
+            assert 40 <= len(mine) <= 60 and 2 * sum(r["duration_sec"] >= 1200 for r in mine) >= len(mine)
+            assert all(r["facets"] and set(r["facets"]) <= set(FACETS) for r in mine)
+    else:
+        assert all(15 <= r["duration_sec"] <= 60 and r["zones"] for r in rows)
+
+
+def test_schedule_metrics():
+    items = [
+        SimpleNamespace(source=s, program_id=i, start=t(h, m), end=t(h2, m2), score=sc, themes=th)
+        for s, i, h, m, h2, m2, sc, th in (
+            ("live", "a", 6, 0, 7, 0, 0.4, ["food"]),
+            ("youtube", "yt:b", 7, 0, 7, 30, 0.6, ["food"]),
+            ("ad", "ad:x:1", 7, 30, 7, 31, 0.0, []),
+        )
+    ]
+    m = zone_eval.schedule_metrics(items, t(6), t(8), ["food"])
+    assert m["min_live"] == 60 and m["min_youtube"] == 30 and m["min_ad"] == 1 and m["min_lgch"] == 0
+    assert m["theme_fill"] == 1.0 and m["empty"] == 29 and m["longest"] == 29 and m["score"] == 0.5
+    assert m["switches_per_hour"] == pytest.approx(1 / (91 / 60))
+
+
+def test_api_items_have_source_fields(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.api.schedules import get_session, open_session
+    from app.main import app
+
+    app.dependency_overrides[get_session] = lambda: (yield from open_session(tmp_path / "z.db"))
+    try:
+        c = TestClient(app)
+        items = c.get("/api/zones/s1/theme:food", params={"date": "2026-12-01"}).json()["items"]
+        card = c.get("/api/zones/s1", params={"date": "2026-12-01", "at": "2026-12-01T06:05:00"}).json()
+    finally:
+        app.dependency_overrides.pop(get_session, None)
+    assert {i["source"] for i in items} >= {"youtube"}
+    for i in items:
+        if i["source"] == "youtube":
+            assert i["label"] == "유튜브" and i["embed_url"] and i["channel_number"] is None and i["why"]
+        if i["source"] == "ad":
+            assert i["label"].startswith("광고")
+        if i["source"] == "lgch":
+            assert i["sample"] and i["label"] == "LG채널 · 샘플"
+    food = next(z for z in card["zones"] if z["ref"] == "theme:food")
+    assert food["now"] and food["now"]["program_id"] in {i["program_id"] for i in items}

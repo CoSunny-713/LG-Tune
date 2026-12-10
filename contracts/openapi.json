@@ -4347,6 +4347,60 @@
             "title": "Changed",
             "description": "오늘 취향 더하기·넓히기로 새로 들어온 칸 (오프닝 편성표에서 색 + '바뀜' 글자로 구분)",
             "default": false
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "live",
+              "lgch",
+              "youtube",
+              "ad"
+            ],
+            "title": "Source",
+            "description": "live 실시간 방송 · lgch LG채널 · youtube 유튜브 영상 · ad 광고",
+            "default": "live"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "화면에 붙일 표시: 유튜브 · LG채널 · 광고 · 샘플 (실시간은 빈 글자)",
+            "default": ""
+          },
+          "embed_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embed Url",
+            "description": "재생 경로 (유튜브 퍼가기 주소). 모르면 null"
+          },
+          "watch_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watch Url",
+            "description": "원본 보기 주소 (출처)"
+          },
+          "sample": {
+            "type": "boolean",
+            "title": "Sample",
+            "description": "true = 가상 샘플 (실제 콘텐츠 아님)",
+            "default": false
+          },
+          "why": {
+            "type": "string",
+            "title": "Why",
+            "description": "이 칸이 들어온 이유 한 줄",
+            "default": ""
           }
         },
         "type": "object",

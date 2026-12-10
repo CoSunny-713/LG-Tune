@@ -120,10 +120,22 @@ def _best(slots: list[Slot]) -> list[Slot]:
     return sorted(out, key=lambda x: (x.program.start, x.program.id))
 
 
+def fits(x: Slot) -> bool:
+    """ZONE 편성의 실시간 칸으로 넣을 만한가 (테마는 rank 가 이미 거름)."""
+    return x.score >= config.FIT_MIN_SCORE and x.minutes >= config.FIT_MIN_MIN
+
+
 def build(
-    view: DayView, parts: list[Theme], signals: list[Signal] = (), now: datetime | None = None
+    view: DayView,
+    parts: list[Theme],
+    signals: list[Signal] = (),
+    now: datetime | None = None,
+    fit: bool = False,
 ) -> list[Slot]:
+    """실시간 칸만. fit=True 면 적합 기준선을 넘는 방송만 (ZONE 편성표. 조합 ZONE 제안은 기본값 그대로)."""
     pool = rank(view, parts, signals, now)
+    if fit:
+        pool = [x for x in pool if fits(x)]
     while True:
         chosen = _best(pool)
         seen: dict[str, Slot] = {}

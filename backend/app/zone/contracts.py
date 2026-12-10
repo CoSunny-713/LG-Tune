@@ -22,6 +22,17 @@ class ZoneItem(ScheduleItem):
         description="오늘 취향 더하기·넓히기로 새로 들어온 칸 (오프닝 편성표에서 색 + '바뀜' 글자로 구분)",
     )
 
+    source: Literal["live", "lgch", "youtube", "ad"] = Field(
+        default="live", description="live 실시간 방송 · lgch LG채널 · youtube 유튜브 영상 · ad 광고"
+    )
+    label: str = Field(
+        default="", description="화면에 붙일 표시: 유튜브 · LG채널 · 광고 · 샘플 (실시간은 빈 글자)"
+    )
+    embed_url: str | None = Field(default=None, description="재생 경로 (유튜브 퍼가기 주소). 모르면 null")
+    watch_url: str | None = Field(default=None, description="원본 보기 주소 (출처)")
+    sample: bool = Field(default=False, description="true = 가상 샘플 (실제 콘텐츠 아님)")
+    why: str = Field(default="", description="이 칸이 들어온 이유 한 줄")
+
 
 class ZoneCard(BaseModel):
     ref: str = Field(description="theme:food (기본 테마) | zone:3 (조합 ZONE)")

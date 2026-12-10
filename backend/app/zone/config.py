@@ -62,3 +62,33 @@ OTHER_MIN_LEFT_MIN = 10  # ⚠ 남은 시간이 이보다 짧은 방송으로는
 # ZONE 은 테마 방송국이라 그날 개인 점수가 낮아도 테마에 맞으면 틀 수 있음)
 HARD_OUT = ("기상 전·취침 후", "규칙으로 제외", "취침을 크게 넘김", "외국 의심 방송")
 HARD_OUT_PREFIX = ("취향 밖",)
+
+# ── 자동 편성: 실시간 적합 기준선 → 영상 채우기 → 광고 (⚠ 임시값) ──
+FIT_MIN_SCORE = 0.24  # 실시간 방송은 점수(팀 점수 + ZONE 가산)가 이 이상일 때만
+FIT_MIN_MIN = 15  # ⚠ 이보다 짧은 방송은 실시간 칸으로 안 씀
+
+GAP_MIN_MIN = 5  # ⚠ 이보다 짧은 빈 구간은 안 채움
+GAP_MAX_ITEMS = 3  # 한 구간에 영상 최대 개수
+GAP_POOL = 30  # 구간마다 조합을 따져 볼 상위 영상 수 (계산량 제한)
+LG_SHARE_MAX = 0.30  # LG채널은 그날 남는 시간의 이 비율까지
+SWITCH_PENALTY = 6.0  # ⚠ 영상 하나 더 넣을 때마다 (점수×분 단위) → 긴 것 하나가 짧은 여러 개보다 유리
+SOURCE_PENALTY = 4.0  # ⚠ 한 구간에서 출처(유튜브↔LG채널)가 바뀔 때마다
+FILL_PER_MIN = 0.1  # ⚠ 구간을 많이 채울수록 (구간 길이 맞음)
+
+VIDEO_BASE = 0.2  # 테마가 맞는 영상의 기본 점수
+VIDEO_FACET_W = 0.5  # ⚠ 그분이 즐겨 본 세부 주제와 같음
+VIDEO_SERIES_W = 0.8  # ⚠ 즐겨 본 프로그램의 영상
+VIDEO_SIGNAL_W = 0.5  # ⚠ 고른 '더 깊게·새롭게' 주제 (SIGNAL_BOOST 를 곱함)
+VIDEO_LG_BONUS = 0.2  # ⚠ LG채널을 조금 먼저 (LG_SHARE_MAX 안에서)
+VIDEO_PERSON_JITTER = 0.25  # ⚠ 사람마다 다른 순서 (기록이 적어도 서로 다르게)
+VIDEO_DAY_JITTER = 0.15  # ⚠ 날마다 다른 순서
+VIDEO_REPEAT_DAYS = 3  # 최근 며칠 안에 편성한 영상은
+VIDEO_REPEAT_PENALTY = 0.6  # ⚠ 이만큼 감점
+
+AD_BREAK_MAX_ITEMS = 2  # 광고 한 번에 최대 개수
+AD_BREAKS_PER_HOUR_MAX = 2  # 한 시간(시각 기준)에 최대 횟수
+AD_MIN_SEC = 15
+AD_MAX_SEC = 60
+AD_RESERVE_SEC = 60  # 영상 사이에 광고 자리로 비워 두고 조합을 고름
+AD_SNAP_MIN = 5  # ⚠ 영상 뒤 남는 시간이 이 이하면 광고를 다음 실시간 시작에 맞춰 붙임
+AD_SAMPLE_SEC = 30  # 광고 목록이 없을 때 '샘플 광고' 자리 길이
