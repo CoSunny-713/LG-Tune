@@ -75,8 +75,21 @@ new BroadcastChannel("tv-remote").postMessage({ tvRemote: "down" });  // 같은 
 | s07 취향 더하기·넓히기 (피그마 05·05.1) | `keep`(기존 편성으로 보기) (저절로 떴을 땐 + `skip7`) · `deeper` `wider` (들어오면 `deeper`) | 고르기 → 재생 패널 3.5초 → 03 (다음 ZONE 방송, 띠에 바뀐 칸) · 그대로 · 건너뛰기 | 저절로 떴으면 건너뛰기와 같음, 아니면 s06 | 띄울지 `GET …/{ref}/taste/ask?program_id=&watched_min=` → `countdown_sec`(30) 동안 건너뛰기 버튼 아래 바가 차오르고 다 차면 `POST …/taste {direction:"skip"}`. 고르기 `POST …/taste {direction}` |
 | s08 바뀐 편성 확인 | (흐름에서 빠짐, 12/8 밤) | 바뀐 칸은 03 띠에서 보여 줌 | | |
 | s09 추천 ZONE (피그마 06) | `later` `add` (들어오면 `add`) | 내 ZONE 에 추가 → 06 · 나중에 → 04 | s04 | `POST /api/zones/{senior_id}/mix` · `…/mix/reject` |
-| s10 My Point (`adv` = 그 방송의 ZONE 들어가기 → 06. ZONE 없는 방송이면 레시피·가고 싶은 곳 지도 → fx) | (피그마 07) `kakao`(나에게 보내기) `save` · `adv` — 곳·음식이 없으면 `close` · `adv` (미리 보기 중엔 `pclose`) | 저장하기 · 나에게 보내기(보낼 문구 미리 보기). 요리 방송이면 `save` = 레시피 정리, `kakao` = 장보기 문구 미리 보기 · 닫기 · 고급 기능 → 11 | 미리 보기 닫기, 아니면 s03 | 들어올 때 엔진 실시간 칸이면 `GET …/features/where?program_id=<그 칸, 채널로 튼 방송이면 그 채널의 지금 방송>`, 확인 화면 예시 방송이면 `?title=&theme=<그 방송 주제>`, LG 채널·유튜브 칸은 서버 안 부름(화면 정보로 '지금 보시는 건 …'). 첫 줄 = 무슨 방송인지(`about`), 곳·음식이 없으면 그 한 문단 + 닫기만 (12/10 '저게 뭐야?') · 저장 `POST …/features/places {name, program_id}` · 카카오톡 `GET …/features/places` 의 `share_text` (실제 전송 없음) |
-| s11~s13 (AI 여행 플래너·이용권·ThinQ) | | **흐름에서 빠짐 (12/9 사용자: 여행 플래너 안 만듦 → '여기 어디야' 지도 + 가고 싶은 곳 저장).** 코드는 남아 있지만 가는 길 없음 | | |
+| s10 My Point (`adv` ‘AI 맞춤 서비스’ = 곳·음식이 있으면 → s11 (12/11). 없으면 그 방송의 ZONE → 06, ZONE 없는 방송이면 기능 화면 → fx) | (피그마 07) `kakao`(나에게 보내기) `save` · `adv` — 곳·음식이 없으면 `close` · `adv` (미리 보기 중엔 `pclose`) | 저장하기 · 나에게 보내기(보낼 문구 미리 보기). 요리 방송이면 `save` = 레시피 정리, `kakao` = 장보기 문구 미리 보기 · 닫기 · 고급 기능 → 11 | 미리 보기 닫기, 아니면 s03 | 들어올 때 엔진 실시간 칸이면 `GET …/features/where?program_id=<그 칸, 채널로 튼 방송이면 그 채널의 지금 방송>`, 확인 화면 예시 방송이면 `?title=&theme=<그 방송 주제>`, LG 채널·유튜브 칸은 서버 안 부름(화면 정보로 '지금 보시는 건 …'). 첫 줄 = 무슨 방송인지(`about`), 곳·음식이 없으면 그 한 문단 + 닫기만 (12/10 '저게 뭐야?') · 저장 `POST …/features/places {name, program_id}` · 카카오톡 `GET …/features/places` 의 `share_text` (실제 전송 없음) |
+| s11 · s12 · s13 AI 맞춤 서비스 (피그마 11 · 07.1 · 13, 12/11 다시 이음) | `make` `skip` · `o0`~`o2` · `thinq` `tv` | My Point `adv` 에서 곳·음식이 있을 때 들어옴. 11 제안 → 12 이용 방법(광고 3초 · 1회 · 구독, 결제 없음) → 13 결과 → `thinq` = LG 버디로 내 폰에 보내기(ThinQ 직접 저장은 연동 자리) | 11 → 10 · 12 → 11 · 13 → 03 | 여행 = `POST …/features/places` → `GET …/features/outing` (담아 둔 곳을 가까운 순서로, AI 안 씀) · 음식 = `POST …/features/recipe` (일반 요리법). 지어낸 일정 없음 |
+
+### 겹쳐 뜨는 판 (flows.js, 12/11) — 사이드 드로어 · 새 ZONE 만들기 · 말로 찾기
+
+동작·데이터는 `flows.js`, 모양은 `index.html` 의 `window.ZF_SKIN`. 판이 열려 있으면 `TVRemote.state().grid` 가 판의 포커스 줄이고 판 밖 칸은 안 눌림. 뒤로 = 판 닫기(만들기는 한 단계 앞으로), 홈 = 닫고 홈. 상태는 `ZF.state()`, 그림용 값은 `ZF.vm("drawer" | "make" | "search" | "s11" | "s13")`.
+
+| 판 | 여는 길 | 포커스 칸 | 확인 | 실제 API |
+| --- | --- | --- | --- | --- |
+| 사이드 드로어 (피그마 04 · 04.4) | 홈 `all` 전체보기 · "나의 ZONE 보여줘" | 카드 `zf:z<번호>` + 그 카드의 `zf:e<번호>` 편집 `zf:d<번호>` 삭제 (좌우) · `zf:new` · `zf:sug` | 카드 = 그 ZONE(06) · 편집 = 말로 만든 ZONE 은 다시 만들기, 나머지는 취향 더하기·넓히기(07) · 삭제 = 두 번 눌러야 뺌(카드에 빨간 태그), 하나는 남김 · 새 ZONE 만들기 · 추천 ZONE(09) | `GET /api/zones/{senior_id}` · `DELETE …/{ref}` |
+| 새 ZONE 만들기 (피그마 04.1 → 04.2 → 04.3 → 04.4) | 드로어 `zf:new` · "새 ZONE 만들어 줘" · "옛날 노래랑 여행 방송으로 ZONE 만들어 줘"(바로 2단계) | 1 `zf:mic` · 예시 `zf:x0`~`zf:x3` / 3 `zf:edit` `zf:start` | 예시 문장 = 그 말로 만들기 · 수정하기 = 다시 말하기 · 지금 시청하기 = 나의 ZONE 맨 앞에 넣고 드로어(배지) 4초 뒤 그 ZONE 방송(그 사이 리모컨을 누르면 드로어에 머묾). 말로는 "응"·"수정"·"취소" | `POST /api/zones/{id}/tv/make {text, genres, series, clock}` (저장 없음. 실제 앱은 `POST …/mix`) |
+| 말로 찾기 (피그마 상단바 검색) | 홈 `nmic` · "가요무대 찾아 줘" | `zf:mic` · 방송 `zf:s<n>` · ZONE `zf:t<n>` · (없으면) 예시 `zf:q<n>` | 지금 하는 방송 = 바로 재생, 나중 방송 = 시각·채널 안내, ZONE = 그 ZONE(06) | `POST /api/zones/{id}/tv/search {q, …}` (오늘 편성표 제목·출연자에서만) |
+
+"나훈아 좋아해" = 좋아하는 가수에 넣음(`PUT …/features/prefs` → 공연 일정이 그 이름으로 찾음). 주소에 `?remember=1` 을 붙이면 처음 설정을 이 브라우저에 기억해 다음에 열 때 설정 없이 이어 감(기본은 새로 열면 처음부터, 지우기 `ZF.forget()`).
+서버 없이 연 화면에서는 만들기 = 화면에 든 이름표와 고정 예시 방송, 찾기 = 화면이 아는 방송 이름, AI 맞춤 서비스 = 옛 고정 예시(12/9 이전 그림) 그대로.
 
 ZONE `ref`: `theme:food`(금강산도 식후경) · `theme:travel`(리모컨 들고 세계 일주) · `theme:memory`(추억의 테레비 극장, 트로트 포함) · `theme:culture`(어디 나도 한번 해볼까!) · `theme:animal`(말은 못 해도 다 아는 녀석들) · `theme:love`(내가 중매 서고 싶네, 연애 리얼리티) · 숨겨 두는 ZONE `theme:news`·`drama`·`variety`·`sports`·`exercise`·`animal`(멍 때리기 좋은 멍멍 — 12/9 오후 동물) · 조합 ZONE 은 `zone:<번호>` (이름 예: 주말에 옛 동네로 떠나는 날). '묻지 않기' 설정은 `GET·PUT /api/zones/{senior_id}/settings`.
 화면 타일 순서 `z2 z0 z1 z3` 는 확인 화면 안 예시 데이터 순서라서 그렇고, 실제 앱은 API 가 준 `zones` 순서대로 그리면 된다.

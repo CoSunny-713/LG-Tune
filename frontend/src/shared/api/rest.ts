@@ -1277,6 +1277,11 @@ export interface components {
              */
             stops: components["schemas"]["OutingStop"][];
             /**
+             * Days
+             * @description 날마다 도는 순서 (첫째 날 = stops, 미룬 곳이 있으면 둘째 날까지. 피그마 13 DAY 1·DAY 2)
+             */
+            days?: components["schemas"]["OutingStop"][][];
+            /**
              * Later
              * @description 같은 지역인데 다음으로 미룬 곳
              */
@@ -1725,7 +1730,7 @@ export interface components {
              * Intent
              * @enum {string}
              */
-            intent: "zone_on" | "more_like" | "other_mood" | "exclude" | "go_back" | "help" | "caption" | "where" | "recipe" | "volume" | "channel" | "home" | "screen_back" | "next_program" | "other_now" | "zone_side" | "save" | "share" | "zone_like";
+            intent: "zone_on" | "more_like" | "other_mood" | "exclude" | "go_back" | "help" | "caption" | "where" | "recipe" | "volume" | "channel" | "home" | "screen_back" | "next_program" | "other_now" | "zone_side" | "save" | "share" | "zone_like" | "zone_make" | "zone_list" | "search" | "singer_like";
             /**
              * Zone Ref
              * @description zone_on 일 때 틀 ZONE (theme:trot | zone:3)
@@ -1748,6 +1753,11 @@ export interface components {
              * @description where 의 ask = 화면 속 질문(누구·노래·동물·줄거리·언제·채널) → 들은 말 그대로 …/features/ask?q= 에 물음 (12/10)
              */
             topic?: string | null;
+            /**
+             * Query
+             * @description zone_make 의 만들 말(없으면 화면이 물음) · search 의 찾을 말 · singer_like 의 가수 이름 (12/10 밤)
+             */
+            query?: string | null;
             /**
              * Press
              * @description 리모컨 버튼으로 되는 일이면 TVRemote.press 에 넣을 값 (volUp·volDown·chUp·chDown·home·back)

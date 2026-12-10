@@ -3911,6 +3911,17 @@
             "title": "Stops",
             "description": "도는 순서. 하루 3곳까지"
           },
+          "days": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/OutingStop"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "날마다 도는 순서 (첫째 날 = stops, 미룬 곳이 있으면 둘째 날까지. 피그마 13 DAY 1·DAY 2)"
+          },
           "later": {
             "items": {
               "type": "string"
@@ -4696,7 +4707,11 @@
               "zone_side",
               "save",
               "share",
-              "zone_like"
+              "zone_like",
+              "zone_make",
+              "zone_list",
+              "search",
+              "singer_like"
             ],
             "title": "Intent"
           },
@@ -4765,6 +4780,18 @@
             ],
             "title": "Topic",
             "description": "where 의 ask = 화면 속 질문(누구·노래·동물·줄거리·언제·채널) → 들은 말 그대로 …/features/ask?q= 에 물음 (12/10)"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Query",
+            "description": "zone_make 의 만들 말(없으면 화면이 물음) · search 의 찾을 말 · singer_like 의 가수 이름 (12/10 밤)"
           },
           "press": {
             "anyOf": [

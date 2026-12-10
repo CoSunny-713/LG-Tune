@@ -467,23 +467,26 @@ def outing(session: Session, sid: str, region: str | None = None) -> OutingRespo
     while left and len(route) < OUTING_MAX:
         far = [(d, i) for i, r in enumerate(left) if (d := _km(route[-1], r)) is not None]
         route.append(left.pop(min(far)[1] if far else 0))
+
+    def stop(i: int, r: ZonePlace, prev: ZonePlace | None) -> OutingStop:
+        km = _km(prev, r) if prev is not None else None
+        km = None if km is None else round(km, 1) if km < 10 else float(round(km))
+        return OutingStop(
+            order=i + 1,
+            name=r.name,
+            region=r.region,
+            kind=r.kind,
+            program_title=r.program_title,
+            image=image_for(r.name),
+            from_prev_km=km,
+            map_url=_map_url(r),
+            sample=r.sample,
+        )
+
     stops, lines = [], [f"[나들이 계획] {pick}".rstrip()]
     for i, r in enumerate(route):
-        km = _km(route[i - 1], r) if i else None
-        km = None if km is None else round(km, 1) if km < 10 else float(round(km))
-        stops.append(
-            OutingStop(
-                order=i + 1,
-                name=r.name,
-                region=r.region,
-                kind=r.kind,
-                program_title=r.program_title,
-                image=image_for(r.name),
-                from_prev_km=km,
-                map_url=_map_url(r),
-                sample=r.sample,
-            )
-        )
+        stops.append(stop(i, r, route[i - 1] if i else None))
+        km = stops[-1].from_prev_km
         note = [f"‘{r.program_title}’에 나온 곳"] if r.program_title else []
         note += [f"앞 곳에서 직선거리 약 {km:g}km"] if km is not None else []
         lines += [
@@ -493,11 +496,20 @@ def outing(session: Session, sid: str, region: str | None = None) -> OutingRespo
     later = [r.name for r in left]
     if later:
         lines.append("다음에 갈 곳: " + ", ".join(later))
+    # 둘째 날 (화면용): 미룬 곳을 같은 방식으로 한 번 더 이음. 보내는 글은 그대로 '다음에 갈 곳' 한 줄
+    second: list[ZonePlace] = [left.pop(0)] if left else []
+    while left and len(second) < OUTING_MAX:
+        far = [(d, i) for i, r in enumerate(left) if (d := _km(second[-1], r)) is not None]
+        second.append(left.pop(min(far)[1] if far else 0))
+    days = [stops] + (
+        [[stop(i, r, second[i - 1] if i else None) for i, r in enumerate(second)]] if second else []
+    )
     lines.append("· " + OUTING_TIPS[0])
     where = f"{pick} " if pick else ""
     return OutingResponse(
         region=pick,
         stops=stops,
+        days=days,
         later=later,
         regions=regions,
         tips=OUTING_TIPS,

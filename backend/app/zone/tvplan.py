@@ -515,7 +515,10 @@ def fake_history(
     return logs
 
 
-def tv_plan(session: Session, viewer: str, req: TvPlanRequest) -> TvPlanResponse:
+@contextmanager
+def loaded(session: Session, viewer: str, req: TvPlanRequest) -> Iterator[SimpleNamespace]:
+    """처음 설정 어르신을 세션에만 올리고 팀 엔진 입력을 한 번 읽음 (tv/plan · tv/make · tv/search 가 같이 씀).
+    돌려주는 것: x(팀 load_inputs) · view(ZONE 후보) · day · at · seed · themes · history · lg_rows."""
     day = req.date or DEMO_DATE
     at = datetime.combine(day, time.fromisoformat(req.clock)) if req.clock else None
     seed, themes = seed_of(session, req, day)
@@ -531,22 +534,31 @@ def tv_plan(session: Session, viewer: str, req: TvPlanRequest) -> TvPlanResponse
             # 팀 load_inputs 와 같은 식으로 취향만 다시 (기록을 DB 에 넣지 않고)
             profile = build_profile(history, x.senior, day, x.extra.channels, x.extra.links)
             x = replace(x, logs=history, profile=profile)
+        view = view_of(session, x, day)
+        lg_rows = list(
+            session.scalars(select(LgContent).order_by(LgContent.id))
+        )  # service.timeline 과 같은 목록
+        yield SimpleNamespace(
+            x=x, view=view, day=day, at=at, seed=seed, themes=themes, history=history, lg_rows=lg_rows
+        )
+
+
+def tv_plan(session: Session, viewer: str, req: TvPlanRequest) -> TvPlanResponse:
+    with loaded(session, viewer, req) as ctx:
+        x, view, day, at = ctx.x, ctx.view, ctx.day, ctx.at
+        seed, themes, history, lg_rows = ctx.seed, ctx.themes, ctx.history, ctx.lg_rows
         entries = build_plan(x.programs, x.lg, x.senior, x.profile, x.rules, day, x.extra)
         day_items = [
             _item(e.source, x.numbers.get(e.channel_id), e.kind, make_reason(e, x.profile), row=e)
             for e in entries
         ]
         day_items = _no_overlap(day_items)
-        view = view_of(session, x, day)
         order = themes + [t.key for t in THEMES if t.featured and t.key not in themes]
         shown = list(dict.fromkeys(k for k in req.show if k in BY_KEY))  # 꺼낸 것 맨 앞 (모르는 이름은 버림)
         if history:  # 써 본 뒤엔 ZONE 순서 = 요즘 본 무게 (service.ordered 와 같은 taste.by_theme)
             w = taste.by_theme(view.logs, day)
             order = sorted(order, key=lambda k: (-round(w.get(k, 0.0), 6), order.index(k)))
         order = shown + [k for k in order if k not in shown]
-        lg_rows = list(
-            session.scalars(select(LgContent).order_by(LgContent.id))
-        )  # service.timeline 과 같은 목록
         zones = [_zone(session, view, k, at, lg_rows) for k in order]
         channels = channels_at(session, x.programs, at)
         mixes = []

@@ -307,6 +307,10 @@ class OutingResponse(BaseModel):
 
     region: str = Field(description="이번 나들이 지역 (없으면 빈 글자)")
     stops: list[OutingStop] = Field(description="도는 순서. 하루 3곳까지")
+    days: list[list[OutingStop]] = Field(
+        default_factory=list,
+        description="날마다 도는 순서 (첫째 날 = stops, 미룬 곳이 있으면 둘째 날까지. 피그마 13 DAY 1·DAY 2)",
+    )
     later: list[str] = Field(default_factory=list, description="같은 지역인데 다음으로 미룬 곳")
     regions: list[str] = Field(
         default_factory=list, description="담아 둔 곳의 지역들 (?region= 으로 다시 짜기)"
