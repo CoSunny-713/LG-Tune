@@ -590,18 +590,18 @@ function render() {
   FOC = []; let h = "";
   const s = st.s;
   if (s === "s01") {
-    h = head("처음 설정 · 1/3") + H1("좋아하는 방송 장르를 골라주세요.", "하나 이상 고르면 오늘부터 그 장르로 방송을 편성해 드려요. 보실수록 더 잘 맞춰져요.");
+    h = head("처음 설정 · 1/2") + H1("좋아하는 방송 장르를 골라주세요.", "하나 이상 고르면 오늘부터 그 장르로 방송을 편성해 드려요. 보실수록 더 잘 맞춰져요.");
     GEN.forEach(([t, k], i) => { const x = 72 + (i % 4) * 450, y = 290 + Math.floor(i / 4) * 300;
       h += I(x, y, 426, 270, k, true) + T(x + 28, y + 196, 34, t, "b") + F("g" + i, x, y, 426, 270);
       if (st.genres.includes(i)) h += `<div class="chk" style="left:${x + 354}px;top:${y + 20}px">✓</div>`; });
     h += T(97, 950, 28, `고른 장르 ${st.genres.length}개`, "m") + B("next", 1560, 924, 290, 80, "다음", true, st.genres.length < 1) +
       foot("설치 기사님이나 가족이 대신 골라 드려도 돼요. 나중에 언제든 바꿀 수 있어요.");
   } else if (s === "s01b") {
-    h = head("처음 설정 · 2/3") + H1("최근 재미있게 본 프로그램이 있나요?", `고르신 ${st.genres.map(i => GEN[i][0]).join(", ")} 프로그램이에요. 없으면 건너뛰어도 그 장르로 편성해 드려요.`);
+    h = head("처음 설정 · 2/2") + H1("최근 재미있게 본 프로그램이 있나요?", `고르신 ${st.genres.map(i => GEN[i][0]).join(", ")} 프로그램이에요. 없으면 건너뛰어도 그 장르로 편성해 드려요.`);
     ONB_LIST().forEach(([t, k, g], i) => { const x = 72 + (i % 3) * 600, y = 280 + Math.floor(i / 3) * 310;
       h += card("p" + i, x, y, 572, 197, k, t, g, false);
       if (st.picked.includes(t)) h += `<div class="chk" style="left:${x + 500}px;top:${y + 20}px">✓</div>`; });
-    h += T(97, 950, 28, `고른 프로그램 ${st.picked.length}개 (선택)`, "m") + B("skip", 1250, 924, 290, 80, "건너뛰기") + B("next", 1560, 924, 290, 80, "다음", true, st.picked.length < 1) +
+    h += T(97, 950, 28, `고른 프로그램 ${st.picked.length}개 (선택)`, "m") + B("skip", 1210, 924, 290, 80, "건너뛰기") + B("next", 1540, 924, 306, 80, "내 방송국 만들기", true, st.picked.length < 1) +
       foot("고르면 그 프로그램을 먼저 챙겨 드려요. 하나만 골라도 돼요.");
   } else if (s === "s02") {
     h = head("처음 설정 · 3/3") + H1("이용 중인 TV 서비스를 골라주세요.", "사용할 수 있는 콘텐츠만 편성하기 위한 설정이에요. 나중에 바꿀 수 있어요.");
@@ -623,7 +623,7 @@ function render() {
         T(74, 636, 56, st.prog, "b") + T(76, 714, 30, pg.sub || (st.demo ? ZN[st.demo] + " · 대체 영상" : ""), "d") +
         B("more3", 1150, 720, 400, 80, "✦ 이 방송 더 보기", true) + B("mp3", 1570, 720, 278, 80, "My Point") +
         `<div class="panel" style="left:72px;top:830px;width:1776px;height:130px;background:rgba(20,22,27,.78)"></div>` + strip() +
-        foot(CHANGED() ? "‘바뀜’ 표시가 오늘 고르신 취향으로 새로 들어온 방송이에요. 마음에 안 들면 되돌릴 수 있어요." : "확인을 누르면 이 방송 더 보기 · My Point. 뒤로를 누르면 정보가 사라져요.", 1010);
+        foot(CHANGED() ? "‘바뀜’ 표시가 오늘 고르신 취향으로 새로 들어온 방송이에요. 마음에 안 들면 되돌릴 수 있어요." : `확인을 누르면 이 방송 더 보기 · My Point. 뒤로를 누르면 정보가 사라지고, 한 번 더 누르면 ${BACK_NAME[backTo()]} 가요.`, 1010);
     } else {
       h += `<div class="shade" style="background:linear-gradient(90deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.6))"></div>` + T(72, 60, 34, "LG 텔레비:ZONE", "b") +
         `<div class="panel" style="left:1010px;top:160px;width:840px;height:760px;background:rgba(20,22,27,.94)"></div>` +
@@ -751,17 +751,19 @@ function render() {
 function go(s, f = 0) { st.hist.push(st.s); st.s = s; st.f = f; st.toast = ""; if (s === "s10") mpLoad(); }
 const say = t => { st.toast = t; };
 function play(name, fromZone = false) { st.demo = null; st.other = null; st.prog = name; st.fromZone = fromZone; st.info = true; go("s03"); }
+// 처음 설정 끝 → 바로 방송 (12/10 사용자: 3/3 'TV 서비스 고르기'는 흐름에서 뺌. s02 코드는 남김, 가는 길 없음)
+function setupDone() { st.hist = []; play("걸어서 세계속으로"); api(`POST /api/schedules/{id}/interests  {genres:[${st.genres.map(i => GEN[i][0]).join(", ")}], series:[${st.picked.length ? st.picked.join(", ") : "건너뜀"}]} → GET /api/schedules/{id}`); }
 function act(id) {
   const s = st.s; st.toast = "";
   if (s === "s01") {
     if (id === "next") { if (st.genres.length >= 1) { const shown = ONB_LIST().map(x => x[0]); st.picked = st.picked.filter(t => shown.includes(t)); go("s01b"); } else say("좋아하는 장르를 하나 이상 골라 주세요."); }
     else { const i = +id.slice(1); st.genres = st.genres.includes(i) ? st.genres.filter(x => x !== i) : [...st.genres, i]; }
   } else if (s === "s01b") {
-    if (id === "skip") { st.picked = []; go("s02"); say("건너뛰었어요. 고른 장르로 편성할게요."); }
-    else if (id === "next") { if (st.picked.length >= 1) go("s02"); else say("하나 이상 고르거나 건너뛰기를 눌러 주세요."); }
+    if (id === "skip") { st.picked = []; setupDone(); say("건너뛰었어요. 고른 장르로 편성할게요."); }
+    else if (id === "next") { if (st.picked.length >= 1) setupDone(); else say("하나 이상 고르거나 건너뛰기를 눌러 주세요."); }
     else { const t = ONB_LIST()[+id.slice(1)][0]; st.picked = st.picked.includes(t) ? st.picked.filter(x => x !== t) : [...st.picked, t]; }
   } else if (s === "s02") {
-    if (id === "make") { st.hist = []; play("걸어서 세계속으로"); api(`POST /api/schedules/{id}/interests  {genres:[${st.genres.map(i => GEN[i][0]).join(", ")}], series:[${st.picked.length ? st.picked.join(", ") : "건너뜀"}]} → GET /api/schedules/{id}`); }
+    if (id === "make") setupDone();
     else { const i = +id.slice(2); if (st.plat[i] === "base") say("LG Channels는 기본으로 들어가요."); else st.plat[i] = st.plat[i] ? 0 : 1; }
   } else if (s === "s03") {
     if (id === "undo3") { st.applied[st.zi] = null; st.f = 0; say("바꾸기 전 편성으로 되돌렸어요."); api("POST /api/zones/{senior_id}/{ref}/taste/undo → 바뀜 표시 사라짐"); }
@@ -821,7 +823,7 @@ function act(id) {
 function tick() { render(); if (st.s !== "ad") return; if (st.ad <= 0) { st.s = "s13"; st.f = 0; render(); return; } setTimeout(() => { st.ad--; tick(); }, 1000); }
 function back() {
   const s = st.s; st.toast = "";
-  if (s === "s03") { if (st.info) st.info = false; else say("서비스 홈은 리모컨의 홈 버튼이에요."); }
+  if (s === "s03") { if (st.info) st.info = false; else st.s = backTo(); }
   else if (s === "s01" || s === "ad") {}
   else if (s === "s10") { if (st.mp && st.mp.preview) { st.mp.preview = false; st.f = 1; render(); return; } st.s = "s03"; }
   else if (s === "fx") { if (st.fx.preview) { st.fx.preview = false; st.f = 0; render(); return; } st.s = st.hist.pop() || "s06"; }
@@ -836,9 +838,13 @@ function back() {
   else if (s === "s01b") st.s = "s01";
   st.f = 0; if (st.s === "s04") HOME_F(); render();
 }
+// 방송(03)에서 뒤로 갈 곳: ZONE 방송이면 그 ZONE, 아니면 들어온 화면(편성표·홈), 처음 설정 뒤 자동 재생이면 홈
+const BACK_NAME = {s04: "홈으로", s05: "편성표로", s06: "ZONE 화면으로"};
+function backTo() { if (st.fromZone) return "s06"; for (let i = st.hist.length - 1; i >= 0; i--) if (st.hist[i] === "s04" || st.hist[i] === "s05") return st.hist[i]; return "s04"; }
 const SETUP = () => ["s01", "s01b", "s02"].includes(st.s);
 const HOME_F = () => { st.s = "s04"; st.f = GRID().flat().indexOf("watch"); };
-function home() { if (SETUP() || st.s === "ad") return; st.toast = ""; HOME_F(); render(); api("홈 버튼 = 서비스 홈 (webOS 홈 버튼과 다른 버튼)"); }
+function home() { if (st.s === "ad") return; const skipped = SETUP(); st.toast = ""; if (skipped) { if (!st.genres.length) st.genres = [0]; st.hist = []; }
+  HOME_F(); if (skipped) say("처음 설정은 건너뛰었어요. 새로 고치면 다시 정할 수 있어요."); render(); api("홈 버튼 = 서비스 홈 (webOS 홈 버튼과 다른 버튼)"); }
 function move(k) {
   const g = GRID(); let r = 0, c = 0, n = 0;
   outer: for (; r < g.length; r++) for (c = 0; c < g[r].length; c++) if (n++ === st.f) break outer;
@@ -860,7 +866,8 @@ function api(t) { $("api").textContent = t; }
 const VOICE = [
   ["홈 화면 보여줘", () => home()],
   ["전체 편성표 보여줘", () => { if (!SETUP()) { go("s05"); render(); } }],
-  ["요리 ZONE 열어줘", () => { if (!SETUP()) { st.zone = null; st.zi = 2; go("s06"); render(); } }],
+  ["요리 ZONE 열어줘", () => openZone("food")],
+  ["추억 ZONE 열어줘", () => openZone("memory")],
   ["다음 방송 틀어줘", () => { if (SETUP()) return; const i = DAY.findIndex(d => d[1] === st.prog); play(DAY[(i + 1) % DAY.length][1], st.fromZone); render(); }],
   ["다른 분위기 추천해줘", () => { if (SETUP()) return; st.zone = null; st.zi = 0; st.fromZone = true; st.askDone = "wider"; st.applied[0] = "wider"; nextInZone("‘취향 넓히기’를 반영했어요."); st.info = true; render(); }],
   // 이거 말고 딴 거: 같은 시간 같은 장르의 다른 방송으로 (편성은 그대로, 이 칸만 바뀜). 대체 영상도 같은 장르 다른 영상으로
@@ -880,6 +887,8 @@ const VOICE = [
   ["가고 싶은 곳 보여줘", () => { if (SETUP()) return; openFx("travel", [st.prog], () => fxRun(() => fxSaved(""))); }],
   ["자막 켜줘", () => { say("자막을 켰어요. (지원하는 방송만)"); render(); }],
 ];
+function openZone(key) { if (SETUP()) return false; const zi = ZONES.findIndex(z => z.key === key);
+  if (zi < 0) return false; st.zone = null; st.zi = zi; go("s06"); render(); api(`GET /api/zones/{senior_id}/theme:${key}?at=… → ZONE 편성`); return true; }
 const sheet = $("sheet");
 VOICE.forEach(([t, f]) => { const b = document.createElement("button"); b.textContent = `“${t}”`; b.onclick = () => { sheet.classList.remove("open"); f(); }; sheet.appendChild(b); });
 $("mic").onclick = () => sheet.classList.toggle("open");
@@ -998,7 +1007,10 @@ window.TVRemote = {
 };
 const drawOnly = render;
 render = function () { drawOnly(); ytSync(); const s = TVRemote.state(); remoteListeners.forEach(f => f(s)); };
-const fromOutside = m => { if (!m) return; if (m.tvRemote) TVRemote.press(m.tvRemote); if (m.tvSay) TVRemote.say(m.tvSay); };
+// tvVoice = 말하기 시험 화면(voice-test)의 응답 그대로. 'ZONE 틀어줘'(zone_on, theme:<주제>)면 그 ZONE 화면을 엶 (확인 화면에 있는 4개 ZONE)
+const fromVoice = r => { const a = (r.actions || [])[0], k = a && a.intent === "zone_on" && /^theme:(\w+)$/.exec(a.zone_ref || "");
+  if (k && !openZone(k[1]) && !SETUP()) { say(`이 확인 화면에는 아직 없는 ZONE이에요: ‘${a.zone_name || k[1]}’`); render(); } };
+const fromOutside = m => { if (!m) return; if (m.tvRemote) TVRemote.press(m.tvRemote); if (m.tvSay) TVRemote.say(m.tvSay); if (m.tvVoice) fromVoice(m.tvVoice); };
 addEventListener("message", e => fromOutside(e.data));
 if ("BroadcastChannel" in window) new BroadcastChannel("tv-remote").onmessage = e => fromOutside(e.data);
 }
