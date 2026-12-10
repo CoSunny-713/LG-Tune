@@ -302,7 +302,7 @@ function GRID() {
     case "s07": return [["deeper", "wider"], st.auto ? ["keep", "skip7"] : ["keep"]];
     case "s08": return [["undo", "apply"]];
     case "s09": return [["add", "later"]];
-    case "s10": return st.mp && st.mp.preview ? [["pclose"]] : [["save", "kakao", "close"], ["adv"]];
+    case "s10": return st.mp && st.mp.preview ? [["pclose"]] : MP_BARE() ? [["close"], ["adv"]] : [["save", "kakao", "close"], ["adv"]];
     case "fx": return fxGrid();
     case "s11": return [["make", "skip"]];
     case "s12": return [["o0", "o1", "o2"]];
@@ -442,15 +442,37 @@ const sharePreview = text => `<div class="shade" style="background:#000b"></div>
   `<div class="el t" style="left:460px;top:320px;width:1000px;max-height:480px;overflow:hidden;font-size:30px;line-height:1.5;white-space:pre-line;background:#fae100;color:#191919;text-shadow:none;border-radius:18px;padding:24px 30px">${esc(text || "보낼 문구가 아직 없어요.")}</div>` +
   B("pclose", 1270, 830, 200, 72, "닫기", true);
 
-// My Point(10) "저 장소 어디야?" = …/features/where (보던 방송 이름으로) → 저장 = POST …/places, 카카오톡 = 저장한 곳 문구 미리 보기
-function mpLoad() {
-  st.mp = {ep: null, share: "", preview: false}; st.saved = false; if (!ZAPI) return;
-  const t = st.prog, k = THEME_OF[t] === "food" ? "food" : "travel", mp = st.mp, u = `where?title=${enc(t)}&theme=${k}`;
-  zf(u).then(e => { if (st.mp !== mp) return; mp.ep = e; api(`GET …/features/${decodeURIComponent(u)} → ${e.status}${sampleOf(e)}`); render(); })
-    .catch(e => { if (st.mp === mp) { mp.ep = {status: "error", places: [], say: e.message}; render(); } });
+// My Point(10) "저게 뭐야?" (12/10 사용자: 지도만 뜨지 말고 뭔지 답할 것)
+// 첫 대답 = 무슨 방송인지(편성표 사실: 채널·장르·끝 시각·출연자), 그다음 방송 속 곳·음식(출처 있는 회차 정보만, 없으면 없다고).
+// 엔진 칸(실시간)은 program_id 로 그 회차를, LG 채널·유튜브 칸은 화면이 아는 정보로. AI 가 지어내지 않음.
+// 저장 = POST …/places, 카카오톡 = 저장한 곳 문구 미리 보기. 말로 물었으면 대답을 읽음(speakOut 이 있을 때 = 말 대답 PR)
+const MP_WANT = ["food", "travel", "culture"];
+const ida = w => { const c = (w || " ").slice(-1); return c >= "가" && c <= "힣" && (c.charCodeAt(0) - 0xAC00) % 28 === 0 ? "예요" : "이에요"; };
+const clockKo = hm => { const [h, m] = String(hm).split(":").map(Number); return `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}시${m ? ` ${m}분` : ""}`; };
+// 지금 보는 칸: 채널 ▲▼·번호로 튼 방송이면 그 채널의 지금 방송, 아니면 하루표·ZONE 에서 배운 칸
+const mpItem = t => { const c = ENG.chProg === t && ENG.plan ? ENG.plan.channels.find(c => c.number === ENG.ch && c.now) : null; return c ? c.now : ENG.item[t]; };
+function mpLocal(t) {   // 서버 편성표에 없는 칸(LG 채널·유튜브·예시 방송): 화면에 이미 보이는 정보(어디서 하는지·전체 제목)만으로 한 줄
+  const it = mpItem(t), n = it && it.title ? it.title : t, where = ((PG[t] || {}).sub || "").split(" · ")[0];
+  return `지금 보시는 건 ${where ? where + " " : ""}‘${n}’${ida(n)}.`;
 }
+function mpLoad() {
+  st.mp = {ep: null, share: "", preview: false, q: "", voice: false}; st.saved = false; if (!ZAPI) return;
+  const t = st.prog, mp = st.mp, it = mpItem(t), th = THEME_OF[t] || "", k = MP_WANT.includes(th) ? th : "";
+  // LG 채널·유튜브 칸은 방송 회차가 아니라 서버에 묻지 않음 (회차 정보로 곳·음식을 찾는 건 편성표 방송만)
+  const u = it && engSrc(it) === "live" && it.program_id ? `where?program_id=${enc(it.program_id)}`
+    : !it ? `where?title=${enc(t)}&theme=${k || th || "travel"}` : "";
+  const done = e => { mp.ep = e; render(); mpSpeak(mp); };
+  if (!u) { done({status: "not_topic", places: [], dishes: [], about: null, say: mpLocal(t)}); api(`My Point: ${t} = ${engSrcName(it) || "편성표 밖"} 칸 → 화면 정보로 답 (서버 안 부름)`); return; }
+  zf(u).then(e => { if (st.mp !== mp) return; if (!e.about && e.status !== "found") e.say = mpLocal(t) + (k ? " 오늘 나온 곳·음식은 방송 정보에 없어요." : "");
+    api(`GET …/features/${decodeURIComponent(u)} → ${e.status}${e.about ? " · about" : ""}${sampleOf(e)}`); done(e); })
+    .catch(() => { if (st.mp === mp) done({status: "error", places: [], dishes: [], about: null, say: mpLocal(t)}); });   // 서버가 못 찾아도 화면이 아는 건 답함
+}
+const mpHead = e => e && e.about ? `${e.about.number ? e.about.number + "번 " : ""}${e.about.channel} ‘${e.title}’${e.about.rerun ? " 재방송" : e.about.live ? " 생방송" : ""}` : "";
+const mpSpeakText = e => !e ? "" : e.status === "found" ? (e.about ? `${mpHead(e)}${ida(e.about.rerun || e.about.live ? "방송" : e.title)}. ` : "") + e.say : e.say;
+function mpSpeak(mp) { if (mp.voice && st.mp === mp && typeof speakOut === "function") speakOut(mpSpeakText(mp.ep)); }
 const mpPlace = () => st.mp && st.mp.ep && st.mp.ep.places[0];
 const mpDish = () => st.mp && st.mp.ep && !mpPlace() && (st.mp.ep.dishes || [])[0];
+const MP_BARE = () => !!(ZAPI && st.mp && st.mp.ep && !mpPlace() && !mpDish());
 
 // 가고 싶은 곳 지도: OpenStreetMap 타일(키 필요 없음)을 그림 조각으로 깔고 번호 핀을 꽂음. 리모컨 화면이라 끌기·확대 없이 한 장.
 // 타일 이용 규칙: 출처 표시 필수 · 많이 쓰지 않기 (시연 정도는 괜찮음, 실제 서비스는 자체·유료 타일 서버). 좌표는 백엔드 lat·lng
@@ -522,12 +544,16 @@ function recipeNow(share) {
   openFx("food", [t], share ? v => { if (v.share) { st.fx.preview = "buddy"; st.f = 0; render(); } } : null);
 }
 function mpAnswer() {
-  const p = mpPlace(), e = st.mp && st.mp.ep;
+  const p = mpPlace(), d = mpDish(), e = st.mp && st.mp.ep;
   if (!ZAPI) return T(1050, 462, 31, "이탈리아 남부 아말피 해안의", "b") + T(1050, 508, 31, "포지타노로 알려진 마을입니다.", "b") + T(1050, 566, 24, "서버 없이 연 화면이라 고정 예시예요.", "d");
-  if (!e) return T(1050, 462, 31, "방송 정보를 찾는 중이에요…", "b");
-  if (!p) return `<div class="el t b" style="left:1050px;top:462px;width:760px;font-size:31px;line-height:1.4;white-space:normal">${esc(e.say)}</div>`;
-  return T(1050, 462, 31, p.name, "b") + T(1050, 508, 28, [p.region, p.kind].filter(Boolean).join(" · "), "m") +
-    T(1050, 566, 28, p.note || `‘${e.title}’ ${e.air_date} 방송`, "d") + (e.places.length > 1 ? T(1050, 616, 28, `외 ${e.places.length - 1}곳`, "d") : "");
+  if (!e) return T(1050, 462, 31, "무슨 방송인지 찾는 중이에요…", "b");
+  const para = (y, txt, size = 31, cls = "b") => `<div class="el t ${cls}" style="left:1050px;top:${y}px;width:760px;font-size:${size}px;line-height:1.4;white-space:normal">${esc(txt)}</div>`;
+  if (!p && !d) return para(462, e.say);   // 곳·음식 없음 = 무슨 방송인지 한 문단 (+ 없다고)
+  const a = e.about, L = (y, px, txt, cls) => TX(1050, y, 760, px, txt, cls, 1);
+  const head = a ? L(456, 28, `${mpHead(e)}${a.genre ? " · " + a.genre : ""}`, "m") : "";
+  if (d) return head + L(512, 31, `오늘 방송 음식: ${(e.dishes || []).slice(0, 2).map(x => x.name).join(" · ")}`, "b") + L(566, 28, "몇 인분으로 정리해 드릴까요?", "d");
+  return head + L(512, 31, `나온 곳: ${p.name}`, "b") + L(562, 28, [p.region, p.kind].filter(Boolean).join(" · "), "m") +
+    L(610, 28, (p.note || `‘${e.title}’ ${e.air_date} 방송`) + (e.places.length > 1 ? ` (외 ${e.places.length - 1}곳)` : ""), "d");
 }
 async function mpSave(share) {
   const p = mpPlace(), e = st.mp && st.mp.ep;
@@ -852,7 +878,14 @@ function fxAct(id) {
 }
 
 // ── 화면 ──
+// 12/10 사용자: 방송 정보 띠가 뜰 때 버튼이 미리 골라져 있지 않게. 방향키(또는 말)로 골라야 버튼이 잡힘.
+// 아무것도 안 고른 채 확인 = 정보 띠 닫기 (뒤로도 닫기). 확인 두 번 빠르게 = ZONE 사이드바는 그대로
+let infoWas = "";   // 정보 띠가 떠 있던 방송 이름 (방송이 바뀌어 새로 뜨면 다시 아무것도 안 고름)
+const INFO_NONE = () => st.s === "s03" && st.info && !SIDE() && st.f < 0;
 function render() {
+  const infoNow = st.s === "s03" && st.info && !SIDE() ? st.prog || " " : "";
+  if (infoNow && infoNow !== infoWas) st.f = -1;
+  infoWas = infoNow;
   FOC = []; let h = "";
   const s = st.s;
   if (s === "s01") {
@@ -889,14 +922,15 @@ function render() {
         T(74, 636, 56, st.prog, "b") + T(76, 714, 30, pg.sub || (st.demo ? ZN[st.demo] : ""), "d") +
         B("more3", 1150, 720, 400, 80, "✦ 이 방송 더 보기", true) + B("mp3", 1570, 720, 278, 80, "My Point") +
         `<div class="panel" style="left:72px;top:830px;width:1776px;height:130px;background:rgba(20,22,27,.78)"></div>` + strip() +
-        foot(CHANGED() ? "‘바뀜’ 표시가 오늘 고르신 취향으로 새로 들어온 방송이에요. 마음에 안 들면 되돌릴 수 있어요." : `확인을 누르면 이 방송 더 보기 · My Point. 뒤로를 누르면 정보가 사라지고, 한 번 더 누르면 ${BACK_NAME[backTo()]} 가요.`, 1010);
+        foot(CHANGED() ? "‘바뀜’ 표시가 오늘 고르신 취향으로 새로 들어온 방송이에요. 마음에 안 들면 되돌릴 수 있어요." : `방향키로 ‘이 방송 더 보기’·‘My Point’를 골라요. 확인이나 뒤로를 누르면 정보가 사라지고, 뒤로를 한 번 더 누르면 ${BACK_NAME[backTo()]} 가요.`, 1010);
     } else {
       h += `<div class="shade" style="background:linear-gradient(90deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.6))"></div>` + T(72, 60, 34, "LG 텔레비:ZONE", "b") +
         `<div class="panel" style="left:1010px;top:160px;width:840px;height:760px;background:rgba(20,22,27,.94)"></div>` +
         T(1050, 196, 40, "My Point", "b") + T(1050, 266, 23, "리모컨 마이크로 질문했어요", "d") +
-        `<div class="panel" style="left:1050px;top:340px;width:520px;height:80px;background:#33373f"></div>` + `<div class="el" style="left:1086px;top:362px"><svg width="26" height="30" viewBox="0 0 26 30" style="vertical-align:-4px"><rect x="8" y="1" width="10" height="18" rx="5" fill="#f4f5f7"/><path d="M3 14a10 10 0 0 0 20 0" stroke="#f4f5f7" stroke-width="2.5" fill="none"/><line x1="13" y1="24" x2="13" y2="29" stroke="#f4f5f7" stroke-width="2.5"/></svg></div>` + T(1136, 360, 29, mpDish() ? "이 음식은 뭐예요?" : "저 마을은 어디예요?", "m") +
+        `<div class="panel" style="left:1050px;top:340px;width:520px;height:80px;background:#33373f"></div>` + `<div class="el" style="left:1086px;top:362px"><svg width="26" height="30" viewBox="0 0 26 30" style="vertical-align:-4px"><rect x="8" y="1" width="10" height="18" rx="5" fill="#f4f5f7"/><path d="M3 14a10 10 0 0 0 20 0" stroke="#f4f5f7" stroke-width="2.5" fill="none"/><line x1="13" y1="24" x2="13" y2="29" stroke="#f4f5f7" stroke-width="2.5"/></svg></div>` + T(1136, 360, 29, (st.mp && st.mp.q) || (mpDish() ? "이 음식은 뭐예요?" : mpPlace() ? "저 마을은 어디예요?" : "지금 보는 건 뭐예요?"), "m") +
         mpAnswer() +
-        (mpDish() ? B("save", 1050, 740, 230, 76, "레시피 정리") : B("save", 1050, 740, 230, 76, st.saved ? "저장했어요" : "저장하기", false, !!(st.mp && st.mp.ep && !mpPlace()))) + B("kakao", 1300, 740, 340, 76, "카카오톡으로 보내기") + B("close", 1660, 740, 150, 76, "닫기") +
+        (MP_BARE() ? B("close", 1050, 740, 150, 76, "닫기") :   // 곳·음식이 없으면 저장·보내기 버튼 없이 닫기만
+        (mpDish() ? B("save", 1050, 740, 230, 76, "레시피 정리") : B("save", 1050, 740, 230, 76, st.saved ? "저장했어요" : "저장하기", false, !!(st.mp && st.mp.ep && !mpPlace()))) + B("kakao", 1300, 740, 340, 76, "카카오톡으로 보내기") + B("close", 1660, 740, 150, 76, "닫기")) +
         `<div class="el t d f${foc() === "adv" ? " on" : ""}" data-id="adv" style="left:1050px;top:846px;font-size:28px;padding:4px 10px;border-radius:10px;cursor:pointer">${progZone() >= 0 ? esc(ZONES[progZone()].name) + " 들어가기 ›" : mpDish() ? "레시피·장보기 더 보기 ›" : "가고 싶은 곳 지도 보기 ›"}</div>` +
         T(72, 990, 24, "기본 정보 질문과 간단한 저장은 무료로 이용합니다.", "d");
       FOC.push("adv");
@@ -1136,8 +1170,9 @@ function key(k) {
     if (quick) return st.s === "s03" ? moreOfThis("ok2") : undefined; }   // 첫 번째가 다른 화면으로 넘겼으면 둘째는 무시
   if (k === "Escape") return back();
   if (k === "Home") { st.side = null; return home(); }
-  if (k === "Enter") { if (st.s === "s03" && !st.info) { st.info = true; st.f = GRID().flat().indexOf("more3"); render(); return; } return act(foc()); }
-  if (st.s === "s03" && !st.info) { st.info = true; st.f = GRID().flat().indexOf("more3"); render(); return; }
+  if (INFO_NONE()) { if (k === "Enter") st.info = false; else st.f = Math.max(0, GRID().flat().indexOf("more3")); render(); return; }
+  if (k === "Enter") { if (st.s === "s03" && !st.info) { st.info = true; render(); return; } return act(foc()); }
+  if (st.s === "s03" && !st.info) { st.info = true; render(); return; }
   move(k);
 }
 function api(t) { $("api").textContent = t; }
@@ -1182,7 +1217,7 @@ const VOICE = [
   ["이 방송 빼줘", () => { if (SETUP()) return; say(`‘${st.prog}’을 오늘 편성에서 뺐어요.`); render(); }],
   ["이 레시피 정리해줘", () => { if (SETUP()) return; recipeNow(); }],
   // 12/10 사용자: "저게 뭐여?" 하고 물으면 My Point(화면 속 곳·음식) → 맨 아래 'ZONE 들어가기'로 그 방송의 ZONE. 서버 음성 where 와 같은 뜻
-  ["저게 뭐야?", () => { if (SETUP()) return; go("s10"); render(); api("POST /api/zones/{senior_id}/voice {text:'저게 뭐야?'} → where → My Point(10) → ‘ZONE 들어가기’ → 06"); }],
+  ["저게 뭐야?", () => { if (SETUP()) return; go("s10"); st.mp.q = "저게 뭐야?"; st.mp.voice = true; if (st.mp.ep) mpSpeak(st.mp); render(); api("POST /api/zones/{senior_id}/voice {text:'저게 뭐야?'} → where → My Point(10) → ‘ZONE 들어가기’ → 06"); }],
   // 12/10 음성 5묶음의 새 뜻 (서버 voice: zone_side · save · share · help). 짧은 "더 보여줘"는 하루표를 바꾸지 않고 사이드바만
   ["이거 더 보여줘", () => { if (SETUP()) return; if (st.s === "s03") { say(""); return moreOfThis("voice"); } say("방송을 보다가 말씀하시면 그 방송의 ZONE을 옆에 띄워 드려요."); render(); }],
   ["담아 줘", () => voiceKeep(false)],
@@ -1250,7 +1285,7 @@ $("end").onclick = () => { if (st.s !== "s03") return; if (st.fromZone) {
 $("askoff").onclick = () => { st.askOff = !st.askOff; $("askoff").textContent = `설정 ‘묻지 않기’: ${st.askOff ? "켜짐" : "꺼짐"}`; api(`PUT /api/zones/{senior_id}/settings {ask_taste: ${!st.askOff}}`); };
 $("reset").onclick = () => { clearInterval(cdTimer); setNew("memory+travel"); $("askoff").textContent = "설정 ‘묻지 않기’: 꺼짐"; st = fresh(); render(); api(""); };
 addEventListener("keydown", e => {
-  if (e.keyCode === 461) { e.preventDefault(); key("Escape"); return; }  // webOS 리모컨 '뒤로'
+  if (e.keyCode === 461 || e.key === "Backspace") { e.preventDefault(); key("Escape"); return; }  // webOS 리모컨 '뒤로' (PC 는 Esc·Backspace)
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape"].includes(e.key)) { e.preventDefault(); key(e.key); }
   else if (e.key === "h" || e.key === "H") home(); else if (e.key === "m" || e.key === "M") sheet.classList.toggle("open");
 });

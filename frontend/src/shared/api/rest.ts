@@ -916,6 +916,8 @@ export interface components {
              * @description TV 가 읽어 줄 한 줄
              */
             say: string;
+            /** @description 무슨 방송인지 (편성표에 있는 방송만). 회차 정보가 없어도 이걸로 답함 */
+            about?: components["schemas"]["ProgramAbout"] | null;
         };
         /** FeaturePlace */
         FeaturePlace: {
@@ -1160,6 +1162,53 @@ export interface components {
             date: string;
             /** Items */
             items: components["schemas"]["PlanItem"][];
+        };
+        /**
+         * ProgramAbout
+         * @description '저게 뭐야?' 의 첫 대답 = 편성표에 적힌 사실만 (AI 가 지어내지 않음).
+         */
+        ProgramAbout: {
+            /**
+             * Channel
+             * @description 방송사(채널 이름)
+             */
+            channel: string;
+            /**
+             * Number
+             * @description 리모컨 채널 번호
+             */
+            number?: number | null;
+            /**
+             * Genre
+             * @default
+             */
+            genre: string;
+            /**
+             * Start
+             * @description HH:MM
+             */
+            start: string;
+            /**
+             * End
+             * @description HH:MM
+             */
+            end: string;
+            /**
+             * Cast
+             * @description 출연자 (편성표에 있을 때만, 최대 3명)
+             */
+            cast?: string[];
+            /**
+             * Live
+             * @default false
+             */
+            live: boolean;
+            /**
+             * Rerun
+             * @description 제목에 (재) 가 붙은 재방송
+             * @default false
+             */
+            rerun: boolean;
         };
         /** RecipeRequest */
         RecipeRequest: {

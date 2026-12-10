@@ -67,9 +67,15 @@ def test_where_finds_sample_once_per_episode(client, session):
 
 def test_where_no_info_is_said_not_invented(client):
     r = client.get(url("where"), params={"program_id": WORLD}).json()
-    assert r["status"] == "none" and r["places"] == [] and r["say"] == "방송 정보에 없어요."
+    assert r["status"] == "none" and r["places"] == [] and r["dishes"] == []
+    # 12/10 '저게 뭐야?': 곳·음식은 없어도 무슨 방송인지(편성표 사실만)는 답함
+    assert r["about"]["channel"] and r["say"].startswith(
+        f"지금 보시는 건 {r['about']['channel']} ‘{r['title']}’"
+    )
+    assert r["say"].endswith("오늘 나온 곳·음식은 방송 정보에 없어요.")
     n = client.get(url("where"), params={"program_id": NEWS}).json()
-    assert n["status"] == "not_topic"
+    assert n["status"] == "not_topic" and n["places"] == [] and "방송 정보에 없어요" not in n["say"]
+    assert n["say"].startswith("지금 보시는 건") and n["about"]["end"][2] == ":"
     assert client.get(url("where"), params={"program_id": "없음"}).status_code == 404
     assert client.get(url("where", "nobody"), params={"program_id": NEWS}).status_code == 404
 
@@ -274,7 +280,9 @@ def test_where_by_title_for_screen_examples(client, session):
     assert k["program_id"].startswith("EBS1-20261201-")  # 그날 회차 (title: id 아님)
     # 샘플 없는 방송·주제 모름
     none = client.get(url("where"), params={"title": "처음 보는 기행", "theme": "travel"}).json()
-    assert none["status"] == "none" and none["say"] == features.NO_INFO
+    assert (
+        none["status"] == "none" and none["say"] == features.NO_INFO and none["about"] is None
+    )  # 편성표에 없는 방송
     assert client.get(url("where"), params={"title": "처음 보는 방송"}).status_code == 404
     assert client.get(url("where")).status_code == 422
     assert (
@@ -324,3 +332,18 @@ def test_scale_amount():
     s = adapters.scale_amount
     assert s("300g", 1.5) == "450g" and s("½모", 2) == "1모" and s("1마리", 0.5) == "½마리"
     assert s("적당량", 2) == "적당량" and s("3큰술", 1) == "3큰술" and s("1대", 1.5) == "1½대"
+
+
+def test_say_about_reads_schedule_facts_only():
+    a = features.ProgramAbout(
+        channel="TV조선", number=19, genre="트로트", start="09:00", end="10:50", rerun=True
+    )
+    assert (
+        features.say_about("트로트 쇼", a)
+        == "지금 보시는 건 TV조선 ‘트로트 쇼’ 재방송이에요. 트로트 방송이고, 오전 10시 50분까지 해요."
+    )
+    b = features.ProgramAbout(channel="KBS1", start="21:00", end="22:00", cast=["가수1", "가수2"])
+    assert (
+        features.say_about("가요무대", b)
+        == "지금 보시는 건 KBS1 ‘가요무대’예요. 오후 10시까지 해요. 가수1, 가수2 님이 나와요."
+    )

@@ -3045,6 +3045,17 @@
             "type": "string",
             "title": "Say",
             "description": "TV 가 읽어 줄 한 줄"
+          },
+          "about": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProgramAbout"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "무슨 방송인지 (편성표에 있는 방송만). 회차 정보가 없어도 이걸로 답함"
           }
         },
         "type": "object",
@@ -3512,6 +3523,69 @@
           "items"
         ],
         "title": "PlanResponse"
+      },
+      "ProgramAbout": {
+        "properties": {
+          "channel": {
+            "type": "string",
+            "title": "Channel",
+            "description": "방송사(채널 이름)"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number",
+            "description": "리모컨 채널 번호"
+          },
+          "genre": {
+            "type": "string",
+            "title": "Genre",
+            "default": ""
+          },
+          "start": {
+            "type": "string",
+            "title": "Start",
+            "description": "HH:MM"
+          },
+          "end": {
+            "type": "string",
+            "title": "End",
+            "description": "HH:MM"
+          },
+          "cast": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cast",
+            "description": "출연자 (편성표에 있을 때만, 최대 3명)"
+          },
+          "live": {
+            "type": "boolean",
+            "title": "Live",
+            "default": false
+          },
+          "rerun": {
+            "type": "boolean",
+            "title": "Rerun",
+            "description": "제목에 (재) 가 붙은 재방송",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "channel",
+          "start",
+          "end"
+        ],
+        "title": "ProgramAbout",
+        "description": "'저게 뭐야?' 의 첫 대답 = 편성표에 적힌 사실만 (AI 가 지어내지 않음)."
       },
       "RecipeRequest": {
         "properties": {
