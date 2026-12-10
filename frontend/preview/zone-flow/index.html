@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>텔레비:ZONE 핵심화면 흐름</title>
-<meta name="claude:search" content="TV 서비스 텔레비:ZONE의 핵심화면 14장을 그대로 옮긴 클릭형 시안. 처음 설정부터 자동 재생, 서비스 홈, 전체 편성표, ZONE, 취향 더하기·넓히기, My Point, 고급 기능과 이용권까지 리모컨으로 넘겨 본다. 어두운 TV 화면 옆에 모바일 음성 리모컨이 있다.">
+<title>테레비:ZONE 핵심화면 흐름</title>
+<meta name="claude:search" content="TV 서비스 테레비:ZONE의 핵심화면 14장을 그대로 옮긴 클릭형 시안. 처음 설정부터 자동 재생, 서비스 홈, 전체 편성표, ZONE, 취향 더하기·넓히기, My Point, 고급 기능과 이용권까지 리모컨으로 넘겨 본다. 어두운 TV 화면 옆에 모바일 음성 리모컨이 있다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 /* VOICE 차분한 TV 시안 확인용. IDEA 실제 TV 화면 + 옆에 놓인 폰 리모컨.
@@ -280,7 +280,7 @@ let FOC = [];   // 포커스 칸 목록 [{id, box}]
 const F = (id, x, y, w, h) => { FOC.push(id); return `<div class="el f${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${h > 120 ? 20 : 999}px;cursor:pointer"></div>`; };
 const B = (id, x, y, w, h, label, pri = false, off = false) => { FOC.push(id); return `<div class="btn f${pri ? " pri" : ""}${off ? " off" : ""}${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;cursor:pointer">${label}</div>`; };
 const foc = () => GRID().flat()[st.f];
-const head = right => T(74, 60, 34, "LG 텔레비:ZONE", "b") + (right ? `<div class="el t d" style="right:74px;top:70px;font-size:24px">${esc(right)}</div>` : "");
+const head = right => T(74, 60, 34, "LG 테레비:ZONE", "b") + (right ? `<div class="el t d" style="right:74px;top:70px;font-size:24px">${esc(right)}</div>` : "");
 const foot = (txt, y = 1018) => T(74, y, 20, txt, "d");
 const H1 = (a, b) => T(72, 140, 44, a, "b") + T(73, 206, 24, b, "d");
 const card = (id, x, y, w, h, key, title, sub, over) => (over
@@ -378,7 +378,8 @@ function curTheme() {
 const curVideo = () => videoFor(st.prog, curTheme());
 const dvBadge = v => v ? `<div class="demo"><b>${esc(DV.notice)}</b><span>출처: ${esc(v.channel || "유튜브")} · 유튜브</span></div>` : "";
 // 재생기: 유튜브 IFrame API 하나를 계속 씀 (화면을 다시 그려도 영상이 안 끊기게 #tv 밖 #yt 에 둠)
-const yt = {api: false, player: null, ready: false, cur: null, playing: false, dead: "", skips: 0, timer: null};
+const yt = {api: false, player: null, ready: false, cur: null, playing: false, dead: "", skips: 0, timer: null, t0: 0};
+const YT_WAIT = 8000;   // 영상이 이만큼 안 나오면 검은 화면 대신 그림으로 (인터넷이 느리거나 막힌 경우)
 function ytLoad() {
   if (yt.api) return; yt.api = true;
   window.onYouTubeIframeAPIReady = () => { yt.player = new YT.Player("ytp", {width: 1920, height: 1080,
@@ -407,7 +408,8 @@ function ytSync() {
   if (!yt.api) return ytLoad();
   if (!yt.ready) return;
   if (yt.cur !== v.id) {
-    yt.cur = v.id; yt.playing = false; ytVolume(false); yt.player.loadVideoById({videoId: v.id, startSeconds: v.start || 0});
+    yt.cur = v.id; yt.playing = false; yt.t0 = Date.now(); ytVolume(false); yt.player.loadVideoById({videoId: v.id, startSeconds: v.start || 0});
+    setTimeout(() => { if (yt.cur === v.id && !yt.playing) render(); }, YT_WAIT + 100);
     clearTimeout(yt.timer);   // 소리 있는 자동 재생이 막힌 브라우저면 소리를 끄고 시작 (음량 + 를 누르면 소리가 남)
     yt.timer = setTimeout(() => { if (yt.cur === v.id && !yt.playing) try { yt.player.mute(); yt.player.playVideo(); } catch {} }, 2500);
   } else try { if (yt.player.getPlayerState() === 2) yt.player.playVideo(); } catch {}
@@ -886,9 +888,17 @@ function fxAct(id) {
 // 아무것도 안 고른 채 확인 = 정보 띠 닫기 (뒤로도 닫기). 확인 두 번 빠르게 = ZONE 사이드바는 그대로
 let infoWas = "";   // 정보 띠가 떠 있던 방송 이름 (방송이 바뀌어 새로 뜨면 다시 아무것도 안 고름)
 const INFO_NONE = () => st.s === "s03" && st.info && !SIDE() && st.f < 0;
+// 12/10 사용자: 방송을 틀면 정보 띠가 너무 오래 떠 있음 → 저절로 숨김. 아무것도 안 골랐으면 5초, 버튼을 골랐으면 마지막 키 뒤 10초
+const INFO_IDLE = 5000, INFO_IDLE_FOC = 10000;
+let infoT = 0;
+function infoArm() {
+  clearTimeout(infoT);
+  if (!(st.s === "s03" && st.info && !SIDE())) return;
+  infoT = setTimeout(() => { if (st.s === "s03" && st.info && !SIDE()) { st.info = false; st.f = -1; render(); } }, st.f < 0 ? INFO_IDLE : INFO_IDLE_FOC);
+}
 function render() {
   const infoNow = st.s === "s03" && st.info && !SIDE() ? st.prog || " " : "";
-  if (infoNow && infoNow !== infoWas) st.f = -1;
+  if (infoNow && infoNow !== infoWas) { st.f = -1; infoArm(); }
   infoWas = infoNow;
   FOC = []; let h = "";
   const s = st.s;
@@ -916,19 +926,22 @@ function render() {
   } else if (s === "s03" || s === "s10" || s === "ad") {
     const pg = PG[st.prog] || {sub: "", img: "coast"};
     const dv = s === "s03" && !yt.dead ? curVideo() : null;   // 시연용 대체 영상이 돌고 있으면 그림 대신 영상(#yt)이 비침
-    h = dv && yt.playing && yt.cur === dv.id ? "" : I(0, 0, 1920, 1080, s === "ad" ? "coast2" : pg.img, false, ";border-radius:0");
+    // 12/10 사용자: 채널을 바꿀 때 그림이 먼저 뜨는 '버퍼링' 없앰 → 영상이 나올 때까지 검은 화면 + 채널 띠 (실제 TV 채널 전환처럼).
+    // 그림은 영상을 못 틀 때만 (유튜브 막힘·대체 영상 없음·YT_WAIT 지나도 안 나옴)
+    const ytWait = dv && !(yt.playing && yt.cur === dv.id) && (yt.cur !== dv.id || Date.now() - yt.t0 < YT_WAIT);
+    h = dv && yt.playing && yt.cur === dv.id ? "" : ytWait ? `<div class="el" style="left:0;top:0;width:1920px;height:1080px;background:#000"></div>` : I(0, 0, 1920, 1080, s === "ad" ? "coast2" : pg.img, false, ";border-radius:0");
     if (s === "ad") {
       h += `<div class="shade" style="background:#000c"></div>` + T(760, 470, 44, "광고 보는 중", "b") + T(760, 540, 28, `${st.ad}초 뒤 1회 무료 이용권을 받아요`, "d");
     } else if (s === "s03") {
       // 12/10 사용자: TV 화면 위 '시연용 대체 영상 · 실제 방송 아님' 표시 안 띄움 (출처는 화면 아래 줄에 남음)
       if (st.info) h += `<div class="shade" style="background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 45%,rgba(0,0,0,.88))"></div>` +
-        T(73, 60, 34, "LG 텔레비:ZONE", "b") + `<div class="pill" style="left:88px;top:584px;width:104px;height:38px">${st.fromZone ? "ZONE 방송" : "지금 방송"}</div>` +
+        T(73, 60, 34, "LG 테레비:ZONE", "b") + `<div class="pill" style="left:88px;top:584px;width:104px;height:38px">${st.fromZone ? "ZONE 방송" : "지금 방송"}</div>` +
         T(74, 636, 56, st.prog, "b") + T(76, 714, 30, pg.sub || (st.demo ? ZN[st.demo] : ""), "d") +
-        B("more3", 1150, 720, 400, 80, "✦ 이 방송 더 보기", true) + B("mp3", 1570, 720, 278, 80, "My Point") +
+        B("more3", 1150, 720, 400, 80, "✦ 이 방송 더 보기") + B("mp3", 1570, 720, 278, 80, "My Point") +
         `<div class="panel" style="left:72px;top:830px;width:1776px;height:130px;background:rgba(20,22,27,.78)"></div>` + strip() +
-        foot(CHANGED() ? "‘바뀜’ 표시가 오늘 고르신 취향으로 새로 들어온 방송이에요. 마음에 안 들면 되돌릴 수 있어요." : `방향키로 ‘이 방송 더 보기’·‘My Point’를 골라요. 확인이나 뒤로를 누르면 정보가 사라지고, 뒤로를 한 번 더 누르면 ${BACK_NAME[backTo()]} 가요.`, 1010);
+        foot(CHANGED() ? "‘바뀜’ 표시가 오늘 고르신 취향으로 새로 들어온 방송이에요. 마음에 안 들면 되돌릴 수 있어요." : `방향키로 ‘이 방송 더 보기’·‘My Point’를 골라요. 가만히 두면 5초 뒤 정보가 사라지고, 뒤로를 한 번 더 누르면 ${BACK_NAME[backTo()]} 가요.`, 1010);
     } else {
-      h += `<div class="shade" style="background:linear-gradient(90deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.6))"></div>` + T(72, 60, 34, "LG 텔레비:ZONE", "b") +
+      h += `<div class="shade" style="background:linear-gradient(90deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.6))"></div>` + T(72, 60, 34, "LG 테레비:ZONE", "b") +
         `<div class="panel" style="left:1010px;top:160px;width:840px;height:760px;background:rgba(20,22,27,.94)"></div>` +
         T(1050, 196, 40, "My Point", "b") + T(1050, 266, 23, "리모컨 마이크로 질문했어요", "d") +
         `<div class="panel" style="left:1050px;top:340px;width:520px;height:80px;background:#33373f"></div>` + `<div class="el" style="left:1086px;top:362px"><svg width="26" height="30" viewBox="0 0 26 30" style="vertical-align:-4px"><rect x="8" y="1" width="10" height="18" rx="5" fill="#f4f5f7"/><path d="M3 14a10 10 0 0 0 20 0" stroke="#f4f5f7" stroke-width="2.5" fill="none"/><line x1="13" y1="24" x2="13" y2="29" stroke="#f4f5f7" stroke-width="2.5"/></svg></div>` + T(1136, 360, 29, (st.mp && st.mp.q) || (mpDish() ? "이 음식은 뭐예요?" : mpPlace() ? "저 마을은 어디예요?" : "지금 보는 건 뭐예요?"), "m") +
@@ -948,7 +961,7 @@ function render() {
     // PDF 1쪽 새 메인 홈: 위 메뉴 · AI 맞춤 편성 큰 화면 · 나의 ZONE 4칸 · 최근 시청 이어보기
     const nav = (id, x, w, label) => { FOC.push(id); return `<div class="el t m f${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:50px;font-size:30px;padding:6px 14px;border-radius:12px;cursor:pointer">${label}</div>`; };
     h = `<div class="el" style="left:88px;top:56px"><svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="#c8102e"/><path d="M12 9v14h7" stroke="#fff" stroke-width="2.6" fill="none"/><circle cx="21" cy="12" r="1.8" fill="#fff"/></svg></div>` +
-      T(132, 54, 30, "LG 텔레비:ZONE", "b") + `<div class="el" style="left:388px;top:62px;width:2px;height:22px;background:#4a4f5a"></div>` + T(408, 54, 30, "나만의 방송국", "b") +
+      T(132, 54, 30, "LG 테레비:ZONE", "b") + `<div class="el" style="left:388px;top:62px;width:2px;height:22px;background:#4a4f5a"></div>` + T(408, 54, 30, "나만의 방송국", "b") +
       nav("nz", 640, 0, "ZONE 탐색") + nav("nt", 810, 0, "내 취향 관리") +
       `<div class="panel" style="left:1040px;top:46px;width:624px;height:54px;border-radius:14px;background:#262a33"></div>` + T(1090, 57, 24, "검색어를 입력해 주세요", "d") +
       `<div class="el" style="left:1058px;top:61px"><svg width="22" height="22" viewBox="0 0 22 22"><circle cx="9" cy="9" r="7" stroke="#cfd3da" stroke-width="2.4" fill="none"/><path d="M14 14l6 6" stroke="#cfd3da" stroke-width="2.4"/></svg></div>` +
@@ -1193,8 +1206,8 @@ function move(k) {
   if (k === "ArrowDown" && r < g.length - 1) { r++; c = Math.min(c, g[r].length - 1); }
   st.f = g.slice(0, r).reduce((a, x) => a + x.length, 0) + c; render();
 }
-// 방송 중 확인 두 번 빠르게(0.5초 안) = 이 방송의 ZONE 사이드바 (12/10 사용자: 당장은 이 방식, 바뀔 수 있음). 한 번 = 정보 띠(편성), 원래대로
-const OK2 = 500; let okAt = 0, okS = "";
+// 방송 중 확인 두 번 빠르게(0.3초 안. 12/10 사용자: 0.5초는 확인 누르다 너무 쉽게 열림) = 이 방송의 ZONE 사이드바 (12/10 사용자: 당장은 이 방식, 바뀔 수 있음). 한 번 = 정보 띠(편성), 원래대로
+const OK2 = 300; let okAt = 0, okS = "";
 function key(k) {
   voiceUntil = 0;   // 버튼을 누르면 말 대답 차례 끝 (버튼 결과는 읽지 않음)
   if (!SIDE()) st.side = null;
@@ -1210,6 +1223,8 @@ function key(k) {
   if (st.s === "s03" && !st.info) { st.info = true; render(); return; }
   move(k);
 }
+const keyBase = key;
+key = function (k) { const r = keyBase(k); infoArm(); return r; };   // 키를 누를 때마다 정보 띠 숨김 시간을 다시 잼
 function api(t) { $("api").textContent = t; }
 // 음성 예시 (흐름 문서 05절)
 // 12/10 음성 "담아 줘"·"가족한테 보내 줘" (서버 save·share): 리모컨과 같은 버튼을 누름.
