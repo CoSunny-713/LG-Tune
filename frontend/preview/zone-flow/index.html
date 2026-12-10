@@ -1602,6 +1602,7 @@ const fromVoice = r => { const a = (r.actions || [])[0], k = a && a.intent === "
 // id 가 오면 {tvHeard: id} 로 받았다고 알림 → 같은 브라우저의 voice-test 는 TV 가 대신 말한 걸 알고 따로 안 읽음.
 const tvBC = "BroadcastChannel" in window ? new BroadcastChannel("tv-remote") : null;
 const fromOutside = m => { if (!m || typeof m !== "object") return;
+  if (m.type === "voice.text" && m.data) return void voiceText(m.data.text, m.data.alts || []);
   const reply = (m.tvVoice && m.tvVoice.say) || m.speak || m.tvSpeak || "";
   if (m.tvRemote) TVRemote.press(m.tvRemote);
   if (m.tvChannel) TVRemote.channel(m.tvChannel);
@@ -1610,11 +1611,44 @@ const fromOutside = m => { if (!m || typeof m !== "object") return;
   else if (reply) asVoice(null, reply);
   if (reply && m.id && tvBC) tvBC.postMessage({tvHeard: m.id});
 };
+// 폰 리모컨에서 말한 글자 {"type":"voice.text","data":{text, alts}} → TV 가 음성 API 에 묻고, 실행하고, 대답을 읽음.
+// TV 가 지금 화면·방송·음성 문장 목록을 알아서 TV 가 묻는 게 맞음 (폰은 글자만). 대답은 voiceReply 로 폰에 돌려줌.
+let voicePending = null, voiceReply = () => {};
+const squash = t => String(t || "").replace(/[\s.,!?~“”"‘’]/g, "");
+async function voiceText(text, alts = []) {
+  text = String(text || "").trim(); if (!text) return;
+  let r;
+  if (!ZAPI) {   // 서버 없이 연 화면: 목록 문장과 똑같이 말했을 때만
+    const v = VOICE.find(([t]) => squash(t) === squash(text));
+    r = {heard: text, status: v ? "do" : "guide", actions: [], say: v ? "" : "이 화면은 서버 없이 열려서 목록에 있는 문장만 알아들어요.", match: v ? v[0] : null};
+  } else {
+    const ask = t => jfetch(`/api/zones/${enc(ZAPI)}/voice`, {method: "POST", body: {text: t, pending: voicePending, screen: st.s, program: st.prog || null, zone_ref: st.fromZone ? "theme:" + curTheme() : null, candidates: VOICE.map(([t]) => t)}});
+    try {
+      r = await ask(text);
+      if (["guide", "retry"].includes(r.status)) for (const alt of alts.filter(a => a && a !== text).slice(0, 2)) {   // 받아쓰기 다른 후보 ('존'→'좀')
+        const again = await ask(alt); if (["do", "confirm"].includes(again.status)) { r = again; break; }
+      }
+    } catch (e) { r = {heard: text, status: "retry", actions: [], say: "지금은 대답을 가져오지 못했어요. 잠시 뒤에 다시 말씀해 주세요."}; }
+  }
+  voicePending = r.status === "confirm" ? r.actions[0] : null;   // 되물음이면 다음 말에 같이 보냄
+  sheet.classList.remove("open");
+  const speak = r.say || "", keys = r.actions.filter(a => a.press), num = r.actions.find(a => a.number);
+  if (r.status !== "do") fromOutside({tvSpeak: speak});
+  else if (num) fromOutside({tvChannel: num.number, speak});
+  else if (keys.length) { keys.forEach(a => { for (let i = 0; i < (a.count || 1); i++) TVRemote.press(a.press); }); fromOutside({tvSpeak: speak}); }
+  else fromOutside(r.match ? {tvSay: r.match, speak} : {tvVoice: r});
+  api(`음성 → POST /api/zones/{id}/voice {text:'${text}'} → ${r.status} ${r.actions.map(a => a.intent).join("+")}`);
+  voiceReply({heard: r.heard || text, status: r.status, say: st.toast || speak});
+  return r;
+}
+window.TVRemote.voice = voiceText;   // TVRemote.voice("요리 틀어줘") = 그 말을 한 것과 같음
 addEventListener("message", e => fromOutside(e.data));
 if (tvBC) tvBC.onmessage = e => fromOutside(e.data);
 
 // ── 폰 리모컨 중계 서버 연결 ─────────────────────────────────────────────
-// 받는 것 {"type":"remote.press","data":{"button": ...}} → TVRemote.press(), {tvRemote}·{tvSay}·{tvVoice} → fromOutside (BroadcastChannel 과 같은 모양)
+// 받는 것 {"type":"remote.press","data":{"button": ...}} → TVRemote.press(), {"type":"voice.text","data":{text, alts}} → voiceText (말한 글자),
+//         {tvRemote}·{tvSay}·{tvVoice} → fromOutside (BroadcastChannel 과 같은 모양)
+// 보내는 것 {"type":"voice.reply","data":{heard, status, say}} → 폰 리모컨이 들은 말·대답을 보여 줌
 // 주소: 팀 리모컨 저장소(lgax-team2/remote-controller)의 중계 서버 = 기본 wss://d3gg6c84ek76tu.cloudfront.net/relay (release 와 같음).
 //       로컬에서 그 저장소 중계(pnpm relay, 8787)를 띄웠으면 주소창 ?relay=ws://localhost:8787 . 끊기면 2초 뒤 다시 접속.
 //       (12/10 사용자: 예비 중계 /api/zones/relay 는 쓰지 않음 — 서버 코드는 남겨 두지만 화면이 저절로 붙지 않음)
@@ -1632,6 +1666,7 @@ relayShow(false);
   try { ws = new WebSocket(RELAY_URL); } catch { setTimeout(relayConnect, 2000); return; }
   ws.onopen = () => {
     relayShow(true);
+    voiceReply = d => { if (ws.readyState === 1) ws.send(JSON.stringify({v: 1, type: "voice.reply", ts: new Date().toISOString(), id: crypto.randomUUID(), data: d})); };
     ws.send(JSON.stringify({v: 1, type: "ui.ready", ts: new Date().toISOString(), id: crypto.randomUUID(), data: {screen: "tv"}}));
   };
   ws.onmessage = e => {
