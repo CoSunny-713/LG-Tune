@@ -383,9 +383,9 @@ const YT_WAIT = 8000;   // 영상이 이만큼 안 나오면 검은 화면 대�
 function ytLoad() {
   if (yt.api) return; yt.api = true;
   window.onYouTubeIframeAPIReady = () => { yt.player = new YT.Player("ytp", {width: 1920, height: 1080,
-    playerVars: {autoplay: 1, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3, disablekb: 1, fs: 0},
+    playerVars: {autoplay: 1, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3, disablekb: 1, fs: 0, cc_load_policy: 0},
     events: {onReady: () => { yt.ready = true; ytSync(); },
-      onStateChange: e => { if (e.data === 1 && !yt.playing) { yt.playing = true; yt.skips = 0; render(); }
+      onStateChange: e => { if (e.data === 1) ytCaptions(); if (e.data === 1 && !yt.playing) { yt.playing = true; yt.skips = 0; render(); }
         if (e.data === 0 && st.s === "s03") $("end").click(); },   // 영상이 끝나면 '방송 끝까지 보기'와 같은 길
       onError: e => ytFail(e.data)}}); };
   const sc = document.createElement("script"); sc.src = "https://www.youtube.com/iframe_api";
@@ -414,6 +414,14 @@ function ytSync() {
     yt.timer = setTimeout(() => { if (yt.cur === v.id && !yt.playing) try { yt.player.mute(); yt.player.playVideo(); } catch {} }, 2500);
   } else try { if (yt.player.getPlayerState() === 2) yt.player.playVideo(); } catch {}
 }
+// 자막 = 시연용 대체 영상(유튜브)의 자막. 기본 끔 (12/10 사용자: 유튜브 자막이 계속 떠 있고 꺼 달라고 해도 안 꺼짐).
+// 유튜브 계정·영상 설정으로 자막이 켜져 나오기도 해서, 재생될 때마다 자막 모듈을 내림. "자막 켜줘" 면 다시 올림
+let ytCC = false;
+function ytCaptions() {
+  if (!yt.ready) return;
+  try { if (ytCC) { yt.player.loadModule("captions"); yt.player.setOption("captions", "track", {languageCode: "ko"}); } else { yt.player.unloadModule("captions"); yt.player.unloadModule("cc"); } } catch {}
+}
+function setCaption(on) { ytCC = on; ytCaptions(); say(on ? "자막을 켰어요. (자막이 있는 영상만)" : "자막을 껐어요."); render(); }
 function ytVolume(unmute) {   // 영상 소리 = 화면 음량(st.vol, 0~100). 음량 버튼을 누르면 자동 재생 때 꺼 둔 소리도 켬
   if (!yt.ready) return;
   try { if (unmute) yt.player.unMute(); yt.player.setVolume(st.vol); } catch {}
@@ -457,13 +465,20 @@ function mpLocal(t) {   // 서버 편성표에 없는 칸(LG 채널·유튜브·
   const it = mpItem(t), n = (it && it.title ? String(it.title).replace(/^(\[[^\]]*\]\s*)+/, "").trim() : "") || t, where = ((PG[t] || {}).sub || "").split(" · ")[0];
   return `지금 보시는 건 ${where ? where + " " : ""}‘${n}’${ida(n)}.`;
 }
+// 지금 재생 중인 시연용 대체 영상 제목 (앞 [..] 꼬리표·끝 '방송사 날짜 방송' 뗌). 안 나오는 중이면 ""
+function mpVideo() {
+  const v = !yt.dead && curVideo(); if (!v || !(yt.playing && yt.cur === v.id)) return "";
+  return String(v.title || "").replace(/^(\s*\[[^\]]*\])+\s*/, "").replace(/\s*[A-Za-z가-힣]+\s*\d{6}\s*방송\s*$/, "").replace(/[“”"]/g, "").trim();
+}
 function mpLoad() {
   st.mp = {ep: null, share: "", preview: false, q: "", voice: false}; st.saved = false; if (!ZAPI) return;
   const t = st.prog, mp = st.mp, it = mpItem(t), th = THEME_OF[t] || "", k = MP_WANT.includes(th) ? th : "";
   // LG 채널·유튜브 칸은 방송 회차가 아니라 서버에 묻지 않음 (회차 정보로 곳·음식을 찾는 건 편성표 방송만)
   const u = it && engSrc(it) === "live" && it.program_id ? `where?program_id=${enc(it.program_id)}`
     : !it ? `where?title=${enc(t)}&theme=${k || th || "travel"}` : "";
-  const done = e => { mp.ep = e; render(); mpSpeak(mp); };
+  // 12/10 사용자: 시연용 대체 영상(유튜브)이 나오는 중이면 화면에 보이는 건 그 영상 → 곳·음식을 못 찾았을 때 영상 제목(사실)으로 덧붙임
+  const done = e => { const v = mpVideo(); if (v && !(e.places || []).length && !(e.dishes || []).length) e.say = `${e.say} 지금 화면엔 ‘${v}’ 영상이 나와요.`;
+    mp.ep = e; render(); mpSpeak(mp); };
   if (!u) { done({status: "not_topic", places: [], dishes: [], about: null, say: mpLocal(t)}); api(`My Point: ${t} = ${engSrcName(it) || "편성표 밖"} 칸 → 화면 정보로 답 (서버 안 부름)`); return; }
   zf(u).then(e => { if (st.mp !== mp) return; if (!e.about && e.status !== "found") e.say = mpLocal(t) + (k ? " 오늘 나온 곳·음식은 방송 정보에 없어요." : "");
     api(`GET …/features/${decodeURIComponent(u)} → ${e.status}${e.about ? " · about" : ""}${sampleOf(e)}`); done(e); })
@@ -1060,6 +1075,7 @@ function render() {
   }
   if (SIDE()) h += sideHtml();
   if (st.toast) h += `<div class="toast">${esc(st.toast)}</div>`;
+  toastArm();
   h += osdHtml();
   tv.innerHTML = h;
   $("where").textContent = NAMES[s] + (s === "s03" && SIDE() ? " + ZONE 사이드바 (뒤로 = 닫기)" : s === "s03" && !st.info ? " (정보 숨김. 확인 = 정보 띠, 확인 두 번 빠르게 = 이 방송의 ZONE)" : "");
@@ -1068,6 +1084,15 @@ function render() {
 // ── 동작 ──
 function go(s, f = 0) { st.hist.push(st.s); st.s = s; st.f = f; st.toast = ""; if (s === "s10") mpLoad(); }
 // 화면 대답 한 줄(토스트). 말로 물은 뒤의 대답이면 TV 가 소리로도 읽음 (아래 TV 말소리)
+// 12/10 사용자: 안내 글(못 알아들음·취향 넓히기 반영 등)이 안 사라짐 → 새 글이 뜨고 5초 뒤 저절로 지움.
+// '…' 로 끝나는 진행 중 글(편성 만드는 중·빨리 감는 중)은 일이 끝날 때 코드가 지우므로 그대로 둠
+const TOAST_MS = 5000;
+let toastWas = "", toastT = 0;
+function toastArm() {
+  if (st.toast === toastWas) return; toastWas = st.toast; clearTimeout(toastT);
+  if (!st.toast || /…$/.test(st.toast)) return;
+  const t = st.toast; toastT = setTimeout(() => { if (st.toast === t) { st.toast = ""; render(); } }, TOAST_MS);
+}
 const say = t => { st.toast = t; if (t && Date.now() < voiceUntil) { voiceSpoke = true; speakOut(t); } };
 
 // ── TV 말소리 (대답 읽어 주기, 한 곳) ───────────────────────────────────
@@ -1275,7 +1300,8 @@ const VOICE = [
   ["뭐라고 말하면 돼?", () => { say("이렇게 말씀해 보세요. “요리 틀어줘”, “저게 뭐야?”, “소리 키워줘”."); render(); }],
   ["지금 뭐 해?", () => { if (SETUP()) return; say(`지금은 ‘${st.prog}’ 방송이에요.`); render(); }],
   ["가고 싶은 곳 보여줘", () => { if (SETUP()) return; openFx("travel", [st.prog], () => fxRun(() => fxSaved(""))); }],
-  ["자막 켜줘", () => { say("자막을 켰어요. (지원하는 방송만)"); render(); }],
+  ["자막 켜줘", () => setCaption(true)],
+  ["자막 꺼줘", () => setCaption(false)],
 ];
 function openZone(key) { if (SETUP()) return false; const zi = ZONES.findIndex(z => z.key === key);
   if (zi < 0) return false; st.zone = null; st.zi = zi; go("s06"); render(); api(`GET /api/zones/{senior_id}/theme:${key}?at=… → ZONE 편성`); return true; }
@@ -1688,6 +1714,7 @@ async function voiceText(text, alts = []) {
   sheet.classList.remove("open");
   const speak = r.say || "", keys = r.actions.filter(a => a.press), num = r.actions.find(a => a.number);
   if (r.status !== "do") fromOutside({tvSpeak: speak});
+  else if (r.actions[0] && r.actions[0].intent === "caption") { const on = r.actions[0].value !== "off"; asVoice(() => setCaption(on), on ? "자막을 켰어요." : "자막을 껐어요."); }
   else if (num) fromOutside({tvChannel: num.number, speak});
   else if (keys.length) { keys.forEach(a => { for (let i = 0; i < (a.count || 1); i++) TVRemote.press(a.press); }); fromOutside({tvSpeak: speak}); }
   else fromOutside(r.match ? {tvSay: r.match, speak} : {tvVoice: r});

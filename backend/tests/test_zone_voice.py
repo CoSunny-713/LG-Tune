@@ -69,6 +69,18 @@ def test_what_is_that_goes_to_my_point():
         assert (p.status, p.actions[0].intent) == ("do", "where"), said
     for said in ("자막이 뭐야", "저 배우 이름이 뭐야", "존 이라는 게 뭐야"):
         assert not [a for a in voice.classify(said, ZONES)[0] if a.intent == "where"], said
+    # 12/10 사용자: "저 음식이 뭐야" 를 못 알아들음 → 이/가 붙은 말·'이름이 뭐야'·'무슨 음식이야' 도 My Point
+    for said in (
+        "저 음식이 뭐야",
+        "저게 무슨 음식이야",
+        "저 요리 이름이 뭐야",
+        "음식 이름이 뭐야",
+        "저거 이름이 뭐예요",
+    ):
+        p = run(said)
+        assert (p.status, p.actions[0].intent) == ("do", "where"), said
+    for said in ("가수 이름이 뭐야", "저 사람 누구야"):
+        assert not [a for a in voice.classify(said, ZONES)[0] if a.intent == "where"], said
 
 
 def test_five_groups_new_intents():
