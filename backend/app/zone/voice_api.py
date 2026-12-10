@@ -303,9 +303,9 @@ def voice_tv_page(senior_id: str) -> HTMLResponse:
 
 
 def _with_videos(name: str) -> str:
-    """확인 화면이 옆 파일(demo-videos.js = 시연용 대체 영상 목록, pics.js = 예시 그림)을 부르는 줄을 파일 내용으로 바꿔 한 장으로 내줌."""
+    """확인 화면이 옆 파일(demo-videos.js = 시연용 대체 영상 목록, pics.js = 예시 그림, flows.js = 새 화면 동작)을 부르는 줄을 파일 내용으로 바꿔 한 장으로 내줌."""
     page = (_PREVIEW / name).read_text(encoding="utf-8")
-    for side in ("demo-videos.js", "pics.js"):
+    for side in ("demo-videos.js", "pics.js", "flows.js"):
         tag = f'<script src="{side}"></script>'
         if tag in page:
             page = page.replace(tag, f"<script>\n{(_PREVIEW / side).read_text(encoding='utf-8')}</script>")
