@@ -1,20 +1,23 @@
 """ZONE 기능 (12/9 사용자 결정, 기획서 11-3). 드라마·예능·뉴스는 기능 없음.
 
 | ZONE | 기능 | 자료 |
-| 여행 | 여기 어디야(방송 속 장소) · 가고 싶은 곳 지도 저장 · 카카오톡으로 보내기 | 회차 정보(episode.py) · 좌표(Nominatim) |
-| 요리 | 방송 음식 · 인원수별 레시피 · 장보기 목록 카카오톡 | 회차 정보 · AI '일반 요리법' |
-| 추억 | 최애 모음(자주 본 옛 방송 + 7일 방송) · 좋아하는 가수 공연 일정·예매처 카카오톡 | 시청 기록 · 편성 · KOPIS |
+| 여행 | 여기 어디야(방송 속 장소) · 가고 싶은 곳 지도 저장 · 나들이 계획 짜 주기 · 내 폰으로 보내기 | 회차 정보(episode.py) · 좌표(Nominatim) |
+| 요리 | 방송 음식 · 인원수별 레시피 · 장보기 목록 내 폰으로 | 회차 정보 · AI '일반 요리법' |
+| 추억 | 최애 모음(자주 본 옛 방송 + 7일 방송) · 좋아하는 가수 공연 일정 내 폰으로 (예매는 추후 연동) | 시청 기록 · 편성 · KOPIS |
 | 배움 | 취미 가이드 · 문화 탐방 노트(방송 속 유적·전시) | AI · 회차 정보 |
 | 응원 | 팬 캘린더 (응원 팀 경기·시작 알림) | 편성 |
 | 운동 | 아침·저녁 운동 방송 · 따라 본 기록 (기기 연동 없음) | 편성 · 시청 기록 |
 
 AI 가 방송 속 음식·장소를 지어내지 않게: 회차 정보는 출처가 있는 이름만, 레시피는 늘 '일반 요리법' 표시.
-카카오톡으로 보내기는 본문(share_text)만 만든다 (실제 전송은 화면·가족 앱 몫).
+보내기는 본문(share_text)만 만든다. 12/10 사용자: 'LG 버디로 보내면 내 폰에 도착' (가족 카카오톡 아님).
+시연에서는 TV 화면이 중계(relay.py)로 폰 리모컨에 실제로 보낸다 (buddy.note). 실제 LG 버디 연동은 자리만.
 """
 
+import math
 import re
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta
+from urllib.parse import quote
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -45,6 +48,8 @@ from .contracts import (
     GameItem,
     HobbyGuide,
     Ingredient,
+    OutingResponse,
+    OutingStop,
     PlaceSaveRequest,
     PlacesResponse,
     ProgramAbout,
@@ -402,6 +407,106 @@ def save_place(session: Session, sid: str, req: PlaceSaveRequest) -> SavedPlace:
     return _saved(row)
 
 
+OUTING_MAX = 3  # 하루에 도는 곳 (어르신 걸음에 맞춘 우리 규칙)
+OUTING_TIPS = [
+    "여는 날과 시간은 가기 전에 전화나 누리집으로 확인해 주세요.",
+    f"한 곳에서 넉넉히 쉬어 가시라고 하루 {OUTING_MAX}곳까지만 넣었어요.",
+    "폰에서 지도 주소를 누르면 가는 길이 나와요.",
+]
+
+
+def _exact(r: ZonePlace) -> bool:
+    """그 곳 자체의 좌표인가. 시연 샘플 좌표(시군청 근처 대략값)는 그 곳 위치가 아니라서 거리·길찾기에 안 씀."""
+    if r.lat is None or r.lng is None:
+        return False
+    return not any(
+        abs(r.lat - la) < 1e-4 and abs(r.lng - lo) < 1e-4 for la, lo in SAMPLES["regions"].values()
+    )
+
+
+def _km(a: ZonePlace, b: ZonePlace) -> float | None:
+    """두 곳의 직선거리(km). 어느 한쪽이라도 그 곳 좌표가 아니면 None."""
+    if not (_exact(a) and _exact(b)):
+        return None
+    p, q = math.radians(a.lat), math.radians(b.lat)
+    h = (
+        math.sin((q - p) / 2) ** 2
+        + math.cos(p) * math.cos(q) * math.sin(math.radians(b.lng - a.lng) / 2) ** 2
+    )
+    return 6371.0 * 2 * math.asin(math.sqrt(h))
+
+
+def _map_url(r: ZonePlace) -> str:
+    name = quote(r.name.replace(",", " "))
+    if not _exact(r):
+        return f"https://map.kakao.com/link/search/{name}"
+    return f"https://map.kakao.com/link/to/{name},{r.lat:.5f},{r.lng:.5f}"
+
+
+def outing(session: Session, sid: str, region: str | None = None) -> OutingResponse:
+    """나들이 계획: 담아 둔 곳 중 한 지역을 골라(안 주면 가장 최근에 담은 곳의 지역) 가까운 곳부터 이어 3곳까지.
+
+    AI 를 쓰지 않는다. 순서는 좌표 직선거리로만 정하고, 여는 시간·걸리는 시간은 만들지 않는다."""
+    _senior(session, sid)
+    rows = session.scalars(
+        select(ZonePlace)
+        .where(ZonePlace.senior_id == sid, ZonePlace.active.is_(True))
+        .order_by(ZonePlace.saved_at, ZonePlace.id)
+    ).all()
+    regions = list(dict.fromkeys(r.region for r in rows if r.region))
+    if not rows:
+        return OutingResponse(
+            region="",
+            stops=[],
+            share_text="",
+            say="가고 싶은 곳을 먼저 담아 주세요. 여행 방송을 보다가 “담아 줘”라고 하시면 돼요.",
+        )
+    pick = region if region in regions else rows[-1].region
+    left = [r for r in rows if r.region == pick]
+    route = [left.pop(0)]  # 먼저 담은 곳에서 출발, 다음은 가장 가까운 곳 (좌표 없는 곳은 담은 순서로 뒤에)
+    while left and len(route) < OUTING_MAX:
+        far = [(d, i) for i, r in enumerate(left) if (d := _km(route[-1], r)) is not None]
+        route.append(left.pop(min(far)[1] if far else 0))
+    stops, lines = [], [f"[나들이 계획] {pick}".rstrip()]
+    for i, r in enumerate(route):
+        km = _km(route[i - 1], r) if i else None
+        km = None if km is None else round(km, 1) if km < 10 else float(round(km))
+        stops.append(
+            OutingStop(
+                order=i + 1,
+                name=r.name,
+                region=r.region,
+                kind=r.kind,
+                program_title=r.program_title,
+                image=image_for(r.name),
+                from_prev_km=km,
+                map_url=_map_url(r),
+                sample=r.sample,
+            )
+        )
+        note = [f"‘{r.program_title}’에 나온 곳"] if r.program_title else []
+        note += [f"앞 곳에서 직선거리 약 {km:g}km"] if km is not None else []
+        lines += [
+            f"{i + 1}. {r.name}" + (f" — {', '.join(note)}" if note else ""),
+            f"   지도: {stops[-1].map_url}",
+        ]
+    later = [r.name for r in left]
+    if later:
+        lines.append("다음에 갈 곳: " + ", ".join(later))
+    lines.append("· " + OUTING_TIPS[0])
+    where = f"{pick} " if pick else ""
+    return OutingResponse(
+        region=pick,
+        stops=stops,
+        later=later,
+        regions=regions,
+        tips=OUTING_TIPS,
+        share_text="\n".join(lines),
+        say=f"{where}나들이 계획을 {len(stops)}곳으로 짰어요. 내 폰으로 보내 드릴까요?",
+        sample=any(r.sample for r in route),
+    )
+
+
 def delete_place(session: Session, sid: str, place_id: int) -> None:
     _senior(session, sid)
     row = session.get(ZonePlace, place_id)
@@ -566,11 +671,11 @@ def concerts(session: Session, sid: str, day: date, days: int = 31) -> ConcertsR
         lines += [f"[공연] {c.title}", f"· {c.venue} ({c.area}) {c.start}~{c.end}"]
         if c.times:
             lines.append(f"· {c.times}")
-        lines += [f"· 예매: {s.name} {s.url}".rstrip() for s in c.sellers]
+        lines += [f"· 예매처: {s.name} {s.url}".rstrip() for s in c.sellers]  # 예매 대신 해 주기는 추후 연동
     sample = isinstance(src, FakeConcerts)
     names = ", ".join(prefs.artists[:2])
     if out:
-        say = f"{names} 공연 {len(out)}건을 찾았어요. 카카오톡으로 보내 드릴까요?"
+        say = f"{names} 공연 {len(out)}건을 찾았어요. 내 폰으로 보내 드릴까요?"
     elif sample:  # 실제 공연 자료(KOPIS)를 안 물어봤으니 '없다'고 말하지 않음
         say = f"{names} 공연 소식은 준비 중이에요."
     else:

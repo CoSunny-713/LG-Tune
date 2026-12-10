@@ -1967,6 +1967,66 @@
         }
       }
     },
+    "/api/zones/{senior_id}/features/outing": {
+      "get": {
+        "tags": [
+          "zones",
+          "zone-features"
+        ],
+        "summary": "Outing",
+        "description": "나들이 계획: 담아 둔 곳을 한 지역으로 묶어 가까운 순서로 3곳까지 (AI 안 씀, 여는 시간은 만들지 않음).",
+        "operationId": "outing_api_zones__senior_id__features_outing_get",
+        "parameters": [
+          {
+            "name": "senior_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Senior Id"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/zones/{senior_id}/features/places/{place_id}": {
       "delete": {
         "tags": [
@@ -3836,6 +3896,131 @@
         ],
         "title": "Ingredient"
       },
+      "OutingResponse": {
+        "properties": {
+          "region": {
+            "type": "string",
+            "title": "Region",
+            "description": "이번 나들이 지역 (없으면 빈 글자)"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/OutingStop"
+            },
+            "type": "array",
+            "title": "Stops",
+            "description": "도는 순서. 하루 3곳까지"
+          },
+          "later": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Later",
+            "description": "같은 지역인데 다음으로 미룬 곳"
+          },
+          "regions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Regions",
+            "description": "담아 둔 곳의 지역들 (?region= 으로 다시 짜기)"
+          },
+          "tips": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tips"
+          },
+          "share_text": {
+            "type": "string",
+            "title": "Share Text",
+            "description": "내 폰으로 보내기 본문 (지도 주소 포함)"
+          },
+          "say": {
+            "type": "string",
+            "title": "Say"
+          },
+          "sample": {
+            "type": "boolean",
+            "title": "Sample",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "region",
+          "stops",
+          "share_text",
+          "say"
+        ],
+        "title": "OutingResponse",
+        "description": "나들이 계획 (12/10 사용자: 자식에게 부탁하던 일을 대신). 담아 둔 곳을 지역으로 묶고 가까운 순서로 잇기만 함.\n\n여는 시간·걸리는 시간·입장료는 자료가 없어 만들지 않는다 (tips 에 '가기 전에 확인' 안내)."
+      },
+      "OutingStop": {
+        "properties": {
+          "order": {
+            "type": "integer",
+            "title": "Order"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region",
+            "default": ""
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "default": ""
+          },
+          "program_title": {
+            "type": "string",
+            "title": "Program Title",
+            "description": "이 곳이 나온 방송 (저장할 때 적힌 것)",
+            "default": ""
+          },
+          "image": {
+            "type": "string",
+            "title": "Image",
+            "default": ""
+          },
+          "from_prev_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Prev Km",
+            "description": "앞 곳에서 직선거리(km). 좌표로 계산한 값이고 길 거리·걸리는 시간이 아님. 좌표 없으면 null"
+          },
+          "map_url": {
+            "type": "string",
+            "title": "Map Url",
+            "description": "폰에서 여는 지도 주소 (카카오맵 길찾기, 좌표 없으면 이름 검색)"
+          },
+          "sample": {
+            "type": "boolean",
+            "title": "Sample",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "order",
+          "name",
+          "map_url"
+        ],
+        "title": "OutingStop"
+      },
       "PlaceSaveRequest": {
         "properties": {
           "name": {
@@ -3883,7 +4068,7 @@
           "share_text": {
             "type": "string",
             "title": "Share Text",
-            "description": "카카오톡으로 보내기 본문"
+            "description": "내 폰으로 보내기 본문 (LG 버디 연동 자리)"
           },
           "map_credit": {
             "type": "string",
@@ -4714,6 +4899,19 @@
               }
             ],
             "title": "Date"
+          },
+          "clock": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{2}:\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clock",
+            "description": "화면의 가상 시각 HH:MM (시연용 ?clock=). \"지금 몇 시야\" 답에 씀. 없으면 실제 한국 시각"
           }
         },
         "type": "object",
@@ -4736,10 +4934,11 @@
               "confirm",
               "guide",
               "retry",
-              "cancel"
+              "cancel",
+              "answer"
             ],
             "title": "Status",
-            "description": "do 바로 실행 · confirm 되물음(say 를 들려주고 답을 pending 과 함께 다시 보냄) · guide 할 수 없는 말(예시 안내) · retry 못 들음 · cancel 되물음에 '아니'"
+            "description": "do 바로 실행 · confirm 되물음(say 를 들려주고 답을 pending 과 함께 다시 보냄) · guide 할 수 없는 말(예시 안내) · retry 못 들음 · cancel 되물음에 '아니' · answer 명령이 아닌 일반 질문에 대답(할 일 없음, say 만 읽음. smalltalk.py)"
           },
           "actions": {
             "items": {

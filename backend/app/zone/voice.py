@@ -29,7 +29,7 @@ INTENTS = (
     "other_now",  # "딴 거 틀어줘"              → 이번 칸만 같은 시간 다른 방송 (하루표는 그대로)
     "zone_side",  # "이거 더 보여줘"            → 이 방송의 ZONE 사이드바
     "save",  # "이거 담아 줘"                   → 화면 속 레시피·장소 등 담기
-    "share",  # "딸한테 보내 줘"                → LG 버디로 가족에게 보낼 내용
+    "share",  # "내 폰으로 보내 줘"·"딸한테 보내 줘" → LG 버디로 내 폰에 보냄 (12/10: 가족 카카오톡 → 내 폰)
     # 12/10 오후 사용자: "나 로맨스 재밌어해" 처럼 취향을 말하면 그 ZONE(숨긴 것도)이 홈 앞줄로
     "zone_like",  # "나 로맨스 재밌어해"         → 그 ZONE 을 홈 앞줄에 올림 (POST …/{ref}/show). 틀지는 않음.
     #                 "로맨스 안 좋아해"(value off) → 도로 내림 (DELETE …/{ref})
@@ -968,7 +968,7 @@ def question(a: Action) -> str:
         "other_now": "지금 하는 다른 방송으로 바꿔 드릴까요?",
         "zone_side": "이 방송의 ZONE을 옆에 띄워 드릴까요?",
         "save": "지금 화면에 있는 걸 담아 둘까요?",
-        "share": "가족에게 보낼 내용을 보여 드릴까요?",
+        "share": "지금 화면 내용을 내 폰으로 보내 드릴까요?",
     }[a.intent]
 
 
@@ -1018,7 +1018,7 @@ def done(a: Action, screen: str | None, program: str | None) -> str:
         "other_now": "지금 하는 다른 방송으로 바꿔 드릴게요. 하루 편성은 그대로예요.",
         "zone_side": "이 방송의 ZONE을 옆에 띄웠어요.",
         "save": "담아 둘게요.",
-        "share": "LG 버디로 가족에게 보낼 내용을 보여 드릴게요.",
+        "share": "LG 버디로 내 폰에 보내 드릴게요.",
     }[a.intent]
 
 

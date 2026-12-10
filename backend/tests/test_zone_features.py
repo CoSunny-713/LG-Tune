@@ -13,7 +13,7 @@ from app.data.enrich.llm import SearchResult, Source
 from app.main import app
 from app.models.db import WatchLog
 from app.zone import adapters, episode, features
-from app.zone.models import ZoneEpisode
+from app.zone.models import ZoneEpisode, ZonePlace
 
 DAY = date(2026, 12, 1)
 D = DAY.isoformat()
@@ -139,13 +139,61 @@ def test_favorites_from_logs_and_artists(client, session):
     assert "최애 방송" in r["say"] and "%" not in r["say"]
 
 
+def test_outing_plan_orders_saved_places_by_distance(client, session):
+    """12/10 사용자: 나들이 계획을 대신 짜 줌. 담아 둔 곳을 지역으로 묶어 가까운 순서로 3곳까지.
+
+    여는 시간·걸리는 시간은 자료가 없어 만들지 않고, 거리는 좌표로 계산한 직선거리만."""
+    r = client.get(url("outing")).json()
+    assert r["stops"] == [] and "담아 주세요" in r["say"] and r["share_text"] == ""
+
+    def add(name, region, lat, lng, title="동네 한 바퀴"):
+        session.add(
+            ZonePlace(senior_id="s1", name=name, region=region, lat=lat, lng=lng, program_title=title)
+        )
+        session.commit()
+
+    add("여수 수산시장", "전남 여수", 34.7380, 127.7370)
+    add("오동도", "전남 여수", 34.7440, 127.7660)
+    add("여수 낭만포차 거리", "전남 여수", 34.7390, 127.7420)
+    add("향일암", "전남 여수", 34.5920, 127.8020)
+    add("이름만 아는 곳", "전남 여수", None, None, "")
+    add("전주 한옥마을", "전북 전주", 35.8150, 127.1530)
+    r = client.get(url("outing"), params={"region": "전남 여수"}).json()
+    assert [s["name"] for s in r["stops"]] == [
+        "여수 수산시장",
+        "여수 낭만포차 거리",
+        "오동도",
+    ]  # 가까운 곳부터
+    assert r["stops"][0]["from_prev_km"] is None and 0.3 < r["stops"][1]["from_prev_km"] < 0.7
+    assert r["later"] == ["향일암", "이름만 아는 곳"] and r["regions"] == ["전남 여수", "전북 전주"]
+    assert (
+        r["stops"][2]["map_url"].startswith("https://map.kakao.com/link/to/")
+        and "127.76600" in r["stops"][2]["map_url"]
+    )
+    assert "[나들이 계획] 전남 여수" in r["share_text"] and "직선거리 약" in r["share_text"]
+    assert "다음에 갈 곳: 향일암" in r["share_text"] and "확인해 주세요" in r["share_text"]
+    assert not any(w in r["share_text"] + " ".join(r["tips"]) for w in ("분 걸", "시간 걸", "입장료"))
+    assert "3곳" in r["say"] and "내 폰으로" in r["say"]
+    # 시연 샘플 좌표(시군청 근처 대략값)는 그 곳 위치가 아님 → 거리 안 말하고 지도는 이름 검색으로
+    la, lo = features.SAMPLES["regions"]["전남 여수"]
+    add("돌산공원", "전남 순천", la, lo)
+    add("순천만", "전남 순천", 34.8850, 127.5090)
+    r2 = client.get(url("outing"), params={"region": "전남 순천"}).json()
+    assert r2["stops"][1]["from_prev_km"] is None and "직선거리" not in r2["share_text"]
+    assert r2["stops"][0]["map_url"].startswith("https://map.kakao.com/link/search/")
+    session.query(ZonePlace).filter(ZonePlace.region == "전남 순천").delete()
+    session.commit()
+    # 지역을 안 주면 가장 최근에 담은 곳의 지역
+    assert client.get(url("outing")).json()["region"] == "전북 전주"
+
+
 def test_concerts_need_artist_and_give_sellers(client):
     r = client.get(url("concerts"), params={"date": D}).json()
     assert r["concerts"] == [] and "알려 주시면" in r["say"]
     client.put(url("prefs"), json={"artists": ["별의 노래"]})
     r = client.get(url("concerts"), params={"date": D}).json()
     assert r["sample"] and r["concerts"][0]["sellers"] and "예매" in r["share_text"]
-    assert "카카오톡" in r["say"]
+    assert "내 폰으로" in r["say"] and "카카오톡" not in r["say"]  # 12/10: 보내기 = LG 버디로 내 폰에
 
 
 def test_fan_calendar_shows_only_real_matches_from_now(client, session):

@@ -386,6 +386,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/zones/{senior_id}/features/outing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Outing
+         * @description 나들이 계획: 담아 둔 곳을 한 지역으로 묶어 가까운 순서로 3곳까지 (AI 안 씀, 여는 시간은 만들지 않음).
+         */
+        get: operations["outing_api_zones__senior_id__features_outing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/zones/{senior_id}/features/places/{place_id}": {
         parameters: {
             query?: never;
@@ -1239,6 +1259,91 @@ export interface components {
             /** Amount */
             amount: string;
         };
+        /**
+         * OutingResponse
+         * @description 나들이 계획 (12/10 사용자: 자식에게 부탁하던 일을 대신). 담아 둔 곳을 지역으로 묶고 가까운 순서로 잇기만 함.
+         *
+         *     여는 시간·걸리는 시간·입장료는 자료가 없어 만들지 않는다 (tips 에 '가기 전에 확인' 안내).
+         */
+        OutingResponse: {
+            /**
+             * Region
+             * @description 이번 나들이 지역 (없으면 빈 글자)
+             */
+            region: string;
+            /**
+             * Stops
+             * @description 도는 순서. 하루 3곳까지
+             */
+            stops: components["schemas"]["OutingStop"][];
+            /**
+             * Later
+             * @description 같은 지역인데 다음으로 미룬 곳
+             */
+            later?: string[];
+            /**
+             * Regions
+             * @description 담아 둔 곳의 지역들 (?region= 으로 다시 짜기)
+             */
+            regions?: string[];
+            /** Tips */
+            tips?: string[];
+            /**
+             * Share Text
+             * @description 내 폰으로 보내기 본문 (지도 주소 포함)
+             */
+            share_text: string;
+            /** Say */
+            say: string;
+            /**
+             * Sample
+             * @default false
+             */
+            sample: boolean;
+        };
+        /** OutingStop */
+        OutingStop: {
+            /** Order */
+            order: number;
+            /** Name */
+            name: string;
+            /**
+             * Region
+             * @default
+             */
+            region: string;
+            /**
+             * Kind
+             * @default
+             */
+            kind: string;
+            /**
+             * Program Title
+             * @description 이 곳이 나온 방송 (저장할 때 적힌 것)
+             * @default
+             */
+            program_title: string;
+            /**
+             * Image
+             * @default
+             */
+            image: string;
+            /**
+             * From Prev Km
+             * @description 앞 곳에서 직선거리(km). 좌표로 계산한 값이고 길 거리·걸리는 시간이 아님. 좌표 없으면 null
+             */
+            from_prev_km?: number | null;
+            /**
+             * Map Url
+             * @description 폰에서 여는 지도 주소 (카카오맵 길찾기, 좌표 없으면 이름 검색)
+             */
+            map_url: string;
+            /**
+             * Sample
+             * @default false
+             */
+            sample: boolean;
+        };
         /** PlaceSaveRequest */
         PlaceSaveRequest: {
             /** Name */
@@ -1265,7 +1370,7 @@ export interface components {
             places: components["schemas"]["SavedPlace"][];
             /**
              * Share Text
-             * @description 카카오톡으로 보내기 본문
+             * @description 내 폰으로 보내기 본문 (LG 버디 연동 자리)
              */
             share_text: string;
             /**
@@ -1701,6 +1806,11 @@ export interface components {
             candidates?: string[];
             /** Date */
             date?: string | null;
+            /**
+             * Clock
+             * @description 화면의 가상 시각 HH:MM (시연용 ?clock=). "지금 몇 시야" 답에 씀. 없으면 실제 한국 시각
+             */
+            clock?: string | null;
         };
         /** VoiceResponse */
         VoiceResponse: {
@@ -1711,10 +1821,10 @@ export interface components {
             heard: string;
             /**
              * Status
-             * @description do 바로 실행 · confirm 되물음(say 를 들려주고 답을 pending 과 함께 다시 보냄) · guide 할 수 없는 말(예시 안내) · retry 못 들음 · cancel 되물음에 '아니'
+             * @description do 바로 실행 · confirm 되물음(say 를 들려주고 답을 pending 과 함께 다시 보냄) · guide 할 수 없는 말(예시 안내) · retry 못 들음 · cancel 되물음에 '아니' · answer 명령이 아닌 일반 질문에 대답(할 일 없음, say 만 읽음. smalltalk.py)
              * @enum {string}
              */
-            status: "do" | "confirm" | "guide" | "retry" | "cancel";
+            status: "do" | "confirm" | "guide" | "retry" | "cancel" | "answer";
             /**
              * Actions
              * @description 할 일 (두 명령이면 2개, 말한 순서)
@@ -3086,6 +3196,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SavedPlace"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    outing_api_zones__senior_id__features_outing_get: {
+        parameters: {
+            query?: {
+                region?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutingResponse"];
                 };
             };
             /** @description Validation Error */

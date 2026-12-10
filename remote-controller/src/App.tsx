@@ -1,7 +1,7 @@
 // 폰 리모컨 화면 (디자인: 테레비:ZONE 리모컨 시안).
 // 버튼을 누르면 중계 서버로 remote.press 를 보낸다. 방향키·음량·채널은 꾹 누르면 반복.
 import { useEffect, useRef, useState } from 'react'
-import { connect, type RemoteButton, type Status, type VoiceReply } from './connection'
+import { connect, type BuddyNote, type RemoteButton, type Status, type VoiceReply } from './connection'
 import { cannotListen, listen } from './listen'
 import { MicIcon, MinusIcon, PlusIcon, Triangle } from './icons'
 
@@ -20,11 +20,55 @@ const ROCKER = 'flex flex-col items-center gap-1 rounded-2xl bg-chip px-3.5 pt-5
 const PAIR_BTN = 'grid h-13 w-16 place-items-center rounded-xl active:bg-chip-press'
 const CONN_COLOR: Record<Status, string> = { connecting: 'bg-conn-wait', open: 'bg-conn-open', closed: 'bg-conn-closed' }
 
+const NOTES_KEY = 'tz_notes' // 받은 글은 폰에 남겨 둠 (다시 열어 볼 수 있게)
+const loadNotes = (): BuddyNote[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem(NOTES_KEY) || '[]')
+    return Array.isArray(v) ? v.filter((n) => n && typeof n.text === 'string').slice(0, 10) : []
+  } catch {
+    return []
+  }
+}
+
+// 사진을 긴 변 720px JPEG 로 줄임 (중계에 실어 보낼 크기, 100KB 안팎)
+async function shrink(file: File): Promise<string> {
+  const img = await createImageBitmap(file)
+  const k = Math.min(1, 720 / Math.max(img.width, img.height))
+  const c = document.createElement('canvas')
+  c.width = Math.round(img.width * k)
+  c.height = Math.round(img.height * k)
+  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
+  let q = 0.72
+  let out = c.toDataURL('image/jpeg', q)
+  while (out.length > 180_000 && q > 0.35) out = c.toDataURL('image/jpeg', (q -= 0.12))
+  return out
+}
+
+// 글 속 주소는 누를 수 있게 (나들이 계획의 지도 주소)
+function Lines({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(https?:\/\/[^\s]+)/g).map((part, i) =>
+        /^https?:\/\//.test(part) ? (
+          <a key={i} className="font-semibold text-white underline" href={part} target="_blank" rel="noreferrer">
+            {part.includes('map.kakao.com') ? '지도 열기 ›' : part}
+          </a>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  )
+}
+
 export default function App() {
   const [status, setStatus] = useState<Status>('connecting')
   const [talking, setTalking] = useState(false)
   const [heard, setHeard] = useState('') // 들은 말
   const [answer, setAnswer] = useState('') // TV 의 대답 (TV 가 소리로도 읽음)
+  const [notes, setNotes] = useState<BuddyNote[]>(loadNotes) // TV 가 '내 폰으로 보내기'로 보낸 글 (새 글이 앞)
+  const [showNotes, setShowNotes] = useState(false)
+  const file = useRef<HTMLInputElement | null>(null)
   const conn = useRef<ReturnType<typeof connect> | null>(null)
   const mic = useRef<{ stop(): void } | null>(null)
   // 받아쓰기를 못 쓰는 곳(폰에서 http 주소 등)이면 그 까닭을 버튼 안에 보여 줌
@@ -32,12 +76,40 @@ export default function App() {
   const timers = useRef<{ delay?: ReturnType<typeof setTimeout>; every?: ReturnType<typeof setInterval> }>({})
 
   useEffect(() => {
-    conn.current = connect(setStatus, (r: VoiceReply) => {
-      setHeard(r.heard)
-      setAnswer(r.say)
-    })
+    conn.current = connect(
+      setStatus,
+      (r: VoiceReply) => {
+        setHeard(r.heard)
+        setAnswer(r.say)
+      },
+      (n: BuddyNote) => {
+        navigator.vibrate?.([30, 60, 30])
+        setNotes((old) => {
+          const next = [n, ...old.filter((x) => x.id !== n.id)].slice(0, 10)
+          try {
+            localStorage.setItem(NOTES_KEY, JSON.stringify(next))
+          } catch {
+            // 저장 자리가 없으면 이번 화면에서만
+          }
+          return next
+        })
+        setShowNotes(true)
+      },
+    )
     return () => conn.current?.close()
   }, [])
+
+  // 사진 고르기 → 줄여서 TV 의 '우리 집 동물 앨범'으로
+  const sendPhoto = async (f: File | undefined) => {
+    if (!f) return
+    try {
+      const ok = conn.current?.photo(await shrink(f))
+      setHeard('')
+      setAnswer(ok ? '사진을 TV 앨범으로 보냈어요.' : 'TV와 연결되지 않았어요.')
+    } catch {
+      setAnswer('이 사진은 보낼 수 없어요. 다른 사진으로 해 보세요.')
+    }
+  }
 
   const send = (b: RemoteButton) => {
     if (conn.current?.press(b)) navigator.vibrate?.(12)
@@ -113,8 +185,32 @@ export default function App() {
       <header className="flex items-center gap-1.5 border-b-[1.5px] border-line pb-3.5">
         <img className="h-5.5" src={LOGO_SRC} alt="" onError={(e) => (e.currentTarget.style.display = 'none')} />
         <span className="text-[18px] font-bold tracking-[-0.3px]">{BRAND_NAME}</span>
+        <button
+          className="ml-auto rounded-full bg-chip px-3 py-1.5 text-[13px] font-semibold active:bg-chip-press"
+          onClick={() => file.current?.click()}
+        >
+          사진 보내기
+        </button>
+        <input
+          ref={file}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            void sendPhoto(e.target.files?.[0])
+            e.target.value = ''
+          }}
+        />
+        {notes.length > 0 && (
+          <button
+            className="rounded-full bg-chip px-3 py-1.5 text-[13px] font-semibold active:bg-chip-press"
+            onClick={() => setShowNotes(true)}
+          >
+            받은 글 {notes.length}
+          </button>
+        )}
         <span
-          className={`ml-auto size-2 rounded-full ${CONN_COLOR[status]}`}
+          className={`size-2 rounded-full ${CONN_COLOR[status]}`}
           title={status === 'open' ? 'TV와 연결됨' : '연결 안 됨'}
         />
       </header>
@@ -203,6 +299,28 @@ export default function App() {
           </div>
         </div>
       </section>
+      {/* TV 가 'LG 버디로 내 폰에 보내기'로 보낸 글 (장보기 목록·나들이 계획·공연 일정). 새 글이 오면 저절로 열림 */}
+      {showNotes && (
+        <div className="fixed inset-0 z-10 flex flex-col bg-bg px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-[calc(env(safe-area-inset-bottom)+16px)]">
+          <div className="flex items-center border-b-[1.5px] border-line pb-3.5">
+            <strong className="text-[18px] font-bold">TV에서 보낸 글</strong>
+            <span className="ml-2 text-[13px] text-sub">LG 버디 연동 자리</span>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto py-3">
+            {notes.map((n, i) => (
+              <article key={n.id} className={`mb-3 rounded-2xl p-4 ${i === 0 ? 'bg-panel' : 'bg-chip'}`}>
+                <h2 className="mb-1.5 text-[17px] font-bold">{n.title}</h2>
+                <p className="text-[16px] leading-relaxed break-words whitespace-pre-line">
+                  <Lines text={n.text} />
+                </p>
+              </article>
+            ))}
+          </div>
+          <button className="h-14 rounded-full bg-accent text-[17px] font-bold active:bg-accent-press" onClick={() => setShowNotes(false)}>
+            닫기
+          </button>
+        </div>
+      )}
     </main>
   )
 }

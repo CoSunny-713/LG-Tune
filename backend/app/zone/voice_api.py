@@ -7,7 +7,7 @@ POST /api/zones/{senior_id}/voice/audio    녹음 그대로 (본문 = 소리 파
 """
 
 import time
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -20,7 +20,7 @@ from ..api.schedules import get_session
 from ..engine.service import SeniorNotFound
 from ..llm import make_llm
 from ..settings import settings
-from . import service, stt, voice
+from . import service, smalltalk, stt, voice
 
 router = APIRouter(tags=["zones"])
 DB = Annotated[Session, Depends(get_session)]
@@ -114,13 +114,19 @@ class VoiceRequest(BaseModel):
         default_factory=list, description="화면이 아는 음성 문장 목록 (TVRemote.state().voice)"
     )
     date: str | None = None
+    clock: str | None = Field(
+        default=None,
+        pattern=r"^\d{2}:\d{2}$",
+        description='화면의 가상 시각 HH:MM (시연용 ?clock=). "지금 몇 시야" 답에 씀. 없으면 실제 한국 시각',
+    )
 
 
 class VoiceResponse(BaseModel):
     heard: str = Field(description="들은 말")
-    status: Literal["do", "confirm", "guide", "retry", "cancel"] = Field(
+    status: Literal["do", "confirm", "guide", "retry", "cancel", "answer"] = Field(
         description="do 바로 실행 · confirm 되물음(say 를 들려주고 답을 pending 과 함께 다시 보냄) · "
-        "guide 할 수 없는 말(예시 안내) · retry 못 들음 · cancel 되물음에 '아니'"
+        "guide 할 수 없는 말(예시 안내) · retry 못 들음 · cancel 되물음에 '아니' · "
+        "answer 명령이 아닌 일반 질문에 대답(할 일 없음, say 만 읽음. smalltalk.py)"
     )
     actions: list[VoiceAction] = Field(description="할 일 (두 명령이면 2개, 말한 순서)")
     say: str = Field(description="어르신께 보여 주고 읽어 줄 한 줄 (TTS 에 그대로)")
@@ -212,6 +218,13 @@ async def _answer(
         llm=llm,
         timeout_s=settings.llm_timeout_s,
     )
+    if (
+        p.status == "guide" and p.say == voice.GUIDE
+    ):  # 명령이 아니었고 따로 안내할 말도 없을 때만 일반 질문으로
+        now = datetime.now(smalltalk.KST)
+        if req.clock:
+            now = now.replace(hour=int(req.clock[:2]) % 24, minute=int(req.clock[3:]) % 60)
+        p = await smalltalk.answer(req.text, zones, llm=llm, now=now, timeout_s=settings.llm_timeout_s) or p
     return VoiceResponse(
         heard=req.text,
         status=p.status,

@@ -305,7 +305,7 @@ def test_mix_suggestion_named_from_bridge_program(client, session):
     assert s["name"] == "기차 타고 먹던 삶은 달걀" and sum(s["shares"].values()) in (99, 100, 101)
     assert s["features"][:2] == [
         "AI 최애 모음 (좋아하는 가수·배우의 옛 방송 모아 보기)",
-        "좋아하는 가수 공연 일정·예매처 안내 카카오톡으로 보내기",
+        "좋아하는 가수 공연 일정 내 폰으로 보내기 (예매는 추후 연동)",
     ]
     assert len(s["features"]) == 4  # 주 2개 + 부 주제마다 1개
     assert s["anchor"] == "식객 허영만의 백반기행" and s["anchor_from"] == "watched"

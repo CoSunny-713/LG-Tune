@@ -281,8 +281,40 @@ class PlaceSaveRequest(BaseModel):
 
 class PlacesResponse(BaseModel):
     places: list[SavedPlace]
-    share_text: str = Field(description="카카오톡으로 보내기 본문")
+    share_text: str = Field(description="내 폰으로 보내기 본문 (LG 버디 연동 자리)")
     map_credit: str = Field(default="", description="지도 자료 출처 표시 (OpenStreetMap 이면 필수)")
+
+
+class OutingStop(BaseModel):
+    order: int
+    name: str
+    region: str = ""
+    kind: str = ""
+    program_title: str = Field(default="", description="이 곳이 나온 방송 (저장할 때 적힌 것)")
+    image: str = ""
+    from_prev_km: float | None = Field(
+        default=None,
+        description="앞 곳에서 직선거리(km). 좌표로 계산한 값이고 길 거리·걸리는 시간이 아님. 좌표 없으면 null",
+    )
+    map_url: str = Field(description="폰에서 여는 지도 주소 (카카오맵 길찾기, 좌표 없으면 이름 검색)")
+    sample: bool = False
+
+
+class OutingResponse(BaseModel):
+    """나들이 계획 (12/10 사용자: 자식에게 부탁하던 일을 대신). 담아 둔 곳을 지역으로 묶고 가까운 순서로 잇기만 함.
+
+    여는 시간·걸리는 시간·입장료는 자료가 없어 만들지 않는다 (tips 에 '가기 전에 확인' 안내)."""
+
+    region: str = Field(description="이번 나들이 지역 (없으면 빈 글자)")
+    stops: list[OutingStop] = Field(description="도는 순서. 하루 3곳까지")
+    later: list[str] = Field(default_factory=list, description="같은 지역인데 다음으로 미룬 곳")
+    regions: list[str] = Field(
+        default_factory=list, description="담아 둔 곳의 지역들 (?region= 으로 다시 짜기)"
+    )
+    tips: list[str] = Field(default_factory=list)
+    share_text: str = Field(description="내 폰으로 보내기 본문 (지도 주소 포함)")
+    say: str
+    sample: bool = False
 
 
 class RecipeRequest(BaseModel):

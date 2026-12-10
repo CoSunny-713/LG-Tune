@@ -21,7 +21,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 router = APIRouter()
 
 DEFAULT_ROOM = "demo"
-MAX_BYTES = 4096  # 버튼·음성 결과 한 건이면 충분. 넘으면 버림
+MAX_BYTES = 262144  # 버튼·음성·보낸 글(buddy.note)은 몇 KB, 폰이 보낸 줄인 사진(buddy.photo)이 100KB 안팎. 넘으면 버림
 MAX_PER_ROOM = 20
 MAX_ROOMS = 200
 

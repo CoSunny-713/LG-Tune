@@ -141,7 +141,7 @@ button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
       <button data-jump="changed">③ 고른 뒤 오프닝 편성 띠 · 바뀐 칸 · 되돌리기</button>
       <button data-jump="noask">④ 안 뜨는 경우 · 오늘 이미 고름 → 그대로 이어 봄</button>
       <button data-jump="make">⑤ ZONE 만들기 (취향 조합 제안)</button>
-      <button data-jump="place">⑥ 장소 질문 → 저장하기 · 카카오톡으로 보내기</button>
+      <button data-jump="place">⑥ 장소 질문 → 저장하기 · 내 폰으로 보내기</button>
       <button data-jump="table">⑦ 조합 ZONE 이름 35가지 표 ↓</button>
     </div>
     <div class="log">키보드: 방향키 · Enter(확인) · Esc(뒤로) · H(서비스 홈) · M(마이크). 화면 속 칸을 눌러도 돼.</div>
@@ -469,10 +469,35 @@ async function zf(path, opt) {
 }
 const when = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const sampleOf = x => x && x.sample ? " · sample=true (시연 샘플, 방송 내용 아님)" : "";
-// 카카오톡: 실제 전송 연동이 없어 '보낼 문구 미리 보기'만
+// ── LG 버디로 내 폰에 보내기 (12/10 사용자: 가족 카카오톡이 아니라 '보내면 내 폰에 도착') ──
+// 시연: 같은 방(?room=)의 폰 리모컨에 글이 실제로 도착 (중계 buddy.note → 폰이 buddy.ack 로 받았다고 알림).
+// 실제 LG 버디에 TV → 폰 글 보내기가 있는지는 확인되지 않음 → 'LG 버디 연동 자리'. 연결된 폰이 없으면 붙을 때 다시 보냄
+const BUDDY = {last: null};
+let buddyPost = () => 0;   // 중계 연결 코드가 채움: 보내고, 연결된 폰 수를 돌려줌
+function buddySend(title, text) {
+  text = String(text || "").trim(); if (!text) { say("보낼 내용이 아직 없어요."); return null; }
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n = buddyPost("buddy.note", {id, title, text: text.slice(0, 1500), from: "TV"});
+  BUDDY.last = {id, title, text, sent: n, got: 0};
+  say(n ? `‘${title}’${eul(title)} 내 폰으로 보냈어요.` : "지금 연결된 폰이 없어요. 폰 리모컨을 열면 도착해요.");
+  api(`LG 버디로 내 폰에 보내기 → 중계 buddy.note ‘${title}’ (${n ? "폰 " + n + "대" : "연결된 폰 없음, 붙으면 다시 보냄"}) · 실제 LG 버디 연동 자리`);
+  return BUDDY.last;
+}
+const buddyGot = id => { const b = BUDDY.last; if (b && b.id === id) { b.got++; if (b.got === 1) say("내 폰에 도착했어요."); render(); } };
+const buddyRetry = phones => { const b = BUDDY.last; if (b && !b.sent && phones > 0) b.sent = buddyPost("buddy.note", {id: b.id, title: b.title, text: b.text.slice(0, 1500), from: "TV"}); };
+const buddyLine = title => { const b = BUDDY.last; return !b || b.title !== title ? "" : b.got ? "✓ 내 폰에 도착했어요" : b.sent ? "보냈어요 · 폰에서 확인해 보세요" : "지금 연결된 폰이 없어요 · 폰 리모컨을 열면 바로 도착해요"; };
+const buddyBox = (x, y, w, mh, text) => `<div class="el t" style="left:${x}px;top:${y}px;width:${w}px;max-height:${mh}px;overflow:hidden;font-size:30px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere;background:#f4f5f7;color:#191919;text-shadow:none;border-radius:18px;padding:24px 30px">${esc(text || "보낼 내용이 아직 없어요.")}</div>`;
+// 우리 집 동물 앨범: 가족이 보낸 사진 (실제 LG 버디 = 가족이 TV 로 사진 보내기. 시연 = 폰 리모컨 '사진 보내기' → 중계 buddy.photo)
+const ALBUM = (() => { try { return JSON.parse(localStorage.getItem("tz_album") || "[]").filter(a => a && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(a.src || "")); } catch { return []; } })();
+function albumAdd(d) {
+  if (!d || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d.src || "") || d.src.length > 240000) return;
+  ALBUM.unshift({src: d.src, from: String(d.from || "가족").slice(0, 10), note: String(d.note || "").slice(0, 40), at: new Date().toISOString()}); ALBUM.splice(12);
+  try { localStorage.setItem("tz_album", JSON.stringify(ALBUM)); } catch { /* 저장 자리가 없으면 이번 화면에서만 */ }
+  say("새 사진이 도착했어요. 우리 집 동물 앨범에 담았어요."); api(`중계 buddy.photo → 우리 집 동물 앨범 ${ALBUM.length}장 (LG 버디 가족 사진 연동 자리)`);
+  if (st.s === "fx" && st.fx && FX[st.fx.tab].key === "animal" && !st.fx.preview) fxLoad(); else render();
+}
 const sharePreview = text => `<div class="shade" style="background:#000b"></div><div class="panel" style="left:410px;top:150px;width:1100px;height:780px;background:#20232a"></div>` +
-  T(460, 190, 38, "카카오톡으로 보낼 문구 · 미리 보기", "b") + T(460, 250, 28, "아직 실제로 보내지는 않아요 (카카오톡 연동 전)", "d") +
-  `<div class="el t" style="left:460px;top:320px;width:1000px;max-height:480px;overflow:hidden;font-size:30px;line-height:1.5;white-space:pre-line;background:#fae100;color:#191919;text-shadow:none;border-radius:18px;padding:24px 30px">${esc(text || "보낼 문구가 아직 없어요.")}</div>` +
+  T(460, 190, 38, "LG 버디로 내 폰에 보내기", "b") + T(460, 250, 28, buddyLine("가고 싶은 곳") || "내 폰에서 받는 내용이에요", "d") +
+  buddyBox(460, 320, 1000, 480, text) +
   B("pclose", 1270, 830, 200, 72, "닫기", true);
 
 // My Point(10) "저게 뭐야?" (12/10 사용자: 지도만 뜨지 말고 뭔지 답할 것)
@@ -599,7 +624,7 @@ function sideHtml() {
 // "이 레시피 정리해줘" · My Point 의 레시피 정리: 지금 방송(요리가 아니면 예시 요리 방송) 음식 레시피가 바로 뜸. share 면 LG 버디(카카오톡) 미리 보기까지
 function recipeNow(share) {
   const t = THEME_OF[st.prog] === "food" ? st.prog : "한국인의 밥상";
-  openFx("food", [t], share ? v => { if (v.share) { st.fx.preview = "buddy"; st.f = 0; render(); } } : null);
+  openFx("food", [t], share ? v => { if (v.share) { fxShare(v); render(); } } : null);
 }
 function mpAnswer() {
   const p = mpPlace(), d = mpDish(), e = st.mp && st.mp.ep;
@@ -615,12 +640,12 @@ function mpAnswer() {
 }
 async function mpSave(share) {
   const p = mpPlace(), e = st.mp && st.mp.ep;
-  if (!ZAPI) { if (share) { st.mp.share = "[가고 싶은 곳]\n· 포지타노 (이탈리아 남부)\n(서버 없이 연 화면의 고정 예시)"; st.mp.preview = true; st.f = 0; } else { st.saved = true; say("저장했어요. (서버 없이 연 화면이라 실제로 저장되지는 않아요)"); } render(); return; }
+  if (!ZAPI) { if (share) { st.mp.share = "[가고 싶은 곳]\n· 포지타노 (이탈리아 남부)\n(서버 없이 연 화면의 고정 예시)"; st.mp.preview = true; st.f = 0; buddySend("가고 싶은 곳", st.mp.share); } else { st.saved = true; say("저장했어요. (서버 없이 연 화면이라 실제로 저장되지는 않아요)"); } render(); return; }
   if (!p) { say(e ? e.say : "방송 정보를 찾는 중이에요."); render(); return; }
   try {
     if (!st.saved) { await zf("places", {method: "POST", body: {name: p.name, program_id: e.program_id}}); st.saved = true; }
     const list = await zf("places");
-    if (share) { st.mp.share = list.share_text; st.mp.preview = true; st.f = 0; } else say(`‘${p.name}’을 가고 싶은 곳 지도에 저장했어요.`);
+    if (share) { st.mp.share = list.share_text; st.mp.preview = true; st.f = 0; buddySend("가고 싶은 곳", st.mp.share); } else say(`‘${p.name}’을 가고 싶은 곳 지도에 저장했어요.`);
     api(`POST …/features/places {name: ${p.name}, program_id: ${e.program_id}} → GET …/features/places (저장 ${list.places.length}곳)${share ? " · share_text 미리 보기" : ""}`);
   } catch (err) { say(`저장하지 못했어요: ${err.message}`); }
   render();
@@ -684,7 +709,7 @@ const FX = [
   {key: "memory", short: "최애·공연", name: "나의 최애 모음 · 공연 소식", load: () => fxMemory()},
   {key: "culture", short: "취미", name: "따라 해 보는 취미 가이드", zone: "culture", titles: ["주말 텃밭 교실", "클래식 산책", "손으로 만드는 하루"], load: t => fxHobby(t)},
   {key: "note", short: "문화 탐방", name: "문화 탐방 수첩 · 방송 속 유적·전시", titles: ["역사저널 그날", "동네 한 바퀴"], load: t => fxPlaces(t, "culture")},
-  {key: "animal", short: "동물 친구", name: "오늘 만나는 동물 친구들", load: () => fxAnimals()},
+  {key: "animal", short: "동물 앨범", name: "우리 집 동물 앨범 · 오늘 동물 방송", load: () => fxAnimals()},
   // 12/10 사용자: 응원·운동은 일단 숨김 → 기능 탭 줄에 안 보임. 그 ZONE 에서 열었을 때만(openFx("sports")) 그 탭 하나가 더 보임
   {key: "sports", short: "팬 캘린더", name: "응원 팀 팬 캘린더", hidden: true, load: () => fxFan()},
   {key: "exercise", short: "운동 기록", name: "운동 방송 · 이번 주 도장", hidden: true, load: () => fxExercise()},
@@ -732,7 +757,10 @@ async function fxRecipe(dish, pid, n, ctx) {
   if (r.steps.length > 3) v.acts.push(["다음 순서 ›", () => { v.page = (v.page + 1) % Math.ceil(r.steps.length / 3); render(); }]);
   others.forEach(d => v.acts.push([`${d.name} 보기`, () => fxRun(() => fxRecipe(d.name, pid, n, ctx))]));
   v.acts.push([`${next}인분으로 바꾸기`, () => fxRun(() => fxRecipe(dish, pid, next, ctx))]);
-  v.share = r.share_text; v.shareLabel = "LG 버디로 장보기 부탁";
+  v.share = r.share_text; v.shareLabel = "장보기 목록 내 폰으로 보내기"; v.shareTitle = `${r.dish} 장보기 목록`;
+  // 12/10 사용자: 스마트 가전이 있으면 레시피를 가전으로. 국내에서 TV → 가전 직접 전송은 확인되지 않음 → 길 = TV → 버디로 내 폰 → 폰의 LG ThinQ 앱 → 가전 (연동 자리)
+  v.lg = ["스마트 가전으로 요리하기", {kind: "thinq", send: {title: `${r.dish} 레시피`, label: "레시피 내 폰으로 보내기",
+    text: [`[레시피] ${r.dish} ${r.servings}인분`, "재료: " + r.ingredients.map(i => `${i.name} ${i.amount}`).join(", "), ...r.steps.map((x, i) => `${i + 1}. ${x}`)].join("\n")}}];
   v.note = `${ctx ? ctx.note + " → " : ""}POST …/features/recipe {dish: ${dish}${n ? ", servings: " + n : ""}} → 일반 요리법 + 장보기 문구`;
   return v;
 }
@@ -750,7 +778,8 @@ async function fxPlaces(t, theme) {
     say(c.saved ? `‘${c.p.name}’은 이미 담아 두셨어요.` : `‘${c.p.name}’을 ${theme === "culture" ? "탐방 수첩에" : "가고 싶은 곳에"} 담았어요.`);
     return fxPlaces(t, theme); }));
   v.acts.push([theme === "culture" ? "내 탐방 수첩 보기 ›" : "내가 담은 곳 모아 보기 ›", () => fxRun(() => fxSaved("", theme))]);
-  v.share = mine.share_text; v.shareLabel = "LG 버디로 가족에게 보내기";
+  if (theme !== "culture") v.acts.push(["나들이 계획 짜 주기 ›", () => fxRun(() => fxOuting())]);
+  v.share = mine.share_text; v.shareLabel = "담은 곳 내 폰으로 보내기"; v.shareTitle = "가고 싶은 곳";
   if (cards.length) v.lg = ["LG Travel+로 여행 영상 보기", {kind: "travel", place: cards[0].p, pic: cards[0].pic}];
   return v;
 }
@@ -763,8 +792,22 @@ async function fxSaved(head, theme) {
     note: `GET …/features/places (${r.places.length}곳)`};
   const last = list[list.length - 1];
   if (last) v.acts.push([`‘${last.name}’ 빼기`, () => fxRun(async () => { await zf(`places/${last.id}`, {method: "DELETE"}); return fxSaved(`‘${last.name}’을 뺐어요.`, theme); })]);
-  v.share = r.share_text; v.shareLabel = "LG 버디로 가족에게 보내기";
+  if (last && theme !== "culture") v.acts.unshift(["나들이 계획 짜 주기 ›", () => fxRun(() => fxOuting())]);
+  v.share = r.share_text; v.shareLabel = "담은 곳 내 폰으로 보내기"; v.shareTitle = "가고 싶은 곳";
   if (last) v.lg = ["LG Travel+로 여행 영상 보기", {kind: "travel", place: last, pic: picOf(last.image, fall)}];
+  return v;
+}
+// 나들이 계획 (12/10 사용자: 자식에게 부탁하던 일을 대신. 혼자·노부부도). 담아 둔 곳을 지역으로 묶어 가까운 순서로 하루 3곳.
+// 서버가 좌표 직선거리로만 순서를 정함 (AI 안 씀). 여는 시간·걸리는 시간은 자료가 없어 만들지 않음. 영상·가기 좋은 때·예약은 LG Travel+ 자리
+async function fxOuting(region) {
+  const r = await zf("outing" + (region ? `?region=${enc(region)}` : "")), stops = r.stops.map(p => ({p, pic: picOf(p.image, "place_seaside")}));
+  const v = {kind: "outing", r, stops, ex: stops.some(x => x.pic.ex), acts: [],
+    why: stops.length ? `담아 두신 곳으로 ${r.region ? r.region + " " : ""}나들이 계획을 짰어요. 가까운 곳부터 차례로 돌아요` : r.say,
+    note: `GET …/features/outing${region ? "?region=" + region : ""} → ${r.stops.length}곳 (순서 = 좌표 직선거리, 여는 시간·걸리는 시간은 안 만듦)`};
+  r.regions.filter(x => x !== r.region).slice(0, 2).forEach(x => v.acts.push([`‘${x}’ 나들이로 다시 짜기`, () => fxRun(() => fxOuting(x))]));
+  v.acts.push(["내가 담은 곳 모아 보기 ›", () => fxRun(() => fxSaved("", "travel"))]);
+  if (stops.length) { v.share = r.share_text; v.shareLabel = "나들이 계획 내 폰으로 보내기"; v.shareTitle = `${r.region ? r.region + " " : ""}나들이 계획`;
+    v.lg = ["LG Travel+로 여행 영상 보기", {kind: "travel", place: stops[0].p, pic: stops[0].pic}]; }
   return v;
 }
 const CULTURE = ["유적", "전시", "공연장", "박물관", "미술관"];
@@ -776,7 +819,7 @@ async function fxMemory() {
   // 고를 이름 = 편성표 출연자 칸에 실제로 적힌 이름만 (favorites.people). 12/10: 지어낸 가수 '별의 노래' 보기를 뺌
   if (!pref.artists.length) (fav.people || []).slice(0, 3).forEach(name => v.acts.push([`‘${name}’ 좋아해요`, () => fxRun(async () => { await zf("prefs", {method: "PUT", body: {...pref, artists: [name]}}); return fxMemory(); })]));
   else v.acts.push(["다른 분 고르기", () => fxRun(async () => { await zf("prefs", {method: "PUT", body: {...pref, artists: []}}); return fxMemory(); })]);
-  if (con.share_text) { v.share = con.share_text; v.shareLabel = "LG 버디로 가족에게 예매 부탁"; }
+  if (con.share_text) { v.share = con.share_text; v.shareLabel = "공연 일정 내 폰으로 보내기"; v.shareTitle = "공연 일정"; }   // 12/10 사용자: 공연 일정만, 예매는 추후 연동
   return v;
 }
 async function fxHobby(t) {
@@ -784,6 +827,7 @@ async function fxHobby(t) {
   const v = {kind: "hobby", r, pic: p, ex: p.ex, page: 0, acts: [],
     why: `${watching(t) ? "지금 보신" : "즐겨 보시는 배움 방송"} ‘${t}’, 오늘 10분만 따라 해 보세요`, note: `POST …/features/hobby {topic: ${t}}`};
   if (r.steps.length > 3) v.acts.push(["다음 순서 ›", () => { v.page = (v.page + 1) % Math.ceil(r.steps.length / 3); render(); }]);
+  v.lg = ["LG 이지 TV로 더 해 보기", {kind: "easy"}];   // 12/10 사용자: 배움 = 이지 TV 키오스크 연습·두뇌건강 게임으로 이어지는 자리
   return v;
 }
 // 동물·사랑 (12/10): 오늘 편성표에서 그 주제 방송만. 카드 = 그림 + 이름 + 방송 시각·채널(·출연자 칸). 확인 = 지금 하는 방송이면 틀고, 아니면 시각을 말해 줌
@@ -797,12 +841,13 @@ function fxWatch(a, key) {
   const n = engLearn({id: a.program_id, title: a.title, channel_id: a.channel, channel_number: a.number, themes: [key], genres: [], start: a.start, end: a.end});
   play(n, false); api(`ZONE 기능 → ${a.number ? a.number + "번 " : ""}${a.channel} ‘${a.title}’ 틀기 (편성표의 지금 방송)`);
 }
+// 동물 (12/10 사용자: 추억 앨범 느낌) = 가족이 보낸 우리 집 동물 사진 앨범 + 아래에 오늘 동물 방송 (편성표 제목·시각·채널만)
 async function fxAnimals() {
-  const r = await zf("animals" + fxAt()), cards = r.groups.slice(0, 3).map(g => ({g, air: g.airings, head: g.animal, count: g.count, pic: picOf(g.image, "animal")}));
-  const v = {kind: "airs", key: "animal", r, cards, ex: cards.some(c => c.pic.ex), acts: [],
-    why: cards.length ? "오늘 편성표의 동물 방송을 제목에 적힌 동물별로 모았어요. 확인을 누르면 그 방송으로 가요" : r.say,
-    note: `GET …/features/animals${decodeURIComponent(fxAt())} → ${r.groups.length}묶음 (편성표 제목·시각·채널만, 방송 내용은 안 지어냄)`};
-  v.pick = cards.map(c => () => fxWatch(c.air[0], "animal"));
+  const r = await zf("animals" + fxAt()), airs = r.groups.flatMap(g => g.airings.slice(0, 1).map(a => ({a, g}))).sort((x, y) => new Date(x.a.start) - new Date(y.a.start)).slice(0, 3);
+  const v = {kind: "album", key: "animal", r, photos: ALBUM.slice(0, 3), total: ALBUM.length, acts: [],
+    why: ALBUM.length ? `가족이 보내 준 사진 ${ALBUM.length}장이에요. 새 사진이 오면 여기에 바로 담겨요` : "가족이 LG 버디로 사진을 보내면 여기에 모여요",
+    note: `우리 집 동물 앨범 ${ALBUM.length}장 (중계 buddy.photo, LG 버디 가족 사진 연동 자리) · GET …/features/animals${decodeURIComponent(fxAt())} → ${r.groups.length}묶음 (편성표 제목·시각·채널만)`};
+  airs.forEach(({a}) => v.acts.push([`${onAir(a) ? "지금" : ampm(a.start)} ‘${String(a.title).replace(/^(\[[^\]]*\]\s*)+/, "").slice(0, 9)}’ 보기`, () => fxWatch(a, "animal")]));
   return v;
 }
 async function fxFan() {
@@ -877,6 +922,22 @@ function fxBody(v) {
         (c.count > 2 ? TX(x + 24, Y + 394, w - 48, 28, `그 밖에 ${c.count - 2}편 더`, "d", 1) : "") +
         `<div class="el tag${onAir(a0) ? " on" : ""}" style="left:${x + 18}px;top:${Y + 176}px">${onAir(a0) ? "지금 방송 중 · 확인 = 보기" : ampm(a0.start) + " 방송"}</div>` + F("c" + i, x, Y, w, 472); });
     return h; }
+  if (v.kind === "outing") { let h = "";
+    if (!v.stops.length) return BOX(72, Y, 1776, 472) + TX(112, Y + 40, 1696, 34, v.r.say, "b", 3);
+    v.stops.forEach((c, i) => { const x = 72 + i * 400, w = 380, p = c.p;
+      h += BOX(x, Y, w, 472) + PH(x, Y, w, 220, c.pic, false) + `<div class="el num" style="left:${x + 18}px;top:${Y + 18}px">${p.order}</div>` + TX(x + 22, Y + 236, w - 44, 34, p.name, "b", 2) +
+        TX(x + 22, Y + 330, w - 44, 28, p.program_title ? `‘${p.program_title}’에 나온 곳` : [p.region, p.kind].filter(Boolean).join(" · "), "d", 1) +
+        TX(x + 22, Y + 376, w - 44, 28, p.from_prev_km != null ? `앞 곳에서 직선거리 약 ${p.from_prev_km}km` : i ? "" : "여기서 시작해요", "m", 1); });
+    const X = 72 + Math.max(2, v.stops.length) * 400, W = 1848 - X;
+    return h + BOX(X, Y, W, 472, "dash") + T(X + 28, Y + 24, 32, "가기 전에", "b") + TX(X + 28, Y + 80, W - 56, 28, v.r.tips.map(t => "· " + t).join("\n"), "pre", 9, 1.45) +
+      (v.r.later.length ? TX(X + 28, Y + 400, W - 56, 28, "다음에 갈 곳 · " + v.r.later.join(", "), "d", 2) : ""); }
+  if (v.kind === "album") { let h = "";
+    if (!v.photos.length) return BOX(72, Y, 1776, 472, "dash") + TX(112, Y + 60, 1696, 38, "아직 받은 사진이 없어요", "b", 1) +
+      TX(112, Y + 130, 1696, 30, "가족이 LG 버디로 우리 집 강아지·고양이 사진을 보내면 여기에 앨범처럼 모여요.\n폰 리모컨에서 ‘사진 보내기’를 눌러 한 장 보내 보세요.", "pre", 4, 1.6);
+    v.photos.forEach((a, i) => { const x = 72 + i * 602, w = 572, d = new Date(a.at);
+      h += BOX(x, Y, w, 472, "paper") + PH(x + 20, Y + 20, w - 40, 340, {src: a.src}, false, 12) + TX(x + 24, Y + 374, w - 48, 30, a.note || "우리 집 식구", "b ink", 1) +
+        TX(x + 24, Y + 420, w - 48, 28, `${a.from}이 보낸 사진 · ${d.getMonth() + 1}월 ${d.getDate()}일`, "ink2", 1); });
+    return h + (v.total > 3 ? TX(72, Y + 480, 1776, 28, `그 밖에 ${v.total - 3}장 더`, "d", 1) : ""); }
   if (v.kind === "memory") return fxMemoryBody(v, Y);
   if (v.kind === "fan") return fxFanBody(v, Y);
   if (v.kind === "exercise") return fxExerciseBody(v, Y);
@@ -903,7 +964,8 @@ function fxMemoryBody(v, Y) {
     `<div class="el notch" style="left:${X + 218}px;top:${Y - 22}px"></div><div class="el notch" style="left:${X + 218}px;top:${Y + 450}px"></div>` +
     TX(X + 270, Y + 30, W - 300, 34, c.title, "b ink", 2) + TX(X + 270, Y + 130, W - 300, 28, `${c.venue} (${c.area})`, "ink", 1) +
     TX(X + 270, Y + 176, W - 300, 28, c.times || `${c.start} ~ ${c.end}`, "ink", 2) + TX(X + 270, Y + 258, W - 300, 28, c.price, "ink2", 1) +
-    TX(X + 270, Y + 304, W - 300, 28, c.sellers.length ? "예매 · " + c.sellers.map(x => x.name).join(", ") : "예매처 정보 없음", "ink2", 1) +
+    TX(X + 270, Y + 304, W - 300, 28, c.sellers.length ? "예매처 · " + c.sellers.map(x => x.name).join(", ") : "예매처 정보 없음", "ink2", 1) +
+    TX(X + 270, Y + 350, W - 300, 28, "예매 대신 해 드리기는 추후 연동 자리예요", "ink2", 1) +
     (v.con.concerts.length > 1 ? TX(X + 270, Y + 400, W - 300, 28, `다른 공연 ${v.con.concerts.length - 1}건 더`, "ink2", 1) : "");
   return h;
 }
@@ -939,20 +1001,30 @@ function fxExerciseBody(v, Y) {
       T(1110, y + 20, 40, fxNow() && new Date(s.start) <= fxNow() ? "지금 하는 중" : `${s.when === "morning" ? "아침" : s.when === "evening" ? "저녁" : new Date(s.start).getHours() < 12 ? "오전" : "오후"} ${ampm(s.start).replace(/^오. /, "")}`, "b") + TX(1110, y + 72, 710, 30, s.title, "", 1); });
   return h;
 }
-// LG 연동 미리 보기 (실제 연동 전): 버디 = 가족 카카오톡 문구 · Travel+ = 여행 영상 · My Page = 응원 팀 위젯
+// LG 연동 자리 (실제 연동 전): 버디 = 내 폰으로 보내기(시연은 폰 리모컨에 실제 도착) · ThinQ = 가전으로 레시피 · Travel+ = 여행 영상 · 이지 TV = 키오스크 연습·두뇌 게임 · My Page = 응원 팀 위젯
+function fxShare(v) { buddySend(v.shareTitle || "TV에서 보낸 글", v.share); st.fx.preview = "buddy"; st.f = 0; }
+const fxSend = v => st.fx.preview === "buddy" ? {title: v.shareTitle || "TV에서 보낸 글", text: v.share, label: "다시 보내기"} : (v.lg && v.lg[1].send) || null;
 function fxSheet(kind, v) {
   let h = `<div class="shade" style="background:#000c"></div>` + BOX(360, 120, 1200, 820, "", ";background:#20232a");
-  if (kind === "buddy") h += T(410, 160, 38, "LG 버디로 가족 카카오톡에 보내기", "b") + TX(410, 220, 1100, 28, "가족이 받는 내용 미리 보기 · 시연에서는 실제로 보내지 않아요 (LG 버디 연동 자리)", "d", 2) +
-    `<div class="el t" style="left:410px;top:310px;width:1100px;max-height:500px;overflow:hidden;font-size:30px;line-height:1.5;white-space:pre-line;background:#fae100;color:#191919;text-shadow:none;border-radius:18px;padding:24px 30px">${esc(v.share || "보낼 내용이 아직 없어요.")}</div>`;
-  if (kind === "travel") { const a = v.lg[1]; h += T(410, 160, 38, "LG Travel+ 로 이어서 보기", "b") + TX(410, 220, 1100, 28, "LG 스마트 TV 무료 여행 앱 · 시연에서는 여기까지 보여 드려요 (연동 자리)", "d", 2) +
-    PH(410, 300, 520, 330, a.pic, false) + TX(970, 300, 540, 40, a.place.name, "b", 2) + TX(970, 410, 540, 30, `${a.place.region || ""} 여행 영상과 가기 좋은 때를 큰 화면으로 보여 드려요. 마음에 들면 앱에 담아 두고, 특가는 휴대폰으로 이어서 볼 수 있어요.`, "", 5, 1.45); }
+  const step = (y, n, t) => `<div class="el num" style="left:410px;top:${y}px">${n}</div>` + TX(476, y + 6, 1030, 30, t, "", 2, 1.4);
+  if (kind === "buddy") h += T(410, 160, 38, "LG 버디로 내 폰에 보내기", "b") + TX(410, 220, 1100, 28, buddyLine(v.shareTitle || "TV에서 보낸 글") || "내 폰에서 받는 내용이에요", "m", 1) + buddyBox(410, 280, 1100, 520, v.share);
+  if (kind === "thinq") h += T(410, 160, 38, "스마트 가전으로 요리하기", "b") + TX(410, 220, 1100, 28, "LG ThinQ 연동 자리 · 지금은 레시피가 내 폰에 도착하는 데까지 돼요", "d", 1) +
+    step(310, 1, "TV가 이 레시피를 LG 버디로 내 폰에 보내요.") + step(410, 2, "폰의 LG ThinQ 앱에서 레시피를 열어요.") +
+    step(510, 3, "광파오븐 같은 스마트 가전이 있으면 조리 시간과 온도를 가전으로 넘겨요. 없으면 장보기 목록까지만 쓰면 돼요.") +
+    TX(410, 640, 1100, 28, buddyLine(v.lg[1].send.title), "m", 1);
+  if (kind === "easy") h += T(410, 160, 38, "LG 이지 TV로 더 해 보기", "b") + TX(410, 220, 1100, 28, "LG 이지 TV에 있는 기능으로 이어 가는 자리예요 (연동 자리)", "d", 1) +
+    BOX(410, 300, 530, 380) + TX(440, 330, 470, 36, "키오스크 연습", "b", 1) + TX(440, 400, 470, 30, "무인 주문기 누르는 법을 TV에서 미리 눌러 보며 연습해요.", "", 4, 1.45) +
+    BOX(980, 300, 530, 380) + TX(1010, 330, 470, 36, "두뇌건강 게임", "b", 1) + TX(1010, 400, 470, 30, "머리를 쓰는 놀이로 하루 한 판 가볍게 해 봐요.", "", 4, 1.45);
+  if (kind === "travel") { const a = v.lg[1]; h += T(410, 160, 38, "LG Travel+ 로 이어서 보기", "b") + TX(410, 220, 1100, 28, "LG 스마트 TV 여행 앱 · 연동 자리", "d", 2) +
+    PH(410, 300, 520, 330, a.pic, false) + TX(970, 300, 540, 40, a.place.name, "b", 2) + TX(970, 410, 540, 30, `나들이 계획은 테레비:ZONE이 짜 드리고, ${a.place.region ? a.place.region + " " : ""}여행 영상과 가기 좋은 때는 LG Travel+에서 큰 화면으로 봐요. 여행 상품은 화면의 QR을 폰으로 찍어 이어서 볼 수 있어요.`, "", 6, 1.45); }
   if (kind === "mypage") { const g = v.lg[1].game; h += T(410, 160, 38, "홈 화면 My Page 응원 팀 위젯에 담기", "b") + TX(410, 220, 1100, 28, "TV를 켜면 홈에서 다음 경기가 바로 보여요 · 시연에서는 미리 보기만 (webOS 연동 자리)", "d", 2) +
     BOX(560, 330, 800, 300, "", ";background:#f4f5f7") + `<div class="el emb" style="left:600px;top:390px;width:160px;height:160px;font-size:44px">${esc((g.team || "경기").slice(0, 3))}</div>` +
     TX(800, 380, 520, 28, "다음 경기", "ink2", 1) + TX(800, 424, 520, 36, g.title, "b ink", 2) + TX(800, 520, 520, 32, `${md(g.start)} ${hm(g.start)}`, "m ink", 1); }
-  return h + B("pclose", 1310, 840, 200, 72, "닫기", true);
+  const send = fxSend(v);
+  return h + (send ? B("psend", 870, 840, 420, 72, esc(send.label)) : "") + B("pclose", 1310, 840, 200, 72, "닫기", true);
 }
 function fxGrid() {
-  const f = st.fx, v = f.view || {}; if (f.preview) return [["pclose"]];
+  const f = st.fx, v = f.view || {}; if (f.preview) return [[...(fxSend(v) ? ["psend"] : []), "pclose"]];
   return [f.solo ? [] : fxTabs().map(i => "t" + i), (v.cards || []).map((_, i) => "c" + i), (v.acts || []).map((_, i) => "a" + i), [...(v.lg ? ["lg"] : []), ...(v.share ? ["share"] : []), "close"]].filter(r => r.length);
 }
 function fxRender() {
@@ -964,7 +1036,7 @@ function fxRender() {
   if (v.why) h += `<div class="el why" style="left:72px;top:266px;width:1776px">${esc(v.why)}</div>`;
   h += fxBody(v);
   (v.acts || []).forEach(([label], i) => { h += B("a" + i, 72 + i * 438, 836, 420, 72, esc(label)); });
-  const row = [...(v.lg ? [["lg", v.lg[0]]] : []), ...(v.share ? [["share", v.shareLabel || "가족에게 보내기"]] : []), ["close", "닫기"]];
+  const row = [...(v.lg ? [["lg", v.lg[0]]] : []), ...(v.share ? [["share", v.shareLabel || "내 폰으로 보내기"]] : []), ["close", "닫기"]];
   let x = 1848; row.slice().reverse().forEach(([id, label]) => { const w = id === "close" ? 220 : 520; x -= w; h += B(id, x, 944, w, 76, esc(label), id !== "close"); x -= 20; });
   if (f.preview) h += fxSheet(f.preview, v);
   return h;
@@ -973,8 +1045,9 @@ function fxAct(id) {
   const f = st.fx, v = f.view || {}; if (!id) { render(); return; }
   if (id === "pclose") { const back = f.preview === "buddy" ? "share" : "lg"; f.preview = false; st.f = Math.max(0, GRID().flat().indexOf(back)); }
   else if (id === "close") { st.s = st.hist.pop() || "s06"; st.f = 0; }
-  else if (id === "share") { if (v.share) { f.preview = "buddy"; st.f = 0; } else say("보낼 내용이 아직 없어요."); }
-  else if (id === "lg") { if (v.lg) { f.preview = v.lg[1].kind; st.f = 0; } }
+  else if (id === "psend") { const x = fxSend(v); if (x) buddySend(x.title, x.text); }
+  else if (id === "share") { if (v.share) { fxShare(v); st.f = GRID().flat().indexOf("pclose"); } else say("보낼 내용이 아직 없어요."); }
+  else if (id === "lg") { if (v.lg) { f.preview = v.lg[1].kind; st.f = GRID().flat().indexOf("pclose"); } }
   else if (id[0] === "t") { f.tab = +id.slice(1); f.ti = 0; st.f = Math.max(0, fxTabs().indexOf(f.tab)); fxLoad(); return; }
   else if (id[0] === "c") { const fn = (v.pick || [])[+id.slice(1)]; if (fn) { fn(); return; } }
   else if (id[0] === "a") { const a = (v.acts || [])[+id.slice(1)]; if (a) { a[1](); return; } }
@@ -1045,7 +1118,7 @@ function render() {
         `<div class="panel" style="left:1050px;top:340px;width:520px;height:80px;background:#33373f"></div>` + `<div class="el" style="left:1086px;top:362px"><svg width="26" height="30" viewBox="0 0 26 30" style="vertical-align:-4px"><rect x="8" y="1" width="10" height="18" rx="5" fill="#f4f5f7"/><path d="M3 14a10 10 0 0 0 20 0" stroke="#f4f5f7" stroke-width="2.5" fill="none"/><line x1="13" y1="24" x2="13" y2="29" stroke="#f4f5f7" stroke-width="2.5"/></svg></div>` + T(1136, 360, 29, (st.mp && st.mp.q) || (mpDish() ? "이 음식은 뭐예요?" : mpPlace() ? "저 마을은 어디예요?" : "지금 보는 건 뭐예요?"), "m") +
         mpAnswer() +
         (MP_BARE() ? B("close", 1050, 740, 150, 76, "닫기") :   // 곳·음식이 없으면 저장·보내기 버튼 없이 닫기만
-        (mpDish() ? B("save", 1050, 740, 230, 76, "레시피 정리") : B("save", 1050, 740, 230, 76, st.saved ? "저장했어요" : "저장하기", false, !!(st.mp && st.mp.ep && !mpPlace()))) + B("kakao", 1300, 740, 340, 76, "카카오톡으로 보내기") + B("close", 1660, 740, 150, 76, "닫기")) +
+        (mpDish() ? B("save", 1050, 740, 230, 76, "레시피 정리") : B("save", 1050, 740, 230, 76, st.saved ? "저장했어요" : "저장하기", false, !!(st.mp && st.mp.ep && !mpPlace()))) + B("kakao", 1300, 740, 340, 76, "내 폰으로 보내기") + B("close", 1660, 740, 150, 76, "닫기")) +
         `<div class="el t d f${foc() === "adv" ? " on" : ""}" data-id="adv" style="left:1050px;top:846px;font-size:28px;padding:4px 10px;border-radius:10px;cursor:pointer">${progZone() >= 0 ? esc(ZONES[progZone()].name) + " 들어가기 ›" : mpDish() ? "레시피·장보기 더 보기 ›" : "가고 싶은 곳 지도 보기 ›"}</div>` +
         T(72, 990, 24, "기본 정보 질문과 간단한 저장은 무료로 이용합니다.", "d");
       FOC.push("adv");
@@ -1339,7 +1412,7 @@ const keyBase = key;
 key = function (k) { const r = keyBase(k); infoArm(); return r; };   // 키를 누를 때마다 정보 띠 숨김 시간을 다시 잼
 function api(t) { $("api").textContent = t; }
 // 음성 예시 (흐름 문서 05절)
-// 12/10 음성 "담아 줘"·"가족한테 보내 줘" (서버 save·share): 리모컨과 같은 버튼을 누름.
+// 12/10 음성 "담아 줘"·"내 폰으로 보내 줘"("가족한테 보내 줘"도 같은 뜻으로 받음. 서버 save·share): 리모컨과 같은 버튼을 누름.
 // 기능 화면 = 고른 카드(없으면 첫 카드) 담기 · LG 버디 미리 보기 / My Point = 저장 · 카카오톡 / 방송 중 = My Point 를 열고 같은 버튼
 function voiceKeep(share) {
   if (SETUP()) return;
@@ -1383,7 +1456,7 @@ const VOICE = [
   // 12/10 음성 5묶음의 새 뜻 (서버 voice: zone_side · save · share · help). 짧은 "더 보여줘"는 하루표를 바꾸지 않고 사이드바만
   ["이거 더 보여줘", () => { if (SETUP()) return; if (st.s === "s03") { say(""); return moreOfThis("voice"); } say("방송을 보다가 말씀하시면 그 방송의 ZONE을 옆에 띄워 드려요."); render(); }],
   ["담아 줘", () => voiceKeep(false)],
-  ["가족한테 보내 줘", () => voiceKeep(true)],
+  ["내 폰으로 보내 줘", () => voiceKeep(true)],
   ["뭐라고 말하면 돼?", () => { say("이렇게 말씀해 보세요. “요리 틀어줘”, “저게 뭐야?”, “소리 키워줘”."); render(); }],
   ["지금 뭐 해?", () => { if (SETUP()) return; say(`지금은 ‘${st.prog}’ 방송이에요.`); render(); }],
   ["가고 싶은 곳 보여줘", () => { if (SETUP()) return; openFx("travel", [st.prog], () => fxRun(() => fxSaved(""))); }],
@@ -1813,7 +1886,8 @@ async function voiceText(text, alts = []) {
     const v = VOICE.find(([t]) => squash(t) === squash(text));
     r = {heard: text, status: v ? "do" : "guide", actions: [], say: v ? "" : "이 화면은 서버 없이 열려서 목록에 있는 문장만 알아들어요.", match: v ? v[0] : null};
   } else {
-    const ask = t => jfetch(`/api/zones/${enc(ZAPI)}/voice`, {method: "POST", body: {text: t, pending: voicePending, screen: st.s, program: st.prog || null, zone_ref: st.fromZone ? "theme:" + curTheme() : null, candidates: VOICE.map(([t]) => t)}});
+    const ask = t => jfetch(`/api/zones/${enc(ZAPI)}/voice`, {method: "POST", body: {text: t, pending: voicePending, screen: st.s, program: st.prog || null, zone_ref: st.fromZone ? "theme:" + curTheme() : null, candidates: VOICE.map(([t]) => t),
+      ...(/^\d{2}:\d{2}$/.test(new URLSearchParams(location.search).get("clock") || "") ? {clock: new URLSearchParams(location.search).get("clock")} : {})}});
     try {
       r = await ask(text);
       if (["guide", "retry"].includes(r.status)) for (const alt of alts.filter(a => a && a !== text).slice(0, 2)) {   // 받아쓰기 다른 후보 ('존'→'좀')
@@ -1864,6 +1938,7 @@ const relayShow = () => { relayBadge.innerHTML = "리모컨 중계: " + RELAYS.m
 relayShow();
 const relayMsg = (type, data) => JSON.stringify({v: 1, type, ts: new Date().toISOString(), id: Date.now().toString(16) + Math.random().toString(16).slice(2), data});
 voiceReply = d => RELAYS.forEach(r => { if (r.ws && r.ws.readyState === 1) r.ws.send(relayMsg("voice.reply", d)); });
+buddyPost = (type, d) => RELAYS.filter(r => r.phones !== undefined && r.ws && r.ws.readyState === 1).reduce((n, r) => { r.ws.send(relayMsg(type, d)); return n + (r.phones || 0); }, 0);   // 방이 있는 우리 중계로만
 function relayConnect(r) {
   let ws;
   try { ws = r.ws = new WebSocket(r.url); } catch { setTimeout(() => relayConnect(r), 2000); return; }
@@ -1871,7 +1946,10 @@ function relayConnect(r) {
   ws.onmessage = e => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
     if (!m || typeof m !== "object") return;
-    if (m.type === "relay.peers") { r.phones = m.data && m.data.remote; relayShow(); return; }
+    if (m.type === "relay.peers") { r.phones = m.data && m.data.remote; relayShow(); buddyRetry(r.phones); return; }
+    if (m.type === "buddy.ack") { buddyGot(m.data && m.data.id); return; }      // 폰이 TV 가 보낸 글을 받았다고 알림
+    if (m.type === "buddy.photo") { albumAdd(m.data); return; }                // 폰이 보낸 사진 → 우리 집 동물 앨범
+    if (m.type === "buddy.note") return;                                         // 같은 방의 다른 TV 가 보낸 글
     if (m.type === "ui.ready" || m.type === "voice.reply") return;   // 같은 방의 폰·다른 TV 가 보낸 것 (TV 가 할 일 없음)
     const b = m.type === "remote.press" && m.data && m.data.button;
     if (typeof b === "string") TVRemote.press(RELAY_NAME[b] || b);

@@ -448,3 +448,99 @@ def test_saying_a_taste_brings_that_zone_to_the_front():
     assert said("우리 영감은 야구 싫어해")[1] != "zone_like"
     p = asyncio.run(voice.understand("나 로맨스 재밌어해", zones))
     assert "내가 중매 서고 싶네 ZONE" in p.say and "홈 앞줄" in p.say
+
+
+# ── 일반 질문 대답 (12/10 사용자: 셋톱처럼 웬만한 건 대답. 버튼 누르고 말하기, 날씨는 안 함) ──
+
+
+class _Chat:
+    """가짜 Haiku: 정해 둔 답을 돌려주고 몇 번 불렸는지 셈."""
+
+    def __init__(self, reply="에베레스트산이 가장 높아요. 높이는 팔천팔백 미터쯤이에요.", wait=0.0):
+        self.reply_text, self.wait, self.calls = reply, wait, 0
+
+    async def reply(self, system, messages):
+        self.calls += 1
+        await asyncio.sleep(self.wait)
+        assert "존댓말" in system and "UNSURE" in system
+        return self.reply_text
+
+
+def test_general_questions_answer_without_ai_where_they_can():
+    from datetime import datetime
+
+    from app.zone import smalltalk
+
+    zones = [voice.ZoneName(f"theme:{t.key}", t.name, (t.key,)) for t in themes.THEMES]
+    now = datetime(2026, 12, 10, 13, 5, tzinfo=smalltalk.KST)
+    llm = _Chat()
+
+    def ask(text, llm=llm):
+        return asyncio.run(smalltalk.answer(text, zones, llm=llm, now=now, timeout_s=0.2))
+
+    assert ask("지금 몇 시야").say == "지금은 오후 1시 5분이에요."
+    assert ask("오늘 며칠이야").say == "오늘은 12월 10일 목요일이에요."
+    assert ask("오늘 무슨 요일이지").say == "오늘은 12월 10일 목요일이에요."
+    assert "테레비:ZONE" in ask("넌 누구야").say and "별말씀" in ask("고마워").say
+    for text in ("혈압에 좋은 음식 뭐야", "무릎이 아픈데 어떡하지", "이 약 같이 먹어도 돼"):
+        assert "의사나 약사" in ask(text).say, text
+    for text in ("요즘 주식 어때", "보험 해지해도 될까"):
+        assert "가족이나 은행" in ask(text).say, text
+    assert "119" in ask("영감이 쓰러졌어").say
+    news = ask("오늘 뉴스 뭐 있어")  # 지어내지 않고 뉴스 ZONE 을 틀지 되물음
+    assert (news.status, news.actions[0].intent, news.actions[0].zone.ref) == (
+        "confirm",
+        "zone_on",
+        "theme:news",
+    )
+    assert llm.calls == 0  # 여기까지 AI 를 한 번도 안 부름
+
+    got = ask("세상에서 제일 높은 산이 뭐야")
+    assert (got.status, got.via, llm.calls) == ("answer", "llm", 1) and got.say.startswith("에베레스트산")
+    # 방송 시각을 묻는 말은 지금 시각으로 답하지 않음
+    assert (
+        smalltalk.quick("가요무대 몇 시에 해", now) is None
+        and smalltalk.quick("그거 며칠 동안 해", now) is None
+    )
+
+
+def test_general_answers_fall_back_when_ai_is_missing_slow_or_odd():
+    from app.zone import smalltalk
+
+    zones = [voice.ZoneName(f"theme:{t.key}", t.name, (t.key,)) for t in themes.THEMES]
+
+    def ask(text, llm):
+        return asyncio.run(smalltalk.answer(text, zones, llm=llm, timeout_s=0.05))
+
+    q = "세상에서 제일 높은 산이 뭐야"
+    assert ask(q, None) is None  # 키 없음(가짜 AI) → 원래 안내 문장
+    assert ask(q, _Chat(wait=0.5)) is None  # 늦음
+    assert ask(q, _Chat("UNSURE")) is None  # 뜻을 모르겠다는 답
+    assert ask(q, _Chat("에베레스트야. 제일 높아.")) is None  # 반말 → 읽지 않음
+    assert ask(q, _Chat("Mount Everest is the highest.")) is None
+    cmd = _Chat()
+    assert ask("그 뭐냐 그거 좀 틀어봐라", cmd) is None and cmd.calls == 0  # 시키는 말 같으면 AI 에 안 물음
+    long = ask(q, _Chat("**에베레스트산**이 가장 높아요. " + "높이는 아주 높아요. " * 20))
+    assert (
+        long.say == "에베레스트산이 가장 높아요. 높이는 아주 높아요." and len(long.say) <= smalltalk.MAX_CHARS
+    )
+
+
+def test_voice_api_keeps_commands_and_answers_general_questions(client):
+    post = lambda body: client.post("/api/zones/demo1/voice", json=body).json()
+    r = post({"text": "지금 몇 시야", "clock": "13:30"})
+    assert (r["status"], r["actions"], r["say"], r["examples"]) == (
+        "answer",
+        [],
+        "지금은 오후 1시 30분이에요.",
+        [],
+    )
+    assert post({"text": "요리 틀어줘"})["actions"][0]["intent"] == "zone_on"  # 명령은 그대로
+    assert post({"text": "오늘 날씨 어때"})["say"] == "날씨는 아직 알려 드리지 못해요."  # 날씨는 안 함
+    # test 프로필 = 가짜 AI → 상식 질문은 원래 안내 문장
+    r = post({"text": "세상에서 제일 높은 산이 뭐야"})
+    assert r["status"] == "guide" and r["examples"]
+    r = post({"text": "오늘 뉴스 뭐 있어"})
+    assert r["status"] == "confirm" and r["actions"][0]["zone_ref"] == "theme:news"
+    r = post({"text": "응", "pending": r["actions"][0]})
+    assert r["status"] == "do" and r["actions"][0]["intent"] == "zone_on"

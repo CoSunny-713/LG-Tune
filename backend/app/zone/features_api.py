@@ -5,7 +5,8 @@ GET·PUT  …/features/prefs                       응원 팀·좋아하는 가�
 GET      …/features/where?program_id= | ?title=&theme=   여행 '여기 어디야' · 요리 '방송 음식' (회차 정보, 없으면 "방송 정보에 없어요")
 GET      …/features/ask?q=&program_id= | ?q=&title=&theme=   화면 속 질문 (누구·노래·동물·줄거리·언제·채널·음식·장소, ask.py)
 GET      …/features/culture-note?program_id=   배움 문화 탐방 노트 (방송 속 유적·전시)
-GET·POST …/features/places · DELETE …/features/places/{id}   가고 싶은 곳 지도 (+ 카카오톡 본문)
+GET·POST …/features/places · DELETE …/features/places/{id}   가고 싶은 곳 지도 (+ 내 폰으로 보내기 본문)
+GET      …/features/outing?region=              나들이 계획 (담아 둔 곳 → 지역으로 묶어 가까운 순서, 하루 3곳)
 POST     …/features/recipe                     인원수별 레시피 '일반 요리법' + 장보기 목록
 POST     …/features/hobby                      취미 가이드
 GET      …/features/favorites?date=&at=        추억 최애 모음 (기록 없으면 오늘 남은 추억 방송)
@@ -36,6 +37,7 @@ from .contracts import (
     FeatureWho,
     HobbyGuide,
     HobbyRequest,
+    OutingResponse,
     PlaceSaveRequest,
     PlacesResponse,
     RecipeRequest,
@@ -135,6 +137,12 @@ def culture_note(
 @router.get("/places", response_model=PlacesResponse)
 def places(senior_id: str, session: DB) -> PlacesResponse:
     return _run(f.places, session, senior_id)
+
+
+@router.get("/outing", response_model=OutingResponse)
+def outing(senior_id: str, session: DB, region: Annotated[str | None, Query()] = None) -> OutingResponse:
+    """나들이 계획: 담아 둔 곳을 한 지역으로 묶어 가까운 순서로 3곳까지 (AI 안 씀, 여는 시간은 만들지 않음)."""
+    return _run(f.outing, session, senior_id, region)
 
 
 @router.post("/places", response_model=SavedPlace, status_code=201)

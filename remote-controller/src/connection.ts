@@ -1,4 +1,6 @@
 // 중계 서버와 연결하고 리모컨 버튼을 remote.press 로, 말한 글자를 voice.text 로 보낸다. TV 의 대답은 voice.reply 로 받는다.
+// 12/10: TV 가 'LG 버디로 내 폰에 보내기'로 보낸 글(buddy.note)을 받아 보여 주고 받았다고 알린다(buddy.ack).
+//        폰에서 고른 사진은 buddy.photo 로 TV 의 '우리 집 동물 앨범'에 보낸다. (실제 LG 버디 연동 자리, 시연은 이 중계로)
 // 서버 주소 고르는 순서:
 //   ① 주소창 ?server=  (예: ?server=192.168.0.10:8787 → ws://192.168.0.10:8787/ws, 또는 전체 주소 ?server=wss://…/relay)
 //   ② 빌드 환경변수 VITE_RELAY_URL  (Vercel: wss://d3gg6c84ek76tu.cloudfront.net/relay, AWS 중계 서버.
@@ -52,8 +54,15 @@ function envelope(type: string, data: object): string {
 /** TV 가 돌려주는 음성 대답 (voice.reply). status: do 실행 · confirm 되물음 · guide 안내 · retry 다시 · cancel 취소 */
 export type VoiceReply = { heard: string; status: string; say: string }
 
+/** TV 가 보낸 글 (buddy.note): 장보기 목록·나들이 계획·공연 일정 등 */
+export type BuddyNote = { id: string; title: string; text: string; from?: string }
+
 /** 끊기면 2초 뒤 다시 붙는 연결. press(button) 으로 버튼을, voice(text) 로 말한 글자를 보낸다. */
-export function connect(onStatus: (s: Status) => void, onReply: (r: VoiceReply) => void = () => {}) {
+export function connect(
+  onStatus: (s: Status) => void,
+  onReply: (r: VoiceReply) => void = () => {},
+  onNote: (n: BuddyNote) => void = () => {},
+) {
   let ws: WebSocket | null = null
   let stopped = false
   let retry: ReturnType<typeof setTimeout> | undefined
@@ -81,6 +90,16 @@ export function connect(onStatus: (s: Status) => void, onReply: (r: VoiceReply) 
       try {
         const m = JSON.parse(e.data)
         if (m?.type === 'voice.reply' && m.data) onReply(m.data as VoiceReply)
+        if (m?.type === 'buddy.note' && m.data && typeof m.data.text === 'string') {
+          const n: BuddyNote = {
+            id: String(m.data.id ?? m.id ?? Date.now()),
+            title: String(m.data.title ?? 'TV에서 보낸 글').slice(0, 60),
+            text: m.data.text.slice(0, 3000),
+            from: m.data.from,
+          }
+          onNote(n)
+          ws?.send(envelope('buddy.ack', { id: n.id })) // TV 화면에 "내 폰에 도착했어요"
+        }
       } catch {
         // JSON 이 아니면 무시
       }
@@ -98,6 +117,12 @@ export function connect(onStatus: (s: Status) => void, onReply: (r: VoiceReply) 
     voice(text: string, alts: string[] = []): boolean {
       if (ws?.readyState !== WebSocket.OPEN) return false
       ws.send(envelope('voice.text', { text, alts }))
+      return true
+    },
+    /** 줄인 사진(data URL) → TV 의 '우리 집 동물 앨범' */
+    photo(src: string, note = ''): boolean {
+      if (ws?.readyState !== WebSocket.OPEN) return false
+      ws.send(envelope('buddy.photo', { src, note, from: '가족' }))
       return true
     },
     close() {
