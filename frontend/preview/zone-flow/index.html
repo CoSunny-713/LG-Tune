@@ -24,12 +24,13 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,"Ap
 .panel{position:absolute;border-radius:24px;background:var(--card)}
 .btn{position:absolute;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:16px;background:#282828;box-shadow:inset 0 0 0 1px #fff;color:#fff;font-size:18px;font-weight:600}
 .btn.pri{background:#fff;color:#2F2F2F;box-shadow:none}
-.btn.g{background:#352D2F;box-shadow:none}.btn.gs{background:#352D2F}@keyframes zfspin{to{transform:rotate(360deg)}}.btn.l{background:#C5D6F2;color:#253043;box-shadow:none;font-size:20px}
+.btn.g{background:#352D2F;box-shadow:none}.btn.gs{background:#352D2F}.btn.s13o{background:transparent;box-shadow:inset 0 0 0 2px #565A60;color:#FAFAFB;font-weight:400}.btn.pri.s13p{font-weight:700;color:#111215}@keyframes zfspin{to{transform:rotate(360deg)}}.btn.l{background:#C5D6F2;color:#253043;box-shadow:none;font-size:20px}
 .btn.off{opacity:.4}
 .mapnote{display:none;position:absolute;left:0;right:0;top:0;background:#20232aee;color:#f4f5f7;font-size:28px;padding:12px 20px}.nomap .mapnote{display:block}
 .f.on{outline:4px solid var(--focus);outline-offset:5px}.f.on.fz{outline:none}
 .pill{position:absolute;border-radius:999px;background:var(--acc);color:#fff;font-size:18px;font-weight:500;display:flex;align-items:center;justify-content:center}
 .chk{position:absolute;width:52px;height:52px;border-radius:50%;background:#f4f5f7;color:#111;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center}
+#tv:has(.zfpanel) .toast{right:auto;left:72px}
 .toast{position:absolute;right:72px;top:150px;max-width:760px;white-space:normal;background:#f4f5f7;color:#111;border-radius:16px;padding:20px 28px;font-size:28px;font-weight:600}
 .shade{position:absolute;inset:0}
 /* 시연용 대체 영상 (유튜브 퍼가기). TV 화면(#tv) 바로 아래 깔리고, 글자·띠는 #tv 가 그 위에 그림 */
@@ -1321,11 +1322,7 @@ function render() {
         `<div class="el" style="left:1041px;top:${(y + 132.5 - 28 * .95).toFixed(1)}px;font-size:28px;line-height:1.19;color:#fff;white-space:nowrap">${[genreOf(n), `약 ${progOf(n)[0]}분`].filter(Boolean).map(esc).join('<i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#D9D9D9;vertical-align:middle;margin:0 16px 0 17px"></i>')}</div>` +
         RI(1600, y + 28, 188, 132, 16, (PG[n] || {img: nz.img}).img); });
   } else if (s === "s11") {
-    h = head("My Point") + I(980, 155, 868, 776, "coast") +
-      T(118, 222, 42, "방송 속 장소로 여행 일정을 만들어볼까요?", "b") + T(118, 303, 28, "포지타노를 포함한 아말피 해안 여행을", "d") + T(118, 347, 28, "내 취향에 맞춰 일정표로 정리해 드려요.", "d") +
-      `<div class="panel" style="left:110px;top:480px;width:800px;height:150px"></div>` + T(148, 514, 30, "AI 여행 플래너", "b") + T(148, 566, 24, "방문지 · 이동 순서 · 준비물 정리", "d") +
-      B("make", 110, 726, 380, 80, "여행 일정 만들기", true) + B("skip", 520, 726, 220, 80, "다음에 할게요") +
-      foot("기본 장소 안내는 무료입니다. 개인 일정표 생성은 선택형 고급 기능이에요.");
+    h = skinS11();
   } else if (s === "s12") {
     // 피그마 07.1 MyPoint 이용권선택: 고른(포커스) 카드 = 흰 2px 테두리 + 흰 버튼, 나머지 = #2E2E2E + 검은 버튼
     const O = [["광고 보고 무료로 이용", ["광고를 시청하면 여행 일정,", "레시피 등 원하는 AI 맞춤 자료를", "한 번 무료로 만들 수 있어요."], "광고 시청 후 1회 무료 이용", "무료로 체험하기"],
@@ -1340,15 +1337,7 @@ function render() {
         FT(x + 65, 702, 32, "이용 조건", "#C7CBD3") + FT(x + 65, 760, 32, c, "#C7CBD3", 600) +
         `<div class="el" style="left:${x + 65}px;top:832px;width:${i ? 437 : 434}px;height:89px;border-radius:16px;background:${on ? "#fff" : "#141414"};box-shadow:${on ? "none" : "inset 0 0 0 1px #DBDBDB"};color:${on ? "#2A2A2A" : "#fff"};font-size:28px;font-weight:600;display:flex;align-items:center;justify-content:center">${d}</div>`; });
   } else if (s === "s13") {
-    const D = [["DAY 1", ["포지타노 골목 산책", "해변과 전망대 방문", "지역 음식 맛보기"]], ["DAY 2", ["아말피 구시가지", "해안 산책로", "귀가 일정 확인"]]];
-    h = head("AI 여행 플래너") + H1("여행 일정이 준비됐어요.", "방송 속 장소를 바탕으로 만든 예시 일정표입니다.") +
-      `<div class="panel" style="left:72px;top:280px;width:1120px;height:620px"></div>` + T(116, 312, 38, "아말피 해안 2일 여행", "b") + T(117, 372, 24, "내가 관심을 보인 장소를 중심으로 구성했어요.", "d") +
-      D.map(([d, xs], j) => { const x = 116 + j * 552; return `<div class="panel" style="left:${x}px;top:450px;width:520px;height:400px;background:#2b2f37"></div>` + T(x + 29, 478, 30, d, "b") +
-        xs.map((t, i) => `<div class="el" style="left:${x + 31}px;top:${563 + i * 69}px;width:12px;height:12px;border-radius:50%;background:var(--acc)"></div>` + T(x + 55, 552 + i * 69, 24, t)).join(""); }).join("") +
-      `<div class="panel" style="left:1260px;top:280px;width:588px;height:620px"></div>` + T(1302, 316, 35, "저장해서 이어보기", "b") +
-      T(1302, 389, 25, "TV에서 찾은 장소와", "d") + T(1302, 429, 25, "일정표를 모바일에서도", "d") + T(1302, 469, 25, "확인할 수 있어요.", "d") +
-      B("thinq", 1302, 624, 504, 76, st.saved13 ? "저장했어요" : "ThinQ에 저장", true) + B("tv", 1302, 712, 504, 76, "방송으로 돌아가기") +
-      T(1304, 856, 19, "※ ThinQ 직접 저장은 연동 권한 검증 후 제공", "d") + foot("MVP 시연에서는 자체 모바일 저장함으로 대체 가능합니다.");
+    h = skinS13(st.saved13 ? {side: {save: {id: "thinq", label: "저장했어요"}}} : null);
   }
   if (SIDE()) h += sideHtml();
   if (st.toast) h += `<div class="toast">${esc(st.toast)}</div>`;
@@ -2098,7 +2087,7 @@ const RING = on => on ? `<i style="position:absolute;inset:0;border-radius:inher
 const FBOX = (id, x, y, w, h, r, bg, inner = "", extra = "") => { if (id) FOC.push(id); const on = id && foc() === id;
   return `<div class="el${id ? " f fz" : ""}${on ? " on" : ""}"${id ? ` data-id="${id}"` : ""} style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${r}px;background:${bg};overflow:hidden${id ? ";cursor:pointer" : ""}${extra}">${inner}${RING(on)}</div>`; };
 const DRAWER_BG = () => `<div class="el" style="left:0;top:0;width:1920px;height:1080px;background:rgba(5,7,11,.75)"></div>` +
-  `<div class="el" style="left:1060px;top:0;width:860px;height:1080px;border-radius:56px 0 0 56px;background:linear-gradient(180deg,rgba(34,36,40,.194),rgba(19,21,24,.198)),rgba(168,168,168,.2);box-shadow:inset 0 0 0 2px #505258;-webkit-backdrop-filter:blur(40px);backdrop-filter:blur(40px)"></div>`;
+  `<div class="el zfpanel" style="left:1060px;top:0;width:860px;height:1080px;border-radius:56px 0 0 56px;background:linear-gradient(180deg,rgba(34,36,40,.194),rgba(19,21,24,.198)),rgba(168,168,168,.2);box-shadow:inset 0 0 0 2px #505258;-webkit-backdrop-filter:blur(40px);backdrop-filter:blur(40px)"></div>`;
 const BACKARROW = SVA(1146, 84, 18, 28, '<path d="M1161.89 86.1068C1162.57 86.7837 1162.57 87.8812 1161.89 88.5581L1152.45 97.9991L1161.89 107.44C1162.57 108.117 1162.57 109.215 1161.89 109.891C1161.22 110.568 1160.12 110.568 1159.44 109.891L1148.77 99.2248C1148.1 98.5479 1148.1 97.4504 1148.77 96.7735L1159.44 86.1068C1160.12 85.4299 1161.22 85.4299 1161.89 86.1068Z" fill="white"/>');
 const IC = {
   pencil: '<path d="M1339.33 228.229C1340 227.554 1341.1 227.554 1341.77 228.229C1342.45 228.904 1342.45 229.998 1341.77 230.673L1334.41 238.037C1334.31 238.136 1334.17 238.191 1334.03 238.191H1332.33C1332.04 238.191 1331.81 237.956 1331.81 237.666V235.965C1331.81 235.825 1331.86 235.692 1331.96 235.593L1339.33 228.229ZM1341.03 228.971C1340.76 228.706 1340.33 228.706 1340.07 228.971L1332.86 236.182V237.141H1333.82L1341.03 229.93C1341.29 229.665 1341.29 229.236 1341.03 228.971Z" fill-rule="evenodd" clip-rule="evenodd" fill="white"/>', trash: '<path d="M1403.83 232.182C1404.12 232.182 1404.36 232.417 1404.36 232.707V235.624C1404.36 235.914 1404.12 236.149 1403.83 236.149C1403.54 236.149 1403.31 235.914 1403.31 235.624V232.707C1403.31 232.417 1403.54 232.182 1403.83 232.182Z" fill="white"/><path d="M1406.17 232.182C1406.46 232.182 1406.69 232.417 1406.69 232.707V235.624C1406.69 235.914 1406.46 236.149 1406.17 236.149C1405.88 236.149 1405.64 235.914 1405.64 235.624V232.707C1405.64 232.417 1405.88 232.182 1406.17 232.182Z" fill="white"/><path d="M1409.67 229.412H1407.57C1407.57 229.12 1407.57 228.87 1407.55 228.663C1407.53 228.436 1407.49 228.215 1407.38 228.004C1407.22 227.685 1406.96 227.427 1406.64 227.264C1406.43 227.157 1406.21 227.116 1405.98 227.098C1405.77 227.08 1405.5 227.08 1405.2 227.08H1404.8C1404.49 227.08 1404.23 227.08 1404.02 227.098C1403.79 227.116 1403.57 227.157 1403.36 227.264C1403.04 227.427 1402.78 227.685 1402.62 228.004C1402.51 228.215 1402.47 228.436 1402.45 228.663C1402.43 228.87 1402.43 229.12 1402.43 229.412H1400.33C1400.04 229.412 1399.81 229.647 1399.81 229.937C1399.81 230.227 1400.04 230.462 1400.33 230.462H1400.68L1400.68 236.549C1400.68 236.859 1400.68 237.122 1400.7 237.338C1400.72 237.565 1400.76 237.786 1400.87 237.997C1401.03 238.315 1401.29 238.574 1401.61 238.736C1401.82 238.844 1402.04 238.884 1402.27 238.903C1402.48 238.921 1402.74 238.921 1403.05 238.92H1406.95C1407.25 238.921 1407.52 238.921 1407.73 238.903C1407.96 238.884 1408.18 238.844 1408.39 238.736C1408.71 238.574 1408.97 238.315 1409.13 237.997C1409.24 237.786 1409.28 237.565 1409.3 237.338C1409.32 237.122 1409.32 236.859 1409.32 236.549V230.462H1409.67C1409.96 230.462 1410.19 230.227 1410.19 229.937C1410.19 229.647 1409.96 229.412 1409.67 229.412ZM1406.52 229.412H1403.48V229.233C1403.48 228.758 1403.49 228.645 1403.51 228.568C1403.58 228.373 1403.73 228.22 1403.93 228.156C1404 228.131 1404.12 228.125 1404.59 228.125H1405.41C1405.88 228.125 1406 228.131 1406.07 228.156C1406.27 228.22 1406.42 228.373 1406.49 228.568C1406.51 228.645 1406.52 228.758 1406.52 229.233V229.412ZM1401.73 236.758V230.462H1408.27V236.758C1408.27 237.234 1408.26 237.347 1408.24 237.423C1408.17 237.619 1408.02 237.772 1407.82 237.835C1407.75 237.86 1407.63 237.867 1407.16 237.867H1402.84C1402.37 237.867 1402.25 237.86 1402.18 237.835C1401.98 237.772 1401.83 237.619 1401.76 237.423C1401.74 237.347 1401.73 237.234 1401.73 236.758Z" fill-rule="evenodd" clip-rule="evenodd" fill="white"/>', plusc: '<path d="M1704 516C1704 498.327 1689.67 484 1672 484C1654.33 484 1640 498.327 1640 516C1640 533.673 1654.33 548 1672 548C1689.67 548 1704 533.673 1704 516Z" fill="#2B2B2B" stroke-width="0.888889" stroke="#686E79"/>', plus: '<path d="M1672 501.778V516M1672 516V530.222M1672 516H1657.78M1672 516H1686.22" stroke-width="3.73333" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>', chev: '<path d="M1796 911.5L1808 923.5L1796 935.5" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke="#F7F7F7"/>',
@@ -2182,7 +2171,45 @@ function skinPremium(vm) {
   (vm.buttons || []).slice(0, 3).forEach((b, i, a) => { const w = Math.floor((700 - 20 * (a.length - 1)) / a.length); h += FB(b.id, 1140 + i * (w + 20), 952, w, 56, esc(b.label), b.pri ? "pri" : ""); });
   return h;
 }
-window.ZF_SKIN = {drawer: skinDrawer, make: skinMake, search: skinSearch, premium: skinPremium};
+// 피그마 11 고급 AI 기능 제안 · 13 AI 결과물 저장 (옛 판 '2' 좌표, 머리줄은 새 판 공통). flows.js 가 실제 값으로 vm 을 줌
+const S11_DEF = {head: "My Point", img: "coast", title: "방송 속 장소로 여행 일정을 만들어볼까요?", lines: ["포지타노를 포함한 아말피 해안 여행을", "내 취향에 맞춰 일정표로 정리해 드려요."],
+  card: {title: "AI 여행 플래너", sub: "방문지 · 이동 순서 · 준비물 정리"}, make: {id: "make", label: "여행 일정 만들기"}, skip: {id: "skip", label: "다음에 할게요"},
+  foot: "기본 장소 안내는 무료입니다. 개인 일정표 생성은 선택형 고급 기능이에요."};
+function skinS11(vm) {
+  const v = {...S11_DEF, ...(vm || {})};
+  return head(v.head) + `<div class="el" style="left:72px;top:155px;width:1776px;height:776px;border-radius:24px;background:#202226;overflow:hidden">` +
+      `<div class="img" style="left:908px;top:0;width:868px;height:776px;border-radius:0;background-image:url('${String(P[v.img] || v.img).replace(/'/g, "%27")}')"></div>` +
+      `<div class="el" style="left:0;top:0;width:1776px;height:776px;background:linear-gradient(90deg,#08090B 0%,rgba(8,9,11,.96) 36%,rgba(8,9,11,.43) 68%,rgba(8,9,11,.04) 100%)"></div></div>` +
+    FE(118, 269, 840, 39, v.title, "#FAFAFB", 700) + (v.lines || []).slice(0, 2).map((t, i) => FE(118, 333 + i * 44, 840, 26, t, "#D0D2D5")).join("") +
+    `<div class="el" style="left:118px;top:488px;width:622px;height:160px;border-radius:20px;background:#24272D"></div>` +
+    FE(148, 547, 570, 28, v.card.title, "#FAFAFB", 700) + FE(148, 593, 570, 23, v.card.sub, "#D0D2D5") +
+    FB(v.make.id, 118, 732, 360, 66, esc(v.make.label), "pri s13p", 26) + FB(v.skip.id, 499, 732, 250, 66, esc(v.skip.label), "s13o", 26) +
+    FT(74, 1042, 19, v.foot || "", "#A3A6AB");
+}
+const S13_DEF = {head: "AI 여행 플래너", title: "여행 일정이 준비됐어요.", sub: "방송 속 장소를 바탕으로 만든 예시 일정표입니다.", name: "아말피 해안 2일 여행", note: "내가 관심을 보인 장소를 중심으로 구성했어요.",
+  days: [{label: "DAY 1", items: ["포지타노 골목 산책", "해변과 전망대 방문", "지역 음식 맛보기"]}, {label: "DAY 2", items: ["아말피 구시가지", "해안 산책로", "귀가 일정 확인"]}],
+  side: {title: "저장해서 이어보기", lines: ["TV에서 찾은 장소와", "일정표를 모바일에서도", "확인할 수 있어요."], save: {id: "thinq", label: "ThinQ에 저장"}, back: {id: "tv", label: "방송으로 돌아가기"},
+    status: "", note: "※ ThinQ 직접 저장은 연동 권한 검증 후 제공"}, foot: "MVP 시연에서는 자체 모바일 저장함으로 대체 가능합니다."};
+function skinS13(vm) {
+  const v = {...S13_DEF, ...(vm || {})}, sd = {...S13_DEF.side, ...(v.side || {})};
+  let h = head(v.head) + FE(72, 187, 1776, 40, v.title, "#FAFAFB", 700) + FE(73, 232, 1776, 23, v.sub || "", "#D0D2D5") +
+    `<div class="el" style="left:72px;top:275px;width:1160px;height:693px;border-radius:22px;background:#202226"></div>`;
+  if (v.loading) h += `<div class="el" style="left:592px;top:560px;width:120px;height:120px;border-radius:50%;border:8px solid #3A3D44;border-top-color:#fff;box-sizing:border-box;animation:zfspin 1.2s linear infinite"></div>`;
+  else if (!v.error) {
+    h += FE(116, 355, 1070, 35, v.name || "", "#FAFAFB", 700) + FE(117, 398, 1070, 22, v.note || "", "#D0D2D5");
+    const days = (v.days || []).slice(0, 2);
+    days.forEach((d, j) => { const x = days.length === 1 ? 117 : [117, 669][j], w = days.length === 1 ? 1067 : 515, items = (d.items || []).slice(0, 7), gap = Math.min(69, Math.floor(214 / Math.max(1, items.length - 1)));
+      h += `<div class="el" style="left:${x}px;top:447px;width:${w}px;height:362px;border-radius:18px;background:#2B2E32"></div>` + FE(x + 28, 510, w - 56, 27, d.label, "#FAFAFB", 700) +
+        items.map((t, i) => `<div class="el" style="left:${x + 29}px;top:${565 + i * gap}px;width:10px;height:10px;border-radius:50%;background:#fff"></div>` + FE(x + 54, 579 + i * gap, w - 84, 22, t, "#FAFAFB")).join(""); });
+  }
+  h += `<div class="el" style="left:1260px;top:275px;width:588px;height:693px;border-radius:22px;background:#202226"></div>` + FE(1302, 355, 510, 32, sd.title, "#FAFAFB", 700) +
+    (sd.lines || []).slice(0, 3).map((t, i) => FE(1302, 415 + i * 40, 510, 23, t, "#D0D2D5")).join("") +
+    (sd.status ? `<div class="el" style="left:1302px;top:${(560 - 22 * .95).toFixed(1)}px;width:503px;font-size:22px;line-height:1.3;color:#FAFAFB;font-weight:500">${esc(sd.status)}</div>` : "") +
+    FB(sd.save.id, 1300, 629, 505, 66, esc(sd.save.label), "pri s13p", 25) + FB(sd.back.id, 1300, 717, 505, 66, esc(sd.back.label), "s13o", 25) +
+    `<div class="el" style="left:1304px;top:${(876 - 17 * .95).toFixed(1)}px;width:503px;font-size:17px;line-height:1.3;color:#A3A6AB">${esc(sd.note || "")}</div>` + FT(74, 1042, 19, v.foot || "", "#A3A6AB");
+  return h;
+}
+window.ZF_SKIN = {drawer: skinDrawer, make: skinMake, search: skinSearch, premium: skinPremium, s11: skinS11, s13: skinS13};
 // ── flows.js 연결 ─────────────────────────────────────────────────────────
 // 새 ZONE 만들기 · 사이드 드로어 · AI 맞춤 서비스(이용권 → 결과 → 내 폰 저장) · 홈 음성 검색의 '동작'은 flows.js 에 있음 (모양은 이 파일).
 // 이 블록 안의 이름을 flows.js 가 읽고(st · ZONES · ENG …) 감쌀 수 있게(act · back · render · voiceText …) 문을 하나 열어 줌.
