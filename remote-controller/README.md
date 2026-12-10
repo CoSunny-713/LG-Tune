@@ -24,3 +24,10 @@ pnpm dev   # 리모컨 웹(:5174) + 로컬 중계 서버(:8787)
 - 대답: `{"type":"voice.reply","data":{"heard":"소리 키워줘","status":"do","say":"소리를 2칸 키웠어요."}}` (TV → 리모컨). TV 가 음성 API 에 묻고 실행한 뒤 대답을 소리로 읽고, 리모컨 화면에도 글자로 보여 줌
 
 마이크(받아쓰기)는 https 주소나 localhost 에서만 켜진다. 폰에서 `http://노트북IP:5174` 로 열면 마이크가 안 되니 글자로 보내는 칸이 나옴(시험용, 아무 주소에서나 `?typing` 으로도 켬).
+
+폰에서 진짜로 말하려면 https 주소가 필요 → cloudflared 터널 (무료, 가입 없음):
+```
+winget install Cloudflare.cloudflared      # 처음 한 번 (Windows)
+cloudflared tunnel --url http://localhost:5174
+```
+나오는 `https://….trycloudflare.com` 을 폰에서 열면 마이크가 켜지고, 중계는 같은 주소의 `/ws` 로 붙는다(vite 가 8787 로 넘김).

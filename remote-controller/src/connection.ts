@@ -3,6 +3,7 @@
 //   ① 주소창 ?server=  (예: ?server=192.168.0.10:8787 → ws://192.168.0.10:8787/ws, 또는 전체 주소 ?server=wss://…/relay)
 //   ② 빌드 환경변수 VITE_RELAY_URL  (Vercel: wss://d3gg6c84ek76tu.cloudfront.net/relay, AWS 중계 서버)
 //   ③ 둘 다 없으면 ws://(페이지를 연 컴퓨터):8787/ws  (로컬 개발: pnpm dev 의 server/relay.mjs)
+//      https 로 열었으면(cloudflared 터널 등) wss://(같은 주소)/ws → vite 가 8787 로 넘김
 // 메시지 모양은 LG-Tune contracts/ws.py 의 RemotePress·UiReady 와 같게 맞춰 둠.
 
 export type RemoteButton =
@@ -22,6 +23,8 @@ export function serverUrl(): string {
   }
   const fromEnv = import.meta.env.VITE_RELAY_URL
   if (fromEnv) return fromEnv
+  // https(터널 등)로 열었으면 같은 주소의 /ws (vite 가 중계로 넘김). https 페이지에서 ws:// 는 막혀서
+  if (location.protocol === 'https:') return `wss://${location.host}/ws`
   return `ws://${location.hostname}:8787/ws`
 }
 
