@@ -224,7 +224,10 @@ def test_hidden_zones_open_by_voice(client):
         "옛날 연속극 생각나서 그러는데 추억 존 틀어봐": "theme:memory",
         "옛 드라마 틀어줘": "theme:memory",
         "동물 존 틀어줘": "theme:animal",
-        "바둑아 이리 온 존 틀어줘": "theme:animal",
+        "바둑아 이리 온 존 틀어줘": "theme:animal",  # 처음 이름도 알아들음
+        "멍 때리기 좋은 멍멍 존 틀어줘": "theme:animal",
+        "멍멍 존 틀어줘": "theme:animal",
+        "멍멍 좀 틀어줘": "theme:animal",  # 받아쓰기가 '존'을 '좀'으로 들음
         "강아지 나오는 거 좀 틀어줘": "theme:animal",
         "동물 다큐 틀어줘": "theme:animal",  # 먼저 말한 '동물' (다큐 = 배움)
         "다큐 틀어줘": "theme:culture",
