@@ -19,8 +19,8 @@ from functools import lru_cache
 from itertools import combinations
 from pathlib import Path
 
-from . import ads, config, demo_video, taste
-from .planner import Signal, Slot, signal_weight
+from . import ads, config, demo_video, limits, taste
+from .planner import Signal, Slot, keys_of_slot, signal_weight
 from .reader import DayView
 from .themes import FACETS, Theme, facets_of, norm, themes_of, title_of
 
@@ -164,6 +164,7 @@ def scorer(view: DayView, parts: list[Theme], signals: list[Signal], recent: set
             facet_w[f] += w
     top = max(facet_w.values(), default=0.0)
     name = parts[0].short or parts[0].name
+    memory = any(t.key == "memory" for t in parts)
 
     def liked_program(v: Video) -> tuple[str, float]:
         """즐겨 본 프로그램의 영상인가 → (프로그램 이름, 0~1). 영상의 program 칸, 없으면 제목에 본 프로그램 이름이 있는지."""
@@ -194,6 +195,10 @@ def scorer(view: DayView, parts: list[Theme], signals: list[Signal], recent: set
             if sig.facet in v.facets and weight > 0:
                 s += config.VIDEO_SIGNAL_W * config.SIGNAL_BOOST[sig.direction] * weight
                 chosen = FACETS[sig.facet]["say"] if sig.facet in FACETS else ""
+        if memory and limits.is_old(
+            v.title, v.program, v.channel, " ".join(f for f in v.facets if f == "옛드라마")
+        ):
+            s += config.VIDEO_OLD_BONUS  # 추억 ZONE 은 옛 가요·드라마 먼저
         if v.source == "lgch":
             s += config.VIDEO_LG_BONUS
         if chosen:
@@ -245,9 +250,31 @@ def _value(combo: tuple, scores: dict) -> float:
     return v - config.SWITCH_PENALTY * (len(combo) - 1) - config.SOURCE_PENALTY * (sources - 1)
 
 
-def best_combo(pool: list[Video], scores: dict, minutes: float, lg_left: float) -> tuple[Video, ...]:
+def keys_of(v: Video) -> list[tuple[str, str]]:
+    channel = "LG채널" if v.source == "lgch" else v.channel
+    return limits.keys(v.program, channel, limits.is_stage(v.title, v.program, v.channel))
+
+
+def _within(combo: tuple, left) -> bool:
+    """조합을 넣어도 프로그램·채널·무대 상한을 안 넘는가 (left: 묶음 → 남은 분)."""
+    if left is None:
+        return True
+    used: dict[tuple[str, str], float] = defaultdict(float)
+    for v in combo:
+        for k in keys_of(v):
+            used[k] += v.minutes
+    return all(m <= left(k) for k, m in used.items())
+
+
+def best_combo(
+    pool: list[Video], scores: dict, minutes: float, lg_left: float, left=None
+) -> tuple[Video, ...]:
     """구간(minutes)에 들어가는 조합 중 값이 가장 큰 것. 영상 사이 광고 자리를 빼고 잼."""
-    fit = [v for v in pool if v.minutes <= minutes and (v.source != "lgch" or v.minutes <= lg_left)]
+    fit = [
+        v
+        for v in pool
+        if v.minutes <= minutes and (v.source != "lgch" or v.minutes <= lg_left) and _within((v,), left)
+    ]
     fit.sort(key=lambda v: (-(scores[v.id][0] + config.FILL_PER_MIN) * v.minutes, v.id))
     short = sorted(fit, key=lambda v: (-scores[v.id][0], v.id))[: config.GAP_POOL // 3]  # 짧아도 점수 높은 것
     top = list({v.id: v for v in [*fit[: config.GAP_POOL], *short]}.values())
@@ -257,7 +284,7 @@ def best_combo(pool: list[Video], scores: dict, minutes: float, lg_left: float) 
         for combo in combinations(top, k):
             if sum(x.minutes for x in combo) > room:
                 continue
-            if sum(x.minutes for x in combo if x.source == "lgch") > lg_left:
+            if sum(x.minutes for x in combo if x.source == "lgch") > lg_left or not _within(combo, left):
                 continue
             value = _value(combo, scores)
             if value > best_value:
@@ -290,14 +317,26 @@ def compose(
     score = scorer(view, parts, list(signals), set(recent))
     scores = {v.id: score(v) for v in pool}
     lg_left = config.LG_SHARE_MAX * sum((b - a).total_seconds() / 60 for a, b, _ in free)
+    cap = limits.caps(view.wake, view.sleep, any(t.key == "memory" for t in parts))
+    spent: dict[tuple[str, str], float] = defaultdict(float)  # 실시간이 먼저 쓴 몫
+    for x in live:
+        inside = (min(x.program.end, view.sleep) - max(x.program.start, view.wake)).total_seconds() / 60
+        for k in keys_of_slot(x):
+            spent[k] += max(inside, 0.0)
+
+    def left(k: tuple[str, str]) -> float:
+        return cap(k) - spent[k]
+
     used: set[str] = set()
     picked: dict[datetime, tuple[Video, ...]] = {}
     for a, b, _ in sorted(free, key=lambda g: (-(g[1] - g[0]), g[0])):  # 긴 구간부터
-        combo = best_combo(
-            [v for v in pool if v.id not in used], scores, (b - a).total_seconds() / 60, lg_left
-        )
+        rest = [v for v in pool if v.id not in used]
+        combo = best_combo(rest, scores, (b - a).total_seconds() / 60, lg_left, left)
         picked[a] = combo
         used |= {v.id for v in combo}
+        for v in combo:
+            for k in keys_of(v):
+                spent[k] += v.minutes
         lg_left -= sum(v.minutes for v in combo if v.source == "lgch")
     breaks = ads.Breaks(view.senior.id, view.day, keys)
     blocks: list[Block] = []

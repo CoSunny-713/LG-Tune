@@ -37,6 +37,7 @@ class Theme:
     )
     not_keywords: tuple[str, ...] = ()  # 제목에 이 말이 있으면 빼기 (낱말이 우연히 겹치는 것)
     not_channels: tuple[str, ...] = ()  # 이 채널 방송은 빼기 (channel_id = 채널 이름)
+    not_events: tuple[str, ...] = ()  # 스포츠 장르이면서 제목에 이 말(대회 이름)이 있으면 빼기
 
 
 # 12/8 밤 사용자 기준: 감성 ZONE 이름 + 추천 4개(콘텐츠 범위 · 주요 개인화 데이터 표). 순서 = 그 표 순서.
@@ -79,6 +80,7 @@ THEMES: tuple[Theme, ...] = (
         facets=("국내여행", "해외여행", "문화유산"),
         # 12/10: '풍경·마을'이 든 음악 프로그램·드라마, 시사가 들어오던 것
         not_genres=("드라마", "트로트", "시사"),
+        not_events=("대회", "결승", "챔피언", "리그", "컵"),  # 트레킹·낚시는 남김
         mixable=True,
         short="여행",
         extra={"personal": "선호 지역 · 여행 방식 · 관심 주제"},
@@ -320,6 +322,8 @@ def in_theme(theme: Theme, item: Any) -> bool:
     if getattr(item, "channel_id", None) in theme.not_channels:
         return False
     if any(norm(k) in norm(title_of(item)) for k in theme.not_keywords):
+        return False
+    if "스포츠" in genres_of(item) and any(k in title_of(item) for k in theme.not_events):
         return False
     if set(genres_of(item)) & set(theme.genres):
         return True

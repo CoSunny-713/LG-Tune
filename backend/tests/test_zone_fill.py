@@ -70,8 +70,9 @@ def test_no_overlap_inside_waking_hours_and_each_video_once():
 
 
 def test_gap_limits():
-    v = view([live("a", 6, 4, 60), live("b", 7, 4 + 1, 14 * 60)])  # 구간 4분·1분
-    assert not [x for x in blocks(compose(v)) if x.source != "ad" and x.start < t(7, 4)]
+    v = view([live("a", 6, 4, 60), live("b", 7, 5, 120, title="다른 방송")])  # 구간 4분·1분
+    out = compose(v)
+    assert not [x for x in blocks(out) if x.source != "ad" and x.start < t(7, 5)]
     out = compose(view([live("c", 14, 0, 60)]))
     for a, b in ((t(6), t(14)), (t(15), t(22))):
         assert (
@@ -164,7 +165,63 @@ def test_theme_false_positives():
     )
 
 
-def test_past_days_are_recomputed_for_repeats(tmp_path):
+def test_one_program_or_channel_is_capped():
+    same = [live(f"c{i}", 6 + 2 * i, 0, 110, title=f"요리 {i}") for i in range(4)]  # 한 채널 7시간
+    long = live("long", 15, 0, 360, title="맛집 마라톤")  # 한 프로그램 6시간
+    long.program.channel_id = "SBS"
+    out = planner.build(view([*same, long]), FOOD, fit=True)
+    cap = config.SERIES_SHARE_MAX * 16 * 60
+    assert "long" not in [x.program.id for x in out]
+    assert sum(x.minutes for x in out if x.program.channel_id == "KBS1") <= cap
+    assert len(planner.build(view([*same, long]), FOOD)) > len(out)  # 조합 ZONE 제안 쪽은 그대로
+
+
+def test_video_channel_cap_leaves_empty(monkeypatch):
+    many = tuple(
+        fill.Video(f"v{i}", "youtube", f"영상 {i}", "한 채널", "", (), ("food",), 55.0) for i in range(30)
+    )
+    monkeypatch.setattr(fill, "youtube_pool", lambda: {"food": many})
+    monkeypatch.setattr(fill, "lg_samples", lambda: ())
+    got = blocks(compose(view()), "youtube")
+    assert got and sum(x.minutes for x in got) <= config.SERIES_SHARE_MAX * 16 * 60
+
+
+def test_memory_prefers_old_and_limits_stage_shows(monkeypatch):
+    from app.zone import limits
+
+    assert (
+        limits.is_stage("미스터트롯3 TOP7 무대")
+        and not limits.is_stage("가요무대")
+        and limits.is_old("[#전원일기] 420화")
+    )
+    stage = [
+        fill.Video(f"s{i}", "youtube", f"미스트롯 무대 {i}", f"ch{i}", "", (), ("memory",), 55.0)
+        for i in range(12)
+    ]
+    old = [
+        fill.Video(f"o{i}", "youtube", f"전원일기 {i}화", f"옛{i}", "", (), ("memory",), 55.0)
+        for i in range(3)
+    ]
+    monkeypatch.setattr(fill, "youtube_pool", lambda: {"memory": (*stage, *old)})
+    monkeypatch.setattr(config, "VIDEO_ROTATE_PENALTY", 0.0)  # 옛 것 가산만 본다
+    monkeypatch.setattr(fill, "lg_samples", lambda: ())
+    shows = blocks(fill.compose(view(), [BY_KEY["memory"]], [], []), "youtube")
+    assert {o.id for o in old} <= {x.ref_id for x in shows}
+    assert sum(x.minutes for x in shows if x.ref_id.startswith("s")) <= config.SHOW_STAGE_SHARE_MAX * 16 * 60
+
+
+def test_travel_drops_sports_events_only():
+    from app.zone.themes import themes_of
+
+    def got(title):
+        return themes_of(SimpleNamespace(title=title, genre="스포츠", genres=["스포츠"], channel_id="SPOTV"))
+
+    assert "travel" not in got("마을 배 당구 챔피언십") and "travel" not in got("여행컵 결승")
+    assert "travel" in got("아폴로의 트래블앤트레킹") and "travel" in got("풍경이 있는 낚시터")
+
+
+def test_past_days_are_recomputed_for_repeats(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "VIDEO_RECOMPUTE_DAYS", config.VIDEO_REPEAT_DAYS)  # 기본은 꺼 둠
     """이틀치 편성이 있으면 둘째 날은 첫날 영상을 (같은 입력으로 다시 계산해) 피한다. 요청 순서와 무관."""
     from app.api.schedules import open_session
     from app.models.db import Program
