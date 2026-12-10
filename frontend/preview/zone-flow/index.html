@@ -22,13 +22,13 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,"Ap
 .img{position:absolute;border-radius:18px;overflow:hidden;background:#2a2d34 center/cover no-repeat}
 .img.ov::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.82))}
 .panel{position:absolute;border-radius:24px;background:var(--card)}
-.btn{position:absolute;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:16px;background:#282828;box-shadow:inset 0 0 0 1px #fff;color:#fff;font-size:18px;font-weight:400}
+.btn{position:absolute;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:16px;background:#282828;box-shadow:inset 0 0 0 1px #fff;color:#fff;font-size:18px;font-weight:600}
 .btn.pri{background:#fff;color:#2F2F2F;box-shadow:none}
 .btn.g{background:#352D2F;box-shadow:none}.btn.l{background:#C5D6F2;color:#253043;box-shadow:none;font-size:20px}
 .btn.off{opacity:.4}
 .mapnote{display:none;position:absolute;left:0;right:0;top:0;background:#20232aee;color:#f4f5f7;font-size:28px;padding:12px 20px}.nomap .mapnote{display:block}
 .f.on{outline:4px solid var(--focus);outline-offset:5px}.f.on.fz{outline:none}
-.pill{position:absolute;border-radius:999px;background:var(--acc);color:#fff;font-size:18px;font-weight:400;display:flex;align-items:center;justify-content:center}
+.pill{position:absolute;border-radius:999px;background:var(--acc);color:#fff;font-size:18px;font-weight:500;display:flex;align-items:center;justify-content:center}
 .chk{position:absolute;width:52px;height:52px;border-radius:50%;background:#f4f5f7;color:#111;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center}
 .toast{position:absolute;right:72px;top:150px;max-width:760px;white-space:normal;background:#f4f5f7;color:#111;border-radius:16px;padding:20px 28px;font-size:28px;font-weight:600}
 .shade{position:absolute;inset:0}
@@ -341,14 +341,14 @@ const FB = (id, x, y, w, h, label, kind = "", px = 18, off = false) => { FOC.pus
 const FHEAD = () => `<div class="img" style="left:80px;top:56px;width:78px;height:30px;border-radius:0;background:url('${LGLOGO}') 0 0/78px 30px no-repeat"></div>` +
   FT(158, 79, 23, "테레비:ZONE", "#fff", 700) + VBAR(302, 64) + FT(319, 79, 23, "나만의 방송국", "#D6DBE8", 700);
 // 큰 제목 + 설명 (피그마 05·06·07.1: 53px / 28px, 02.x: 40px bold / 24px)
-const FH1 = (a, b, big = true) => big ? FT(80, 184, 53, a) + FT(80, 235, 28, b, "#C7CBD3") : FT(80, 190, 40, a, "#fff", 700) + FT(80, 233, 24, b, "#C7CBD3");
+const FH1 = (a, b, big = true) => big ? FT(80, 184, 53, a, "#fff", 600) + FT(80, 235, 28, b, "#C7CBD3") : FT(80, 190, 40, a, "#fff", 700) + FT(80, 233, 24, b, "#C7CBD3");
 // 고른 표시 (흰 동그라미 + 빈 체크)
 const FCHK = (x, y) => `<div class="el" style="left:${x}px;top:${y}px;width:33px;height:33px"><svg width="33" height="33" viewBox="431.5 314.5 33 33"><path d="M431.5 330.999C431.5 321.886 438.888 314.499 448 314.499C457.113 314.499 464.5 321.886 464.5 330.999C464.5 340.111 457.113 347.499 448 347.499C438.888 347.499 431.5 340.111 431.5 330.999ZM455.745 327.458C456.321 326.863 456.305 325.913 455.71 325.337C455.115 324.761 454.165 324.777 453.589 325.372L445.796 333.423L442.413 329.919C441.838 329.323 440.888 329.306 440.292 329.881C439.696 330.457 439.679 331.406 440.254 332.002L444.715 336.623C444.998 336.916 445.387 337.081 445.793 337.082C446.2 337.082 446.589 336.917 446.872 336.625L455.745 327.458Z" fill-rule="evenodd" fill="#fff"/></svg></div>`;
 // 플랫폼 표시 (피그마 02·05: LG Channels 파랑, YouTube 빨강, Wavve 보라, IPTV 초록)
 const PLATC = {"LG Channels": "rgba(12,35,212,.6)", YouTube: "rgba(255,0,0,.62)", Wavve: "rgba(221,0,255,.65)", IPTV: "rgba(75,161,0,.6)", "실시간": "rgba(75,161,0,.6)"};
-const PTAG = (x, y, name, px = 12, h = 28) => `<div class="el" style="left:${x}px;top:${y}px;height:${h}px;padding:0 ${Math.round(h * .43)}px;border-radius:${h / 2}px;background:${PLATC[name] || "rgba(255,255,255,.2)"};color:#fff;font-size:${px}px;display:flex;align-items:center">${esc(name)}</div>`;
+const PTAG = (x, y, name, px = 12, h = 28) => `<div class="el" style="left:${x}px;top:${y}px;height:${h}px;padding:0 ${Math.round(h * .43)}px;border-radius:${h / 2}px;background:${PLATC[name] || "rgba(255,255,255,.2)"};color:#fff;font-size:${px}px;font-weight:${px >= 14 ? 500 : 400};display:flex;align-items:center">${esc(name)}</div>`;
 // 플랫폼 표시 + 오른쪽 16px 뒤 시각 (피그마 02·05)
-const PROW = (x, y, name, time, px = 12, h = 28, tpx = 20) => `<div class="el" style="left:${x}px;top:${y}px;height:${h}px;display:flex;align-items:center;gap:16px"><span style="height:${h}px;padding:0 ${Math.round(h * .43)}px;border-radius:${h / 2}px;background:${PLATC[name] || "rgba(255,255,255,.2)"};color:#fff;font-size:${px}px;display:flex;align-items:center">${esc(name)}</span><span style="font-size:${tpx}px;color:#fff">${esc(time)}</span></div>`;
+const PROW = (x, y, name, time, px = 12, h = 28, tpx = 20) => `<div class="el" style="left:${x}px;top:${y}px;height:${h}px;display:flex;align-items:center;gap:16px"><span style="height:${h}px;padding:0 ${Math.round(h * .43)}px;border-radius:${h / 2}px;background:${PLATC[name] || "rgba(255,255,255,.2)"};color:#fff;font-size:${px}px;font-weight:${px >= 14 ? 500 : 400};display:flex;align-items:center">${esc(name)}</span><span style="font-size:${tpx}px;color:#fff">${esc(time)}</span></div>`;
 
 // 피그마 주제 이름 (엔진에 보내는 이름은 GEN 그대로)
 const GLAB = ["음식·요리"];
@@ -368,7 +368,7 @@ function GRID() {
     case "s06": return [["start", "fork", ...(ZMORE() ? ["more"] : [])], zoneOf().items.map((_, i) => "c" + i)];
     case "s07": return st.s07p ? [["p7"]] : [st.auto ? ["keep", "skip7"] : ["keep"], ["deeper", "wider"]];
     case "s08": return [["undo", "apply"]];
-    case "s09": return [["add", "later"]];
+    case "s09": return [["later", "add"]];
     case "s10": return st.mp && st.mp.preview ? [["pclose"]] : MP_BARE() ? [["close"], ["adv"]] : [["save", "kakao", "close"], ["adv"]];
     case "fx": return fxGrid();
     case "s11": return [["make", "skip"]];
@@ -401,7 +401,7 @@ function playPanel() {
     FE(146, 724, 420, 50, st.prog, "#fff", 700) + FE(146, 774, 420, 27, pg.sub || (st.demo ? ZN[st.demo] : ""), "#C6C6C6") +
     PROW(146, 801.5, platOf(st.prog), sp, 18, 39, 22) +
     RB(146, 864.5, 397, 21, 10.5, "#404040") + RB(146, 864.5, Math.round(397 * (tot - left) / tot), 21, 10.5, "#AFAFAF") +
-    `<div class="el" style="left:146px;top:${930 - 22 * .95}px;font-size:22px;line-height:1.19;color:#fff"><b>총 ${tot}분</b><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#D9D9D9;vertical-align:middle;margin:0 16px 0 14px"></i>종료까지 <b>${left}분</b></div>`;
+    `<div class="el" style="left:146px;top:${930 - 22 * .95}px;font-size:22px;line-height:1.19;color:#fff"><b style="font-weight:600">총 ${tot}분</b><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#D9D9D9;vertical-align:middle;margin:0 16px 0 14px"></i>종료까지 <b style="font-weight:600">${left}분</b></div>`;
   // 다음 3칸: ZONE 에서 틀었으면 그 ZONE 편성, 아니면 하루표
   const items = st.fromZone ? zoneOf().items.filter(([n]) => n !== st.prog).slice(0, 3).map(([n, when, ch]) => [n, (when.split(" · ")[1] || ""), ch])
     : DAY.filter(([, n]) => n !== st.prog).slice(0, 3).map(([t, n]) => [n, t, false]);
@@ -1152,7 +1152,7 @@ function render() {
       FOC.push(id);
       h += `<div class="el f${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:${y}px;width:${w}px;height:266px;border-radius:18px;background:#2A2D34 url('${P[k]}') center/cover;overflow:hidden;cursor:pointer;${on ? "box-shadow:inset 0 0 0 1.5px #fff" : ""}">` +
         `<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 45.2%,rgba(0,0,0,.82))"></div>` +
-        `<div style="position:absolute;left:36px;top:${234 - 32 * .95}px;font-size:32px;line-height:1.19;color:#fff;white-space:nowrap">${dotted(t)}</div></div>` +
+        `<div style="position:absolute;left:36px;top:${234 - 32 * .95}px;font-size:32px;line-height:1.19;color:#fff;font-weight:600;white-space:nowrap">${dotted(t)}</div></div>` +
         (on ? FCHK(x + w - 68.5, y + 27.5) : ""); });
     } else if (s === "s02") {
     h = head("처음 설정 · 3/3") + H1("이용 중인 TV 서비스를 골라주세요.", "사용할 수 있는 콘텐츠만 편성하기 위한 설정이에요. 나중에 바꿀 수 있어요.");
@@ -1201,20 +1201,20 @@ function render() {
       FT(1332, 78, 16, "검색어를 입력해주세요.", "#F3F3F3");
     FOC.push("nmic");
     h += `<div class="el f${foc() === "nmic" ? " on" : ""}" data-id="nmic" style="left:1720px;top:48px;width:48px;height:48px;border-radius:24px;background:#222D3D;cursor:pointer"><svg width="48" height="48" viewBox="1720 48 48 48"><path d="M1744 59.0771C1745.62 59.0771 1746.93 60.4385 1746.93 62.1179V70.4799C1746.93 72.1592 1745.62 73.5206 1744 73.5206C1742.38 73.5206 1741.07 72.1592 1741.07 70.4799V62.1179C1741.07 60.4385 1742.38 59.0771 1744 59.0771Z" fill="none" stroke-width="1.52036" stroke="#F0F4F9"/><path d="M1737.41 68.9595C1737.41 76.0545 1739.61 79.602 1744 79.602M1744 79.602C1748.39 79.602 1750.59 76.0545 1750.59 68.9595M1744 79.602V84.9233M1744 84.9233H1738.88M1744 84.9233H1749.12" fill="none" stroke-width="1.52036" stroke-linecap="round" stroke-linejoin="round" stroke="#F0F4F9"/></svg></div>` +
-      RB(1792, 48, 48, 48, 24, "#222D3D") + FT(1806, 80, 22, "영", "#D6DBE8");
+      RB(1792, 48, 48, 48, 24, "#222D3D") + FT(1806, 80, 22, "영", "#D6DBE8", 500);
     // 큰 화면 (80,133 1759×397 둥글기 40). 피그마 그림은 왼쪽이 검게 빠진 한 장 → 우리 그림 + 왼쪽 검정 그라데이션
     h += `<div class="el" style="left:80px;top:133px;width:1759px;height:397px;border-radius:40px;overflow:hidden;background:#000">` +
         `<div style="position:absolute;left:640px;top:0;right:0;bottom:0;background:url('${P[ENG.hero ? ENG.hero.img : "homehero"] || ENG.hero && ENG.hero.img}') center/cover"></div>` +
         `<div style="position:absolute;inset:0;background:linear-gradient(90deg,#000 0,#000 36%,rgba(0,0,0,.55) 52%,rgba(0,0,0,0) 72%)"></div></div>` +
       `<div class="pill" style="left:160px;top:175px;width:128px;height:37px">AI 맞춤 편성</div>` +
-      FT(160, 262, 28, "오늘은 이런 방송 어떠세요?") + FE(160, 331, 900, 53, ENG.hero ? ENG.hero.title : "요리 대결의 맛있고 짜릿한 순간", "#fff", 700) +
+      FT(160, 262, 28, "오늘은 이런 방송 어떠세요?", "#fff", 500) + FE(160, 331, 900, 53, ENG.hero ? ENG.hero.title : "요리 대결의 맛있고 짜릿한 순간", "#fff", 700) +
       FE(160, 390, 900, 28, ENG.hero ? ENG.hero.line : "즐겨 보신 요리 서바이벌 취향을 담았어요", "#BFBFBF") +
       FB("watch", 160, 433, 166, 56, `<svg width="11" height="14" viewBox="184 454 11 14"><path d="M184 454V468L195 461L184 454Z" fill="#2F2F2F"/></svg>지금 시청하기`, "pri") +
       FB("sched", 350, 433, 131, 56, "편성표 보기", "g");
     // 나의 ZONE
-    h += FT(80, 592, 28, "나의 ZONE", "#D6DBE8", 700) + VBAR(226, 575.5) + FT(243, 592, 28, "내 취향대로 편성되는 방송 공간", "#ABB0BC");
+    h += FT(80, 592, 28, "나의 ZONE", "#D6DBE8", 700) + VBAR(226, 575.5) + FT(243, 592, 28, "내 취향대로 편성되는 방송 공간", "#ABB0BC", 500);
     FOC.push("all");
-    h += `<div class="el f${foc() === "all" ? " on" : ""}" data-id="all" style="left:1744px;top:566px;height:34px;padding:0 8px;border-radius:8px;display:flex;align-items:center;gap:10px;font-size:20px;color:#D6DBE8;cursor:pointer">전체보기<svg width="9" height="15" viewBox="1831 575 9 15"><path d="M1831.55 575.302C1831.26 575.595 1831.26 576.07 1831.55 576.363L1837.69 582.499L1831.55 588.636C1831.26 588.928 1831.26 589.403 1831.55 589.696C1831.85 589.989 1832.32 589.989 1832.61 589.696L1839.28 583.03C1839.57 582.737 1839.57 582.262 1839.28 581.969L1832.61 575.302C1832.32 575.009 1831.85 575.009 1831.55 575.302Z" fill="#D6DBE8"/></svg></div>`;
+    h += `<div class="el f${foc() === "all" ? " on" : ""}" data-id="all" style="left:1744px;top:566px;height:34px;padding:0 8px;border-radius:8px;display:flex;align-items:center;gap:10px;font-size:20px;font-weight:500;color:#D6DBE8;cursor:pointer">전체보기<svg width="9" height="15" viewBox="1831 575 9 15"><path d="M1831.55 575.302C1831.26 575.595 1831.26 576.07 1831.55 576.363L1837.69 582.499L1831.55 588.636C1831.26 588.928 1831.26 589.403 1831.55 589.696C1831.85 589.989 1832.32 589.989 1832.61 589.696L1839.28 583.03C1839.57 582.737 1839.57 582.262 1839.28 581.969L1832.61 575.302C1832.32 575.009 1831.85 575.009 1831.55 575.302Z" fill="#D6DBE8"/></svg></div>`;
     // ZONE 칸 422×220, 간격 24. 다섯째부터는 포커스가 가면 줄이 밀림 (TV 가로 줄처럼)
     const HO = HOME_ORDER(), fk = String(foc() || ""), fi = HO.findIndex(k => "z" + k === fk);
     if (fi >= 0) st.homeOff = Math.min(Math.max(0, HO.length - 4), Math.max(fi - 3, Math.min(st.homeOff || 0, fi)));
@@ -1226,16 +1226,16 @@ function render() {
       h += `<div class="el f${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:0;width:422px;height:220px;border-radius:28px;background:linear-gradient(90deg,${c1},${c2});overflow:hidden;cursor:pointer">` +
         `<div style="position:absolute;left:230px;top:28px;width:164px;height:164px;border-radius:82px;background:${cc};opacity:.25"></div><div style="position:absolute;left:254px;top:52px;width:116px;height:116px;border-radius:58px;background:${cc};opacity:.25"></div>` +
         ficon(ic, 312, 110) +
-        (i === 0 || k === "new" ? `<div style="position:absolute;left:40px;top:36px;width:${k === "new" ? 100 : 128}px;height:37px;border-radius:18.5px;background:#A8C1EA;color:#09409F;font-size:18px;display:flex;align-items:center;justify-content:center">${k === "new" ? "새 ZONE" : "AI 맞춤 편성"}</div>` : "") +
-        `<div style="position:absolute;left:40px;bottom:83px;width:220px;font-size:28px;line-height:32px;color:#fff;white-space:nowrap">${nm.replace("\n", "<br>")}</div>` +
+        (i === 0 || k === "new" ? `<div style="position:absolute;left:40px;top:36px;width:${k === "new" ? 100 : 128}px;height:37px;border-radius:18.5px;background:#A8C1EA;color:#09409F;font-size:18px;font-weight:600;display:flex;align-items:center;justify-content:center">${k === "new" ? "새 ZONE" : "AI 맞춤 편성"}</div>` : "") +
+        `<div style="position:absolute;left:40px;bottom:83px;width:220px;font-size:28px;line-height:32px;color:#fff;font-weight:600;white-space:nowrap">${nm.replace("\n", "<br>")}</div>` +
         `<div style="position:absolute;left:40px;top:${169 - 22 * .95}px;font-size:22px;line-height:1.19;color:#DADADA;white-space:nowrap">${dotted(k === "new" ? z.theme : z.theme)}</div></div>`;
     });
     h += `</div></div>`;
     // 나만의 편성표 · 최근 시청 이어보기
-    h += FT(80, 905, 28, "나만의 편성표", "#D6DBE8", 700) + VBAR(248, 888.5) + FT(265, 905, 28, "취향에 딱 맞는 프로그램으로 편성표를 구성해드릴게요.", "#ABB0BC") +
+    h += FT(80, 905, 28, "나만의 편성표", "#D6DBE8", 700) + VBAR(248, 888.5) + FT(265, 905, 28, "취향에 딱 맞는 프로그램으로 편성표를 구성해드릴게요.", "#ABB0BC", 500) +
       RB(80, 928, 1760, 104, 28, "#253043") + RB(120, 948, 64, 64, 18, "rgba(63,84,120,.8)") +
       `<svg class="el" style="left:132px;top:962px" width="40" height="40" viewBox="132 962 40 40"><path d="M152 973.333C146.483 973.333 142 977.817 142 983.333C142 986.517 143.467 988.217 144.867 989.883C145.4 990.5 145.95 991.15 146.45 991.9C146.75 992.35 146.967 992.85 147.117 993.333H145.333V996.667H158.667V993.333H156.883C157.05 992.85 157.25 992.35 157.55 991.9C158.05 991.167 158.583 990.517 159.117 989.9C160.533 988.233 162 986.5 162 983.333C162 977.817 157.517 973.333 152 973.333ZM156.567 987.733C156 988.4 155.367 989.133 154.767 990.033C154.05 991.1 153.65 992.283 153.417 993.317H150.55C150.317 992.283 149.917 991.1 149.2 990.033C148.583 989.117 147.95 988.367 147.383 987.7C146.133 986.233 145.317 985.267 145.317 983.317C145.317 979.633 148.3 976.65 151.983 976.65C155.667 976.65 158.65 979.633 158.65 983.317C158.65 985.25 157.817 986.233 156.55 987.717L156.567 987.733ZM150.333 967.083V970H153.667V964.167H150.333V967.083ZM136.25 971.95L135.333 973.333L134.417 974.717L136.917 976.383L139.417 978.05L140.333 976.667L141.25 975.283L138.75 973.617L136.25 971.95ZM143.383 965.75L142 966.667L140.617 967.583L142.283 970.083L143.95 972.583L145.333 971.667L146.717 970.75L145.05 968.25L143.383 965.75ZM167.75 971.95L165.25 973.617L162.75 975.283L163.667 976.667L164.583 978.05L167.083 976.383L169.583 974.717L168.667 973.333L167.75 971.95ZM158.95 968.25L157.283 970.75L158.667 971.667L160.05 972.583L161.717 970.083L163.383 967.583L162 966.667L160.617 965.75L158.95 968.25Z" fill="#fff"/></svg>` +
-      FT(216, 990, 28, "최근 시청 이어보기", "#D6DBE8", 700) + VBAR(439, 973) + FE(456, 990, 1150, 28, `어제 보던 ‘${st.prog}’ 이어서 보세요`, "#ABB0BC") +
+      FT(216, 990, 28, "최근 시청 이어보기", "#D6DBE8", 700) + VBAR(439, 973) + FE(456, 990, 1150, 28, `어제 보던 ‘${st.prog}’ 이어서 보세요`, "#ABB0BC", 500) +
       FB("resume", 1666, 952, 134, 56, "바로 보기", "l");
   } else if (s === "s05") {
     const pg = PG[LIST[0][1]];
@@ -1265,10 +1265,10 @@ function render() {
       FOC.push(id);
       h += `<div class="el f fz${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:335px;width:851px;height:601px;border-radius:23.5px;background:${on ? "#282828" : "#313131"};box-shadow:inset 0 0 0 ${on ? "2px #fff" : "1.5px #505258"};cursor:pointer"></div>` +
         FT(x + 64, 440, 48, a, "#fff", 700) + FT(x + 64, 489, 28, b, "#C7CBD3") + RB(x + 64, 542, 724, 1, 0, "#B0B0B0") +
-        FT(x + 64, 606, 24, "다음에 볼 프로그램", "#C7CBD3") + RI(x + 64, 632, 443, 237, 16, pg.img) +
-        PTAG(x + 547, 666, platOf(n), 14, 32) + FT(x + 547, 735, 23, spanOf(n, (it[2] || "").split(" · ")[1])) +
+        FT(x + 64, 606, 24, "다음에 볼 프로그램", "#C7CBD3", 500) + RI(x + 64, 632, 443, 237, 16, pg.img) +
+        PTAG(x + 547, 666, platOf(n), 14, 32) + FT(x + 547, 735, 23, spanOf(n, (it[2] || "").split(" · ")[1]), "#fff", 500) +
         FE(x + 547, 791, 240, 34.5, n, "#fff", 700) +
-        `<div class="el" style="left:${x + 547}px;top:${829 - 23 * .95}px;font-size:23px;line-height:1.19;color:#C6C6C6;white-space:nowrap">${dotted([genreOf(n), `약 ${progOf(n)[0]}분`].filter(Boolean).join(" · "))}</div>`;
+        `<div class="el" style="left:${x + 547}px;top:${829 - 23 * .95}px;font-size:23px;line-height:1.19;color:#C6C6C6;font-weight:500;white-space:nowrap">${dotted([genreOf(n), `약 ${progOf(n)[0]}분`].filter(Boolean).join(" · "))}</div>`;
     });
     h += FB("keep", 1361.5, 134.5, 198, 54, "기존 편성으로 보기");
     if (st.auto) { const p = Math.round((30 - st.cd) / 30 * 260); FOC.push("skip7");
@@ -1285,11 +1285,19 @@ function render() {
       foot("원하지 않는 변경은 즉시 되돌릴 수 있어요. 반영 시 전체 편성표도 갱신됩니다.");
     FOC = FOC.filter(x => x[0] !== "i");
   } else if (s === "s09") {
-    h = head("추천 ZONE") + H1("이런 ZONE도 만들어볼까요?", "최근 시청한 방송을 바탕으로 취향이 이어지는 방송국을 제안해요.") +
-      I(72, 301, 815, 556, NEWZONE.img) + `<div class="el t b" style="left:962px;top:330px;width:880px;font-size:${NEWZONE.name.length > 15 ? 40 : 45}px;line-height:1.2;white-space:normal">${esc(NEWZONE.name)}</div>` +
-      `<div class="el t d" style="left:964px;top:${NEWZONE.name.length > 18 ? 470 : 428}px;width:820px;font-size:28px;line-height:1.5;white-space:normal">${esc(NEWZONE.line)}</div>` +
-      T(964, 600, 25, `방송 ${NEWZONE.count || 6}편 · ${NEWZONE.what}`, "m") + B("add", 962, 718, 360, 80, "내 ZONE에 추가", true) + B("later", 1350, 718, 340, 80, "나중에") +
-      foot("AI가 추천해도 사용자가 승인하기 전에는 새로운 ZONE을 만들지 않아요.");
+    // 피그마 06 AI 추천 ZONE 생성
+    const nz = NEWZONE, ln = String(nz.line || ""), ci = ln.indexOf(", "), L1 = ci > 0 ? ln.slice(0, ci + 1) : ln, L2 = ci > 0 ? ln.slice(ci + 2) : "";
+    h = `<div class="el" style="left:0;top:0;width:1920px;height:1080px;background:#08090B"></div>` + FHEAD() +
+      FH1("이런 ZONE은 어떠세요?", "최근 시청한 방송을 바탕으로 취향이 이어지는 방송국을 제안했어요.") +
+      FB("later", 1454.5, 134.5, 182, 54, "나중에") + FB("add", 1657, 134, 183, 55, "내 ZONE에 추가", "pri") +
+      `<div class="el" style="left:80.75px;top:290.75px;width:850.5px;height:710.5px;border-radius:23.25px;background:#313131;box-shadow:inset 0 0 0 1.5px #818181"></div>` +
+      FE(174, 409, 700, nz.name.length > 15 ? 40 : 48, nz.name, "#fff", 700) +
+      (L2 ? FE(174, 463, 700, 28, L1, "#C7CBD3") + FE(174, 505, 700, 28, L2, "#C7CBD3") : FW(174, 463, 700, 28, L1, "#C7CBD3", 400, 2, 42)) +
+      RI(174.5, 556.5, 666, 375, 0, nz.img) + FT(989, 341, 36, "이런 방송이 들어 있어요", "#fff", 600);
+    (nz.items || []).slice(0, 3).forEach(([n], i) => { const y = 383.5 + i * 208;
+      h += RB(989, y, 851, 188, 24, "#454545") + FE(1041, y + 76.5, 520, 32, n, "#fff", 600) +
+        `<div class="el" style="left:1041px;top:${(y + 132.5 - 28 * .95).toFixed(1)}px;font-size:28px;line-height:1.19;color:#fff;white-space:nowrap">${[genreOf(n), `약 ${progOf(n)[0]}분`].filter(Boolean).map(esc).join('<i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#D9D9D9;vertical-align:middle;margin:0 16px 0 17px"></i>')}</div>` +
+        RI(1600, y + 28, 188, 132, 16, (PG[n] || {img: nz.img}).img); });
   } else if (s === "s11") {
     h = head("My Point") + I(980, 155, 868, 776, "coast") +
       T(118, 222, 42, "방송 속 장소로 여행 일정을 만들어볼까요?", "b") + T(118, 303, 28, "포지타노를 포함한 아말피 해안 여행을", "d") + T(118, 347, 28, "내 취향에 맞춰 일정표로 정리해 드려요.", "d") +
@@ -1323,7 +1331,7 @@ function render() {
 }
 
 // ── 동작 ──
-function go(s, f = 0) { st.hist.push(st.s); st.s = s; st.f = f; st.toast = ""; if (s === "s10") mpLoad(); }
+function go(s, f = s === "s09" ? 1 : 0) { st.hist.push(st.s); st.s = s; st.f = f; st.toast = ""; if (s === "s10") mpLoad(); }
 // 화면 대답 한 줄(토스트). 말로 물은 뒤의 대답이면 TV 가 소리로도 읽음 (아래 TV 말소리)
 // 12/10 사용자: 안내 글(못 알아들음·취향 넓히기 반영 등)이 안 사라짐 → 새 글이 뜨고 5초 뒤 저절로 지움.
 // '…' 로 끝나는 진행 중 글(편성 만드는 중·빨리 감는 중)은 일이 끝날 때 코드가 지우므로 그대로 둠
