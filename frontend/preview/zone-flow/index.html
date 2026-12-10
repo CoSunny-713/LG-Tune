@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>텔레비:ZONE 핵심화면 흐름</title>
-<meta name="claude:search" content="TV 서비스 텔레비:ZONE의 핵심화면 14장을 그대로 옮긴 클릭형 시안. 처음 설정부터 자동 재생, 서비스 홈, 전체 편성표, ZONE, 취향 더하기·넓히기, My Point, 고급 기능과 이용권까지 리모컨으로 넘겨 본다. 어두운 TV 화면 옆에 모바일 음성 리모컨이 있다.">
+<title>테레비:ZONE 핵심화면 흐름</title>
+<meta name="claude:search" content="TV 서비스 테레비:ZONE의 핵심화면 14장을 그대로 옮긴 클릭형 시안. 처음 설정부터 자동 재생, 서비스 홈, 전체 편성표, ZONE, 취향 더하기·넓히기, My Point, 고급 기능과 이용권까지 리모컨으로 넘겨 본다. 어두운 TV 화면 옆에 모바일 음성 리모컨이 있다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 /* VOICE 차분한 TV 시안 확인용. IDEA 실제 TV 화면 + 옆에 놓인 폰 리모컨.
@@ -28,6 +28,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,"Ap
 .mapnote{display:none;position:absolute;left:0;right:0;top:0;background:#20232aee;color:#f4f5f7;font-size:28px;padding:12px 20px}.nomap .mapnote{display:block}
 .f.on{outline:6px solid var(--focus);outline-offset:6px}
 .pill{position:absolute;border-radius:999px;background:var(--acc);color:#fff;font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.clip{position:absolute;overflow:hidden}.clip>.in{position:absolute;left:0;top:0;width:100%}
+.sq{position:absolute;display:flex;align-items:center;gap:18px;padding:0 28px;border-radius:999px;background:#2b2f37;font-size:28px;color:#c9ccd3;cursor:text}
+.sq input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;color:#f4f5f7;font:600 30px Pretendard,"Noto Sans KR",sans-serif}
+.sq input::placeholder{color:#aeb3bd;font-weight:500}
+.sbar{position:absolute;width:10px;border-radius:5px;background:#3a3f49}.sbar i{position:absolute;left:0;width:10px;border-radius:5px;background:#f4f5f7}
+.sheet .only-setup{display:none}.sheet.setup .only-setup{display:block}.sheet.setup button:not(.only-setup){display:none}
 .chk{position:absolute;width:52px;height:52px;border-radius:50%;background:#f4f5f7;color:#111;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center}
 .toast{position:absolute;right:72px;top:150px;max-width:760px;white-space:normal;background:#f4f5f7;color:#111;border-radius:16px;padding:20px 28px;font-size:28px;font-weight:600}
 .shade{position:absolute;inset:0}
@@ -240,23 +246,36 @@ const CHANGE = {
 // 01 장르 (필수, 12/8 사용자: 최근 본 프로그램이 없는 분도 막히지 않게 장르를 먼저)
 const GEN = [["요리·음식", "food2"], ["여행·기행", "coast"], ["트로트·가요", "singing"], ["옛 드라마·추억", "vinyl"],
   ["동네·사람 이야기", "alley"], ["예능", "show"], ["자연·풍경", "mountain"], ["전통·민속", "folk"]];
-// 01-2 프로그램 후보: 고른 장르의 프로그램만 (12/8 사용자). 장르를 여럿 고르면 장르마다 번갈아 섞음, 최대 6개
+// 01-2 프로그램 후보: 고른 장르의 프로그램만 (12/8 사용자). 장르를 여럿 고르면 장르마다 번갈아 섞음.
+// 12/10 사용자: 여러 개 넣고 스크롤 → 최대 ONB_MAX 개, 4개씩 줄. 서버가 있으면 그날 편성표 후보(GET …/tv/setup?per=16)로 바뀜.
+// 아래 고정 목록은 서버 없이 열 때만 쓰는 예시 = 팀 U+ 편성표(12/1~5)에 실제로 있는 프로그램 이름 (사진은 예시 사진)
 const BYGEN = [
-  [["한국인의 밥상", "food2"], ["백반기행", "stew"], ["최고의 요리비결", "food2"], ["알토란", "stew"]],
-  [["걸어서 세계속으로", "coast"], ["세계테마기행", "coast2"], ["한국기행", "mountain"], ["동네 한 바퀴", "seaside"]],
-  [["미스터트롯3", "singing"], ["불후의 명곡", "show"], ["가요무대", "singing"], ["전국노래자랑", "show"]],
-  [["전원일기", "vinyl"], ["대장금", "village"], ["허준", "folk"], ["추억의 콘서트", "vinylcard"]],
-  [["동네 한 바퀴", "seaside"], ["인간극장", "alley"], ["6시 내고향", "village"], ["다큐 3일", "alley"]],
-  [["나 혼자 산다", "solo"], ["1박 2일", "mountain"], ["놀면 뭐하니?", "show"], ["유 퀴즈 온 더 블럭", "solo"]],
-  [["자연의 철학자들", "mountain"], ["동물의 왕국", "seaside"], ["한국기행", "mountain"], ["걸어서 세계속으로", "coast"]],
-  [["국악한마당", "folk"], ["역사저널 그날", "village"], ["한국인의 밥상", "food2"], ["전원일기", "vinyl"]],
+  [["한국인의 밥상", "food2"], ["백반기행", "stew"], ["최고의 요리비결", "food2"], ["알토란", "stew"], ["초보자를 위한 오늘의 요리", "homehero"],
+    ["찾아라 성공레시피", "food2"], ["맛있는 녀석들", "stew"], ["한국의 맛", "homehero"], ["제이미의 알뜰 요리", "food2"], ["홈메이드쿡 밥상닥터", "stew"]],
+  [["걸어서 세계속으로", "coast"], ["세계테마기행", "coast2"], ["한국기행", "mountain"], ["동네 한 바퀴", "seaside"], ["세계 도시 기행", "coast"],
+    ["지구마불 세계여행 4", "coast2"], ["화첩기행", "village"], ["호주 여행 버킷리스트", "seaside"], ["지지고 볶는 여행", "coast"], ["오르페오 음악여행", "coast2"]],
+  [["미스터트롯3", "singing"], ["불후의 명곡", "show"], ["가요무대", "singing"], ["전국노래자랑", "show"], ["성인가요 콘서트", "singing"],
+    ["트로트 차차차", "show"], ["가요사랑 콘서트", "singing"], ["더 트롯 쇼", "show"], ["가요가 좋다", "singing"], ["미니 콘서트", "vinylcard"]],
+  [["전원일기", "vinyl"], ["대장금", "village"], ["허준", "folk"], ["추억의 콘서트", "vinylcard"], ["구암 허준", "folk"],
+    ["장밋빛 인생", "vinyl"], ["추억의 음악다방", "vinylcard"], ["불굴의 며느리", "village"], ["명작가요쇼", "singing"], ["퓨전사극시트콤 오포졸", "folk"]],
+  [["동네 한 바퀴", "seaside"], ["인간극장", "alley"], ["6시 내고향", "village"], ["다큐 3일", "alley"], ["휴먼다큐 시장 사람들", "alley"],
+    ["다큐에세이 그사람", "village"], ["로드다큐 동네방네엔", "seaside"], ["바닷가 사람들", "coast"], ["싱싱! 고향별곡", "village"], ["시골 마을", "mountain"]],
+  [["나 혼자 산다", "solo"], ["1박 2일", "mountain"], ["놀면 뭐하니?", "show"], ["유 퀴즈 온 더 블럭", "solo"], ["미스트롯 4", "singing"],
+    ["순간포착 세상에 이런일이", "show"], ["현역가왕 3", "singing"], ["무엇이든 물어보살", "solo"], ["벌거벗은 세계사", "show"], ["이호선 상담소", "solo"]],
+  [["자연의 철학자들", "mountain"], ["동물의 왕국", "seaside"], ["한국기행", "mountain"], ["걸어서 세계속으로", "coast"], ["TV 동물농장", "seaside"],
+    ["나는 자연인이다", "mountain"], ["영상앨범 산", "mountain"], ["주말여행 산이 좋다", "mountain"], ["지구달력 자연의 사계", "coast2"], ["다큐 나는 산다", "village"]],
+  [["국악한마당", "folk"], ["역사저널 그날", "village"], ["한국인의 밥상", "food2"], ["전원일기", "vinyl"], ["러브인 문화유산", "folk"],
+    ["한국의 문화유산", "village"], ["역사따라 걷는시간", "alley"], ["호락호락 젊은 국악", "folk"], ["문화유산 미스토리", "village"], ["명인들의 복기", "folk"]],
 ];
-const ONB_LIST = () => {
+const ONB_MAX = 32, ONB_COLS = 4, ONB_ROWS = 2;   // 화면에 2줄(8개)씩 보이고, 아래로 내리면 넘어감
+const ONB_ALL = () => {
   const lists = st.genres.map(g => BYGEN[g].map(([t, k]) => [t, k, GEN[g][0]])), out = [], seen = new Set();
-  for (let r = 0; out.length < 6 && lists.some(l => r < l.length); r++)
-    for (const l of lists) if (r < l.length && !seen.has(l[r][0]) && out.length < 6) { seen.add(l[r][0]); out.push(l[r]); }
+  for (let r = 0; out.length < ONB_MAX && lists.some(l => r < l.length); r++)
+    for (const l of lists) if (r < l.length && !seen.has(l[r][0]) && out.length < ONB_MAX) { seen.add(l[r][0]); out.push(l[r]); }
   return out;
 };
+// 말로 찾기(검색) 중이면 찾은 프로그램이 카드 목록이 됨 [제목, 사진, 아래 줄]
+const ONB_LIST = () => st.q && st.q.list ? st.q.list : ONB_ALL();
 const PLAT = [["LG Channels", "base"], ["IPTV", 1], ["YouTube", 1], ["Netflix", 0], ["TVING", 0]];
 const DAY = [["10:00", "걸어서 세계속으로"], ["11:00", "한국인의 밥상"], ["12:00", "불후의 명곡"], ["13:00", "동네 한 바퀴"]];
 const LIST = [["10:00", "동네 한 바퀴"], ["11:00", "한국인의 밥상"], ["12:00", "불후의 명곡"], ["13:00", "걸어서 세계속으로"], ["14:00", "나 혼자 산다"]];
@@ -268,7 +287,7 @@ const NAMES = {s01: "01 좋아하는 장르 선택 (필수)", s01b: "01-2 최근
 
 const fresh = () => ({s: "s01", f: 0, picked: [], genres: [], plat: PLAT.map(p => p[1]), prog: "걸어서 세계속으로", zone: null, fromZone: false,
   info: true, zi: 0, change: null, applied: {}, added: false, saved: false, ad: 0, toast: "", hist: [],
-  auto: false, cd: 0, skips: 0, askDone: null, askOff: false, kakao: false, demo: null, vol: 30, osd: null, fx: null, mp: null});
+  auto: false, cd: 0, skips: 0, askDone: null, askOff: false, kakao: false, demo: null, vol: 30, osd: null, fx: null, mp: null, q: null, pTop: 0});
 let st = fresh();
 const tv = document.getElementById("tv"), $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
@@ -280,7 +299,7 @@ let FOC = [];   // 포커스 칸 목록 [{id, box}]
 const F = (id, x, y, w, h) => { FOC.push(id); return `<div class="el f${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${h > 120 ? 20 : 999}px;cursor:pointer"></div>`; };
 const B = (id, x, y, w, h, label, pri = false, off = false) => { FOC.push(id); return `<div class="btn f${pri ? " pri" : ""}${off ? " off" : ""}${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;cursor:pointer">${label}</div>`; };
 const foc = () => GRID().flat()[st.f];
-const head = right => T(74, 60, 34, "LG 텔레비:ZONE", "b") + (right ? `<div class="el t d" style="right:74px;top:70px;font-size:24px">${esc(right)}</div>` : "");
+const head = right => T(74, 60, 34, "LG 테레비:ZONE", "b") + (right ? `<div class="el t d" style="right:74px;top:70px;font-size:24px">${esc(right)}</div>` : "");
 const foot = (txt, y = 1018) => T(74, y, 20, txt, "d");
 const H1 = (a, b) => T(72, 140, 44, a, "b") + T(73, 206, 24, b, "d");
 const card = (id, x, y, w, h, key, title, sub, over) => (over
@@ -292,8 +311,8 @@ function GRID() {
   switch (st.s) {
     case "s01": return [[0, 1, 2, 3].map(i => "g" + i), [4, 5, 6, 7].map(i => "g" + i), ["next"]];
     case "s01b": { const n = ONB_LIST().length, rows = [];
-      for (let r = 0; r * 3 < n; r++) rows.push([0, 1, 2].map(c => r * 3 + c).filter(i => i < n).map(i => "p" + i));
-      return [...rows, ["skip", "next"]]; }
+      for (let r = 0; r * ONB_COLS < n; r++) rows.push([...Array(ONB_COLS).keys()].map(c => r * ONB_COLS + c).filter(i => i < n).map(i => "p" + i));
+      return [st.q ? ["sq", "sall"] : ["sq"], ...rows, ["skip", "next"]]; }
     case "s02": return [PLAT.map((_, i) => "pl" + i), ["make"]];
     case "s03": return SIDE() ? sideGrid() : st.info ? [[...(CHANGED() ? ["undo3"] : []), "more3", "mp3"]] : [["noop"]];
     case "s04": return [["nz", "nt", "nmic"], ["watch", "sched"], ["all"], HOME_ORDER().map(k => "z" + k), ["resume"]];
@@ -900,12 +919,8 @@ function render() {
     h += T(97, 950, 28, `고른 장르 ${st.genres.length}개`, "m") + B("next", 1560, 924, 290, 80, "다음", true, st.genres.length < 1) +
       foot("설치 기사님이나 가족이 대신 골라 드려도 돼요. 나중에 언제든 바꿀 수 있어요.");
   } else if (s === "s01b") {
-    h = head("처음 설정 · 2/2") + H1("최근 재미있게 본 프로그램이 있나요?", `고르신 ${st.genres.map(i => GEN[i][0]).join(", ")} 프로그램이에요. 없으면 건너뛰어도 그 장르로 편성해 드려요.`);
-    ONB_LIST().forEach(([t, k, g], i) => { const x = 72 + (i % 3) * 600, y = 280 + Math.floor(i / 3) * 310;
-      h += card("p" + i, x, y, 572, 197, k, t, g, false);
-      if (st.picked.includes(t)) h += `<div class="chk" style="left:${x + 500}px;top:${y + 20}px">✓</div>`; });
-    h += T(97, 950, 28, `고른 프로그램 ${st.picked.length}개 (선택)`, "m") + B("skip", 1210, 924, 290, 80, "건너뛰기") + B("next", 1540, 924, 306, 80, "내 방송국 만들기", true, st.picked.length < 1) +
-      foot("고르면 그 프로그램을 먼저 챙겨 드려요. 하나만 골라도 돼요.");
+    h = head("처음 설정 · 2/2") + T(72, 132, 44, "최근 재미있게 본 프로그램이 있나요?", "b");
+    h += onbHtml();
   } else if (s === "s02") {
     h = head("처음 설정 · 3/3") + H1("이용 중인 TV 서비스를 골라주세요.", "사용할 수 있는 콘텐츠만 편성하기 위한 설정이에요. 나중에 바꿀 수 있어요.");
     PLAT.forEach(([n], i) => { const x = 72 + i * 358, v = st.plat[i];
@@ -922,13 +937,13 @@ function render() {
     } else if (s === "s03") {
       // 12/10 사용자: TV 화면 위 '시연용 대체 영상 · 실제 방송 아님' 표시 안 띄움 (출처는 화면 아래 줄에 남음)
       if (st.info) h += `<div class="shade" style="background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 45%,rgba(0,0,0,.88))"></div>` +
-        T(73, 60, 34, "LG 텔레비:ZONE", "b") + `<div class="pill" style="left:88px;top:584px;width:104px;height:38px">${st.fromZone ? "ZONE 방송" : "지금 방송"}</div>` +
+        T(73, 60, 34, "LG 테레비:ZONE", "b") + `<div class="pill" style="left:88px;top:584px;width:104px;height:38px">${st.fromZone ? "ZONE 방송" : "지금 방송"}</div>` +
         T(74, 636, 56, st.prog, "b") + T(76, 714, 30, pg.sub || (st.demo ? ZN[st.demo] : ""), "d") +
         B("more3", 1150, 720, 400, 80, "✦ 이 방송 더 보기", true) + B("mp3", 1570, 720, 278, 80, "My Point") +
         `<div class="panel" style="left:72px;top:830px;width:1776px;height:130px;background:rgba(20,22,27,.78)"></div>` + strip() +
         foot(CHANGED() ? "‘바뀜’ 표시가 오늘 고르신 취향으로 새로 들어온 방송이에요. 마음에 안 들면 되돌릴 수 있어요." : `방향키로 ‘이 방송 더 보기’·‘My Point’를 골라요. 확인이나 뒤로를 누르면 정보가 사라지고, 뒤로를 한 번 더 누르면 ${BACK_NAME[backTo()]} 가요.`, 1010);
     } else {
-      h += `<div class="shade" style="background:linear-gradient(90deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.6))"></div>` + T(72, 60, 34, "LG 텔레비:ZONE", "b") +
+      h += `<div class="shade" style="background:linear-gradient(90deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.6))"></div>` + T(72, 60, 34, "LG 테레비:ZONE", "b") +
         `<div class="panel" style="left:1010px;top:160px;width:840px;height:760px;background:rgba(20,22,27,.94)"></div>` +
         T(1050, 196, 40, "My Point", "b") + T(1050, 266, 23, "리모컨 마이크로 질문했어요", "d") +
         `<div class="panel" style="left:1050px;top:340px;width:520px;height:80px;background:#33373f"></div>` + `<div class="el" style="left:1086px;top:362px"><svg width="26" height="30" viewBox="0 0 26 30" style="vertical-align:-4px"><rect x="8" y="1" width="10" height="18" rx="5" fill="#f4f5f7"/><path d="M3 14a10 10 0 0 0 20 0" stroke="#f4f5f7" stroke-width="2.5" fill="none"/><line x1="13" y1="24" x2="13" y2="29" stroke="#f4f5f7" stroke-width="2.5"/></svg></div>` + T(1136, 360, 29, (st.mp && st.mp.q) || (mpDish() ? "이 음식은 뭐예요?" : mpPlace() ? "저 마을은 어디예요?" : "지금 보는 건 뭐예요?"), "m") +
@@ -948,7 +963,7 @@ function render() {
     // PDF 1쪽 새 메인 홈: 위 메뉴 · AI 맞춤 편성 큰 화면 · 나의 ZONE 4칸 · 최근 시청 이어보기
     const nav = (id, x, w, label) => { FOC.push(id); return `<div class="el t m f${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:50px;font-size:30px;padding:6px 14px;border-radius:12px;cursor:pointer">${label}</div>`; };
     h = `<div class="el" style="left:88px;top:56px"><svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="#c8102e"/><path d="M12 9v14h7" stroke="#fff" stroke-width="2.6" fill="none"/><circle cx="21" cy="12" r="1.8" fill="#fff"/></svg></div>` +
-      T(132, 54, 30, "LG 텔레비:ZONE", "b") + `<div class="el" style="left:388px;top:62px;width:2px;height:22px;background:#4a4f5a"></div>` + T(408, 54, 30, "나만의 방송국", "b") +
+      T(132, 54, 30, "LG 테레비:ZONE", "b") + `<div class="el" style="left:388px;top:62px;width:2px;height:22px;background:#4a4f5a"></div>` + T(408, 54, 30, "나만의 방송국", "b") +
       nav("nz", 640, 0, "ZONE 탐색") + nav("nt", 810, 0, "내 취향 관리") +
       `<div class="panel" style="left:1040px;top:46px;width:624px;height:54px;border-radius:14px;background:#262a33"></div>` + T(1090, 57, 24, "검색어를 입력해 주세요", "d") +
       `<div class="el" style="left:1058px;top:61px"><svg width="22" height="22" viewBox="0 0 22 22"><circle cx="9" cy="9" r="7" stroke="#cfd3da" stroke-width="2.4" fill="none"/><path d="M14 14l6 6" stroke="#cfd3da" stroke-width="2.4"/></svg></div>` +
@@ -1052,6 +1067,87 @@ function render() {
   $("where").textContent = NAMES[s] + (s === "s03" && SIDE() ? " + ZONE 사이드바 (뒤로 = 닫기)" : s === "s03" && !st.info ? " (정보 숨김. 확인 = 정보 띠, 확인 두 번 빠르게 = 이 방송의 ZONE)" : "");
 }
 
+// ── 01-2 프로그램 고르기: 카드 여러 줄 + 방향키 스크롤 + 말로 찾기 (12/10 사용자 "여러 개 넣고 스크롤 · 아예 검색도") ──
+// 카드 4개씩 한 줄, 화면에 2줄. 포커스 줄이 늘 보이게 위 줄(st.pTop)을 옮김 (움직임 없이 바로 바뀜: 애니메이션 최소).
+// 찾기: 폰 리모컨 말하기가 기본("동물농장", "임영웅 나오는 거") → GET …/tv/setup/search?q= (편성표의 실제 프로그램만, 제목·출연자·장르).
+//       화면 위 검색칸은 보조 (PC 키보드 · TV 화면 키보드). 찾은 목록에서 뒤로 = 전체 목록.
+const ONB_PITCH = 274, ONB_TOP = 372;
+const ONB_FOUND = new Set();   // 찾기로 나온 프로그램 (장르를 바꿔 다시 와도 고른 것 유지)
+let onbTok = 0, onbTimer = 0, onbComposing = false;
+function onbSpeak(t) { if (Date.now() < voiceUntil) { voiceSpoke = true; speakOut(t); } }
+function onbClear() { st.q = null; st.pTop = 0; st.f = 1; onbTok++; }
+function onbHtml() {
+  const list = ONB_LIST(), rows = Math.ceil(list.length / ONB_COLS), id = foc();
+  if (id && id[0] === "p") { const r = Math.floor(+id.slice(1) / ONB_COLS); if (r < st.pTop) st.pTop = r; if (r > st.pTop + ONB_ROWS - 1) st.pTop = r - ONB_ROWS + 1; }
+  st.pTop = Math.max(0, Math.min(st.pTop, rows - ONB_ROWS));
+  const q = st.q, w = q ? 1420 : 1776;
+  FOC.push("sq");
+  let h = `<div class="sq f${id === "sq" ? " on" : ""}" data-id="sq" style="left:72px;top:212px;width:${w}px;height:84px">` +
+    `<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="14" cy="14" r="10" fill="none" stroke="#f4f5f7" stroke-width="3.5"/><path d="M22 22l9 9" stroke="#f4f5f7" stroke-width="3.5" stroke-linecap="round"/></svg>` +
+    `<input id="sqin" autocomplete="off" value="${esc(q ? q.text : "")}" placeholder="말로 찾기: 폰 리모컨 마이크를 누르고 ‘동물농장’처럼 말씀하세요"></div>`;
+  if (q) h += B("sall", 1528, 212, 320, 84, "전체 목록 보기");
+  const line = q ? q.say : `고르신 ${st.genres.map(i => GEN[i][0]).join(", ")} 프로그램이에요. 없으면 건너뛰어도 돼요.`;
+  h += `<div class="el t${q ? "" : " d"}" style="left:74px;top:318px;width:1440px;font-size:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(line)}</div>`;
+  if (rows > ONB_ROWS) h += `<div class="el t d" style="right:72px;top:318px;font-size:28px">${st.pTop * ONB_COLS + 1}–${Math.min(list.length, (st.pTop + ONB_ROWS) * ONB_COLS)} / ${list.length}개${st.pTop + ONB_ROWS < rows ? " · 아래에 더 ▼" : ""}</div>`;
+  h += `<div class="clip" style="left:0;top:${ONB_TOP}px;width:1860px;height:${12 + ONB_ROWS * ONB_PITCH - 6}px"><div class="in" style="top:${-st.pTop * ONB_PITCH}px">`;
+  list.forEach(([t, k, g], i) => {
+    const r = Math.floor(i / ONB_COLS), x = 72 + (i % ONB_COLS) * 450, y = 12 + r * ONB_PITCH;
+    if (r < st.pTop - 1 || r > st.pTop + ONB_ROWS) { FOC.push("p" + i); return; }   // 안 보이는 줄은 그리지 않음 (포커스 순서만)
+    const on = st.picked.includes(t);
+    h += `<div class="panel" style="left:${x}px;top:${y}px;width:426px;height:256px${on ? ";box-shadow:inset 0 0 0 4px #f4f5f7" : ""}"></div>` + I(x, y, 426, 164, k) +
+      `<div class="el t b" style="left:${x + 20}px;top:${y + 174}px;width:386px;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t)}</div>` +
+      `<div class="el t d" style="left:${x + 20}px;top:${y + 214}px;width:386px;font-size:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(g || "")}</div>` +
+      F("p" + i, x, y, 426, 256) + (on ? `<div class="chk" style="left:${x + 356}px;top:${y + 18}px">✓</div>` : "");
+  });
+  if (q && !q.busy && !list.length) h += `<div class="el t c" style="left:72px;top:150px;width:1776px;font-size:30px">찾은 프로그램이 없어요. 다시 말씀하시거나 ‘전체 목록 보기’를 눌러 주세요.</div>`;
+  h += `</div></div>`;
+  if (rows > ONB_ROWS) { const H = ONB_ROWS * ONB_PITCH, th = Math.max(60, H * ONB_ROWS / rows);
+    h += `<div class="sbar" style="left:1878px;top:${ONB_TOP + 12}px;height:${H - 18}px"><i style="top:${(H - 18 - th) * st.pTop / (rows - ONB_ROWS)}px;height:${th}px"></i></div>`; }
+  const names = st.picked.length ? ` · ${st.picked.join(", ")}` : " (선택)";
+  h += `<div class="el t m" style="left:74px;top:966px;width:1100px;font-size:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">고른 프로그램 ${st.picked.length}개${esc(names)}</div>` +
+    B("skip", 1210, 950, 290, 80, "건너뛰기") + B("next", 1540, 950, 306, 80, "내 방송국 만들기", true, st.picked.length < 1);
+  return h;
+}
+// 말 → 찾을 낱말 (서버 setup_search.words_of 와 같은 생각, 서버 없이 열 때만 씀)
+const ONB_DROP = /(이|가|을|를|은|는|도)?(나오는|나온|출연하는|하는|하던|보던|봤던|본)?(거|것|프로그램|프로|방송)?(좀)?(찾아|보여|틀어|검색해)?(줘|주세요|봐)?$/;
+const onbWords = t => String(t).toLowerCase().split(/[\s.,!?~“”"‘’'·]+/).map(w => w.replace(ONB_DROP, "")).filter(w => w && !/^(나오는|거|것|좀|그|그거|찾아줘|보여줘|틀어줘|프로그램|방송)$/.test(w));
+async function onbFind(text, fromVoice = false, jump = false) {
+  text = String(text).trim(); if (!text) { onbClear(); render(); return; }
+  const tok = ++onbTok; st.q = {text, list: st.q && st.q.list || [], say: "찾는 중이에요…", busy: true}; render();
+  let list, reply;
+  if (ZAPI) {
+    try {
+      const r = await jfetch(`/api/zones/${enc(ZAPI)}/tv/setup/search?q=${enc(text)}`);
+      list = r.programs.map(x => { const n = engShort(x.title); ENG.series[n] = x.series_key; PG[n] ??= {img: engImg(x), sub: (x.genres || [])[0] || "", eng: 1};
+        return [n, PG[n].img, /^출연/.test(x.why) ? x.why : (x.genres || [])[0] || ""]; });
+      reply = r.say; api(`GET /api/zones/${ZAPI}/tv/setup/search?q=${text} → 낱말 [${r.words.join(", ")}] · ${r.programs.length}개 (편성표 ${r.date_from}~${r.date_to}, 제목·출연자·장르)`);
+    } catch (e) { list = []; reply = "지금은 찾지 못했어요. 잠시 뒤에 다시 말씀해 주세요."; api(`…/tv/setup/search 실패: ${e.message}`); }
+  } else {
+    const ws = onbWords(text), seen = new Set();
+    list = ws.length ? BYGEN.flatMap((l, gi) => l.map(([t, k]) => [t, k, GEN[gi][0]])).filter(([t]) => { const f = t.replace(/\s/g, "").toLowerCase();
+      if (seen.has(t) || !ws.every(w => f.includes(w))) return false; seen.add(t); return true; }) : [];
+    reply = !ws.length ? "찾을 프로그램 이름을 말씀해 주세요. 예: “동물농장”" : list.length ? `‘${ws.join(" ")}’ 프로그램을 ${list.length}개 찾았어요. 보신 걸 골라 주세요.` : `‘${ws.join(" ")}’ 프로그램을 못 찾았어요. 다른 이름으로 말씀해 보세요.`;
+    api("서버 없이 연 화면: 고정 예시 목록의 제목만 찾음 (서버로 열면 편성표 1주치 제목·출연자·장르)");
+  }
+  if (tok !== onbTok || st.s !== "s01b") return;
+  list.forEach(([t]) => ONB_FOUND.add(t));
+  st.q = {text, list, say: reply, busy: false}; st.pTop = 0;
+  if (jump || fromVoice) st.f = list.length ? 2 : 0;   // 말로 찾았거나 Enter 면 첫 카드로 (없으면 검색칸)
+  st.toast = ""; if (fromVoice) onbSpeak(reply);   // 대답은 위 상태 줄에 이미 있음 → 겹치는 말풍선 없이 소리로만
+  render();
+  if (fromVoice) voiceReply({heard: text, status: "do", say: reply});
+}
+// 처음 설정 2단계에서 한 말: 건너뛰기 · 다 골랐어 · 전체 목록 · 그 밖엔 모두 찾기
+function onbVoice(text) {
+  sheet.classList.remove("open"); voiceUntil = Date.now() + 8000; voiceSpoke = false;
+  const t = squash(text);
+  const done = reply => { render(); voiceReply({heard: text, status: "do", say: st.toast || reply}); };
+  if (/^(건너뛰|넘어가|없어)/.test(t)) { act("skip"); return done(); }
+  if (/^(다골랐|다음|이제됐|됐어|만들어)/.test(t)) { act("next"); return done(); }
+  if (/^(전체|처음목록|다보여|목록|검색(지워|취소))/.test(t)) { onbClear(); onbSpeak("전체 목록으로 돌아왔어요."); return done("전체 목록으로 돌아왔어요."); }
+  return onbFind(text, true);
+}
+
 // ── 동작 ──
 function go(s, f = 0) { st.hist.push(st.s); st.s = s; st.f = f; st.toast = ""; if (s === "s10") mpLoad(); }
 // 화면 대답 한 줄(토스트). 말로 물은 뒤의 대답이면 TV 가 소리로도 읽음 (아래 TV 말소리)
@@ -1091,11 +1187,14 @@ function setupDone() { st.hist = []; play("걸어서 세계속으로"); api(`POS
 function act(id) {
   const s = st.s; st.toast = "";
   if (s === "s01") {
-    if (id === "next") { if (st.genres.length >= 1) { const shown = ONB_LIST().map(x => x[0]); st.picked = st.picked.filter(t => shown.includes(t)); go("s01b"); } else say("좋아하는 장르를 하나 이상 골라 주세요."); }
+    if (id === "next") { if (st.genres.length >= 1) { const shown = ONB_ALL().map(x => x[0]); st.picked = st.picked.filter(t => shown.includes(t) || ONB_FOUND.has(t));
+      st.q = null; st.pTop = 0; go("s01b", 1); } else say("좋아하는 장르를 하나 이상 골라 주세요."); }
     else { const i = +id.slice(1); st.genres = st.genres.includes(i) ? st.genres.filter(x => x !== i) : [...st.genres, i]; }
   } else if (s === "s01b") {
     if (id === "skip") { st.picked = []; setupDone(); say("건너뛰었어요. 고른 장르로 편성할게요."); }
     else if (id === "next") { if (st.picked.length >= 1) setupDone(); else say("하나 이상 고르거나 건너뛰기를 눌러 주세요."); }
+    else if (id === "sq") { const el = $("sqin"); if (el) { el.focus(); el.select(); } api("검색칸: PC 는 키보드로 치고 Enter · TV 는 화면 키보드 (말로 찾기가 기본: 폰 리모컨 마이크)"); }
+    else if (id === "sall") onbClear();
     else { const t = ONB_LIST()[+id.slice(1)][0]; st.picked = st.picked.includes(t) ? st.picked.filter(x => x !== t) : [...st.picked, t]; }
   } else if (s === "s02") {
     if (id === "make") setupDone();
@@ -1174,7 +1273,7 @@ function back() {
   else if (s === "s12") st.s = "s11";
   else if (s === "s13") st.s = "s03";
   else if (s === "s02") st.s = "s01b";
-  else if (s === "s01b") st.s = "s01";
+  else if (s === "s01b") { if (st.q) { onbClear(); render(); return; } st.s = "s01"; }   // 찾은 목록이면 뒤로 = 전체 목록
   st.f = 0; if (st.s === "s04") HOME_F(); render();
 }
 // 방송(03)에서 뒤로 갈 곳: ZONE 방송이면 그 ZONE, 아니면 들어온 화면(편성표·홈), 처음 설정 뒤 자동 재생이면 홈
@@ -1469,7 +1568,7 @@ function engStart(fromSetup) {
     if (fromSetup) { say("편성 서버에 연결하지 못해 예시 편성으로 보여 드려요."); api(`POST …/tv/plan 실패: ${e.message} → 고정 예시`); render(); } });
 }
 // 처음 설정 2단계 후보 = 그날 편성표에 있는 프로그램 (고른 프로그램 → 엔진 첫날 정보 series)
-if (ZAPI) jfetch(`/api/zones/${enc(ZAPI)}/tv/setup`).then(r => {
+if (ZAPI) jfetch(`/api/zones/${enc(ZAPI)}/tv/setup?per=16`).then(r => {
   r.genres.forEach(g => { const i = GEN.findIndex(x => x[0] === g.label); if (i < 0 || !g.programs.length) return;
     BYGEN[i].splice(0, BYGEN[i].length, ...g.programs.map(x => { const n = engShort(x.title); ENG.series[n] = x.series_key; PG[n] ??= {img: engImg(x), sub: g.label, eng: 1}; return [n, engImg(x)]; })); });
   if (SETUP()) render();
@@ -1656,6 +1755,7 @@ let voicePending = null, voiceReply = () => {};
 const squash = t => String(t || "").replace(/[\s.,!?~“”"‘’]/g, "");
 async function voiceText(text, alts = []) {
   text = String(text || "").trim(); if (!text) return;
+  if (st.s === "s01b") return onbVoice(text);   // 처음 설정 2단계에선 말 = 프로그램 찾기 (음성 명령 API 안 거침)
   let r;
   if (!ZAPI) {   // 서버 없이 연 화면: 목록 문장과 똑같이 말했을 때만
     const v = VOICE.find(([t]) => squash(t) === squash(text));
@@ -1681,6 +1781,42 @@ async function voiceText(text, alts = []) {
   return r;
 }
 window.TVRemote.voice = voiceText;   // TVRemote.voice("요리 틀어줘") = 그 말을 한 것과 같음
+
+// 01-2 검색칸 (보조): 화면을 다시 그려도 치던 글자·커서가 안 사라지게, 칠 때는 리모컨 키 처리를 건너뜀
+const onbDraw = render;
+render = function () {
+  const a = document.activeElement, keep = a && a.id === "sqin" ? {v: a.value, s: a.selectionStart, e: a.selectionEnd} : null;
+  onbDraw();
+  sheet.classList.toggle("setup", st.s === "s01b");
+  const n = keep && $("sqin"); if (n) { n.value = keep.v; n.focus(); try { n.setSelectionRange(keep.s, keep.e); } catch {} }
+};
+addEventListener("keydown", e => {   // 검색칸에서 누른 키: Enter = 찾고 첫 카드로 · Esc/뒤로 = 칸 나가기 · ▲▼ = 칸 나가서 움직이기 · 나머지 = 글자
+  if (!e.target || e.target.id !== "sqin") return;
+  e.stopPropagation();
+  if (e.isComposing || e.keyCode === 229) return;   // 한글 조합 중
+  if (e.key === "Enter") { e.preventDefault(); clearTimeout(onbTimer); const v = e.target.value; e.target.blur(); onbFind(v, false, true); }
+  else if (e.key === "Escape" || e.keyCode === 461) { e.preventDefault(); e.target.blur(); render(); }
+  else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); e.target.blur(); key(e.key); }
+}, true);
+tv.addEventListener("compositionstart", e => { if (e.target.id === "sqin") onbComposing = true; });
+tv.addEventListener("compositionend", e => { if (e.target.id === "sqin") onbComposing = false; });
+tv.addEventListener("input", e => {   // 치는 대로 찾기 (조합이 끝나고 0.4초 쉬면)
+  if (e.target.id !== "sqin") return;
+  clearTimeout(onbTimer);
+  onbTimer = setTimeout(function wait() { if (onbComposing) { onbTimer = setTimeout(wait, 200); return; }
+    const v = $("sqin") ? $("sqin").value.trim() : ""; if (v) onbFind(v); else if (st.q) { onbClear(); st.f = 0; render(); } }, 400);
+});
+tv.addEventListener("wheel", e => {   // PC 마우스 휠로도 줄 넘기기 (포커스 카드가 안 보이면 보이는 첫 카드로)
+  if (st.s !== "s01b") return; e.preventDefault();
+  const n = ONB_LIST().length, rows = Math.ceil(n / ONB_COLS); if (rows <= ONB_ROWS) return;
+  st.pTop = Math.max(0, Math.min(rows - ONB_ROWS, st.pTop + (e.deltaY > 0 ? 1 : -1)));
+  const id = foc(), r = id && id[0] === "p" ? Math.floor(+id.slice(1) / ONB_COLS) : -1;
+  if (r >= 0 && (r < st.pTop || r >= st.pTop + ONB_ROWS)) st.f = GRID()[0].length + Math.min(n - 1, st.pTop * ONB_COLS + (+id.slice(1) % ONB_COLS));
+  render();
+}, {passive: false});
+// 말하기 예시: 01-2 에선 찾기 예시만 보임 (누르면 그 말을 한 셈)
+["동물농장 찾아줘", "임영웅 나오는 거", "트로트 방송 보여줘", "전체 목록 보여줘", "다 골랐어"].forEach(t => {
+  const b = document.createElement("button"); b.className = "only-setup"; b.textContent = `“${t}”`; b.onclick = () => voiceText(t); sheet.appendChild(b); });
 addEventListener("message", e => fromOutside(e.data));
 if (tvBC) tvBC.onmessage = e => fromOutside(e.data);
 
