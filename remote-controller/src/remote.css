@@ -1,0 +1,44 @@
+/* 텔레비:ZONE 폰 리모컨. 기준 화면 390×844 (아이폰). 어떤 폰이든 스크롤 없이 한 화면(100dvh)에 맞춤.
+   화면 스타일은 App.tsx 의 Tailwind 클래스에 있고, 여기는 색·크기 토큰과 기본값만 둔다. */
+@import 'tailwindcss';
+
+@theme {
+  --color-bg: #121317;
+  --color-panel: #25272d; /* 방향키 바탕 */
+  --color-chip: #2b2d35; /* 뒤로·홈·음량·채널 */
+  --color-chip-press: #3a3d47;
+  --color-line: #2c2e34;
+  --color-accent: #a50034; /* LG 레드 */
+  --color-accent-press: #c4003e;
+  --color-sub: #d9d9de;
+  --color-conn-wait: #777777;
+  --color-conn-open: #3ecf6e;
+  --color-conn-closed: #e0524f;
+
+  --font-sans: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+
+  /* 방향키 원 크기와 가운데 확인 버튼 크기: w-dpad, size-ok */
+  /* 방향키 칸(container)의 가로·세로 중 작은 쪽, 최대 310px → 키 작은 폰에서도 한 화면에 다 들어옴 */
+  --spacing-dpad: min(100cqw, 100cqh, 310px);
+  --spacing-ok: calc(var(--spacing-dpad) * 0.34);
+}
+
+@layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+  html,
+  body {
+    height: 100%;
+    background: var(--color-bg);
+    color: #fff;
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+}

@@ -129,7 +129,7 @@ button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
       <div class="sheet" id="sheet"><b>이렇게 말해 보세요 (누르면 말한 셈)</b></div>
     </div></div>
     <div class="extra">
-      <button id="end">방송 끝까지 보기</button><button id="askoff">설정 ‘묻지 않기’: 꺼짐</button><button id="reset">처음으로</button>
+      <button id="end">방송 끝까지 보기</button><button id="askoff">설정 ‘묻지 않기’: 꺼짐</button><button id="speech">TV 말소리(대답 읽기): 켜짐</button><button id="reset">처음으로</button>
     </div>
     <div class="jump dv"><b>시연용 대체 영상 (유튜브 · 실제 방송 아님)</b>
       <div id="dvzones"></div>
@@ -1050,7 +1050,37 @@ function render() {
 
 // ── 동작 ──
 function go(s, f = 0) { st.hist.push(st.s); st.s = s; st.f = f; st.toast = ""; if (s === "s10") mpLoad(); }
-const say = t => { st.toast = t; };
+// 화면 대답 한 줄(토스트). 말로 물은 뒤의 대답이면 TV 가 소리로도 읽음 (아래 TV 말소리)
+const say = t => { st.toast = t; if (t && Date.now() < voiceUntil) { voiceSpoke = true; speakOut(t); } };
+
+// ── TV 말소리 (대답 읽어 주기, 한 곳) ───────────────────────────────────
+// 말로 물었을 때만 말로 대답 (예고 띠·자동 전환·리모컨 버튼 결과는 소리 없음 = '예고 소리 기본 꺼짐' 결정 그대로).
+// 새 대답이 오면 하던 말을 끊음. 말하는 동안 방송 소리를 줄였다가 끝나면 되돌림.
+// 지금은 브라우저 내장 목소리(ko-KR, 키·서버 없음). 한국어 목소리가 없으면 조용히 글자만.
+// 팀원 TTS(app/voice 어댑터)로 바꿀 땐 speakOut 안만 바꾸면 됨 (예: 서버가 준 wav 를 new Audio 로 재생).
+let voiceUntil = 0, voiceSpoke = false, koVoice = null;
+let speechOn = new URLSearchParams(location.search).get("speech") !== "off" && localStorage.getItem("tvSpeech") !== "off";
+const pickVoice = () => { const vs = speechSynthesis.getVoices().filter(v => /^ko/i.test(v.lang));
+  koVoice = vs.find(v => /google|natural|online|yuna|heami|sunhi/i.test(v.name)) || vs[0] || null; };
+if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.addEventListener("voiceschanged", pickVoice); }
+function speakOut(text) {
+  if (!("speechSynthesis" in window)) return false;
+  speechSynthesis.cancel();
+  const plain = String(text || "").replace(/\s*\([^)]*\)/g, "").replace(/[‘’“”"]/g, "").trim();  // 괄호 속 시연 안내는 읽지 않음
+  if (!speechOn || !plain || !koVoice) { ytVolume(false); return false; }
+  const u = new SpeechSynthesisUtterance(plain); u.voice = koVoice; u.lang = koVoice.lang; u.rate = 0.9;
+  const duck = () => { try { if (yt.player) yt.player.setVolume(Math.round(st.vol * 0.3)); } catch {} };
+  u.onstart = duck; u.onend = u.onerror = e => { if (!["interrupted", "canceled"].includes(e && e.error)) ytVolume(false); };  // 새 말에 끊긴 거면 소리는 새 말이 끝날 때 되돌림
+  speechSynthesis.speak(u); return true;
+}
+// 말로 들어온 명령 하나 = 대답 한 번. fn 이 화면 대답(say)을 내면 그걸 읽고, 없으면 서버 대답(reply)을 띄우고 읽음.
+// 담기처럼 대답이 조금 늦게 오는 것도 읽도록 5초 동안 열어 둠. 그 사이 리모컨 버튼을 누르면 닫음 (key()).
+function asVoice(fn, reply) {
+  voiceUntil = Date.now() + 5000; voiceSpoke = false;
+  const r = fn ? fn() : undefined;
+  if (!voiceSpoke && reply) { say(reply); render(); }
+  return r;
+}
 function play(name, fromZone = false) { st.demo = null; st.other = null; st.prog = name; st.fromZone = fromZone; st.info = true; go("s03"); }
 // 처음 설정 끝 → 바로 방송 (12/10 사용자: 3/3 'TV 서비스 고르기'는 흐름에서 뺌. s02 코드는 남김, 가는 길 없음)
 function setupDone() { st.hist = []; play("걸어서 세계속으로"); api(`POST /api/schedules/{id}/interests  {genres:[${st.genres.map(i => GEN[i][0]).join(", ")}], series:[${st.picked.length ? st.picked.join(", ") : "건너뜀"}]} → GET /api/schedules/{id}`); }
@@ -1162,6 +1192,7 @@ function move(k) {
 // 방송 중 확인 두 번 빠르게(0.5초 안) = 이 방송의 ZONE 사이드바 (12/10 사용자: 당장은 이 방식, 바뀔 수 있음). 한 번 = 정보 띠(편성), 원래대로
 const OK2 = 500; let okAt = 0, okS = "";
 function key(k) {
+  voiceUntil = 0;   // 버튼을 누르면 말 대답 차례 끝 (버튼 결과는 읽지 않음)
   if (!SIDE()) st.side = null;
   if (st.side && k === "Escape") return sideClose();   // 사이드바 뒤로 = 닫고 연 곳으로 (두 번 눌러 열었으면 방송만, 버튼으로 열었으면 정보 띠)
   if (st.side && k === "Enter") return Date.now() - st.side.at < OK2 ? undefined : sideAct(foc());   // 두 번 누름의 둘째가 사이드바 카드를 누르지 않게
@@ -1230,7 +1261,7 @@ const VOICE = [
 function openZone(key) { if (SETUP()) return false; const zi = ZONES.findIndex(z => z.key === key);
   if (zi < 0) return false; st.zone = null; st.zi = zi; go("s06"); render(); api(`GET /api/zones/{senior_id}/theme:${key}?at=… → ZONE 편성`); return true; }
 const sheet = $("sheet");
-VOICE.forEach(([t, f]) => { const b = document.createElement("button"); b.textContent = `“${t}”`; b.onclick = () => { sheet.classList.remove("open"); f(); }; sheet.appendChild(b); });
+VOICE.forEach(([t, f]) => { const b = document.createElement("button"); b.textContent = `“${t}”`; b.onclick = () => { sheet.classList.remove("open"); asVoice(f); }; sheet.appendChild(b); });
 $("mic").onclick = () => sheet.classList.toggle("open");
 document.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", () => key(b.dataset.k)));
 // 음량·채널 (폰 리모컨 · 화면 옆 리모컨 · TVRemote.press · 음성 "소리 키워줘"(press 를 count 번) 모두 이 길)
@@ -1282,6 +1313,11 @@ $("end").onclick = () => { if (st.s !== "s03") return; if (st.fromZone) {
     api("GET /api/zones/{senior_id}/{ref}/taste/ask?program_id=…&watched_min=60 → ask");
     const no = st.askOff ? "‘묻지 않기’를 켜 두셔서 묻지 않아요." : st.askDone ? "오늘은 이미 고르셔서 그대로 이어 볼게요." : st.skips >= 2 ? "오늘은 두 번 넘기셔서 더 묻지 않아요." : "";
     if (no) nextInZone(no); else startAsk(); render(); } else { const i = DAY.findIndex(d => d[1] === st.prog); play(DAY[(i + 1) % DAY.length][1]); render(); say("다음 편성 방송으로 이어서 볼게요."); render(); } };
+function setSpeech(on) { speechOn = on; localStorage.setItem("tvSpeech", on ? "on" : "off"); if (!on && "speechSynthesis" in window) { speechSynthesis.cancel(); ytVolume(false); }
+  $("speech").textContent = `TV 말소리(대답 읽기): ${on ? "켜짐" : "꺼짐"}` + (on && "speechSynthesis" in window && !koVoice ? " · 한국어 목소리 없음 → 글자만" : ""); }
+$("speech").onclick = () => setSpeech(!speechOn);
+setSpeech(speechOn);
+if ("speechSynthesis" in window) speechSynthesis.addEventListener("voiceschanged", () => setSpeech(speechOn));
 $("askoff").onclick = () => { st.askOff = !st.askOff; $("askoff").textContent = `설정 ‘묻지 않기’: ${st.askOff ? "켜짐" : "꺼짐"}`; api(`PUT /api/zones/{senior_id}/settings {ask_taste: ${!st.askOff}}`); };
 $("reset").onclick = () => { clearInterval(cdTimer); setNew("memory+travel"); $("askoff").textContent = "설정 ‘묻지 않기’: 꺼짐"; st = fresh(); render(); api(""); };
 addEventListener("keydown", e => {
@@ -1511,7 +1547,7 @@ function engFastForward() {
     if (/빨리 감는/.test(st.toast)) st.toast = "";
     api(`[시연용 빨리 감기] POST …/tv/plan {days_after: ${days}, watched: [${watched.join(", ") || "없음"}]} → 가상 시청 기록 ${p.history.length}개 (저장 없음) → 팀 엔진 다시 (${((Date.now() - t0) / 1000).toFixed(1)}초)`);
     render();
-  }).catch(e => { say(`빨리 감기 실패: ${e.message}`); render(); });
+  }).catch(e => { say(`빨리 감지 못했어요. (${e.message})`); render(); });
 }
 function engFfClose(go) {
   const v = ENG.ffView; ENG.ffView = null; if (!v) return;
@@ -1582,7 +1618,8 @@ window.TVRemote = {
     key(k); return true;
   },
   channel(n) { return tune(Number(n)); },
-  say(text) { const v = VOICE.find(([t]) => t === text); if (!v) return false; sheet.classList.remove("open"); v[1](); return true; },
+  say(text, reply) { const v = VOICE.find(([t]) => t === text); if (!v) return false; sheet.classList.remove("open"); asVoice(v[1], reply); return true; },
+  speech(on) { if (on != null) setSpeech(!!on); return speechOn; },   // TV 말소리 켜기·끄기 (없으면 지금 상태)
   state() {
     return {screen: st.s, screenName: NAMES[st.s] || st.s, focus: foc() || null, focusIndex: st.f, grid: GRID(),
       program: st.prog, fromZone: st.fromZone, infoShown: st.info, volume: st.vol, channel: st.tuned && st.tuned[1] === st.prog ? st.tuned[0] : (CH.find(c => c[2] === st.prog) || [null])[0], toast: st.toast || null, lastApi: $("api").textContent || null,
@@ -1596,12 +1633,57 @@ render = function () { drawOnly(); ytSync(); const s = TVRemote.state(); remoteL
 // tvVoice = 말하기 시험 화면(voice-test)의 응답 그대로. 'ZONE 틀어줘'(zone_on, theme:<주제>)면 그 ZONE 화면을 엶 (확인 화면에 있는 4개 ZONE)
 const fromVoice = r => { const a = (r.actions || [])[0], k = a && a.intent === "zone_on" && /^theme:(\w+)$/.exec(a.zone_ref || "");
   if (k && !openZone(k[1]) && !SETUP()) { say(`이 확인 화면에는 아직 없는 ZONE이에요: ‘${a.zone_name || k[1]}’`); render(); } };
-const fromOutside = m => { if (!m) return; if (m.tvRemote) TVRemote.press(m.tvRemote); if (m.tvSay) TVRemote.say(m.tvSay); if (m.tvChannel) TVRemote.channel(m.tvChannel); if (m.tvVoice) fromVoice(m.tvVoice); };
+// 말 대답: {tvVoice: 응답} 은 응답의 say, 나머지는 {speak: "…"}(tvSay·tvChannel 와 같이) 또는 {tvSpeak: "…"}(대답만) 을 읽음.
+// id 가 오면 {tvHeard: id} 로 받았다고 알림 → 같은 브라우저의 voice-test 는 TV 가 대신 말한 걸 알고 따로 안 읽음.
+const tvBC = "BroadcastChannel" in window ? new BroadcastChannel("tv-remote") : null;
+const fromOutside = m => { if (!m || typeof m !== "object") return;
+  if (m.type === "voice.text" && m.data) return void voiceText(m.data.text, m.data.alts || []);
+  const reply = (m.tvVoice && m.tvVoice.say) || m.speak || m.tvSpeak || "";
+  if (m.tvRemote) TVRemote.press(m.tvRemote);
+  if (m.tvChannel) TVRemote.channel(m.tvChannel);
+  if (m.tvSay) TVRemote.say(m.tvSay, reply);
+  else if (m.tvVoice) asVoice(() => fromVoice(m.tvVoice), reply);
+  else if (reply) asVoice(null, reply);
+  if (reply && m.id && tvBC) tvBC.postMessage({tvHeard: m.id});
+};
+// 폰 리모컨에서 말한 글자 {"type":"voice.text","data":{text, alts}} → TV 가 음성 API 에 묻고, 실행하고, 대답을 읽음.
+// TV 가 지금 화면·방송·음성 문장 목록을 알아서 TV 가 묻는 게 맞음 (폰은 글자만). 대답은 voiceReply 로 폰에 돌려줌.
+let voicePending = null, voiceReply = () => {};
+const squash = t => String(t || "").replace(/[\s.,!?~“”"‘’]/g, "");
+async function voiceText(text, alts = []) {
+  text = String(text || "").trim(); if (!text) return;
+  let r;
+  if (!ZAPI) {   // 서버 없이 연 화면: 목록 문장과 똑같이 말했을 때만
+    const v = VOICE.find(([t]) => squash(t) === squash(text));
+    r = {heard: text, status: v ? "do" : "guide", actions: [], say: v ? "" : "이 화면은 서버 없이 열려서 목록에 있는 문장만 알아들어요.", match: v ? v[0] : null};
+  } else {
+    const ask = t => jfetch(`/api/zones/${enc(ZAPI)}/voice`, {method: "POST", body: {text: t, pending: voicePending, screen: st.s, program: st.prog || null, zone_ref: st.fromZone ? "theme:" + curTheme() : null, candidates: VOICE.map(([t]) => t)}});
+    try {
+      r = await ask(text);
+      if (["guide", "retry"].includes(r.status)) for (const alt of alts.filter(a => a && a !== text).slice(0, 2)) {   // 받아쓰기 다른 후보 ('존'→'좀')
+        const again = await ask(alt); if (["do", "confirm"].includes(again.status)) { r = again; break; }
+      }
+    } catch (e) { r = {heard: text, status: "retry", actions: [], say: "지금은 대답을 가져오지 못했어요. 잠시 뒤에 다시 말씀해 주세요."}; }
+  }
+  voicePending = r.status === "confirm" ? r.actions[0] : null;   // 되물음이면 다음 말에 같이 보냄
+  sheet.classList.remove("open");
+  const speak = r.say || "", keys = r.actions.filter(a => a.press), num = r.actions.find(a => a.number);
+  if (r.status !== "do") fromOutside({tvSpeak: speak});
+  else if (num) fromOutside({tvChannel: num.number, speak});
+  else if (keys.length) { keys.forEach(a => { for (let i = 0; i < (a.count || 1); i++) TVRemote.press(a.press); }); fromOutside({tvSpeak: speak}); }
+  else fromOutside(r.match ? {tvSay: r.match, speak} : {tvVoice: r});
+  api(`음성 → POST /api/zones/{id}/voice {text:'${text}'} → ${r.status} ${r.actions.map(a => a.intent).join("+")}`);
+  voiceReply({heard: r.heard || text, status: r.status, say: st.toast || speak});
+  return r;
+}
+window.TVRemote.voice = voiceText;   // TVRemote.voice("요리 틀어줘") = 그 말을 한 것과 같음
 addEventListener("message", e => fromOutside(e.data));
-if ("BroadcastChannel" in window) new BroadcastChannel("tv-remote").onmessage = e => fromOutside(e.data);
+if (tvBC) tvBC.onmessage = e => fromOutside(e.data);
 
 // ── 폰 리모컨 중계 서버 연결 ─────────────────────────────────────────────
-// 받는 것 {"type":"remote.press","data":{"button": ...}} → TVRemote.press(), {tvRemote}·{tvSay}·{tvVoice} → fromOutside (BroadcastChannel 과 같은 모양)
+// 받는 것 {"type":"remote.press","data":{"button": ...}} → TVRemote.press(), {"type":"voice.text","data":{text, alts}} → voiceText (말한 글자),
+//         {tvRemote}·{tvSay}·{tvVoice} → fromOutside (BroadcastChannel 과 같은 모양)
+// 보내는 것 {"type":"voice.reply","data":{heard, status, say}} → 폰 리모컨이 들은 말·대답을 보여 줌
 // 주소: 팀 리모컨 저장소(lgax-team2/remote-controller)의 중계 서버 = 기본 wss://d3gg6c84ek76tu.cloudfront.net/relay (release 와 같음).
 //       로컬에서 그 저장소 중계(pnpm relay, 8787)를 띄웠으면 주소창 ?relay=ws://localhost:8787 . 끊기면 2초 뒤 다시 접속.
 //       (12/10 사용자: 예비 중계 /api/zones/relay 는 쓰지 않음 — 서버 코드는 남겨 두지만 화면이 저절로 붙지 않음)
@@ -1619,6 +1701,7 @@ relayShow(false);
   try { ws = new WebSocket(RELAY_URL); } catch { setTimeout(relayConnect, 2000); return; }
   ws.onopen = () => {
     relayShow(true);
+    voiceReply = d => { if (ws.readyState === 1) ws.send(JSON.stringify({v: 1, type: "voice.reply", ts: new Date().toISOString(), id: crypto.randomUUID(), data: d})); };
     ws.send(JSON.stringify({v: 1, type: "ui.ready", ts: new Date().toISOString(), id: crypto.randomUUID(), data: {screen: "tv"}}));
   };
   ws.onmessage = e => {
