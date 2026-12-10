@@ -67,7 +67,7 @@ new BroadcastChannel("tv-remote").postMessage({ tvRemote: "down" });  // 같은 
 | s01b 최근 본 프로그램 | `p0`~ (3개씩) · `skip` `next` | 고르기 · 건너뛰기 → 03 · 내 방송국 만들기 → 03 | s01 | 〃 |
 | s02 플랫폼 | (흐름에서 빠짐, 12/10 사용자. 코드는 남김) | | | |
 | s03 자동 재생 | 정보 띠가 보일 때 `more3` `mp3` (오늘 취향을 고른 ZONE 방송 중이면 앞에 `undo3`) | 정보 띠가 숨어 있으면 아무 키나 → 띠만(버튼 안 골라짐). 띠는 가만히 두면 5초(버튼을 골랐으면 마지막 키 뒤 10초) 뒤 저절로 숨음. 화면 아래 안내 글(토스트)도 5초 뒤 저절로 사라짐(‘…’로 끝나는 진행 중 글은 일이 끝날 때). 시연용 대체 영상(유튜브) 자막은 기본 끔, “자막 켜줘/꺼줘”로 켜고 끔. 채널을 바꿔 영상을 불러오는 동안은 그림 대신 검은 화면 + 채널 띠(8초 지나도 영상이 안 나오면 그림). 띠가 막 떴을 때(방송이 바뀌어 새로 떴을 때도)는 아무 버튼도 안 골라져 있음 → 방향키 = `more3` 부터 고름, 아무것도 안 고른 채 확인 = 띠 닫기, 확인 두 번 빠르게 = ZONE 사이드바 (12/10 사용자). `more3` 이 방송 더 보기 → fx(지금 방송 주제 칸, 그 방송 이름으로) · `mp3` My Point → s10 · `undo3` 되돌리기 | 정보 띠가 보이면 숨기기, 숨어 있으면 온 화면으로: ZONE 방송 → s06 그 ZONE · 편성표에서 튼 방송 → s05 · 그 밖(처음 설정 뒤 자동 재생·홈에서 시청) → s04 (12/10) | 평소 `GET /api/schedules/{senior_id}` (팀 하루표). ZONE 방송 중이면 띠에 그 ZONE 편성 `GET /api/zones/{senior_id}/{ref}` — `items[].changed` 칸은 색 + '바뀜' 글자, 되돌리기 `POST …/taste/undo` (되돌리기 자리는 추천안, 확정 전) |
-| s04 홈 | `nz` `nt` `nmic` · `watch` `sched` · `all` · ZONE 타일 `z2`(오늘 뭐 먹지?) `z1`(훌쩍 떠나고 싶은 오후) `z0`(그 시절 우리가 사랑한 방송) `z3`(주말에 뭐 배워볼까?) (조합 ZONE 더하면 `znew` 맨 앞) · `resume` | ZONE 탐색 · 내 취향 관리 · 지금 시청 · 편성표 · 추천 ZONE · ZONE 열기 · 이어보기 | s03 | `GET /api/zones/{senior_id}?at=` |
+| s04 홈 | `nz` `nt` `nmic` · `watch` `sched` · `all` · ZONE 타일 `z2`(금강산도 식후경) `z1`(리모컨 들고 세계 일주) `z0`(추억의 테레비 극장) `z3`(어디 나도 한번 해볼까!) `z4`(말은 못 해도 다 아는 녀석들) `z5`(내가 중매 서고 싶네) — 12/10 기본 6개 (조합 ZONE 더하면 `znew` 맨 앞) · `resume` | ZONE 탐색 · 내 취향 관리 · 지금 시청 · 편성표 · 추천 ZONE · ZONE 열기 · 이어보기 | s03 | `GET /api/zones/{senior_id}?at=` |
 | s05 전체 편성표 | `watch` · `l0`~`l4` | 그 방송 재생 → 03 | s04 | `GET /api/schedules/{senior_id}` |
 | s06 ZONE | `start` `fork` `more` · `c0`~ (요리 ZONE 은 `more` 없음, 12/10 사용자) | ZONE 방송 시작 · 취향 더하기·넓히기 · 이 ZONE 기능 → fx · 그 방송 재생 | s04 | `GET /api/zones/{senior_id}/{ref}?at=` |
 | fx ZONE 기능 | `t0`~`t6` (기능 칸) · `c0`~ (장소 카드, 확인 = 담기) · `a0`~ (결과에 딸린 동작) · `lg` `share` `close` (미리 보기 중엔 `pclose`) | 기능 바꾸기 · 장소 담기 · 다음 순서·다른 음식·인원수·지우기·다른 방송 · LG 연동 미리 보기(Travel+·My Page) · LG 버디(가족 카카오톡) 문구 미리 보기 · 닫기 | 미리 보기 닫기, 아니면 s06 | 아래 '확인 화면이 부르는 ZONE 기능 API' |
@@ -77,7 +77,7 @@ new BroadcastChannel("tv-remote").postMessage({ tvRemote: "down" });  // 같은 
 | s10 My Point (`adv` = 그 방송의 ZONE 들어가기 → 06. ZONE 없는 방송이면 레시피·가고 싶은 곳 지도 → fx) | `save` `kakao` `close` · `adv` (미리 보기 중엔 `pclose`) | 장소면 왼쪽에 지도 + 저장하기 · 카카오톡으로 보내기(보낼 문구 미리 보기). 요리 방송이면 `save` = 레시피 정리, `kakao` = 장보기 문구 미리 보기 · 닫기 · 고급 기능 → 11 | 미리 보기 닫기, 아니면 s03 | 들어올 때 엔진 실시간 칸이면 `GET …/features/where?program_id=<그 칸, 채널로 튼 방송이면 그 채널의 지금 방송>`, 확인 화면 예시 방송이면 `?title=&theme=<그 방송 주제>`, LG 채널·유튜브 칸은 서버 안 부름(화면 정보로 '지금 보시는 건 …'). 첫 줄 = 무슨 방송인지(`about`), 곳·음식이 없으면 그 한 문단 + 닫기만 (12/10 '저게 뭐야?') · 저장 `POST …/features/places {name, program_id}` · 카카오톡 `GET …/features/places` 의 `share_text` (실제 전송 없음) |
 | s11~s13 (AI 여행 플래너·이용권·ThinQ) | | **흐름에서 빠짐 (12/9 사용자: 여행 플래너 안 만듦 → '여기 어디야' 지도 + 가고 싶은 곳 저장).** 코드는 남아 있지만 가는 길 없음 | | |
 
-ZONE `ref`: `theme:food`(오늘 뭐 먹지?) · `theme:travel`(훌쩍 떠나고 싶은 오후) · `theme:memory`(그 시절 우리가 사랑한 방송, 트로트 포함) · `theme:culture`(주말에 뭐 배워볼까?) · 숨겨 두는 ZONE `theme:news`·`drama`·`variety`·`sports`·`exercise`·`animal`(멍 때리기 좋은 멍멍 — 12/9 오후 동물) · 조합 ZONE 은 `zone:<번호>` (이름 예: 주말에 옛 동네로 떠나는 날). '묻지 않기' 설정은 `GET·PUT /api/zones/{senior_id}/settings`.
+ZONE `ref`: `theme:food`(금강산도 식후경) · `theme:travel`(리모컨 들고 세계 일주) · `theme:memory`(추억의 테레비 극장, 트로트 포함) · `theme:culture`(어디 나도 한번 해볼까!) · `theme:animal`(말은 못 해도 다 아는 녀석들) · `theme:love`(내가 중매 서고 싶네, 연애 리얼리티) · 숨겨 두는 ZONE `theme:news`·`drama`·`variety`·`sports`·`exercise`·`animal`(멍 때리기 좋은 멍멍 — 12/9 오후 동물) · 조합 ZONE 은 `zone:<번호>` (이름 예: 주말에 옛 동네로 떠나는 날). '묻지 않기' 설정은 `GET·PUT /api/zones/{senior_id}/settings`.
 화면 타일 순서 `z2 z0 z1 z3` 는 확인 화면 안 예시 데이터 순서라서 그렇고, 실제 앱은 API 가 준 `zones` 순서대로 그리면 된다.
 
 ### 채널 표 (시연용, 12/9)
@@ -262,3 +262,5 @@ ANTHROPIC_API_KEY=sk-ant-...
 **전체 점검**: `http://localhost:8000/api/zones/demo1/voice/video-check` (또는 `http://localhost:5500/video-check.html`) → '점검 시작'. 목록의 영상을 전부 소리 없이 틀어 보고 재생됨/안 됨·길이를 표로 보여 준다 (2~3분). 아직 사전 확인을 못 한 영상(`checked: null`, 화면엔 안 씀)도 같이 본다. '결과 복사'로 나온 글을 넘기면 목록에 반영한다.
 
 주의: 영상은 저장소에 담지 않고 유튜브 재생기로만 튼다. 유튜브 약관상 재생기 위에 글자를 덮는 건 정식 서비스에선 안 되므로 **시연·확인용**으로만 쓴다. 영상 주인이 퍼가기를 끄거나 지우면 그 영상은 안 나온다 → 시연 전에 '전체 점검'을 한 번 돌린다.
+
+**12/10 기본 장르 6개 + 동물·사랑 기능**: 홈 '나의 ZONE' 한 줄에 6칸(음식·여행·추억·배움·동물·사랑, 칸 위 짧은 말 + 이름, 고른 칸의 아래 줄은 '나의 ZONE' 옆). ZONE 기능 탭 9개 — `동물 친구`(`GET …/features/animals`: 오늘 남은 동물 방송을 제목의 동물로 묶음) · `인연 카드`(`GET …/features/love-cards`: 오늘 인연 방송·편성표 출연자). 카드 확인 = 지금 하는 방송이면 틀고 아니면 시각 안내. 둘 다 편성표 사실만, 그림은 임시 그림(에셋 받으면 교체).

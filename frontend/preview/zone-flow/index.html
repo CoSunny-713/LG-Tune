@@ -637,6 +637,10 @@ const ART = (() => {
     hobby_craft: w(sky("#f3dcc6", "#fbf1e6") + `<rect y="300" width="640" height="100" fill="#d7b48f"/><circle cx="250" cy="240" r="110" fill="#d9534f"/>` +
       [0, 1, 2, 3, 4].map(i => `<path d="M${160 + i * 22} 160 Q${250} ${240 + i * 10} ${340 - i * 10} ${200 + i * 20}" fill="none" stroke="#b33a36" stroke-width="6"/>`).join("") +
       `<path d="M360 120 L560 330" stroke="#c9a46a" stroke-width="12" stroke-linecap="round"/><path d="M400 110 L520 340" stroke="#c9a46a" stroke-width="12" stroke-linecap="round"/><rect x="440" y="300" width="150" height="70" rx="12" fill="#7a9e7e"/>`),
+    animal: w(sky("#bfe6c8", "#f2fbef") + sun + `<path d="M0 300 Q200 240 400 290 T640 270 V400 H0z" fill="#7fbf6a"/><path d="M0 340 Q240 300 640 340 V400 H0z" fill="#5fa34f"/>` +
+      `<g fill="#6b4a2f"><ellipse cx="320" cy="250" rx="62" ry="50"/><circle cx="232" cy="188" r="27"/><circle cx="290" cy="138" r="27"/><circle cx="350" cy="138" r="27"/><circle cx="408" cy="188" r="27"/></g>`),
+    love: w(sky("#ffd9df", "#fff4ef") + `<rect y="300" width="640" height="100" fill="#c99a78"/><path d="M320 250 C250 200 228 160 228 128 a46 46 0 0 1 92 -10 a46 46 0 0 1 92 10 c0 32 -22 72 -92 122z" fill="#e5576c"/>` +
+      [150, 430].map(x => `<path d="M${x} 250 h70 v40 a26 26 0 0 1 -26 26 h-18 a26 26 0 0 1 -26 -26z" fill="#fff"/><path d="M${x + 70} 262 h14 a12 12 0 0 1 0 24 h-14" fill="none" stroke="#fff" stroke-width="8"/><ellipse cx="${x + 35}" cy="322" rx="52" ry="9" fill="#f3e4d8"/>`).join("")),
     sport: w(sky("#2b5ea8", "#0e2350") + `<rect y="230" width="640" height="170" fill="#2f8f46"/><path d="M0 230 H640" stroke="#fff" stroke-width="4"/><ellipse cx="320" cy="320" rx="120" ry="44" fill="none" stroke="#fff" stroke-width="4"/>` +
       [80, 200, 440, 560].map(x => `<rect x="${x - 6}" y="40" width="12" height="190" fill="#ccd"/><circle cx="${x}" cy="40" r="26" fill="#fff8e0"/>`).join("") + `<circle cx="330" cy="300" r="22" fill="#fff"/>`),
     exercise: w(sky("#ffe3c2", "#fff6ea") + sun + `<rect y="320" width="640" height="80" fill="#e7c9a6"/><rect x="120" y="300" width="400" height="26" rx="13" fill="#6fa8dc"/>` +
@@ -661,11 +665,14 @@ const hm = s => { const d = new Date(s); return `${d.getHours()}:${String(d.getM
 const WD = "일월화수목금토";
 
 const FX = [
-  {key: "food", short: "레시피·장보기", name: "오늘 방송 음식 · 우리 집 레시피", zone: "food", titles: ["한국인의 밥상", "백반기행", "요리 대결 서바이벌"], load: t => fxFood(t)},
-  {key: "travel", short: "가고 싶은 곳", name: "방송 속 그곳 · 가고 싶은 곳 지도", zone: "travel", titles: ["동네 한 바퀴", "걸어서 세계속으로"], load: t => fxPlaces(t, "travel")},
+  {key: "food", short: "레시피", name: "오늘 방송 음식 · 우리 집 레시피", zone: "food", titles: ["한국인의 밥상", "백반기행", "요리 대결 서바이벌"], load: t => fxFood(t)},
+  {key: "travel", short: "여행 지도", name: "방송 속 그곳 · 가고 싶은 곳 지도", zone: "travel", titles: ["동네 한 바퀴", "걸어서 세계속으로"], load: t => fxPlaces(t, "travel")},
   {key: "memory", short: "최애·공연", name: "나의 최애 모음 · 공연 소식", load: () => fxMemory()},
-  {key: "culture", short: "취미 가이드", name: "따라 해 보는 취미 가이드", zone: "culture", titles: ["주말 텃밭 교실", "클래식 산책", "손으로 만드는 하루"], load: t => fxHobby(t)},
+  {key: "culture", short: "취미", name: "따라 해 보는 취미 가이드", zone: "culture", titles: ["주말 텃밭 교실", "클래식 산책", "손으로 만드는 하루"], load: t => fxHobby(t)},
   {key: "note", short: "문화 탐방", name: "문화 탐방 수첩 · 방송 속 유적·전시", titles: ["역사저널 그날", "동네 한 바퀴"], load: t => fxPlaces(t, "culture")},
+  // 12/10 사용자: 동물·사랑 ZONE 에도 기능 하나씩. 편성표 사실만(제목·시각·채널·출연자 칸) — 방송 내용은 안 지어냄
+  {key: "animal", short: "동물 친구", name: "오늘 만나는 동물 친구들", load: () => fxAnimals()},
+  {key: "love", short: "인연 카드", name: "오늘의 인연 방송 · 출연자 카드", load: () => fxLove()},
   {key: "sports", short: "팬 캘린더", name: "응원 팀 팬 캘린더", load: () => fxFan()},
   {key: "exercise", short: "운동 기록", name: "운동 방송 · 이번 주 도장", load: () => fxExercise()},
 ];
@@ -763,6 +770,34 @@ async function fxHobby(t) {
   if (r.steps.length > 3) v.acts.push(["다음 순서 ›", () => { v.page = (v.page + 1) % Math.ceil(r.steps.length / 3); render(); }]);
   return v;
 }
+// 동물·사랑 (12/10): 오늘 편성표에서 그 주제 방송만. 카드 = 그림 + 이름 + 방송 시각·채널(·출연자 칸). 확인 = 지금 하는 방송이면 틀고, 아니면 시각을 말해 줌
+const fxAt = () => ENG.plan && ENG.plan.at ? `?date=${ENG.plan.date}&at=${enc(ENG.plan.at)}` : "";
+const ampm = t => { const d = new Date(t), h = d.getHours(), m = d.getMinutes(); return `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}시${m ? ` ${m}분` : ""}`; };
+const onAir = a => !!(ENG.plan && ENG.plan.at) && new Date(a.start) <= new Date(ENG.plan.at) && new Date(a.end) > new Date(ENG.plan.at);
+const airLine = a => `${onAir(a) ? "지금" : ampm(a.start)} · ${a.number ? a.number + "번 " : ""}${a.channel}`;
+function fxWatch(a, key) {
+  if (!onAir(a)) { say(`‘${a.title}’${/[가-힣]$/.test(a.title) && (a.title.charCodeAt(a.title.length - 1) - 0xAC00) % 28 ? "은" : "는"} ${ampm(a.start)}에 ${a.channel}에서 해요.`); return; }
+  const n = engLearn({id: a.program_id, title: a.title, channel_id: a.channel, channel_number: a.number, themes: [key], genres: [], start: a.start, end: a.end});
+  play(n, false); api(`ZONE 기능 → ${a.number ? a.number + "번 " : ""}${a.channel} ‘${a.title}’ 틀기 (편성표의 지금 방송)`);
+}
+async function fxAnimals() {
+  const r = await zf("animals" + fxAt()), cards = r.groups.slice(0, 3).map(g => ({g, air: g.airings, head: g.animal, count: g.count, pic: picOf(g.image, "animal")}));
+  const v = {kind: "airs", key: "animal", r, cards, ex: cards.some(c => c.pic.ex), acts: [],
+    why: cards.length ? "오늘 편성표의 동물 방송을 제목에 적힌 동물별로 모았어요. 확인을 누르면 그 방송으로 가요" : r.say,
+    note: `GET …/features/animals${decodeURIComponent(fxAt())} → ${r.groups.length}묶음 (편성표 제목·시각·채널만, 방송 내용은 안 지어냄)`};
+  v.pick = cards.map(c => () => fxWatch(c.air[0], "animal"));
+  return v;
+}
+async function fxLove() {
+  const r = await zf("love-cards" + fxAt()), cards = r.cards.slice(0, 3).map(c => ({c, air: c.airings, head: c.title, count: c.count, cast: c.cast, pic: picOf(c.image, "love")}));
+  const v = {kind: "airs", key: "love", r, cards, ex: cards.some(c => c.pic.ex), acts: [],
+    why: cards.length ? "오늘 편성표의 인연 방송이에요. 나오는 분은 편성표에 적힌 이름만 보여 드려요" : r.say,
+    note: `GET …/features/love-cards${decodeURIComponent(fxAt())} → ${r.cards.length}개 (출연자 = 편성표 출연자 칸만)`};
+  v.pick = cards.map(c => () => fxWatch(c.air[0], "love"));
+  // 누가 이어졌는지는 방송 내용 → 여기서 만들지 않고 '화면 속 질문'(ask)으로. 근거 문장이 있을 때만 이름이 나옴
+  if (cards.length) v.acts.push([`‘${cards[0].head}’ 커플 소식 묻기`, () => zf(`ask?q=${enc("누구랑 누가 커플이 됐어")}&program_id=${enc(cards[0].air[0].program_id)}`).then(a => { say(a.say); api(`GET …/features/ask?q=누구랑 누가 커플이 됐어 → ${a.status} (근거 있는 답만)`); }).catch(e => say(e.message))]);
+  return v;
+}
 async function fxFan() {
   const r = await zf("fan-calendar");
   return {kind: "fan", r, acts: [], why: r.teams.length ? `응원하시는 ${r.teams.join(", ")} 경기만 골랐어요` : "앞으로 7일 스포츠 중계예요. 응원 팀을 정하면 그 팀 경기만 골라 드려요",
@@ -826,6 +861,16 @@ function fxBody(v) {
     v.tiles.forEach((x, i) => { const cx = 72 + (i % 3) * 380, cy = Y + Math.floor(i / 3) * 246;
       h += PH(cx, cy, 360, 190, x.pic, false, 16) + TX(cx + 4, cy + 198, 352, 28, `${v.tiles.length > 0 && v.theme !== "culture" ? (v.mine.indexOf(x.p) + 1) + "  " : ""}${x.p.name}`, "b", 1); });
     return h + fxMine(v, 1232, Y, 616, 472); }
+  if (v.kind === "airs") { let h = "";
+    if (!v.cards.length) return BOX(72, Y, 1776, 472) + TX(112, Y + 40, 1696, 34, v.r.say + " 내일 편성이 나오면 다시 모아 드릴게요.", "b", 3);
+    v.cards.forEach((c, i) => { const x = 72 + i * 602, w = 572, a0 = c.air[0];
+      h += BOX(x, Y, w, 472) + PH(x, Y, w, 236, c.pic, false) + TX(x + 24, Y + 250, w - 190, 38, c.head, "b", 1) +
+        `<div class="el t m" style="left:${x + w - 160}px;top:${Y + 258}px;width:136px;text-align:right;font-size:28px">오늘 ${c.count}편</div>` +
+        c.air.slice(0, v.key === "love" ? 1 : 2).map((a, k) => TX(x + 24, Y + 308 + k * 42, w - 48, 28, v.key === "love" ? airLine(a) : `${airLine(a)} ‘${a.title}’`, k ? "d" : "", 1)).join("") +
+        (v.key === "love" ? TX(x + 24, Y + 352, w - 48, 28, c.cast.length ? "나오는 분 · " + c.cast.join(", ") : "나오는 분은 편성표에 적혀 있지 않아요", c.cast.length ? "" : "d", 2, 1.4)
+          : c.count > 2 ? TX(x + 24, Y + 394, w - 48, 28, `그 밖에 ${c.count - 2}편 더`, "d", 1) : "") +
+        `<div class="el tag${onAir(a0) ? " on" : ""}" style="left:${x + 18}px;top:${Y + 176}px">${onAir(a0) ? "지금 방송 중 · 확인 = 보기" : ampm(a0.start) + " 방송"}</div>` + F("c" + i, x, Y, w, 472); });
+    return h; }
   if (v.kind === "memory") return fxMemoryBody(v, Y);
   if (v.kind === "fan") return fxFanBody(v, Y);
   if (v.kind === "exercise") return fxExerciseBody(v, Y);
@@ -902,7 +947,7 @@ function fxRender() {
   const f = st.fx, t = FX[f.tab], v = f.view || {kind: "msg", lines: [], acts: []};
   let h = head("ZONE 기능 · 리모컨 ◀▶ 로 다른 기능") + T(72, 112, 40, t.name, "b");
   if (f.solo) h += T(74, 190, 28, `‘${f.items[0] || ""}’ 보다가 연 기능 · 뒤로를 누르면 방송으로 돌아가요`, "d");
-  else FX.forEach((x, i) => { h += B("t" + i, 72 + i * 254, 176, 236, 68, x.short, i === f.tab); });
+  else FX.forEach((x, i) => { h += B("t" + i, 72 + i * 198, 176, 186, 68, x.short, i === f.tab); });   // 12/10 기능 9개 (동물·사랑 추가)
   if (v.why) h += `<div class="el why" style="left:72px;top:266px;width:1776px">${esc(v.why)}</div>`;
   h += fxBody(v);
   (v.acts || []).forEach(([label], i) => { h += B("a" + i, 72 + i * 438, 836, 420, 72, esc(label)); });

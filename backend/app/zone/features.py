@@ -712,18 +712,19 @@ def love_cards(session: Session, sid: str, day: date, at: datetime | None = None
     names: dict = {}
     rows: dict[str, dict] = {}
     for p in _today(session, "love", day, at):
-        r = rows.setdefault(episode.base_title(p.title), {"cast": [], "airings": []})
+        # '계약결혼'·'계약 결혼' 처럼 띄어쓰기만 다른 제목은 한 카드
+        r = rows.setdefault(norm(episode.base_title(p.title)), {"cast": [], "airings": []})
         r["airings"].append(_airing(session, p, names))
         r["cast"] += [c for c in (p.cast or []) if c and c not in r["cast"]]
     cards = [
         LoveCard(
-            title=title,
+            title=r["airings"][0].title,
             image=f"sample:{LOVE_IMAGES[i % len(LOVE_IMAGES)]}",
             cast=r["cast"][:8],
             count=len(r["airings"]),
             airings=r["airings"][:3],
         )
-        for i, (title, r) in enumerate(rows.items())
+        for i, r in enumerate(rows.values())
     ]
     if not cards:
         return LoveCardsResponse(date=day, cards=[], say="오늘 남은 인연 방송이 없어요.")
