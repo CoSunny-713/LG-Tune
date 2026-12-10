@@ -413,11 +413,6 @@ def _remote(c: str) -> Action | None:
             return Action("volume", value="up", sure=False, count=n)
         if len(c) <= 10 and _has(R_VOL_DOWN_SOFT, c):
             return Action("volume", value="down", sure=False, count=n)
-    if len(c) <= 10 and _has(R_DEAF, c) and not _has(R_DEAF_NOT, c):
-        return Action("volume", value="up", sure=False, count=vol_steps(c))  # "안 들려" → 소리 키울까요?
-    if _has(R_VOL_BARE, c):
-        up = not _has(R_VOL_DOWN, c)
-        return Action("volume", value="up" if up else "down", sure=False, count=vol_steps(c))
     if _has(R_CH, c) and not re.search(r"[0-9]|번", c):  # 번호로 바꾸기는 못 함 → 안내
         if _has(R_CH_UP, c):
             return Action("channel", value="up")
@@ -425,6 +420,11 @@ def _remote(c: str) -> Action | None:
             return Action("channel", value="down")
         if _has(R_CH_SOME, c):
             return Action("channel", value="up", sure=False)
+    if len(c) <= 10 and _has(R_DEAF, c) and not _has(R_DEAF_NOT, c):
+        return Action("volume", value="up", sure=False, count=vol_steps(c))  # "안 들려" → 소리 키울까요?
+    if _has(R_VOL_BARE, c):
+        up = not _has(R_VOL_DOWN, c)
+        return Action("volume", value="up" if up else "down", sure=False, count=vol_steps(c))
     if _has(R_HOME, c) and (len(c) <= 6 or _has(r"가|이동|돌아|열어|보여|띄워", c)):
         return Action("home")
     if _has(R_SCREEN_BACK, c) and not _has(r"방송|프로|보던|미뤄|미루|돌려", c):
