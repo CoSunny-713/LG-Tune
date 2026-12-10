@@ -1,7 +1,8 @@
 // 중계 서버와 연결하고 리모컨 버튼을 remote.press 로, 말한 글자를 voice.text 로 보낸다. TV 의 대답은 voice.reply 로 받는다.
 // 서버 주소 고르는 순서:
 //   ① 주소창 ?server=  (예: ?server=192.168.0.10:8787 → ws://192.168.0.10:8787/ws, 또는 전체 주소 ?server=wss://…/relay)
-//   ② 빌드 환경변수 VITE_RELAY_URL  (Vercel: wss://d3gg6c84ek76tu.cloudfront.net/relay, AWS 중계 서버)
+//   ② 빌드 환경변수 VITE_RELAY_URL  (Vercel: wss://d3gg6c84ek76tu.cloudfront.net/relay, AWS 중계 서버.
+//      pnpm remote:pages 빌드 = .env.pages 의 우리 백엔드 중계 wss://…/api/zones/relay → 버튼 + 말하기, ?room= 으로 방)
 //   ③ 둘 다 없으면 ws://(페이지를 연 컴퓨터):8787/ws  (로컬 개발: pnpm dev 의 server/relay.mjs)
 //      https 로 열었으면(cloudflared 터널 등) wss://(같은 주소)/ws → vite 가 8787 로 넘김
 // 메시지 모양은 LG-Tune contracts/ws.py 의 RemotePress·UiReady 와 같게 맞춰 둠.
@@ -13,8 +14,18 @@ export type RemoteButton =
 
 export type Status = 'connecting' | 'open' | 'closed'
 
-/** 접속할 중계 서버 주소 (위 ①→②→③ 순서). */
+/** 접속할 중계 서버 주소 (위 ①→②→③ 순서). 우리 백엔드 중계(/api/zones/relay)면 ?room= 으로 방을 고름 (TV 화면과 같은 방). */
 export function serverUrl(): string {
+  const url = pickUrl()
+  const room = new URLSearchParams(location.search).get('room')
+  if (!url.includes('/api/zones/relay')) return url
+  const u = new URL(url)
+  u.searchParams.set('room', (room || u.searchParams.get('room') || 'demo').replace(/[^\w-]/g, '').slice(0, 32) || 'demo')
+  u.searchParams.set('role', 'remote')
+  return u.toString()
+}
+
+function pickUrl(): string {
   const fromQuery = new URLSearchParams(location.search).get('server')
   if (fromQuery) {
     if (/^wss?:\/\//.test(fromQuery)) return fromQuery

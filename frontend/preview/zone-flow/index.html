@@ -1703,36 +1703,44 @@ if (tvBC) tvBC.onmessage = e => fromOutside(e.data);
 // 받는 것 {"type":"remote.press","data":{"button": ...}} → TVRemote.press(), {"type":"voice.text","data":{text, alts}} → voiceText (말한 글자),
 //         {tvRemote}·{tvSay}·{tvVoice} → fromOutside (BroadcastChannel 과 같은 모양)
 // 보내는 것 {"type":"voice.reply","data":{heard, status, say}} → 폰 리모컨이 들은 말·대답을 보여 줌
-// 주소: 팀 리모컨 저장소(lgax-team2/remote-controller)의 중계 서버 = 기본 wss://d3gg6c84ek76tu.cloudfront.net/relay (release 와 같음).
-//       로컬에서 그 저장소 중계(pnpm relay, 8787)를 띄웠으면 주소창 ?relay=ws://localhost:8787 . 끊기면 2초 뒤 다시 접속.
-//       (12/10 사용자: 예비 중계 /api/zones/relay 는 쓰지 않음 — 서버 코드는 남겨 두지만 화면이 저절로 붙지 않음)
+// 중계 두 개를 같이 들음 (12/10 사용자: 팀원 것과 내 것 둘 다) → 어느 폰 리모컨으로 눌러도 같은 TV 가 움직임
+//   팀   = 팀원 리모컨 저장소 중계, 기본 wss://d3gg6c84ek76tu.cloudfront.net/relay (chi 폰 리모컨, 버튼만).
+//          로컬에서 그 중계(pnpm relay, 8787)를 띄웠으면 ?relay=ws://localhost:8787
+//   말하기 = 우리 백엔드 안 중계 /api/zones/relay?room=…&role=tv (방 코드로 부스 TV 끼리 안 섞임, 버튼 + 말하기).
+//          백엔드가 이 화면을 내줬으면 같은 주소, 아니면(Vercel) cloudfront. 방은 ?room= (기본 demo). ?zrelay=off 면 안 붙음, ?zrelay=ws://… 로 주소 바꿈
+//          폰 리모컨 = /preview/phone/ (remote-controller 를 pnpm remote:pages 로 빌드한 것), 같은 ?room= 으로 열기
+// 끊기면 2초 뒤 다시 접속. 음성 대답(voice.reply)은 열린 중계 모두로 보냄 (팀 중계는 모르는 신호라 버림)
 const RELAY_Q = new URLSearchParams(location.search);
-const RELAY_URL = RELAY_Q.get("relay") || "wss://d3gg6c84ek76tu.cloudfront.net/relay";
+const RELAY_ROOM = (RELAY_Q.get("room") || "demo").replace(/[^\w-]/g, "").slice(0, 32) || "demo";
+const RELAY_HOME = /\/api\/zones\//.test(location.pathname) ? `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}` : "wss://d3gg6c84ek76tu.cloudfront.net";
+const RELAYS = [
+  {name: "팀", url: RELAY_Q.get("relay") || "wss://d3gg6c84ek76tu.cloudfront.net/relay", ok: false, ws: null},
+  {name: "말하기", url: RELAY_Q.get("zrelay") === "off" ? "" : `${RELAY_Q.get("zrelay") || RELAY_HOME + "/api/zones/relay"}?room=${RELAY_ROOM}&role=tv`, ok: false, ws: null, phones: null},
+].filter(r => r.url);
 const RELAY_NAME = {vol_up: "volUp", vol_down: "volDown", ch_up: "chUp", ch_down: "chDown", ai: "mic"};
 const relayBadge = document.createElement("div");
-relayBadge.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9999;padding:4px 10px;border-radius:999px;font:13px/1.4 sans-serif;background:#000c;pointer-events:none";
+relayBadge.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9999;padding:4px 10px;border-radius:999px;font:13px/1.4 sans-serif;background:#000c;pointer-events:none;color:#ddd";
 document.body.appendChild(relayBadge);
-let relayPhones = null;  // 예비 중계는 붙은 폰 수를 알려 줌
-const relayShow = ok => { relayBadge.textContent = `리모컨 중계: ${ok ? "● 연결됨" : "○ 끊김"}` + (ok && relayPhones != null ? ` · 폰 ${relayPhones}대` : ""); relayBadge.style.color = ok ? "#7ddc7d" : "#ff8a8a"; };
-relayShow(false);
-(function relayConnect() {
+const relayShow = () => { relayBadge.innerHTML = "리모컨 중계: " + RELAYS.map(r => `<span style="color:${r.ok ? "#7ddc7d" : "#ff8a8a"}">${r.name} ${r.ok ? "●" : "○"}${r.ok && r.phones != null ? ` 폰 ${r.phones}대` : ""}</span>`).join(" · ") + (RELAYS.some(r => r.phones !== undefined) ? ` · 방 ${esc(RELAY_ROOM)}` : ""); };
+relayShow();
+const relayMsg = (type, data) => JSON.stringify({v: 1, type, ts: new Date().toISOString(), id: Date.now().toString(16) + Math.random().toString(16).slice(2), data});
+voiceReply = d => RELAYS.forEach(r => { if (r.ws && r.ws.readyState === 1) r.ws.send(relayMsg("voice.reply", d)); });
+function relayConnect(r) {
   let ws;
-  try { ws = new WebSocket(RELAY_URL); } catch { setTimeout(relayConnect, 2000); return; }
-  ws.onopen = () => {
-    relayShow(true);
-    voiceReply = d => { if (ws.readyState === 1) ws.send(JSON.stringify({v: 1, type: "voice.reply", ts: new Date().toISOString(), id: crypto.randomUUID(), data: d})); };
-    ws.send(JSON.stringify({v: 1, type: "ui.ready", ts: new Date().toISOString(), id: crypto.randomUUID(), data: {screen: "tv"}}));
-  };
+  try { ws = r.ws = new WebSocket(r.url); } catch { setTimeout(() => relayConnect(r), 2000); return; }
+  ws.onopen = () => { r.ok = true; relayShow(); ws.send(relayMsg("ui.ready", {screen: "tv"})); };
   ws.onmessage = e => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
     if (!m || typeof m !== "object") return;
-    if (m.type === "relay.peers") { relayPhones = m.data && m.data.remote; relayShow(true); return; }
+    if (m.type === "relay.peers") { r.phones = m.data && m.data.remote; relayShow(); return; }
+    if (m.type === "ui.ready" || m.type === "voice.reply") return;   // 같은 방의 폰·다른 TV 가 보낸 것 (TV 가 할 일 없음)
     const b = m.type === "remote.press" && m.data && m.data.button;
     if (typeof b === "string") TVRemote.press(RELAY_NAME[b] || b);
     else fromOutside(m);
   };
-  ws.onclose = () => { relayPhones = null; relayShow(false); setTimeout(relayConnect, 2000); };  // 오류 뒤에도 onclose 가 오므로 재접속은 여기서만
-})();
+  ws.onclose = () => { r.ok = false; if (r.phones !== undefined) r.phones = null; relayShow(); setTimeout(() => relayConnect(r), 2000); };  // 오류 뒤에도 onclose 가 오므로 재접속은 여기서만
+}
+RELAYS.forEach(relayConnect);
 }
 </script>
 </body>

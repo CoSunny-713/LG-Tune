@@ -28,7 +28,14 @@ tvWindow.postMessage({ tvSay: "홈 화면 보여줘" }, "*");      // 음성
 tvWindow.postMessage({ tvChannel: 7 }, "*");                 // 채널 번호
 new BroadcastChannel("tv-remote").postMessage({ tvRemote: "down" });  // 같은 브라우저 다른 탭
 ```
-진짜 휴대폰은 다른 기기라서 **폰 → (서버 중계: WebSocket 등) → TV 페이지에서 `TVRemote.press()`** 순서가 필요하다. 중계 = **팀 리모컨 저장소 [lgax-team2/remote-controller](https://github.com/lgax-team2/remote-controller)** 의 중계 서버만 씀(12/10 사용자). TV 화면 기본 주소 `wss://d3gg6c84ek76tu.cloudfront.net/relay`(release 와 같음). 로컬에서 그 저장소 `pnpm relay`(8787)를 띄웠으면 TV 주소 끝에 `?relay=ws://localhost:8787`, 폰 리모컨 앱은 `?server=ws://<PC IP>:8787`. 받는 모양은 팀원 앱의 `{"type":"remote.press","data":{"button"}}`. 우리 예비 중계(`/api/zones/relay`, `/voice/remote`)는 서버 코드만 남고 화면이 저절로 붙지 않음. 말하기 시험(`/voice/test`)은 같은 브라우저 TV 로만(BroadcastChannel).
+진짜 휴대폰은 다른 기기라서 **폰 → (서버 중계: WebSocket) → TV 페이지에서 `TVRemote.press()`** 순서가 필요하다. **12/10 사용자: 중계 두 개를 TV 가 같이 들음** (화면 왼쪽 아래 배지 `리모컨 중계: 팀 ● · 말하기 ● 폰 n대 · 방 demo`).
+
+| | 중계 | 폰 리모컨 | 되는 것 |
+|---|---|---|---|
+| 팀 | 팀원 저장소 [lgax-team2/remote-controller](https://github.com/lgax-team2/remote-controller) 중계 `wss://d3gg6c84ek76tu.cloudfront.net/relay` (로컬 `pnpm relay` 면 TV 주소에 `?relay=ws://localhost:8787`) | https://remote-controller-chi.vercel.app | 버튼만 |
+| 말하기 | 우리 백엔드 안 중계 `/api/zones/relay?room=…&role=tv` (백엔드가 화면을 내줬으면 같은 주소, Vercel 이면 cloudfront). 방 = TV·폰 둘 다 `?room=` (기본 `demo`), 부스 TV 끼리 안 섞임. `?zrelay=off` 면 안 붙음 | Vercel `/preview/phone/index.html?room=…` (= `remote-controller/` 를 `pnpm remote:pages` 로 빌드해 `preview/phone/` 에 넣은 것. 리모컨 코드를 바꾸면 다시 빌드해서 같이 커밋) | 버튼 + 말하기 |
+
+받는 모양 `{"type":"remote.press","data":{"button"}}`·`{"type":"voice.text",…}`. 말하기 시험(`/voice/test`)은 같은 브라우저 TV 로만(BroadcastChannel).
 
 
 키보드: 방향키 · Enter(확인) · Esc(뒤로) · H(홈) · M(마이크). webOS 리모컨 '뒤로'(keyCode 461)도 뒤로.
