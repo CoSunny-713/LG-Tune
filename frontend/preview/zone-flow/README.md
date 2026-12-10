@@ -102,6 +102,20 @@ ZONE `ref`: `theme:food`(오늘 뭐 먹지?) · `theme:travel`(훌쩍 떠나고 
 
 `contracts/openapi.json` (자동 생성) · `frontend/src/shared/api/rest.ts` 의 `Zone*` 타입. 자세한 설명은 `docs/명세.md` 5절, 코드는 `backend/app/zone/api.py`.
 
+### 편성표는 엔진 결과 (12/10, `backend/app/zone/tvplan.py`, 확인 화면 전용이라 openapi 밖)
+
+백엔드가 이 화면을 내줄 때(`/api/zones/{id}/voice/tv`)만. 파일·Vercel 로 열거나 서버가 실패하면 예전 고정 예시 그대로.
+
+| 언제 | 부르는 것 | 화면 |
+| --- | --- | --- |
+| 열 때 | `GET /api/zones/{id}/tv/setup` | 처음 설정 2단계 후보 = 고른 장르의 그날 편성표 프로그램 |
+| 열 때 · 2단계 들어갈 때(미리) · 설정 끝 | `POST /api/zones/{id}/tv/plan` `{genres, series, clock}` | 처음 편성(03)·확인 정보 띠·홈 큰 화면·전체 편성표(05)·ZONE 편성(06)·취향 더하기/넓히기(07·08·'바뀜')·추천 조합(09)·채널 ▲▼ |
+
+- 처음 설정만 마친 새 어르신(기록 0, 고른 장르·프로그램 = 첫날 정보)을 요청 안에서만 만들어 **팀 v2 엔진**(load_inputs → build_plan)에 넣음. DB 에 아무것도 안 씀
+- 시각 = 시연일(12/1) + 지금 시각. 주소에 `?clock=19:30` 을 붙이면 그 시각으로 (리허설용)
+- 채널 ▲▼ · 음성 번호 = DB 채널표(번호순 216개)와 그 시각 방송. 왼쪽 위 `CH 번호`·방송·시간, 오른쪽 위 방송사
+- 사진은 엔진에 없어 주제·장르별 그림. 칸별 고른 이유는 TV 에 안 띄움(관리자용). 긴 제목은 13자로 줄임
+
 ## 5. 음성 (눌러서 말하기) 연결
 
 말은 **뜻 파악 API** 가 알아듣고, TV 화면은 버튼을 눌렀을 때와 같은 길로 움직인다. 코드는 `backend/app/zone/voice*.py`·`stt.py`.

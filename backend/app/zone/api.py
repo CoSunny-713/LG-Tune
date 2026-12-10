@@ -17,6 +17,7 @@ GET    /api/zones/demo-videos?zone=                     시연용 대체 영상 
 GET    /api/zones/demo-videos/match?title=&genre=&date=&seq=&exclude=   칸 하나(하루표)에 틀 대체 영상 (exclude = 이거 말고 딴 거)
 GET    /api/zones/{senior_id}/{ref}/videos?date=&at=    ZONE 편성 칸마다 틀 대체 영상
 …      /api/zones/{senior_id}/features/…               ZONE 기능 (features_api.py: 지도·레시피·최애·공연·팬 캘린더·운동)
+…      /api/zones/{viewer}/tv/setup · tv/plan           확인 화면 전용: 처음 설정 → 팀 엔진 하루표·ZONE 한 번에 (tvplan.py, 저장 없음)
 """
 
 from datetime import date, datetime
@@ -178,7 +179,9 @@ def remove_zone(senior_id: str, ref: str, session: DB, day: Day = None) -> Respo
 
 
 from .features_api import router as _features_router
+from .tvplan import router as _tvplan_router
 from .voice_api import router as _voice_router
 
 router.include_router(_voice_router)
 router.include_router(_features_router)
+router.include_router(_tvplan_router)  # 확인 화면 전용 (처음 설정 → 하루표·ZONE 한 번에)
