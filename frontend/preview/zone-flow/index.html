@@ -970,33 +970,33 @@ document.querySelectorAll("[data-jump]").forEach(b => b.addEventListener("click"
 //   POST /api/zones/{id}/tv/plan   {genres, series, clock} → 하루표(DAY·LIST·홈) · ZONE 편성(ZONES) · 더하기/넓히기(CHANGE) · 조합(NEWZONE) · 채널(▲▼)
 // 받아 오면 위의 표들을 제자리에서 바꿔서 화면 코드는 그대로 씀. 저장은 안 함 (서버도 DB 에 안 씀). 시각 = 시연일 + 지금 시각(주소 ?clock=HH:MM 로 바꿀 수 있음)
 // 엔진 결과엔 사진이 없어서 주제·장르별 그림을 붙임. 칸별 고른 이유(reason)는 관리자용이라 TV 에 안 띄움 (11/28 결정)
-const TV_IMG = {food: ["food2", "stew", "homehero"], travel: ["coast", "seaside", "mountain", "coast2"], memory: ["singing", "show", "vinyl", "vinylcard"],
+const ENG_IMG = {food: ["food2", "stew", "homehero"], travel: ["coast", "seaside", "mountain", "coast2"], memory: ["singing", "show", "vinyl", "vinylcard"],
   culture: ["village", "folk", "mountain"], drama: ["vinyl", "village", "folk"], variety: ["solo", "show"], animal: ["mountain", "seaside"],
   news: ["alley", "village"], sports: ["show", "mountain"], exercise: ["mountain", "village"]};
-const GENRE_KEY = {요리: "food", 트로트: "memory", 가요: "memory", 드라마: "drama", 사극: "drama", 영화: "drama", 예능: "variety", 뉴스: "news", 시사: "news",
+const ENG_GENRE = {요리: "food", 트로트: "memory", 가요: "memory", 드라마: "drama", 사극: "drama", 영화: "drama", 예능: "variety", 뉴스: "news", 시사: "news",
   스포츠: "sports", 다큐: "animal", 교양: "culture", 취미: "culture", 건강: "culture"};
-const CHANGE0 = JSON.parse(JSON.stringify(CHANGE));
-const hashN = t => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-const keyOf = x => (x.themes || [])[0] || (x.genres || []).map(g => GENRE_KEY[g]).find(Boolean) || "culture";
-const imgOf = x => { const l = TV_IMG[keyOf(x)] || TV_IMG.culture; return l[hashN(x.title) % l.length]; };
-const hm = t => String(t).slice(11, 16);
+const ENG_CHANGE0 = JSON.parse(JSON.stringify(CHANGE));
+const engHash = t => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+const engKey = x => (x.themes || [])[0] || (x.genres || []).map(g => ENG_GENRE[g]).find(Boolean) || "culture";
+const engImg = x => { const l = ENG_IMG[engKey(x)] || ENG_IMG.culture; return l[engHash(x.title) % l.length]; };
+const engHm = t => String(t).slice(11, 16);
 // 화면 칸에 들어가게 제목을 줄임 ([머리말] 빼고 13자) — 이 짧은 제목이 화면 안에서 방송 이름(열쇠)
-const short = t => { const c = String(t).replace(/^(\[[^\]]*\]\s*)+/, "").trim() || String(t); return c.length > 13 ? c.slice(0, 12) + "…" : c; };
-function learn(x) {   // 엔진 방송 한 칸 → PG(그림·아래 줄) · THEME_OF(대체 영상 장르)
-  const n = short(x.title), old = PG[n];
+const engShort = t => { const c = String(t).replace(/^(\[[^\]]*\]\s*)+/, "").trim() || String(t); return c.length > 13 ? c.slice(0, 12) + "…" : c; };
+function engLearn(x) {   // 엔진 방송 한 칸 → PG(그림·아래 줄) · THEME_OF(대체 영상 장르)
+  const n = engShort(x.title), old = PG[n];
   const where = x.kind === "lg" ? "LG 채널" : [x.channel_number ? x.channel_number + "번" : "", (ENG.station || {})[x.channel_id] || x.channel_id].filter(Boolean).join(" ");
-  PG[n] = {img: old && !old.eng ? old.img : imgOf(x), sub: [where, (x.genres || [])[0]].filter(Boolean).join(" · "), eng: 1};
-  THEME_OF[n] = keyOf(x); if (x.channel_number) ENG.chOf[n] = x.channel_number; return n;
+  PG[n] = {img: old && !old.eng ? old.img : engImg(x), sub: [where, (x.genres || [])[0]].filter(Boolean).join(" · "), eng: 1};
+  THEME_OF[n] = engKey(x); if (x.channel_number) ENG.chOf[n] = x.channel_number; return n;
 }
-const atOf = () => ENG.plan && ENG.plan.at ? ENG.plan.at : "";
-const whenOf = (x, i) => `${i ? "이어서" : x.start <= atOf() ? "지금 방송" : "다음 방송"} · ${hm(x.start)}`;
-const zItems = xs => xs.slice(0, 3).map((x, i) => [short(x.title), whenOf(x, i), !!x.changed]);
-ENG.span = n => { const x = (ENG.day || []).find(y => short(y.title) === n); return x ? `${hm(x.start)} – ${hm(x.end)}` : ""; };
+const engAt = () => ENG.plan && ENG.plan.at ? ENG.plan.at : "";
+const engWhen = (x, i) => `${i ? "이어서" : x.start <= engAt() ? "지금 방송" : "다음 방송"} · ${engHm(x.start)}`;
+const engItems = xs => xs.slice(0, 3).map((x, i) => [engShort(x.title), engWhen(x, i), !!x.changed]);
+ENG.span = n => { const x = (ENG.day || []).find(y => engShort(y.title) === n); return x ? `${engHm(x.start)} – ${engHm(x.end)}` : ""; };
 // 오프닝 정보 띠(DAY 4칸) = 지금 보는 방송부터 하루표 4칸
 function engWindow(n) {
-  if (!ENG.day) return; const d = ENG.day.map(x => short(x.title));
+  if (!ENG.day) return; const d = ENG.day.map(x => engShort(x.title));
   let i = d.findIndex((t, k) => t === n && k >= ENG.now); if (i < 0) i = d.indexOf(n); if (i < 0) return;
-  DAY.splice(0, DAY.length, ...ENG.day.slice(i, i + 4).map(x => [hm(x.start), short(x.title)]));
+  DAY.splice(0, DAY.length, ...ENG.day.slice(i, i + 4).map(x => [engHm(x.start), engShort(x.title)]));
 }
 // 지금 ZONE 의 취향 더하기·넓히기 = 엔진이 그 ZONE 에 세부 주제를 더해 다시 짠 편성 (07·08·오프닝 '바뀜')
 function engSync() {
@@ -1004,28 +1004,28 @@ function engSync() {
   const z = ZONES[st.zi], e = z && z.eng;
   for (const d of ["deeper", "wider"]) {
     const t = e && e[d];
-    CHANGE[d] = !e ? JSON.parse(JSON.stringify(CHANGE0[d])) : t
-      ? {label: CHANGE0[d].label, why: t.why, items: t.items.slice(0, 3).map((x, i) => [short(x.title), x.changed ? "새롭게 추가" : "그대로 유지", whenOf(x, i)])}
-      : {label: CHANGE0[d].label, why: "오늘은 더 넣을 방송이 없어 지금 편성 그대로예요.", items: z.items.map(([t, w]) => [t, "그대로 유지", w])};
+    CHANGE[d] = !e ? JSON.parse(JSON.stringify(ENG_CHANGE0[d])) : t
+      ? {label: ENG_CHANGE0[d].label, why: t.why, items: t.items.slice(0, 3).map((x, i) => [engShort(x.title), x.changed ? "새롭게 추가" : "그대로 유지", engWhen(x, i)])}
+      : {label: ENG_CHANGE0[d].label, why: "오늘은 더 넣을 방송이 없어 지금 편성 그대로예요.", items: z.items.map(([t, w]) => [t, "그대로 유지", w])};
   }
   const m = ENG.plan.mixes.find(x => x.key === NEWZONE.key);
-  if (m && m.items.length) { NEWZONE.items = zItems(m.items); NEWZONE.count = m.items.length; }
+  if (m && m.items.length) { NEWZONE.items = engItems(m.items); NEWZONE.count = m.items.length; }
 }
 function engApply(p) {
   ENG.plan = p; ENG.station = Object.fromEntries(p.channels.map(c => [c.channel_id, c.name]));
   [...p.day, ...p.zones.flatMap(z => [...z.items, ...(z.deeper ? z.deeper.items : []), ...(z.wider ? z.wider.items : [])]),
-    ...p.mixes.flatMap(m => m.items), ...p.channels.flatMap(c => [c.now, c.next].filter(Boolean))].forEach(learn);
+    ...p.mixes.flatMap(m => m.items), ...p.channels.flatMap(c => [c.now, c.next].filter(Boolean))].forEach(engLearn);
   ENG.day = p.day; ENG.now = p.now_index ?? 0;
   const now = p.day[ENG.now] || p.day[0], d = new Date(p.date + "T00:00:00");
-  ENG.today = `오늘 · ${d.getMonth() + 1}월 ${d.getDate()}일${p.at ? " · 지금 " + hm(p.at) : ""}`;
-  if (now) engWindow(short(now.title));
-  LIST.splice(0, LIST.length, ...p.day.slice(ENG.now, ENG.now + 5).map(x => [hm(x.start), short(x.title)]));
-  ZONES.forEach(z => { const e = p.zones.find(y => y.key === z.key); if (e && e.items.length) { z.items = zItems(e.items); z.eng = e; delete z.sample; } else z.eng = null; });
+  ENG.today = `오늘 · ${d.getMonth() + 1}월 ${d.getDate()}일${p.at ? " · 지금 " + engHm(p.at) : ""}`;
+  if (now) engWindow(engShort(now.title));
+  LIST.splice(0, LIST.length, ...p.day.slice(ENG.now, ENG.now + 5).map(x => [engHm(x.start), engShort(x.title)]));
+  ZONES.forEach(z => { const e = p.zones.find(y => y.key === z.key); if (e && e.items.length) { z.items = engItems(e.items); z.eng = e; delete z.sample; } else z.eng = null; });
   const order = p.themes.map(k => ZONES.findIndex(z => z.key === k)).filter(i => i >= 0);
   ENG.order = [...order, ...[2, 1, 0, 3].filter(i => !order.includes(i))];
   const picked = st.genres.map(i => GEN[i][0]).join(", ");
-  ENG.hero = now && {title: short(now.title), img: PG[short(now.title)].img, api: `${hm(now.start)} ${short(now.title)} (팀 엔진 하루표)`,
-    line: `${PG[short(now.title)].sub} · ${picked ? `고르신 ‘${picked}’ 취향으로 짠 오늘 편성이에요` : "오늘 편성이에요"}`};
+  ENG.hero = now && {title: engShort(now.title), img: PG[engShort(now.title)].img, api: `${engHm(now.start)} ${engShort(now.title)} (팀 엔진 하루표)`,
+    line: `${PG[engShort(now.title)].sub} · ${picked ? `고르신 ‘${picked}’ 취향으로 짠 오늘 편성이에요` : "오늘 편성이에요"}`};
   if (!st.added && p.suggest && COPY.mixes[p.suggest]) setNew(p.suggest);   // 09 추천 조합 = 고른 장르로 엔진이 고른 조합
   engSync();
 }
@@ -1058,37 +1058,37 @@ function engStart(fromSetup) {
 // 처음 설정 2단계 후보 = 그날 편성표에 있는 프로그램 (고른 프로그램 → 엔진 첫날 정보 series)
 if (ZAPI) jfetch(`/api/zones/${enc(ZAPI)}/tv/setup`).then(r => {
   r.genres.forEach(g => { const i = GEN.findIndex(x => x[0] === g.label); if (i < 0 || !g.programs.length) return;
-    BYGEN[i].splice(0, BYGEN[i].length, ...g.programs.map(x => { const n = short(x.title); ENG.series[n] = x.series_key; PG[n] ??= {img: imgOf(x), sub: g.label, eng: 1}; return [n, imgOf(x)]; })); });
+    BYGEN[i].splice(0, BYGEN[i].length, ...g.programs.map(x => { const n = engShort(x.title); ENG.series[n] = x.series_key; PG[n] ??= {img: engImg(x), sub: g.label, eng: 1}; return [n, engImg(x)]; })); });
   if (SETUP()) render();
 }).catch(() => {});
 // 화면을 그릴 때마다: 처음 설정을 막 끝냈으면 엔진 하루표로 · 2단계에 들어오면 미리 부르기 · 정보 띠·더하기/넓히기를 지금 상태에 맞춤
-const drawBase = render;
+const engDrawBase = render;
 render = function () {
   const setup = SETUP();
   if (ENG.wasSetup && !setup) engStart(ENG.last === "s01b" || ENG.last === "s02");   // 바로가기 단추로 건너뛴 땐 방송을 안 바꿈
   else if (setup && st.s === "s01b" && ENG.last !== "s01b" && ZAPI) engFetch(engReq()).catch(() => {});
   ENG.wasSetup = setup; ENG.last = st.s;
   if (ENG.plan && !st.fromZone) engWindow(st.prog);
-  engSync(); drawBase();
+  engSync(); engDrawBase();
   if (ENG.osd && Date.now() < ENG.osd.until && st.s === "s03") tv.insertAdjacentHTML("beforeend", engOsd(ENG.osd));
 };
-const actBase = act;
-act = function (id) { engSync(); return actBase(id); };
+const engActBase = act;
+act = function (id) { engSync(); return engActBase(id); };
 // 채널 ▲▼ · 번호로 틀기 = DB 채널표(번호순)와 그 시각 방송. 왼쪽 위 채널 번호, 오른쪽 위 방송사 (12/10 사용자)
 const engChannels = () => ENG.plan ? ENG.plan.channels.filter(c => c.now) : [];
 function engTune(c, how) {
-  const n = short(c.now.title); play(n, false); st.info = true; ENG.ch = c.number; ENG.chProg = n;
-  ENG.osd = {n: c.number, name: c.name, title: n, time: `${hm(c.now.start)} – ${hm(c.now.end)}`, next: c.next ? short(c.next.title) : "", until: Date.now() + 4000};
+  const n = engShort(c.now.title); play(n, false); st.info = true; ENG.ch = c.number; ENG.chProg = n;
+  ENG.osd = {n: c.number, name: c.name, title: n, time: `${engHm(c.now.start)} – ${engHm(c.now.end)}`, next: c.next ? engShort(c.next.title) : "", until: Date.now() + 4000};
   clearTimeout(ENG.osdT); ENG.osdT = setTimeout(render, 4100); render();
-  api(`${how} → ${c.number}번 ${c.name} ‘${n}’ (DB 채널표 · ${hm(atOf())} 방송) · 직접 돌린 채널 → 그 시간대 자동 편성 멈춤 (실제 셋톱 전환은 연동 몫)`);
+  api(`${how} → ${c.number}번 ${c.name} ‘${n}’ (DB 채널표 · ${engHm(engAt())} 방송) · 직접 돌린 채널 → 그 시간대 자동 편성 멈춤 (실제 셋톱 전환은 연동 몫)`);
 }
 const engOsd = o => `<div class="panel" style="left:72px;top:56px;width:820px;height:196px;background:rgba(12,14,18,.94)"></div>` +
   T(104, 70, 72, `CH ${o.n}`, "b") + T(104, 166, 34, o.title, "b") + T(104, 210, 28, `${o.time}${o.next ? " · 다음 " + o.next : ""}`, "d") +
   `<div class="panel" style="right:72px;top:56px;width:auto;min-width:240px;height:110px;padding:0 36px;background:rgba(12,14,18,.94);display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:700">${esc(o.name)}</div>`;
-const sideBase = side;
+const engSideBase = side;
 side = function (b) {
   const chs = engChannels();
-  if (!/^ch/.test(b) || !chs.length || SETUP() || st.s === "ad") return sideBase(b);
+  if (!/^ch/.test(b) || !chs.length || SETUP() || st.s === "ad") return engSideBase(b);
   const d = RC_SIDE[b], n = chs.length;
   const cur = ENG.chProg === st.prog ? ENG.ch : ENG.chOf[st.prog];   // 지금 보는 방송의 채널 번호에서 위·아래로
   let i = chs.findIndex(c => c.number === cur);
@@ -1096,8 +1096,8 @@ side = function (b) {
   engTune(chs[i], `채널 ${b === "chUp" ? "▲" : "▼"}`);
 };
 // 음성 "7번 틀어줘" (PR 61 의 tune 이 있으면 같은 DB 채널표로). DB 에 없는 번호는 원래 동작
-if (typeof tune === "function") { const tuneBase = tune;
-  tune = function (num) { const c = engChannels().find(x => x.number === Number(num)); if (!c || SETUP() || st.s === "ad") return tuneBase(num); engTune(c, "음성 번호"); return true; }; }
+if (typeof tune === "function") { const engTuneBase = tune;
+  tune = function (num) { const c = engChannels().find(x => x.number === Number(num)); if (!c || SETUP() || st.s === "ad") return engTuneBase(num); engTune(c, "음성 번호"); return true; }; }
 engStart(false);   // 처음 열 때 기본 취향(요리·음식 = 바로가기 장면들과 같음)으로 미리 불러 둠. 처음 설정을 마치면 그 취향으로 다시
 // 조합 이름표
 const COMBOS = Object.entries(COPY.mixes);
