@@ -1512,7 +1512,7 @@ function engFastForward() {
     if (/빨리 감는/.test(st.toast)) st.toast = "";
     api(`[시연용 빨리 감기] POST …/tv/plan {days_after: ${days}, watched: [${watched.join(", ") || "없음"}]} → 가상 시청 기록 ${p.history.length}개 (저장 없음) → 팀 엔진 다시 (${((Date.now() - t0) / 1000).toFixed(1)}초)`);
     render();
-  }).catch(e => { say(`빨리 감기 실패: ${e.message}`); render(); });
+  }).catch(e => { say(`빨리 감지 못했어요. (${e.message})`); render(); });
 }
 function engFfClose(go) {
   const v = ENG.ffView; ENG.ffView = null; if (!v) return;
