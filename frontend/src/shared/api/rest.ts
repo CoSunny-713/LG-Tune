@@ -1645,6 +1645,41 @@ export interface components {
              * @default false
              */
             changed: boolean;
+            /**
+             * Source
+             * @description live 실시간 방송 · lgch LG채널 · youtube 유튜브 영상 · ad 광고
+             * @default live
+             * @enum {string}
+             */
+            source: "live" | "lgch" | "youtube" | "ad";
+            /**
+             * Label
+             * @description 화면에 붙일 표시: 유튜브 · LG채널 · 광고 · 샘플 (실시간은 빈 글자)
+             * @default
+             */
+            label: string;
+            /**
+             * Embed Url
+             * @description 재생 경로 (유튜브 퍼가기 주소). 모르면 null
+             */
+            embed_url?: string | null;
+            /**
+             * Watch Url
+             * @description 원본 보기 주소 (출처)
+             */
+            watch_url?: string | null;
+            /**
+             * Sample
+             * @description true = 가상 샘플 (실제 콘텐츠 아님)
+             * @default false
+             */
+            sample: boolean;
+            /**
+             * Why
+             * @description 이 칸이 들어온 이유 한 줄
+             * @default
+             */
+            why: string;
         };
         /** ZoneListResponse */
         ZoneListResponse: {

@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..engine.service import SeniorNotFound
 from ..models.db import LgContent, Program, Senior
-from . import config, demo_video, mix, taste
+from . import config, demo_video, fill, mix, taste
 from .contracts import (
     ZoneCard,
     ZoneChange,
@@ -149,19 +149,84 @@ def item(s: Slot, changed: bool = False) -> ZoneItem:
         kind="pick",
         themes=s.themes,
         changed=changed,
+        why=s.why,
     )
 
 
-def _now_next(slots: list[Slot], at: datetime | None) -> tuple[ZoneItem | None, ZoneItem | None]:
+LABELS = {"youtube": "유튜브", "lgch": "LG채널", "ad": "광고"}
+
+
+def block_item(b: fill.Block) -> ZoneItem:
+    """영상·광고 칸. 리모컨 채널 번호는 없음 (지어내지 않음)."""
+    label = LABELS[b.source] + (" · 샘플" if b.sample else "")
+    return ZoneItem(
+        program_id=b.ref_id,
+        channel_id=b.channel or LABELS[b.source],
+        channel_number=None,
+        title=b.title,
+        start=b.start,
+        end=b.end,
+        score=b.score,
+        reason=b.why,
+        kind="lg" if b.source == "lgch" else "fill",
+        themes=b.themes,
+        source=b.source,
+        label=label,
+        embed_url=b.embed_url,
+        watch_url=b.watch_url,
+        sample=b.sample,
+        why=b.why,
+    )
+
+
+def past_days(session: Session, view: DayView) -> list[DayView]:
+    """지난 VIDEO_RECOMPUTE_DAYS 일 (편성표가 있는 날만, 옛날 → 어제). 한 요청 안에서는 한 번만 읽음."""
+    if view.past is None:
+        days = [view.day - timedelta(days=n) for n in range(config.VIDEO_RECOMPUTE_DAYS, 0, -1)]
+        read = [read_day(session, view.senior.id, d) for d in days]
+        view.past = [v for v in read if v.cands]
+    return view.past
+
+
+def recent_videos(session: Session, view: DayView, r: Ref, lg: list) -> set[str]:
+    """지난 날 편성을 같은 방식으로 다시 계산해 그때 나온 영상. 저장하거나 기억하지 않는다."""
+    done: dict[date, set[str]] = {}
+    for v in past_days(session, view):
+        before = set().union(
+            *(ids for d, ids in done.items() if (v.day - d).days <= config.VIDEO_REPEAT_DAYS)
+        )
+        sig = signals(session, v.senior.id, r.ref, v.day)
+        live = build(v, r.parts, sig, None, fit=True)
+        done[v.day] = fill.video_ids(fill.compose(v, r.parts, live, lg, sig, before))
+    return set().union(*done.values())
+
+
+def timeline(
+    session: Session, view: DayView, r: Ref, at: datetime | None, changed: set[str] = frozenset()
+) -> list[ZoneItem]:
+    """실시간(적합한 것) → 영상 채우기 → 광고. 하루 전체를 짠 뒤 지난 칸만 빼서, 시간이 지나도 편성이 안 흔들림."""
+    sig = signals(session, view.senior.id, r.ref, view.day)
+    live = build(view, r.parts, sig, None, fit=True)
+    lg = list(session.scalars(select(LgContent).order_by(LgContent.id)))
+    out = [
+        item(x, x.program.id in changed) if isinstance(x, Slot) else block_item(x)
+        for x in fill.compose(view, r.parts, live, lg, sig, recent_videos(session, view, r, lg))
+    ]
+    return [i for i in out if at is None or i.end > at]
+
+
+def _now_next(items: list[ZoneItem], at: datetime | None) -> tuple[ZoneItem | None, ZoneItem | None]:
+    shows = [i for i in items if i.source != "ad"]
     if at is None:
-        return None, (item(slots[0]) if slots else None)
-    now = next((s for s in slots if s.program.start <= at < s.program.end), None)
-    nxt = next((s for s in slots if s.program.start > at), None)
-    return (item(now) if now else None), (item(nxt) if nxt else None)
+        return None, (shows[0] if shows else None)
+    now = next((i for i in items if i.start <= at < i.end), None)
+    nxt = next((i for i in shows if i.start > at), None)
+    return now, nxt
 
 
 def plan_of(session: Session, view: DayView, r: Ref, at: datetime | None) -> list[Slot]:
-    return build(view, r.parts, signals(session, view.senior.id, r.ref, view.day), at)
+    """실시간 칸만 (적합 기준선 적용)."""
+    return build(view, r.parts, signals(session, view.senior.id, r.ref, view.day), at, fit=True)
 
 
 # ── 목록 · 편성 ──
@@ -224,7 +289,7 @@ def ordered(refs: list[Ref], view: DayView) -> list[Ref]:
 def _card(session: Session, view: DayView, r: Ref, at: datetime | None, shown: str) -> ZoneCard:
     keys = tuple(t.key for t in r.parts)
     slots = plan_of(session, view, r, at)
-    now, nxt = _now_next(slots, at)
+    now, nxt = _now_next(timeline(session, view, r, at), at)
     return ZoneCard(
         ref=r.ref,
         name=r.name,
@@ -282,13 +347,12 @@ def schedule_out(
     senior_id: str,
     day: date,
     r: Ref,
-    slots: list[Slot],
+    items: list[ZoneItem],
     at: datetime | None,
     change: ZoneChange | None = None,
-    changed: set[str] = frozenset(),
 ) -> ZoneScheduleResponse:
     empty = None
-    if not slots:
+    if not items:
         empty = (
             "오늘 남은 시간엔 이 ZONE에 맞는 방송이 없어요." if at else "오늘은 이 ZONE에 맞는 방송이 없어요."
         )
@@ -297,7 +361,7 @@ def schedule_out(
         date=day.isoformat(),
         ref=r.ref,
         name=r.name,
-        items=[item(s, s.program.id in changed) for s in slots],
+        items=items,
         empty_reason=empty,
         change=change,
     )
@@ -330,7 +394,7 @@ def other(
     view = read_day(session, senior_id, day)
     r = resolve(session, senior_id, ref)
     sig = signals(session, senior_id, r.ref, day)
-    plan = build(view, r.parts, sig, at)
+    plan = build(view, r.parts, sig, at, fit=True)
     by_id = {c.program.id: c.program for c in view.cands}
     cur = by_id.get(program_id or "") or next(
         (s.program for s in plan if s.program.start <= at < s.program.end), None
@@ -374,6 +438,10 @@ def other(
                 reason="지금 하는 다른 방송이 없어 LG 채널에서 골랐어요",
                 kind="lg",
                 themes=hit,
+                source="lgch",
+                label="LG채널 · 샘플",
+                sample=True,
+                why="지금 하는 다른 방송이 없어 LG 채널에서 골랐어요",
             )
             return out("lg", it, f"지금 하는 다른 방송이 없어서 {lg.source}의 ‘{lg.title}’ 틀어 드릴게요.")
     return out(
@@ -387,7 +455,10 @@ def zone_videos(
     """ZONE 편성 칸마다 시연용 대체 영상 (같은 응답 안에서 안 겹침). 편성 자체는 zone_schedule 과 같음."""
     out = zone_schedule(session, senior_id, ref, day, at)
     prefer = [t.key for t in resolve(session, senior_id, ref).parts]
-    picks = demo_video.assign([(i.title, i.themes) for i in out.items], day, prefer)
+    live = [i for i in out.items if i.source == "live"]  # 영상·광고 칸에는 대체 영상을 또 붙이지 않음
+    got = demo_video.assign([(i.title, i.themes) for i in live], day, prefer)
+    by_id = {i.program_id: v for i, v in zip(live, got, strict=True)}
+    picks = [by_id.get(i.program_id) for i in out.items]
     return demo_video.DemoSlotsResponse(
         ref=out.ref,
         name=out.name,
@@ -424,11 +495,11 @@ def with_today_change(session: Session, view: DayView, r: Ref, at: datetime | No
     after = plan_of(session, view, r, at)
     sig = _today_choice(session, view.senior.id, r.ref, view.day)
     if sig is None:
-        return schedule_out(view.senior.id, view.day, r, after, at)
+        return schedule_out(view.senior.id, view.day, r, timeline(session, view, r, at), at)
     keep = [x for x in signals(session, view.senior.id, r.ref, view.day) if x.day != view.day]
-    before = build(view, r.parts, keep, at)
+    before = build(view, r.parts, keep, at, fit=True)
     change, changed = change_of(sig.direction, sig.facet, before, after)
-    return schedule_out(view.senior.id, view.day, r, after, at, change, changed)
+    return schedule_out(view.senior.id, view.day, r, timeline(session, view, r, at, changed), at, change)
 
 
 def change_of(

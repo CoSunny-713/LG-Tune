@@ -10,7 +10,7 @@ from bisect import bisect_right
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
-from . import config, recent, taste
+from . import config, limits, recent, taste
 from .reader import Cand, DayView
 from .themes import FACETS, GENRE_FACETS, Theme, facets_of, in_theme
 
@@ -120,10 +120,43 @@ def _best(slots: list[Slot]) -> list[Slot]:
     return sorted(out, key=lambda x: (x.program.start, x.program.id))
 
 
+def fits(x: Slot) -> bool:
+    """ZONE 편성의 실시간 칸으로 넣을 만한가 (테마는 rank 가 이미 거름)."""
+    return x.score >= config.FIT_MIN_SCORE and x.minutes >= config.FIT_MIN_MIN
+
+
+def keys_of_slot(x: Slot) -> list[tuple[str, str]]:
+    p = x.program
+    return limits.keys(p.title, p.channel_id, limits.is_stage(p.title), facets_of(p))
+
+
+def _over_cap(chosen: list[Slot], view: DayView, parts: list[Theme]) -> Slot | None:
+    """비중 상한을 넘긴 묶음이 있으면 그 묶음에서 뺄 칸 (점수가 가장 낮은 것)."""
+    cap = limits.caps(view.wake, view.sleep, any(t.key == "memory" for t in parts))
+    groups: dict[tuple[str, str], list[Slot]] = {}
+    used: dict[tuple[str, str], float] = {}
+    for x in chosen:
+        inside = (min(x.program.end, view.sleep) - max(x.program.start, view.wake)).total_seconds() / 60
+        for k in keys_of_slot(x):
+            groups.setdefault(k, []).append(x)
+            used[k] = used.get(k, 0.0) + max(inside, 0.0)
+    over = [k for k, m in used.items() if m > cap(k)]
+    if not over:
+        return None
+    return min(groups[min(over)], key=lambda x: (x.score, x.program.start, x.program.id))
+
+
 def build(
-    view: DayView, parts: list[Theme], signals: list[Signal] = (), now: datetime | None = None
+    view: DayView,
+    parts: list[Theme],
+    signals: list[Signal] = (),
+    now: datetime | None = None,
+    fit: bool = False,
 ) -> list[Slot]:
+    """실시간 칸만. fit=True 면 적합 기준선을 넘는 방송만 (ZONE 편성표. 조합 ZONE 제안은 기본값 그대로)."""
     pool = rank(view, parts, signals, now)
+    if fit:
+        pool = [x for x in pool if fits(x)]
     while True:
         chosen = _best(pool)
         seen: dict[str, Slot] = {}
@@ -134,6 +167,8 @@ def build(
                 dup = x
                 break
             seen[key] = x
+        if dup is None and fit:
+            dup = _over_cap(chosen, view, parts)  # 한 프로그램·채널·무대에 몰리면 빼고 다음 후보
         if dup is None:
             for x in chosen:
                 x.why = _why(x, parts, list(signals))

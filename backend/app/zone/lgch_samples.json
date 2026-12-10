@@ -1,0 +1,536 @@
+{
+ "_설명": "LG채널 자리의 가상 샘플. 전부 지어낸 항목이며 실제 LG채널 콘텐츠가 아니다 (재생 경로·채널 번호 없음). ZONE 편성 시연용.",
+ "items": [
+  {
+   "id": "lgs-food-1",
+   "zone": "food",
+   "title": "[샘플] 집밥 반찬 세 가지",
+   "duration_min": 25,
+   "facets": [
+    "집밥"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-food-2",
+   "zone": "food",
+   "title": "[샘플] 시골 장터 한 바퀴",
+   "duration_min": 30,
+   "facets": [
+    "시장"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-food-3",
+   "zone": "food",
+   "title": "[샘플] 제철 나물 밥상",
+   "duration_min": 35,
+   "facets": [
+    "향토음식"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-food-4",
+   "zone": "food",
+   "title": "[샘플] 골목 국수집 이야기",
+   "duration_min": 20,
+   "facets": [
+    "맛집"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-food-5",
+   "zone": "food",
+   "title": "[샘플] 할머니의 장 담그기",
+   "duration_min": 40,
+   "facets": [
+    "향토음식",
+    "집밥"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-food-6",
+   "zone": "food",
+   "title": "[샘플] 국물 요리 모음",
+   "duration_min": 28,
+   "facets": [
+    "집밥"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-food-7",
+   "zone": "food",
+   "title": "[샘플] 바닷마을 해물 밥상",
+   "duration_min": 32,
+   "facets": [
+    "향토음식"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-food-8",
+   "zone": "food",
+   "title": "[샘플] 오일장 먹거리 구경",
+   "duration_min": 24,
+   "facets": [
+    "시장"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-food-9",
+   "zone": "food",
+   "title": "[샘플] 김장하는 날",
+   "duration_min": 38,
+   "facets": [
+    "집밥"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-food-10",
+   "zone": "food",
+   "title": "[샘플] 국밥 한 그릇의 하루",
+   "duration_min": 27,
+   "facets": [
+    "맛집"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-food-11",
+   "zone": "food",
+   "title": "[샘플] 텃밭에서 식탁까지",
+   "duration_min": 33,
+   "facets": [
+    "집밥",
+    "향토음식"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-food-12",
+   "zone": "food",
+   "title": "[샘플] 옛날 도시락 만들기",
+   "duration_min": 21,
+   "facets": [
+    "집밥"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-travel-1",
+   "zone": "travel",
+   "title": "[샘플] 남해 바닷길 산책",
+   "duration_min": 30,
+   "facets": [
+    "국내여행"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-travel-2",
+   "zone": "travel",
+   "title": "[샘플] 기차 타고 떠나는 가을",
+   "duration_min": 35,
+   "facets": [
+    "국내여행"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-travel-3",
+   "zone": "travel",
+   "title": "[샘플] 옛 절터를 걷다",
+   "duration_min": 25,
+   "facets": [
+    "문화유산"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-travel-4",
+   "zone": "travel",
+   "title": "[샘플] 유럽 작은 마을",
+   "duration_min": 40,
+   "facets": [
+    "해외여행"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-travel-5",
+   "zone": "travel",
+   "title": "[샘플] 섬마을의 아침",
+   "duration_min": 22,
+   "facets": [
+    "국내여행"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-travel-6",
+   "zone": "travel",
+   "title": "[샘플] 궁궐의 사계절",
+   "duration_min": 30,
+   "facets": [
+    "문화유산"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-travel-7",
+   "zone": "travel",
+   "title": "[샘플] 강변 억새길 걷기",
+   "duration_min": 26,
+   "facets": [
+    "국내여행"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-travel-8",
+   "zone": "travel",
+   "title": "[샘플] 산골 온천 마을",
+   "duration_min": 33,
+   "facets": [
+    "국내여행"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-travel-9",
+   "zone": "travel",
+   "title": "[샘플] 지중해 항구의 오후",
+   "duration_min": 36,
+   "facets": [
+    "해외여행"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-travel-10",
+   "zone": "travel",
+   "title": "[샘플] 성곽을 따라서",
+   "duration_min": 29,
+   "facets": [
+    "문화유산"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-travel-11",
+   "zone": "travel",
+   "title": "[샘플] 눈 내리는 간이역",
+   "duration_min": 23,
+   "facets": [
+    "국내여행"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-travel-12",
+   "zone": "travel",
+   "title": "[샘플] 고원의 작은 시장",
+   "duration_min": 38,
+   "facets": [
+    "해외여행"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-memory-1",
+   "zone": "memory",
+   "title": "[샘플] 그 시절 가요 모음",
+   "duration_min": 30,
+   "facets": [
+    "옛가요"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-memory-2",
+   "zone": "memory",
+   "title": "[샘플] 흑백 사진 속 우리 동네",
+   "duration_min": 25,
+   "facets": [
+    "옛이야기"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-memory-3",
+   "zone": "memory",
+   "title": "[샘플] 옛 드라마 명장면",
+   "duration_min": 35,
+   "facets": [
+    "옛드라마"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-memory-4",
+   "zone": "memory",
+   "title": "[샘플] 트로트 열두 곡",
+   "duration_min": 40,
+   "facets": [
+    "트로트"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-memory-5",
+   "zone": "memory",
+   "title": "[샘플] 라디오 사연의 추억",
+   "duration_min": 20,
+   "facets": [
+    "옛이야기",
+    "옛가요"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-memory-6",
+   "zone": "memory",
+   "title": "[샘플] 노래교실 다시 듣기",
+   "duration_min": 28,
+   "facets": [
+    "트로트"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-memory-7",
+   "zone": "memory",
+   "title": "[샘플] 골목 놀이의 기억",
+   "duration_min": 24,
+   "facets": [
+    "옛이야기"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-memory-8",
+   "zone": "memory",
+   "title": "[샘플] 음악다방 신청곡",
+   "duration_min": 33,
+   "facets": [
+    "옛가요"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-memory-9",
+   "zone": "memory",
+   "title": "[샘플] 흑백 연속극 다시 보기",
+   "duration_min": 38,
+   "facets": [
+    "옛드라마"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-memory-10",
+   "zone": "memory",
+   "title": "[샘플] 마을 잔치 노래자랑",
+   "duration_min": 27,
+   "facets": [
+    "트로트"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-memory-11",
+   "zone": "memory",
+   "title": "[샘플] 졸업 앨범 넘기기",
+   "duration_min": 21,
+   "facets": [
+    "옛이야기"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-memory-12",
+   "zone": "memory",
+   "title": "[샘플] 밤 라디오 명곡",
+   "duration_min": 36,
+   "facets": [
+    "옛가요"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-culture-1",
+   "zone": "culture",
+   "title": "[샘플] 베란다 텃밭 가꾸기",
+   "duration_min": 25,
+   "facets": [
+    "취미"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-culture-2",
+   "zone": "culture",
+   "title": "[샘플] 무릎 편한 생활 습관",
+   "duration_min": 30,
+   "facets": [
+    "건강"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-culture-3",
+   "zone": "culture",
+   "title": "[샘플] 해설이 있는 클래식",
+   "duration_min": 40,
+   "facets": [
+    "클래식"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-culture-4",
+   "zone": "culture",
+   "title": "[샘플] 우리 가락 한마당",
+   "duration_min": 35,
+   "facets": [
+    "국악"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-culture-5",
+   "zone": "culture",
+   "title": "[샘플] 붓글씨 첫걸음",
+   "duration_min": 20,
+   "facets": [
+    "취미"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-culture-6",
+   "zone": "culture",
+   "title": "[샘플] 잠 잘 자는 법",
+   "duration_min": 22,
+   "facets": [
+    "건강"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-culture-7",
+   "zone": "culture",
+   "title": "[샘플] 손뜨개 목도리 뜨기",
+   "duration_min": 26,
+   "facets": [
+    "취미"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-culture-8",
+   "zone": "culture",
+   "title": "[샘플] 아침 걷기와 혈압",
+   "duration_min": 23,
+   "facets": [
+    "건강"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-culture-9",
+   "zone": "culture",
+   "title": "[샘플] 실내악 한 곡 듣기",
+   "duration_min": 32,
+   "facets": [
+    "클래식"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-culture-10",
+   "zone": "culture",
+   "title": "[샘플] 장구 장단 배우기",
+   "duration_min": 29,
+   "facets": [
+    "국악"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-culture-11",
+   "zone": "culture",
+   "title": "[샘플] 화분 분갈이",
+   "duration_min": 21,
+   "facets": [
+    "취미"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-culture-12",
+   "zone": "culture",
+   "title": "[샘플] 치매를 늦추는 습관",
+   "duration_min": 34,
+   "facets": [
+    "건강"
+   ],
+   "channel_number": null,
+   "sample": true
+  }
+ ]
+}
