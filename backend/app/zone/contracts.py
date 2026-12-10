@@ -196,6 +196,19 @@ class FeatureDish(BaseModel):
     )
 
 
+class ProgramAbout(BaseModel):
+    """'저게 뭐야?' 의 첫 대답 = 편성표에 적힌 사실만 (AI 가 지어내지 않음)."""
+
+    channel: str = Field(description="방송사(채널 이름)")
+    number: int | None = Field(default=None, description="리모컨 채널 번호")
+    genre: str = ""
+    start: str = Field(description="HH:MM")
+    end: str = Field(description="HH:MM")
+    cast: list[str] = Field(default_factory=list, description="출연자 (편성표에 있을 때만, 최대 3명)")
+    live: bool = False
+    rerun: bool = Field(default=False, description="제목에 (재) 가 붙은 재방송")
+
+
 class FeatureEpisode(BaseModel):
     program_id: str
     title: str
@@ -207,6 +220,9 @@ class FeatureEpisode(BaseModel):
     dishes: list[FeatureDish] = Field(default_factory=list)
     sample: bool = Field(default=False, description="시연 샘플 (방송 내용 아님) — 화면 밖에 '샘플' 표시")
     say: str = Field(description="TV 가 읽어 줄 한 줄")
+    about: ProgramAbout | None = Field(
+        default=None, description="무슨 방송인지 (편성표에 있는 방송만). 회차 정보가 없어도 이걸로 답함"
+    )
 
 
 class FeaturePrefs(BaseModel):

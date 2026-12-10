@@ -431,7 +431,7 @@ def other(
                 program_id=lg.id,
                 channel_id=lg.source,
                 channel_number=None,
-                title=lg.title,
+                title=fill.sample_title(lg.title),
                 start=at,
                 end=at + timedelta(minutes=lg.duration_min),
                 score=0.0,

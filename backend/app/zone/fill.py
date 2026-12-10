@@ -116,13 +116,18 @@ def lg_samples() -> tuple[Video, ...]:
     )
 
 
+def sample_title(title: str) -> str:
+    """lg_contents 는 가상 샘플 → 화면 제목 앞에 표시 (DB 는 안 고침)."""
+    return title if title.startswith("[샘플]") else f"[샘플] {title}"
+
+
 def lg_videos(rows: list) -> list[Video]:
     """lg_contents(가상 샘플). 재생 경로·채널 번호는 모르므로 비움."""
     return [
         Video(
             id=r.id,
             source="lgch",
-            title=r.title,
+            title=sample_title(r.title),
             channel=r.source,
             program="",
             facets=facets_of(r),

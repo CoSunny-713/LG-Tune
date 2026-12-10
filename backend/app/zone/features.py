@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from ..data.sources import SourceError
 from ..engine.service import SeniorNotFound
-from ..models.db import Program, Senior, WatchLog
+from ..models.db import Channel, Program, Senior, WatchLog
 from . import episode, taste
 from .adapters import SAMPLES, FakeConcerts, make_ai, make_concerts, make_geocoder
 from .contracts import (
@@ -43,6 +43,7 @@ from .contracts import (
     Ingredient,
     PlaceSaveRequest,
     PlacesResponse,
+    ProgramAbout,
     RecipeRequest,
     RecipeResponse,
     SavedPlace,
@@ -206,12 +207,67 @@ def episode_by_title(
     return _episode(session, program_by_title(session, title, theme, day), kinds)
 
 
+def _about(session: Session, p: Program) -> ProgramAbout | None:
+    """편성표에 있는 방송이면 채널·장르·시각·출연자 (임시 방송은 없음)."""
+    ch = session.get(Channel, p.channel_id) if p.channel_id else None
+    if ch is None:
+        return None
+    return ProgramAbout(
+        channel=ch.name,
+        number=ch.number,
+        genre=p.genre or "",
+        start=p.start.strftime("%H:%M"),
+        end=p.end.strftime("%H:%M"),
+        cast=[c for c in (p.cast or []) if c][:3],
+        live=bool(p.is_live),
+        rerun=bool(episode.RERUN.search(p.title or "")),
+    )
+
+
+def _ida(word: str) -> str:
+    """'…이에요/…예요' (받침 있으면 이에요). 한글이 아니면 이에요."""
+    c = (word or " ")[-1]
+    if "가" <= c <= "힣":
+        return "이에요" if (ord(c) - 0xAC00) % 28 else "예요"
+    return "이에요"
+
+
+def _clock(hm: str) -> str:
+    h, m = (int(x) for x in hm.split(":"))
+    ampm = "오전" if h < 12 else "오후"
+    h12 = h % 12 or 12
+    return f"{ampm} {h12}시" + (f" {m}분" if m else "")
+
+
+def say_about(title: str, a: ProgramAbout) -> str:
+    """'저게 뭐야?' 첫 대답 한 줄 (TV 가 읽음). 편성표 사실만."""
+    what = "재방송" if a.rerun else "생방송" if a.live else ""
+    name = f"{a.channel} ‘{title}’"
+    line = f"지금 보시는 건 {name} {what}{_ida(what)}." if what else f"지금 보시는 건 {name}{_ida(title)}."
+    if a.genre:
+        line += f" {a.genre} 방송이고, {_clock(a.end)}까지 해요."
+    else:
+        line += f" {_clock(a.end)}까지 해요."
+    if a.cast:
+        line += f" {', '.join(a.cast)} 님이 나와요."
+    return line
+
+
 def _episode(session: Session, p: Program, kinds: tuple[str, ...] | None) -> FeatureEpisode:
     ep = episode.ensure(session, p)
-    base = {"program_id": p.id, "title": episode.base_title(p.title), "air_date": p.start.date().isoformat()}
+    title = episode.base_title(p.title)
+    about = _about(session, p)
+    base = {"program_id": p.id, "title": title, "air_date": p.start.date().isoformat(), "about": about}
+
+    def none(status: str) -> FeatureEpisode:
+        # 회차 정보가 없어도 편성표에 있는 방송이면 '무슨 방송인지'는 답함. 방송 속 곳·음식은 지어내지 않음
+        if about is None:
+            return FeatureEpisode(**base, status=status, say=NO_INFO)
+        tail = " 오늘 나온 곳·음식은 방송 정보에 없어요." if status != "not_topic" else ""
+        return FeatureEpisode(**base, status=status, say=say_about(title, about) + tail)
+
     if ep is None:
-        status = "none" if episode.wanted(p) else "not_topic"
-        return FeatureEpisode(**base, status=status, say=NO_INFO)
+        return none("none" if episode.wanted(p) else "not_topic")
     places = [
         FeaturePlace(**{**x, "image": x.get("image") or image_for(x.get("name", ""))})
         for x in ep.places
@@ -222,7 +278,7 @@ def _episode(session: Session, p: Program, kinds: tuple[str, ...] | None) -> Fea
     ]
     found = ep.status == "found" and bool(places or (dishes and not kinds))
     if not found:
-        return FeatureEpisode(**base, status="none" if ep.status != "error" else "error", say=NO_INFO)
+        return none("none" if ep.status != "error" else "error")
     return FeatureEpisode(
         **base,
         status="found",
@@ -236,9 +292,11 @@ def _episode(session: Session, p: Program, kinds: tuple[str, ...] | None) -> Fea
 def _say_episode(places: list[FeaturePlace], dishes: list[FeatureDish]) -> str:
     if places:
         more = f" 외 {len(places) - 1}곳" if len(places) > 1 else ""
-        return f"‘{places[0].name}’{more}이 나왔어요. 가고 싶은 곳 지도에 저장할까요?"
+        last = more or places[0].name
+        ga = "이" if _ida(last) == "이에요" else "가"
+        return f"‘{places[0].name}’{more}{ga} 나왔어요. 가고 싶은 곳 지도에 저장할까요?"
     names = "·".join(d.name for d in dishes[:2])
-    return f"오늘 방송 음식은 {names}예요. 몇 인분으로 정리해 드릴까요?"
+    return f"오늘 방송 음식은 {names}{_ida(names)}. 몇 인분으로 정리해 드릴까요?"
 
 
 def culture_note(session: Session, sid: str, pid: str) -> FeatureEpisode:
