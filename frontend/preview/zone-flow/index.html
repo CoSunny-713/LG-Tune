@@ -24,7 +24,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,"Ap
 .panel{position:absolute;border-radius:24px;background:var(--card)}
 .btn{position:absolute;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:16px;background:#282828;box-shadow:inset 0 0 0 1px #fff;color:#fff;font-size:18px;font-weight:600}
 .btn.pri{background:#fff;color:#2F2F2F;box-shadow:none}
-.btn.g{background:#352D2F;box-shadow:none}.btn.l{background:#C5D6F2;color:#253043;box-shadow:none;font-size:20px}
+.btn.g{background:#352D2F;box-shadow:none}.btn.gs{background:#352D2F}@keyframes zfspin{to{transform:rotate(360deg)}}.btn.l{background:#C5D6F2;color:#253043;box-shadow:none;font-size:20px}
 .btn.off{opacity:.4}
 .mapnote{display:none;position:absolute;left:0;right:0;top:0;background:#20232aee;color:#f4f5f7;font-size:28px;padding:12px 20px}.nomap .mapnote{display:block}
 .f.on{outline:4px solid var(--focus);outline-offset:5px}.f.on.fz{outline:none}
@@ -2074,6 +2074,103 @@ function relayConnect(r) {
   ws.onclose = () => { r.ok = false; if (r.phones !== undefined) r.phones = null; relayShow(); setTimeout(() => relayConnect(r), 2000); };  // 오류 뒤에도 onclose 가 오므로 재접속은 여기서만
 }
 RELAYS.forEach(relayConnect);
+// ── 피그마 04 사이드 드로어 · 04.1~04.4 새 ZONE 만들기 그림 (모양만. 동작·데이터·포커스 줄은 flows.js) ──────────
+// flows.js 가 그릴 때마다 window.ZF_SKIN.drawer(vm) / make(vm) 를 불러 HTML 을 받아 홈(s04) 위에 얹음. vm 모양:
+//   drawer: {zones: [{id, name, tags: [..], img, edit?, del?}], add: "새 ZONE 칸 id", suggest: {id, name, tags, desc, img} | null,
+//            toast: "새 ZONE을 만들었어요!" | "", top: 첫 줄 번호(2칸씩 한 줄, 두 줄 보임)}
+//   make:   {step: 1, mic: id, examples: [{id, text}]  (text 안 "\n" = 피그마 줄바꿈 자리)} · {step: 2, heard} · {step: 3, name, intro, items: [{title, genre, min, img}], edit: id, watch: id}
+//   search: {q, results: [{id, title, sub, img}], mic: id} · premium: {title, lines: [..], img, buttons: [{id, label, pri}]}
+// img = P 의 그림 이름이나 주소. id 가 없는 칸은 포커스 안 받음. 포커스 표시 = 피그마처럼 흰 1.5px 테두리
+const SVA = (x, y, w, h, inner, dx = 0, dy = 0, extra = "") => `<svg class="el" style="left:${x + dx}px;top:${y + dy}px;overflow:visible${extra}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">${inner}</svg>`;
+const FC = (cx, base, px, txt, color = "#fff", w = 400) => `<div class="el" style="left:${cx - 400}px;top:${(base - px * .95).toFixed(1)}px;width:800px;text-align:center;font-size:${px}px;line-height:1.19;color:${color};font-weight:${w}">${esc(txt)}</div>`;
+const DOTS = (a, c = "#DADADA") => (a || []).map(esc).join(`<i style="display:inline-block;width:4px;height:4px;border-radius:50%;background:${c};vertical-align:middle;margin:0 6px"></i>`);
+const RING = on => on ? `<i style="position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1.5px #fff;pointer-events:none"></i>` : "";
+const FBOX = (id, x, y, w, h, r, bg, inner = "", extra = "") => { if (id) FOC.push(id); const on = id && foc() === id;
+  return `<div class="el${id ? " f fz" : ""}${on ? " on" : ""}"${id ? ` data-id="${id}"` : ""} style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${r}px;background:${bg};overflow:hidden${id ? ";cursor:pointer" : ""}${extra}">${inner}${RING(on)}</div>`; };
+const DRAWER_BG = () => `<div class="el" style="left:0;top:0;width:1920px;height:1080px;background:rgba(5,7,11,.75)"></div>` +
+  `<div class="el" style="left:1060px;top:0;width:860px;height:1080px;border-radius:56px 0 0 56px;background:linear-gradient(180deg,rgba(34,36,40,.194),rgba(19,21,24,.198)),rgba(168,168,168,.2);box-shadow:inset 0 0 0 2px #505258;-webkit-backdrop-filter:blur(40px);backdrop-filter:blur(40px)"></div>`;
+const BACKARROW = SVA(1146, 84, 18, 28, '<path d="M1161.89 86.1068C1162.57 86.7837 1162.57 87.8812 1161.89 88.5581L1152.45 97.9991L1161.89 107.44C1162.57 108.117 1162.57 109.215 1161.89 109.891C1161.22 110.568 1160.12 110.568 1159.44 109.891L1148.77 99.2248C1148.1 98.5479 1148.1 97.4504 1148.77 96.7735L1159.44 86.1068C1160.12 85.4299 1161.22 85.4299 1161.89 86.1068Z" fill="white"/>');
+const IC = {
+  pencil: '<path d="M1339.33 228.229C1340 227.554 1341.1 227.554 1341.77 228.229C1342.45 228.904 1342.45 229.998 1341.77 230.673L1334.41 238.037C1334.31 238.136 1334.17 238.191 1334.03 238.191H1332.33C1332.04 238.191 1331.81 237.956 1331.81 237.666V235.965C1331.81 235.825 1331.86 235.692 1331.96 235.593L1339.33 228.229ZM1341.03 228.971C1340.76 228.706 1340.33 228.706 1340.07 228.971L1332.86 236.182V237.141H1333.82L1341.03 229.93C1341.29 229.665 1341.29 229.236 1341.03 228.971Z" fill-rule="evenodd" clip-rule="evenodd" fill="white"/>', trash: '<path d="M1403.83 232.182C1404.12 232.182 1404.36 232.417 1404.36 232.707V235.624C1404.36 235.914 1404.12 236.149 1403.83 236.149C1403.54 236.149 1403.31 235.914 1403.31 235.624V232.707C1403.31 232.417 1403.54 232.182 1403.83 232.182Z" fill="white"/><path d="M1406.17 232.182C1406.46 232.182 1406.69 232.417 1406.69 232.707V235.624C1406.69 235.914 1406.46 236.149 1406.17 236.149C1405.88 236.149 1405.64 235.914 1405.64 235.624V232.707C1405.64 232.417 1405.88 232.182 1406.17 232.182Z" fill="white"/><path d="M1409.67 229.412H1407.57C1407.57 229.12 1407.57 228.87 1407.55 228.663C1407.53 228.436 1407.49 228.215 1407.38 228.004C1407.22 227.685 1406.96 227.427 1406.64 227.264C1406.43 227.157 1406.21 227.116 1405.98 227.098C1405.77 227.08 1405.5 227.08 1405.2 227.08H1404.8C1404.49 227.08 1404.23 227.08 1404.02 227.098C1403.79 227.116 1403.57 227.157 1403.36 227.264C1403.04 227.427 1402.78 227.685 1402.62 228.004C1402.51 228.215 1402.47 228.436 1402.45 228.663C1402.43 228.87 1402.43 229.12 1402.43 229.412H1400.33C1400.04 229.412 1399.81 229.647 1399.81 229.937C1399.81 230.227 1400.04 230.462 1400.33 230.462H1400.68L1400.68 236.549C1400.68 236.859 1400.68 237.122 1400.7 237.338C1400.72 237.565 1400.76 237.786 1400.87 237.997C1401.03 238.315 1401.29 238.574 1401.61 238.736C1401.82 238.844 1402.04 238.884 1402.27 238.903C1402.48 238.921 1402.74 238.921 1403.05 238.92H1406.95C1407.25 238.921 1407.52 238.921 1407.73 238.903C1407.96 238.884 1408.18 238.844 1408.39 238.736C1408.71 238.574 1408.97 238.315 1409.13 237.997C1409.24 237.786 1409.28 237.565 1409.3 237.338C1409.32 237.122 1409.32 236.859 1409.32 236.549V230.462H1409.67C1409.96 230.462 1410.19 230.227 1410.19 229.937C1410.19 229.647 1409.96 229.412 1409.67 229.412ZM1406.52 229.412H1403.48V229.233C1403.48 228.758 1403.49 228.645 1403.51 228.568C1403.58 228.373 1403.73 228.22 1403.93 228.156C1404 228.131 1404.12 228.125 1404.59 228.125H1405.41C1405.88 228.125 1406 228.131 1406.07 228.156C1406.27 228.22 1406.42 228.373 1406.49 228.568C1406.51 228.645 1406.52 228.758 1406.52 229.233V229.412ZM1401.73 236.758V230.462H1408.27V236.758C1408.27 237.234 1408.26 237.347 1408.24 237.423C1408.17 237.619 1408.02 237.772 1407.82 237.835C1407.75 237.86 1407.63 237.867 1407.16 237.867H1402.84C1402.37 237.867 1402.25 237.86 1402.18 237.835C1401.98 237.772 1401.83 237.619 1401.76 237.423C1401.74 237.347 1401.73 237.234 1401.73 236.758Z" fill-rule="evenodd" clip-rule="evenodd" fill="white"/>', plusc: '<path d="M1704 516C1704 498.327 1689.67 484 1672 484C1654.33 484 1640 498.327 1640 516C1640 533.673 1654.33 548 1672 548C1689.67 548 1704 533.673 1704 516Z" fill="#2B2B2B" stroke-width="0.888889" stroke="#686E79"/>', plus: '<path d="M1672 501.778V516M1672 516V530.222M1672 516H1657.78M1672 516H1686.22" stroke-width="3.73333" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>', chev: '<path d="M1796 911.5L1808 923.5L1796 935.5" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke="#F7F7F7"/>',
+  mic1: '<path d="M1490 256.375C1487.87 256.375 1485.75 257.241 1484.24 258.729L1484.24 258.736C1482.94 260.033 1482.28 261.567 1482.03 263.49L1482.03 263.501C1481.91 264.412 1481.87 265.472 1481.87 267V272.937C1481.87 274.465 1481.91 275.525 1482.03 276.436L1482.03 276.447C1482.28 278.37 1482.94 279.904 1484.24 281.201L1484.24 281.208C1485.75 282.696 1487.87 283.562 1490 283.562C1492.14 283.562 1494.24 282.71 1495.76 281.208L1495.76 281.201C1497.06 279.905 1497.73 278.336 1497.98 276.452L1497.99 276.424C1498.09 275.581 1498.12 274.536 1498.12 272.937V267C1498.12 265.401 1498.09 264.356 1497.99 263.513L1497.98 263.485C1497.73 261.601 1497.06 260.032 1495.76 258.736L1495.76 258.729C1494.24 257.227 1492.14 256.375 1490 256.375ZM1485.75 263.979C1485.92 262.708 1486.28 261.993 1486.88 261.392C1487.68 260.607 1488.85 260.125 1490 260.125C1491.16 260.125 1492.31 260.596 1493.12 261.392C1493.72 261.993 1494.1 262.745 1494.27 263.976C1494.34 264.582 1494.37 265.436 1494.37 267V272.937C1494.37 274.501 1494.34 275.355 1494.27 275.961C1494.1 277.192 1493.72 277.944 1493.12 278.545C1492.31 279.341 1491.16 279.812 1490 279.812C1488.85 279.812 1487.68 279.33 1486.88 278.545C1486.28 277.944 1485.92 277.229 1485.75 275.958C1485.66 275.295 1485.62 274.431 1485.62 272.937V267C1485.62 265.506 1485.66 264.642 1485.75 263.979Z" fill-rule="evenodd" clip-rule="evenodd" fill="white"/><path d="M1478.33 272.312C1478.33 271.277 1477.49 270.437 1476.46 270.437C1475.42 270.437 1474.58 271.277 1474.58 272.312V275.437C1474.58 283.317 1480.49 289.816 1488.12 290.741V293.874H1481.67C1480.63 293.874 1479.79 294.713 1479.79 295.749C1479.79 296.784 1480.63 297.624 1481.67 297.624H1498.33C1499.37 297.624 1500.21 296.784 1500.21 295.749C1500.21 294.713 1499.37 293.874 1498.33 293.874H1491.87V290.741C1499.5 289.816 1505.42 283.317 1505.42 275.437V272.312C1505.42 271.277 1504.58 270.437 1503.54 270.437C1502.51 270.437 1501.67 271.277 1501.67 272.312V275.437C1501.67 281.864 1496.47 287.076 1490.05 287.104C1490.03 287.103 1490.02 287.103 1490 287.103C1489.98 287.103 1489.97 287.103 1489.95 287.104C1483.53 287.076 1478.33 281.864 1478.33 275.437V272.312Z" fill="white"/>', ring: '<path d="M1560.5 578C1560.5 616.66 1529.16 648 1490.5 648C1451.84 648 1420.5 616.66 1420.5 578C1420.5 539.34 1451.84 508 1490.5 508C1529.16 508 1560.5 539.34 1560.5 578ZM1433.22 578C1433.22 609.637 1458.86 635.284 1490.5 635.284C1522.14 635.284 1547.78 609.637 1547.78 578C1547.78 546.363 1522.14 520.716 1490.5 520.716C1458.86 520.716 1433.22 546.363 1433.22 578Z" fill="#616161"/>', arc: '<path d="M1490.5 514.358C1490.5 510.846 1487.65 507.97 1484.15 508.289C1477.13 508.928 1470.24 510.623 1463.71 513.328C1455.22 516.846 1447.5 522.002 1441 528.503C1434.5 535.003 1429.35 542.719 1425.83 551.212C1423.12 557.743 1421.43 564.635 1420.79 571.651C1420.47 575.148 1423.35 578 1426.86 578V578C1430.37 578 1433.18 575.145 1433.57 571.655C1434.16 566.311 1435.51 561.066 1437.58 556.078C1440.45 549.128 1444.67 542.813 1449.99 537.494C1455.31 532.174 1461.63 527.955 1468.58 525.076C1473.57 523.01 1478.81 521.664 1484.16 521.068C1487.64 520.679 1490.5 517.869 1490.5 514.358V514.358Z" fill="white"/>', pin: '<path d="M1370 91.4009C1367.28 91.4009 1365.07 93.6096 1365.07 96.3342C1365.07 98.1748 1366.07 99.779 1367.57 100.627L1367.57 100.756C1367.57 101.017 1367.57 101.248 1367.58 101.44C1367.6 101.644 1367.64 101.855 1367.74 102.061C1367.89 102.362 1368.14 102.606 1368.44 102.76C1368.65 102.865 1368.86 102.902 1369.06 102.919C1369.25 102.934 1369.48 102.934 1369.74 102.934H1370.26C1370.52 102.934 1370.75 102.934 1370.94 102.919C1371.14 102.902 1371.35 102.865 1371.56 102.76C1371.86 102.606 1372.11 102.362 1372.26 102.061C1372.36 101.855 1372.4 101.644 1372.42 101.44C1372.43 101.248 1372.43 101.017 1372.43 100.757L1372.43 100.627C1373.93 99.779 1374.93 98.1748 1374.93 96.3342C1374.93 93.6096 1372.72 91.4009 1370 91.4009ZM1366.27 96.3341C1366.27 94.2722 1367.94 92.6007 1370 92.6007C1372.06 92.6007 1373.73 94.2722 1373.73 96.3341C1373.73 97.8305 1372.85 99.1225 1371.58 99.7181C1371.37 99.8168 1371.23 100.029 1371.23 100.262V100.934C1371.23 101.353 1371.23 101.42 1371.21 101.458C1371.17 101.579 1371.08 101.675 1370.96 101.715C1370.92 101.727 1370.85 101.734 1370.43 101.734H1369.57C1369.15 101.734 1369.08 101.727 1369.04 101.715C1368.92 101.675 1368.83 101.579 1368.79 101.458C1368.77 101.42 1368.77 101.353 1368.77 100.934V100.262C1368.77 100.029 1368.63 99.8168 1368.42 99.7181C1367.15 99.1225 1366.27 97.8305 1366.27 96.3341Z" fill-rule="evenodd" clip-rule="evenodd" fill="#DADADA"/><path d="M1368.5 104.068C1368.17 104.068 1367.9 104.336 1367.9 104.668C1367.9 104.999 1368.17 105.268 1368.5 105.268H1371.5C1371.83 105.268 1372.1 104.999 1372.1 104.668C1372.1 104.336 1371.83 104.068 1371.5 104.068H1368.5Z" fill="#DADADA"/>',
+};
+function skinDrawer(vm) {
+  let h = DRAWER_BG() + FT(1140, 112, 40, "나의 ZONE", "#fff", 700) + FT(1140, 155, 24, "취향에 맞춰 만든 나만의 방송국", "#C7CBD3");
+  if (vm.toast) h += `<div class="el" style="left:1345.5px;top:80px;height:36px;padding:0 14px 0 12px;border-radius:7.5px;background:#494949;box-shadow:inset 0 0 0 1px #B1B1B1;display:flex;align-items:center;gap:6px;font-size:16px;color:#DADADA">` +
+    `<svg width="10" height="16" viewBox="1365 91 10 16">${IC.pin}</svg>${esc(vm.toast)}</div>`;
+  // 2칸씩 줄, 두 줄 보임 (193 · 443). 줄이 더 있으면 top 부터
+  const cells = [...(vm.zones || []), {add: vm.add}], top = Math.max(0, vm.top || 0);
+  h += `<div class="el" style="left:1130px;top:185px;width:720px;height:492px;overflow:hidden">`;
+  cells.forEach((z, i) => { const r = Math.floor(i / 2) - top, x = (i % 2 ? 1502 : 1140) - 1130, y = 193 + r * 250 - 185;
+    if (r < 0 || r > 1) { if (z.id) FOC.push(z.id); return; }
+    if (z.add !== undefined) {
+      h += FBOX(z.add, x + .5, y + .5, 337, 225, 15.5, "#3D3D3D", "", ";outline:1px dashed #888888;outline-offset:-1px") +
+        SVA(1638, 482, 68, 68, IC.plusc + IC.plus, x - 1502, y - 443) +
+        FC(x + 170, y + 148, 24, "새 ZONE 만들기", "#fff", 600) + FC(x + 170, y + 181, 20, "원하는 취향을 말해보세요.", "#DADADA");
+      return; }
+    const on = [z.id, z.edit, z.del].includes(foc());
+    h += FBOX(z.id, x, y, 338, 226, 16, `#2A2D34 url('${String(P[z.img] || z.img || "").replace(/'/g, "%27")}') center/cover`,
+      `<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,7,10,.12),rgba(8,10,13,.02) 49%,rgba(8,10,13,.82) 76%,rgba(8,10,13,.98))"></div>` +
+      `<div style="position:absolute;left:24px;top:${168 - 24 * .95}px;width:290px;font-size:24px;font-weight:600;line-height:1.19;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(z.name)}</div>` +
+      `<div style="position:absolute;left:24px;top:${201 - 20 * .95}px;font-size:20px;line-height:1.19;color:#DADADA;white-space:nowrap">${DOTS(z.tags)}</div>`);
+    if (on) h += `<div class="el" style="left:${x + 177.5}px;top:${y + 20.5}px;width:136px;height:39px;border-radius:7.5px;background:#303237;box-shadow:inset 0 0 0 1px #646464"></div>` +
+      FBOX(z.edit, x + 178, y + 21, 66, 38, 7, "transparent", `<svg style="position:absolute;left:12px;top:7px" width="10" height="13" viewBox="1332 226 10 13">${IC.pencil}</svg><span style="position:absolute;left:32px;top:${16 - 12 * .95}px;font-size:12px;line-height:1.19;color:#fff">편집</span>`) +
+      RB(x + 245, y + 32, 1, 16, 0, "#646464") +
+      FBOX(z.del, x + 247, y + 21, 66, 38, 7, "transparent", `<svg style="position:absolute;left:14px;top:5px" width="12" height="14" viewBox="1401 224 12 14">${IC.trash}</svg><span style="position:absolute;left:33px;top:${16 - 12 * .95}px;font-size:12px;line-height:1.19;color:#fff">삭제</span>`);
+  });
+  h += `</div>`;
+  h += FT(1140, 761, 40, "이런 ZONE도 좋아하실 것 같아요", "#fff", 700) + FT(1140, 804, 24, "취향에 맞춰 만든 나만의 방송국", "#C7CBD3");
+  const s = vm.suggest;
+  if (s) h += FBOX(s.id, 1140, 842, 700, 166, 16, "#3D3D3D") + RI(1172, 868, 177, 111, 14, s.img) +
+    FE(1377, 891, 400, 24, s.name, "#fff", 600) + `<div class="el" style="left:1377px;top:${(922 - 20 * .95).toFixed(1)}px;font-size:20px;line-height:1.19;color:#DADADA;white-space:nowrap">${DOTS(s.tags)}</div>` +
+    FW(1377, 952, 400, 16, s.desc || "", "#DADADA", 400, 2, 22) + SVA(1792, 908, 20, 31, IC.chev);
+  return h;
+}
+function skinMake(vm) {
+  let h = DRAWER_BG() + BACKARROW + FT(1192, 112, 40, vm.step === 3 ? "ZONE 편성 미리보기" : "새 ZONE 만들기", "#fff", 700);
+  if (vm.step === 1) {
+    h += FBOX(vm.mic, 1140.5, 164.5, 699, 395, 23.5, "#3D3D3D", "", foc() === vm.mic ? "" : ";box-shadow:inset 0 0 0 1px #fff") +
+      `<div class="el" style="left:1442px;top:229px;width:96px;height:96px;border-radius:48px;background:#5A5A5A"></div>` + SVA(1474, 256, 32, 42, IC.mic1) +
+      FC(1490, 393, 40, "어떤 방송을 보고 싶으세요?", "#fff", 600) + FC(1490, 446, 26, "리모컨의 마이크를 누르고", "#C8C8C8") + FC(1490, 485, 26, "원하는 분위기나 주제를 말씀해주세요.", "#C8C8C8") +
+      RB(1140, 616, 700, 1, 0, "#919191") + FT(1140, 705, 32, "이렇게 말씀해보세요.", "#fff", 600);
+    (vm.examples || []).slice(0, 4).forEach((e, i) => { const x = i % 2 ? 1498 : 1140, y = i < 2 ? 747 : 871;
+      h += FBOX(e.id, x, y, 342, 108, 16, "#454545") + (String(e.text).includes("\n") ? String(e.text).split("\n").slice(0, 2).map((t, j) => FT(x + 36, y + 46 + j * 30, 20, t)).join("") : FW(x + 36, y + 46, 290, 20, e.text, "#fff", 400, 2, 30)); });
+  } else if (vm.step === 2) {
+    h += RB(1140, 188, 700, 180, 24, "#454545") + FT(1192, 260, 32, "인식한 요청", "#B6B6B6") + FW(1192, 317, 610, 28, vm.heard || "", "#fff", 400, 2, 36) +
+      SVA(1420, 508, 141, 141, IC.ring) + SVA(1420, 508, 141, 141, IC.arc, 0, 0, ";animation:zfspin 1.1s linear infinite;transform-origin:70.5px 70px") +
+      FC(1490, 736, 40, "프로그램을 살펴보고 있어요.", "#fff", 600) + FC(1490, 789, 26, "말씀하신 내용을 기준으로 ZONE을 만들고 있어요.", "#C8C8C8") + FC(1490, 828, 26, "편성이 완료되면 자동으로 보여드려요.", "#C8C8C8");
+  } else {
+    h += FE(1140, 212, 700, 40, vm.name || "", "#fff", 600) + FE(1140, 265, 700, 26, vm.intro || "", "#C8C8C8") + RB(1140, 307, 700, 1, 0, "#919191") +
+      FT(1140, 379, 32, "이런 방송이 들어 있어요", "#fff", 600) +
+      (vm.edit ? FB(vm.edit, 1537.5, 340.5, 112, 55, "수정하기", "gs") : "") +
+      (vm.watch ? FB(vm.watch, 1674, 340, 166, 56, `<svg width="11" height="14" viewBox="1698 361 11 14"><path d="M1698 361V375L1709 368L1698 361Z" fill="#2F2F2F"/></svg>지금 시청하기`, "pri") : "");
+    (vm.items || []).slice(0, 3).forEach((it, i) => { const y = 420 + i * 208;
+      h += RB(1140, y, 700, 188, 24, "#454545") + FE(1192, y + 76, 390, 32, it.title, "#fff", 600) +
+        `<div class="el" style="left:1192px;top:${(y + 133 - 28 * .95).toFixed(1)}px;font-size:28px;line-height:1.19;color:#fff;white-space:nowrap">${[it.genre, it.min ? `약 ${it.min}분` : ""].filter(Boolean).map(esc).join('<i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#D9D9D9;vertical-align:middle;margin:0 16px 0 17px"></i>')}</div>` +
+        RI(1600, y + 28, 188, 132, 16, it.img); });
+  }
+  return h;
+}
+// 피그마에 없는 화면(홈 음성 검색 · AI 맞춤 서비스 결과)은 같은 드로어 모양으로 초안
+function skinSearch(vm) {
+  let h = DRAWER_BG() + BACKARROW + FT(1192, 112, 40, "말로 찾기", "#fff", 700) +
+    FBOX(vm.mic, 1140, 164, 700, 120, 24, "#454545", "") + `<div class="el" style="left:1172px;top:188px;width:72px;height:72px;border-radius:36px;background:#5A5A5A"></div>` +
+    SVA(1474, 256, 32, 42, IC.mic1, -282, -54) + FT(1272, 220, 24, vm.q ? "말씀하신 내용" : "리모컨의 마이크를 누르고 말씀해주세요.", "#B6B6B6") +
+    FE(1272, 258, 540, 28, vm.q || "예) 옛날 노래 나오는 방송 찾아줘", vm.q ? "#fff" : "#8A8F99", vm.q ? 600 : 400);
+  if (vm.q) h += FT(1140, 356, 32, (vm.results || []).length ? "이런 방송을 찾았어요" : "찾는 방송이 없어요", "#fff", 600);
+  (vm.results || []).slice(0, 4).forEach((r, i) => { const y = 388 + i * 168;
+    h += FBOX(r.id, 1140, y, 700, 152, 24, "#454545") + RI(1172, y + 22, 172, 108, 14, r.img) + FE(1372, y + 66, 430, 30, r.title, "#fff", 600) + FE(1372, y + 108, 430, 24, r.sub || "", "#C8C8C8"); });
+  return h;
+}
+function skinPremium(vm) {
+  let h = DRAWER_BG() + BACKARROW + FT(1192, 112, 40, vm.title || "AI 맞춤 서비스", "#fff", 700);
+  if (vm.img) h += RI(1140, 164, 700, 300, 24, vm.img);
+  const y0 = vm.img ? 520 : 200;
+  (vm.lines || []).slice(0, 9).forEach((t, i) => { h += FE(1140, y0 + i * 44, 700, i ? 26 : 32, t, i ? "#C8C8C8" : "#fff", i ? 400 : 600); });
+  (vm.buttons || []).slice(0, 3).forEach((b, i, a) => { const w = Math.floor((700 - 20 * (a.length - 1)) / a.length); h += FB(b.id, 1140 + i * (w + 20), 952, w, 56, esc(b.label), b.pri ? "pri" : ""); });
+  return h;
+}
+window.ZF_SKIN = {drawer: skinDrawer, make: skinMake, search: skinSearch, premium: skinPremium};
 // ── flows.js 연결 ─────────────────────────────────────────────────────────
 // 새 ZONE 만들기 · 사이드 드로어 · AI 맞춤 서비스(이용권 → 결과 → 내 폰 저장) · 홈 음성 검색의 '동작'은 flows.js 에 있음 (모양은 이 파일).
 // 이 블록 안의 이름을 flows.js 가 읽고(st · ZONES · ENG …) 감쌀 수 있게(act · back · render · voiceText …) 문을 하나 열어 줌.
