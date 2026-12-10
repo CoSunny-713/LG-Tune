@@ -295,7 +295,7 @@ function GRID() {
     case "s03": return SIDE() ? sideGrid() : st.info ? [[...(CHANGED() ? ["undo3"] : []), "more3", "mp3"]] : [["noop"]];
     case "s04": return [["nz", "nt", "nmic"], ["watch", "sched"], ["all"], HOME_ORDER().map(k => "z" + k), ["resume"]];
     case "s05": return [["watch"], LIST.map((_, i) => "l" + i)];
-    case "s06": return [["start", "fork", "more"], zoneOf().items.map((_, i) => "c" + i)];
+    case "s06": return [["start", "fork", ...(ZMORE() ? ["more"] : [])], zoneOf().items.map((_, i) => "c" + i)];
     case "s07": return [["deeper", "wider"], st.auto ? ["keep", "skip7"] : ["keep"]];
     case "s08": return [["undo", "apply"]];
     case "s09": return [["add", "later"]];
@@ -479,6 +479,8 @@ function mapBox(x, y, w, h, pts) {
 // 위 = 지금 방송의 ZONE 큰 카드, 아래 = 나의 ZONE 나머지. 확인 = 그 ZONE 화면(06, 뒤로 = 방송), 뒤로 = 닫기(연 곳으로)
 const SIDE_ZONE = {food: "food", travel: "travel", memory: "memory", culture: "culture", drama: "memory", variety: "memory"};
 const zname = z => z.name.replace(/\s*ZONE$/, "");
+// 12/10 사용자: 요리 ZONE 화면엔 '레시피·장보기' 버튼 없음 (레시피·장보기는 My Point '레시피 정리'·'카카오톡으로 보내기'와 음성 "이 레시피 정리해줘"로)
+const ZMORE = () => zoneOf().key.split("+")[0] !== "food";
 const progZone = () => { const k = curTheme(); return ZONES.findIndex(z => z.key === (SIDE_ZONE[k] || k)); };
 function moreOfThis(from = "btn") {
   const k = curTheme(), zi = progZone(), all = [...ZONES.map((z, i) => ({z, i})), ...(st.added ? [{z: NEWZONE, i: "new"}] : [])];
@@ -951,7 +953,7 @@ function render() {
     h = head("나의 ZONE") + I(570, 144, 1278, 471, z.hero, false, ";-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%);mask-image:linear-gradient(90deg,transparent,#000 25%)") +
       T(109, 182, z.name.length > 14 ? 44 : 50, z.name, "b") + T(110, 250, 27, z.theme, "d") + T(110, 302, 24, z.line, "d") +
       T(110, 344, 22, `맞춤 기준: ${z.personal}`, "d") +
-      B("start", 108, 400, 300, 80, "▶ ZONE 방송 시작", true) + B("fork", 430, 400, 380, 80, "✦ 취향 더하기 · 넓히기") + B("more", 832, 400, 320, 80, ({food: "레시피·장보기", travel: "가고 싶은 곳 지도", memory: "최애·공연 일정", culture: "취미 가이드"})[z.key.split("+")[0]] || "이 ZONE 기능") +
+      B("start", 108, 400, 300, 80, "▶ ZONE 방송 시작", true) + B("fork", 430, 400, 380, 80, "✦ 취향 더하기 · 넓히기") + (ZMORE() ? B("more", 832, 400, 320, 80, ({travel: "가고 싶은 곳 지도", memory: "최애·공연 일정", culture: "취미 가이드"})[z.key.split("+")[0]] || "이 ZONE 기능") : "") +
       T(75, 655, 37, "이 ZONE의 편성", "b") +
       (ch ? `<div class="el t" style="left:420px;top:664px;font-size:24px">✦ ${esc(CHANGE[ch].label)}를 반영했어요</div>` : "") +
       z.items.map(([n, when], i) => card("c" + i, 72 + i * 602, 725, 572, 247, PG[n].img, n, when, true)).join("") +
