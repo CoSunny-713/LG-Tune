@@ -331,7 +331,7 @@
   function premVm(s) {
     const m = S().prem; if (!m) return null;
     const t = m.kind === "travel", nm = t ? m.place.name : m.dish.name;
-    if (s === "s11") return {head: "My Point", img: t ? "coast" : "food2",
+    if (s === "s11") return {head: "My Point", img: (h.PG[h.st.prog] || {}).img || (t ? "village" : "food2"),   // 보던 방송 그림 (그 장소 사진인 척하지 않게)
       title: t ? "방송 속 장소로 나들이 계획을 짜 볼까요?" : "방송 속 음식으로 요리 준비를 해볼까요?",
       lines: t ? [`‘${nm}’${eul(nm)} 포함해 담아 두신 곳을`, "가까운 순서로 묶어 계획표로 정리해 드려요."] : [`‘${nm}’ 장볼 것과 만드는 순서를`, "식구 수에 맞춰 한 장으로 정리해 드려요."],
       card: t ? {title: "AI 나들이 플래너", sub: "갈 곳 · 도는 순서 · 가기 전에 확인할 것"} : {title: "AI 요리 도우미", sub: "장볼 것 · 만드는 순서 · 내 폰으로 보내기"},
