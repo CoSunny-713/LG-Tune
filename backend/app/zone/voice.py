@@ -351,13 +351,13 @@ R_CH_GO = r"(으로|로|에)?(좀|쫌)?(틀|켜|키|돌려|돌리|돌료|가|보
 
 def channel_number(c: str) -> tuple[int | None, bool]:
     """말 속 채널 번호 (번호, 확실한지). 숫자 + '번'/'채널' + 틀어·돌려 같은 말이 있어야 함 ('7번 출구'는 아님)."""
-    from .channels import CHANNELS, KBS_ONLY
+    from .channels import CHANNELS, KBS_ONLY, STATIONS
 
     m = re.search(r"(?:채널|체널)?([0-9]{1,3})(?:번|채널|체널)?" + R_CH_GO, c)
     if m and (_has(R_CH, c) or "번" in c[m.end(1) : m.end(1) + 1]):
         return int(m.group(1)), True
-    m = re.search(r"(?:채널|체널)([일이삼사오육칠팔구십백]{1,4})번?" + R_CH_GO, c) or re.search(
-        r"([삼사오육칠팔구십백][일이삼사오육칠팔구십백]{0,3})번" + R_CH_GO, c
+    m = re.search(r"(?:채널|체널)([일이삼사오육칠팔구십백]{1,6})번?" + R_CH_GO, c) or re.search(
+        r"([삼사오육칠팔구십백][일이삼사오육칠팔구십백]{0,5})번" + R_CH_GO, c
     )  # 한글 숫자: '이번'·'일번'은 흔한 말이라 '채널'이 같이 있을 때만
     if m:
         n = _sino(m.group(1))
@@ -365,7 +365,7 @@ def channel_number(c: str) -> tuple[int | None, bool]:
             return n, True
     if not _has(R_CH_GO.replace("$", "(?!)"), c):
         return None, False
-    for n, _, _, words in CHANNELS:
+    for n, words in [(n, w) for n, _, _, w in CHANNELS] + [(n, w) for n, _, w in STATIONS]:
         if _has(words, c):
             return n, True
     if _has(KBS_ONLY, c):
@@ -381,10 +381,10 @@ def _sino(w: str) -> int | None:
 
 def _remote(c: str) -> Action | None:
     """리모컨 버튼으로 되는 것 (음량·채널·홈·뒤로)."""
-    from .channels import BY_NUMBER
+    from .channels import MAX_CH
 
     n, sure = channel_number(c)
-    if n is not None and n in BY_NUMBER and not _has(_ZONE_WORDS, c):
+    if n is not None and 1 <= n <= MAX_CH and not _has(_ZONE_WORDS, c):  # 어느 번호든 (12/10 사용자)
         return Action("channel", value="set", number=n, sure=sure)
     if _has(R_VOL, c):
         n = vol_steps(c)
@@ -628,7 +628,7 @@ volume:up  소리(음량)를 키워 달라
 volume:down  소리(음량)를 줄여 달라
 channel:up  채널을 다음(위)으로 넘겨 달라
 channel:down  채널을 앞(아래)으로 돌려 달라
-channel:<번호>  그 번호·방송국 채널로 바꿔 달라. 번호: {channels}
+channel:<번호>  말한 번호(1~999)나 방송국 채널로 바꿔 달라. 방송국 번호: {channels}
 home  홈·처음 화면으로 가 달라
 screen_back  리모컨 뒤로 버튼처럼 바로 앞 화면으로 (아까 보던 '방송'으로 돌아가는 건 go_back)
 none  그 밖 전부
@@ -636,7 +636,7 @@ none  그 밖 전부
 판단 순서
 1. 말한 사람이 "지금" TV에게 그 동작을 시키는가? 아니면 none.
    none 인 말: 지난 일, 앞으로의 계획·생각("내일은 ~해볼까 생각 중"), 추측·가정("~하면 ~하겠지", "~하면 어떻게 돼?"), 남의 말을 옮김("~하라고 하더라"), 하지 말라는 말, 옆 사람에게 한 말, 그런 기능이 있는지만 묻는 말, 낱말 뜻 질문, 감상·잡담.
-   또 none: 음소거·전원·밝기, 위 번호표에 없는 채널·방송국, 유튜브 틀기, 날씨·시간, 화면 속 사람이 누구인지, 화면과 상관없는 장소.
+   또 none: 음소거·전원·밝기, 위 번호표에 없는 방송국 이름, 유튜브 틀기, 날씨·시간, 화면 속 사람이 누구인지, 화면과 상관없는 장소.
    뉴스·드라마·예능·스포츠·운동·동물을 틀어 달라는 말은 그 ZONE 이다(zone_on). 언제 하는지·점수가 몇인지만 묻는 말은 none.
 2. 시키는 말이면 말투는 상관없다. 반말·부탁·질문 모양("~해 줄래?", "~할 수 있어? 해 줘")도 명령이다. 사투리 어미(-유, -래유, -드래요, -노, -꼬, -이소, -랑께, -봐라)는 남의 말을 옮긴 것이 아니라 말투다. 앞에 사정·푸념이 길게 붙어도 끝에 시키는 말이 있으면 명령이다.
 3. ZONE 은 이름을 정확히 안 불러도 내용으로 고른다("먹는 존", "배우는 존", "노래 나오는 데"). 소리가 비슷한 오타도 같은 것으로 본다("교향"=교양). 받아쓰기는 "존"을 "좀·종·전·줌"으로 자주 잘못 듣는다: ZONE 이름 바로 뒤에 오면 "존"이다. "추억여행 ZONE"은 여행이 아니라 추억(memory) ZONE 의 다른 이름이다.
@@ -676,7 +676,7 @@ none  그 밖 전부
 뒤로 가 → screen_back
 7번 틀어줘 → channel:7
 엠비씨로 돌려봐 → channel:11
-23번 틀어줘 → none
+23번 틀어줘 → channel:23
 내일은 여행 존이나 볼까 싶네 → none
 자막 끄는 것도 되나 → none
 이런 걸 더 틀어주면 사람들이 좋아하겠지 → none
@@ -705,11 +705,10 @@ def llm_system(zones: list[ZoneName]) -> str:
             keys.append(f"{z.parts[0]}={z.name}({ZONE_HINT.get(z.parts[0], '')})")
         else:
             keys.append(f"{z.ref}={z.name}")
-    from .channels import CHANNELS
+    from .channels import CHANNELS, STATIONS
 
-    chans = (
-        ", ".join(f"{n}={st}" for n, st, _, _ in CHANNELS if st != "LG Channels") + ", 101~105=LG Channels"
-    )
+    pairs = [(n, st) for n, st, _, _ in CHANNELS if st != "LG Channels"] + [(n, st) for n, st, _ in STATIONS]
+    chans = ", ".join(f"{n}={st}" for n, st in sorted(pairs)) + ", 101~105=LG Channels"
     return LLM_SYSTEM.format(zones=", ".join(keys), channels=chans)
 
 
@@ -740,9 +739,9 @@ def from_llm(answer: str, zones: list[ZoneName]) -> list[Action] | None:
         elif name == "caption" and arg.strip() in ("on", "off"):
             out.append(Action("caption", value=arg.strip()))
         elif name == "channel" and arg.strip().isdigit():
-            from .channels import BY_NUMBER
+            from .channels import MAX_CH
 
-            if int(arg.strip()) in BY_NUMBER:  # 표에 없는 번호는 none 과 같음 (안내로)
+            if 1 <= int(arg.strip()) <= MAX_CH:
                 out.append(Action("channel", value="set", number=int(arg.strip())))
         elif name in ("volume", "channel") and arg.strip() in ("up", "down"):
             out.append(Action(name, value=arg.strip()))  # 칸 수는 understand 가 말에서 읽음
@@ -838,7 +837,7 @@ OUT_OF_SCOPE: tuple[tuple[str, str], ...] = (
         "TV는 리모컨 전원 버튼으로 꺼 주세요.",
     ),
     (
-        r"(채널|체널)[0-9]|[0-9]+번(채널|체널)?(으로|로)?(좀)?(틀|켜|돌려|가)|sbs|에스비에스|ebs|이비에스|jtbc|tvn|mbn|채널a|채널에이",
+        r"(채널|체널)[0-9]{4}|[0-9]{4,}번|ocn|오씨엔|kbsn|mbc에브리원|에브리원",
         "CHANNEL_GUIDE",
     ),
     (r"밝기|화면(이|좀)?(어둡|밝|침침|너무밝)", "화면 밝기는 리모컨 설정 버튼에서 바꿀 수 있어요."),
@@ -854,19 +853,16 @@ def guide(text: str) -> str:
     c = compact(text)
     say = next((say for pat, say in OUT_OF_SCOPE if _has(pat, c)), GUIDE)
     if say == "CHANNEL_GUIDE":
-        from .channels import CHANNELS
-
-        have = ", ".join(f"{n}번 {st}" for n, st, _, _ in CHANNELS if st != "LG Channels")
-        say = f"그 채널은 시연 채널표에 없어요. {have}, 101~105번 LG 채널이 있어요."
+        say = "그 채널은 이름으로는 못 찾았어요. “23번 틀어줘”처럼 번호로 말씀해 주세요."
     return say
 
 
 def _canon_channel(c: str) -> bool:
     """'칠 번으로 돌려 봐라' · '케이비에스 원 틀어줘' 처럼 번호·방송국 + 틀어·돌려 만 있는 말 = 뜻이 하나뿐 → Claude 없이."""
-    from .channels import CHANNELS
+    from .channels import CHANNELS, STATIONS
 
-    what = r"(?:[0-9]{1,3}|[일이삼사오육칠팔구십백]{1,4})(?:번|채널|체널)|" + "|".join(
-        w for *_, w in CHANNELS
+    what = r"(?:[0-9]{1,3}|[일이삼사오육칠팔구십백]{1,6})(?:번|채널|체널)|" + "|".join(
+        [w for *_, w in CHANNELS] + [w for *_, w in STATIONS]
     )
     go = r"(?:으로|로|에)?(?:좀|쫌|한번)?(?:틀|켜|키|돌려|돌리|바꿔|바까|가|보여)[가-힣]{0,4}"
     return bool(re.fullmatch(r"(?:채널|체널)?(?:" + what + r")(?:채널|체널)?" + go, c))

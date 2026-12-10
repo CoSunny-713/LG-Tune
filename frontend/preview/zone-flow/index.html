@@ -917,12 +917,14 @@ function side(b) {
   api(`채널 ${b === "chUp" ? "▲" : "▼"} → ${num}번 ${station} ${title} · 직접 돌린 채널 → 그 시간대 자동 편성 멈춤, 끝날 때쯤 예고 띠로 하루표 복귀 (실제 셋톱 전환은 연동 몫)`);
 }
 // 번호로 바로 (음성 "7번 틀어줘"). 숫자 패드는 없음 — 진짜 리모컨처럼 번호를 누르는 건 말로만
+// 12/10 사용자: 어느 번호를 말하든 그 채널로 (1~999). 표에 없는 번호는 방송 목록에서 번호마다 늘 같은 방송을 골라 틂
+const STATION_ONLY = {5: "SBS", 13: "EBS", 15: "JTBC", 16: "MBN", 17: "tvN", 18: "채널A"};  // backend channels.STATIONS
 function tune(num) {
-  if (SETUP() || st.s === "ad") return false;
-  const c = CH.find(x => x[0] === num);
-  if (!c) { osd({kind: "ch", n: num, station: "", title: "없는 채널", note: "시연 채널표에 없는 번호예요"}); render(); return false; }
+  if (SETUP() || st.s === "ad" || !(num >= 1 && num <= 999)) return false;
+  const others = Object.keys(PG).filter(t => !CH.some(c => c[2] === t));
+  const c = CH.find(x => x[0] === num) || [num, STATION_ONLY[num] || "", others[num % others.length]];
   const [, station, title] = c;
-  play(title, false); st.info = true; osd({kind: "ch", n: num, station, title}); render();
+  play(title, false); st.info = true; st.tuned = [num, title]; osd({kind: "ch", n: num, station, title}); render();
   api(`음성 → ${num}번 ${station} ${title} · 직접 돌린 채널과 같음 → 그 시간대 자동 편성 멈춤 (실제 셋톱 전환은 연동 몫)`);
   return true;
 }
@@ -1005,7 +1007,7 @@ window.TVRemote = {
   say(text) { const v = VOICE.find(([t]) => t === text); if (!v) return false; sheet.classList.remove("open"); v[1](); return true; },
   state() {
     return {screen: st.s, screenName: NAMES[st.s] || st.s, focus: foc() || null, focusIndex: st.f, grid: GRID(),
-      program: st.prog, fromZone: st.fromZone, infoShown: st.info, volume: st.vol, channel: (CH.find(c => c[2] === st.prog) || [null])[0], toast: st.toast || null, lastApi: $("api").textContent || null,
+      program: st.prog, fromZone: st.fromZone, infoShown: st.info, volume: st.vol, channel: st.tuned && st.tuned[1] === st.prog ? st.tuned[0] : (CH.find(c => c[2] === st.prog) || [null])[0], toast: st.toast || null, lastApi: $("api").textContent || null,
       voice: VOICE.map(([t]) => t),
       video: st.s === "s03" && curVideo() ? {id: curVideo().id, zone: curVideo().zone, title: curVideo().title, playing: yt.playing, notice: DV.notice} : null};
   },

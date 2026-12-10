@@ -273,6 +273,9 @@ def test_channel_by_number_or_station(client):
         "엠비씨로 돌려봐": 11,
         "티비조선 켜줘": 19,
         "101번 틀어줘": 101,
+        "23번 틀어줘": 23,  # 표에 없는 번호도 그 채널로 (12/10 사용자)
+        "채널 삼백이십삼 번으로 돌려": 323,
+        "SBS 틀어줘": 5,
     }
     for said, n in cases.items():
         r = client.post("/api/zones/demo1/voice", json={"text": said}).json()
@@ -300,6 +303,5 @@ def test_channel_by_number_or_station(client):
 def test_out_of_scope_gets_its_own_guide():
     assert "전원 버튼" in run("티비 꺼줘").say
     assert "소리 작게" in run("음소거 해줘").say
-    assert "시연 채널표에 없어요" in run("23번 틀어줘").say
-    assert "시연 채널표에 없어요" in run("SBS 틀어줘").say
+    assert "번호로 말씀해" in run("OCN 틀어줘").say
     assert run("오늘 기분이 좋네").say == voice.GUIDE

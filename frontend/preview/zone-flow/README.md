@@ -16,7 +16,7 @@
 | `TVRemote.press("mic")` | 음성 예시 목록 열기/닫기 (시연용) |
 | `TVRemote.press("end")` | 03 재생 화면에서 '방송 끝까지 보기'. ZONE 방송이면 1시간 넘는 방송을 끝까지 본 셈 → 07 이 저절로 뜸 (그날 이미 고름·'그대로 보기'·무응답 2번·'묻지 않기'면 안 뜨고 다음 ZONE 방송) |
 | `TVRemote.press("volUp" \| "volDown" \| "chUp" \| "chDown")` | 음량 +/− (한 번 = 1칸, 0~100, 오른쪽 음량 표시 + 시연 영상 소리도 같이) · 채널 ▲▼ (아래 채널 표의 다음·이전 방송을 바로 틀고 위에 `CH 번호` 띠, 어느 화면에서 눌러도 03 으로). 음성 "소리 키워줘"(press 를 count 번)도 같은 길. 숫자 채널 버튼은 안 만듦. 진짜 TV 음량·셋톱 채널은 장치 연동 몫 |
-| `TVRemote.channel(7)` | 채널 번호로 바로 (아래 채널 표). 음성 "7번 틀어줘" 응답의 `number`. 표에 없는 번호면 `false` + "없는 채널" 띠 |
+| `TVRemote.channel(7)` | 채널 번호로 바로 (아래 채널 표). 음성 "7번 틀어줘" 응답의 `number`. 표에 없는 번호(1~999)도 그 번호로 틀고 방송은 예시 방송 중 하나(번호마다 같은 방송) |
 | `TVRemote.say("홈 화면 보여줘")` | 음성 명령. 문장은 `TVRemote.state().voice` 목록과 같아야 함 (없으면 `false`) |
 | `TVRemote.state()` | 지금 상태 (아래 2절) |
 | `TVRemote.subscribe(fn)` | 화면이 바뀔 때마다 `fn(state)`. 폰 화면을 TV 와 맞출 때. 돌려받은 함수를 부르면 해제 |
@@ -81,7 +81,7 @@ ZONE `ref`: `theme:food`(오늘 뭐 먹지?) · `theme:travel`(훌쩍 떠나고 
 | 방송국 | KBS2 | KBS1 | MBC | TV조선 | LG Channels | LG Channels | LG Channels | LG Channels | LG Channels |
 | 방송 | 불후의 명곡 | 역사저널 그날 | 나 혼자 산다 | 미스터트롯3 | 추억의 콘서트 | 동물의 왕국 | 주말 텃밭 교실 | 그때 그 거리 | 손으로 만드는 하루 |
 
-번호로 바로 가기는 음성으로만 ("7번 틀어줘", "엠비씨로 돌려", "KBS2 틀어줘"). 음성 API 응답 `actions[0]` 이 `intent:"channel", value:"set", number:7` → `TVRemote.channel(7)`. 표에 없는 번호는 `CH 23 · 없는 채널` 띠만. 숫자 패드는 안 만듦.
+번호로 바로 가기는 음성으로만 ("7번 틀어줘", "엠비씨로 돌려", "KBS2 틀어줘"). 음성 API 응답 `actions[0]` 이 `intent:"channel", value:"set", number:7` → `TVRemote.channel(7)`. 12/10 사용자: 어느 번호를 말하든 그 채널로(1~999). 표에 없는 번호는 `CH 23` 띠 + 예시 방송 중 하나, 방송국 이름만 아는 채널(5 SBS·13 EBS·15 JTBC·16 MBN·17 tvN·18 채널A, 시연용 번호)도 같음. 숫자 패드는 안 만듦.
 
 직접 돌린 채널이라 ZONE 방송이 아님(`fromZone=false`) → 12/1 결정대로 그 시간대 자동 편성은 멈추고, 끝날 때쯤 예고 띠로 하루표 복귀.
 
