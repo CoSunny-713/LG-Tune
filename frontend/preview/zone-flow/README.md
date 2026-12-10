@@ -16,6 +16,7 @@
 | `TVRemote.press("mic")` | 음성 예시 목록 열기/닫기 (시연용) |
 | `TVRemote.press("end")` | 03 재생 화면에서 '방송 끝까지 보기'. ZONE 방송이면 1시간 넘는 방송을 끝까지 본 셈 → 07 이 저절로 뜸 (그날 이미 고름·'그대로 보기'·무응답 2번·'묻지 않기'면 안 뜨고 다음 ZONE 방송) |
 | `TVRemote.press("volUp" \| "volDown" \| "chUp" \| "chDown")` | 음량 +/− (한 번 = 1칸, 0~100, 오른쪽 음량 표시 + 시연 영상 소리도 같이) · 채널 ▲▼ (아래 채널 표의 다음·이전 방송을 바로 틀고 위에 `CH 번호` 띠, 어느 화면에서 눌러도 03 으로). 음성 "소리 키워줘"(press 를 count 번)도 같은 길. 숫자 채널 버튼은 안 만듦. 진짜 TV 음량·셋톱 채널은 장치 연동 몫 |
+| `TVRemote.channel(7)` | 채널 번호로 바로 (아래 채널 표). 음성 "7번 틀어줘" 응답의 `number`. 표에 없는 번호(1~999)도 그 번호로 틀고 방송은 예시 방송 중 하나(번호마다 같은 방송) |
 | `TVRemote.say("홈 화면 보여줘")` | 음성 명령. 문장은 `TVRemote.state().voice` 목록과 같아야 함 (없으면 `false`) |
 | `TVRemote.state()` | 지금 상태 (아래 2절) |
 | `TVRemote.subscribe(fn)` | 화면이 바뀔 때마다 `fn(state)`. 폰 화면을 TV 와 맞출 때. 돌려받은 함수를 부르면 해제 |
@@ -24,6 +25,7 @@
 ```js
 tvWindow.postMessage({ tvRemote: "ok" }, "*");            // 버튼
 tvWindow.postMessage({ tvSay: "홈 화면 보여줘" }, "*");      // 음성
+tvWindow.postMessage({ tvChannel: 7 }, "*");                 // 채널 번호
 new BroadcastChannel("tv-remote").postMessage({ tvRemote: "down" });  // 같은 브라우저 다른 탭
 ```
 진짜 휴대폰은 다른 기기라서 **폰 → (서버 중계: WebSocket 등) → TV 페이지에서 `TVRemote.press()`** 순서가 필요하다. 중계 서버는 아직 없음(리모컨 담당이 정함).
@@ -70,11 +72,16 @@ new BroadcastChannel("tv-remote").postMessage({ tvRemote: "down" });  // 같은 
 ZONE `ref`: `theme:food`(오늘 뭐 먹지?) · `theme:travel`(훌쩍 떠나고 싶은 오후) · `theme:memory`(그 시절 우리가 사랑한 방송, 트로트 포함) · `theme:culture`(주말에 뭐 배워볼까?) · 숨겨 두는 ZONE `theme:news`·`drama`·`variety`·`sports`·`exercise`·`animal`(멍 때리기 좋은 멍멍 — 12/9 오후 동물) · 조합 ZONE 은 `zone:<번호>` (이름 예: 주말에 옛 동네로 떠나는 날). '묻지 않기' 설정은 `GET·PUT /api/zones/{senior_id}/settings`.
 화면 타일 순서 `z2 z0 z1 z3` 는 확인 화면 안 예시 데이터 순서라서 그렇고, 실제 앱은 API 가 준 `zones` 순서대로 그리면 된다.
 
-### 채널 표 (확인 화면 예시)
+### 채널 표 (시연용, 12/9)
 
-| CH | 5 | 7 | 9 | 11 | 13 | 15 |
-| --- | --- | --- | --- | --- | --- | --- |
-| 방송 | 동네 한 바퀴 | 한국인의 밥상 | 불후의 명곡 | 걸어서 세계속으로 | 나 혼자 산다 | 동물의 왕국 |
+`backend/app/zone/channels.py` 와 같은 표. 번호는 IPTV 지상파·종편 번호를 본뜬 것이라 실제 셋톱 번호와 다를 수 있다. 바꾸면 두 곳 다 고칠 것.
+
+| CH | 7 | 9 | 11 | 19 | 101 | 102 | 103 | 104 | 105 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 방송국 | KBS2 | KBS1 | MBC | TV조선 | LG Channels | LG Channels | LG Channels | LG Channels | LG Channels |
+| 방송 | 불후의 명곡 | 역사저널 그날 | 나 혼자 산다 | 미스터트롯3 | 추억의 콘서트 | 동물의 왕국 | 주말 텃밭 교실 | 그때 그 거리 | 손으로 만드는 하루 |
+
+번호로 바로 가기는 음성으로만 ("7번 틀어줘", "엠비씨로 돌려", "KBS2 틀어줘"). 음성 API 응답 `actions[0]` 이 `intent:"channel", value:"set", number:7` → `TVRemote.channel(7)`. 12/10 사용자: 어느 번호를 말하든 그 채널로(1~999). 표에 없는 번호는 `CH 23` 띠 + 예시 방송 중 하나, 방송국 이름만 아는 채널(5 SBS·13 EBS·15 JTBC·16 MBN·17 tvN·18 채널A, 시연용 번호)도 같음. 숫자 패드는 안 만듦.
 
 직접 돌린 채널이라 ZONE 방송이 아님(`fromZone=false`) → 12/1 결정대로 그 시간대 자동 편성은 멈추고, 끝날 때쯤 예고 띠로 하루표 복귀.
 

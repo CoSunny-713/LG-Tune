@@ -1343,9 +1343,14 @@ export interface components {
             zone_name?: string | null;
             /**
              * Value
-             * @description caption 켜기·끄기(on|off), volume·channel 올리기·내리기(up|down)
+             * @description caption 켜기·끄기(on|off), volume·channel 올리기·내리기(up|down), channel 번호로(set)
              */
-            value?: ("on" | "off" | "up" | "down") | null;
+            value?: ("on" | "off" | "up" | "down" | "set") | null;
+            /**
+             * Number
+             * @description channel set 일 때 채널 번호 (app/zone/channels.py 시연 채널표, 확인 화면 tvChannel)
+             */
+            number?: number | null;
             /**
              * Press
              * @description 리모컨 버튼으로 되는 일이면 TVRemote.press 에 넣을 값 (volUp·volDown·chUp·chDown·home·back)

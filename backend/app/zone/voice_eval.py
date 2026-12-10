@@ -102,6 +102,8 @@ def _run(coro):
 def label(a: voice.Action) -> str:
     if a.intent == "zone_on":
         return f"zone_on:{a.zone.parts[0] if a.zone else '?'}"
+    if a.intent == "channel" and a.number is not None:
+        return f"channel:{a.number}"
     return f"{a.intent}:{a.value}" if a.value else a.intent
 
 

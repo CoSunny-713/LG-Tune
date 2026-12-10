@@ -64,8 +64,13 @@ class VoiceAction(BaseModel):
     intent: Intent
     zone_ref: str | None = Field(default=None, description="zone_on 일 때 틀 ZONE (theme:trot | zone:3)")
     zone_name: str | None = None
-    value: Literal["on", "off", "up", "down"] | None = Field(
-        default=None, description="caption 켜기·끄기(on|off), volume·channel 올리기·내리기(up|down)"
+    value: Literal["on", "off", "up", "down", "set"] | None = Field(
+        default=None,
+        description="caption 켜기·끄기(on|off), volume·channel 올리기·내리기(up|down), channel 번호로(set)",
+    )
+    number: int | None = Field(
+        default=None,
+        description="channel set 일 때 채널 번호 (app/zone/channels.py 시연 채널표, 확인 화면 tvChannel)",
     )
     press: str | None = Field(
         default=None,
@@ -132,6 +137,7 @@ def _out(a: voice.Action, senior_id: str, zone_ref: str | None, day: str | None)
         value=a.value,
         press=PRESS.get((a.intent, a.value)),
         count=a.count,
+        number=a.number,
         screen=SCREEN.get(a.intent),
         api=api,
     )
@@ -162,7 +168,12 @@ async def _answer(
     if req.pending:
         zone = next((z for z in zones if z.ref == req.pending.zone_ref), None)
         pending = voice.Action(
-            req.pending.intent, zone=zone, value=req.pending.value, sure=False, count=req.pending.count
+            req.pending.intent,
+            zone=zone,
+            value=req.pending.value,
+            sure=False,
+            count=req.pending.count,
+            number=req.pending.number,
         )
     llm = None if settings.profile == "test" or settings.llm_provider == "fake" else make_llm(settings)
     p = await voice.understand(

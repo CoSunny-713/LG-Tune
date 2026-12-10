@@ -887,7 +887,10 @@ document.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", (
 // 음량·채널 (폰 리모컨 · 화면 옆 리모컨 · TVRemote.press · 음성 "소리 키워줘"(press 를 count 번) 모두 이 길)
 // 음량: 한 번 누를 때 1칸 (0~100, TV 와 같은 눈금), 오른쪽에 음량 표시 · 영상 소리도 같이 바뀜
 // 채널: CH 표 순서대로 다음·이전 채널 방송을 바로 틀고 위에 채널 번호 띠. 직접 돌린 채널이라 ZONE 자동 편성은 멈춤(12/1 결정)
-const CH = [[5, "동네 한 바퀴"], [7, "한국인의 밥상"], [9, "불후의 명곡"], [11, "걸어서 세계속으로"], [13, "나 혼자 산다"], [15, "동물의 왕국"]];
+// 시연용 채널표 (12/9) = backend/app/zone/channels.py 와 같은 표. 번호는 IPTV 번호를 본뜬 것(실제 셋톱 번호와 다를 수 있음)
+// 음성 "7번 틀어줘"·"엠비씨로 돌려" → 응답 actions[0].number → TVRemote.channel(n)
+const CH = [[7, "KBS2", "불후의 명곡"], [9, "KBS1", "역사저널 그날"], [11, "MBC", "나 혼자 산다"], [19, "TV조선", "미스터트롯3"],
+  [101, "LG Channels", "추억의 콘서트"], [102, "LG Channels", "동물의 왕국"], [103, "LG Channels", "주말 텃밭 교실"], [104, "LG Channels", "그때 그 거리"], [105, "LG Channels", "손으로 만드는 하루"]];
 const RC_SIDE = {volUp: +1, volDown: -1, chUp: +1, chDown: -1};
 let osdTimer = 0;
 function osd(o) { st.osd = {...o, until: Date.now() + 2500}; clearTimeout(osdTimer); osdTimer = setTimeout(render, 2600); }
@@ -898,7 +901,7 @@ function osdHtml() {
     `<div style="position:absolute;left:0;bottom:0;width:48px;height:${st.vol * 3}px;background:#f4f5f7"></div></div>` +
     `<div class="el t b" style="left:1640px;top:708px;width:200px;text-align:center;font-size:44px">${st.vol}</div>`;
   return `<div class="panel" style="left:72px;top:140px;width:640px;height:150px;background:rgba(20,22,27,.92)"></div>` +
-    T(104, 162, 56, `CH ${o.n}`, "b") + T(330, 176, 34, o.title, "b") + T(104, 238, 28, "직접 돌린 채널이에요", "d");
+    T(104, 162, 56, `CH ${o.n}`, "b") + T(330, 160, 30, o.station || "", "d") + T(330, 198, 34, o.title, "b") + T(104, 238, 28, o.note || "직접 돌린 채널이에요", "d");
 }
 function side(b) {
   const d = RC_SIDE[b];
@@ -908,10 +911,22 @@ function side(b) {
     api(`음량 ${st.vol} (${b === "volUp" ? "＋" : "－"}) — 진짜 TV 음량은 LG 가 TV 에 얹을 때 webOS 음량으로`); return;
   }
   if (SETUP() || st.s === "ad") return;
-  const i = CH.findIndex(c => c[1] === st.prog), n = CH.length;
-  const [num, title] = CH[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n];
-  play(title, false); st.info = true; osd({kind: "ch", n: num, title}); render();
-  api(`채널 ${b === "chUp" ? "▲" : "▼"} → ${num}번 ${title} · 직접 돌린 채널 → 그 시간대 자동 편성 멈춤, 끝날 때쯤 예고 띠로 하루표 복귀 (실제 셋톱 전환은 연동 몫)`);
+  const i = CH.findIndex(c => c[2] === st.prog), n = CH.length;
+  const [num, station, title] = CH[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n];
+  play(title, false); st.info = true; osd({kind: "ch", n: num, station, title}); render();
+  api(`채널 ${b === "chUp" ? "▲" : "▼"} → ${num}번 ${station} ${title} · 직접 돌린 채널 → 그 시간대 자동 편성 멈춤, 끝날 때쯤 예고 띠로 하루표 복귀 (실제 셋톱 전환은 연동 몫)`);
+}
+// 번호로 바로 (음성 "7번 틀어줘"). 숫자 패드는 없음 — 진짜 리모컨처럼 번호를 누르는 건 말로만
+// 12/10 사용자: 어느 번호를 말하든 그 채널로 (1~999). 표에 없는 번호는 방송 목록에서 번호마다 늘 같은 방송을 골라 틂
+const STATION_ONLY = {5: "SBS", 13: "EBS", 15: "JTBC", 16: "MBN", 17: "tvN", 18: "채널A"};  // backend channels.STATIONS
+function tune(num) {
+  if (SETUP() || st.s === "ad" || !(num >= 1 && num <= 999)) return false;
+  const others = Object.keys(PG).filter(t => !CH.some(c => c[2] === t));
+  const c = CH.find(x => x[0] === num) || [num, STATION_ONLY[num] || "", others[num % others.length]];
+  const [, station, title] = c;
+  play(title, false); st.info = true; st.tuned = [num, title]; osd({kind: "ch", n: num, station, title}); render();
+  api(`음성 → ${num}번 ${station} ${title} · 직접 돌린 채널과 같음 → 그 시간대 자동 편성 멈춤 (실제 셋톱 전환은 연동 몫)`);
+  return true;
 }
 document.querySelectorAll("[data-rc]").forEach(b => b.addEventListener("click", () => side(b.dataset.rc)));
 $("end").onclick = () => { if (st.s !== "s03") return; if (st.fromZone) {
@@ -972,6 +987,7 @@ document.querySelectorAll("[data-combo]").forEach(b => b.addEventListener("click
 // ── 리모컨 연결 지점 (한 곳) ─────────────────────────────────────────────
 // 키보드 · 화면 옆 리모컨 · 폰 리모컨이 모두 같은 key()/VOICE 를 탄다. 폰 리모컨은 이 객체만 부르면 됨.
 //   TVRemote.press("ok")            버튼 하나 (up·down·left·right·ok·back·home·mic·end·volUp·volDown·chUp·chDown 또는 ArrowUp 같은 키 이름)
+//   TVRemote.channel(7)             채널 번호로 바로 (CH 시연 채널표, 음성 "7번 틀어줘")
 //   TVRemote.say("홈 화면 보여줘")   음성 명령 (VOICE 목록 문장. 목록에 없으면 false)
 //   TVRemote.state()                지금 화면·포커스·재생 중 방송 (아래 README 표)
 //   TVRemote.subscribe(fn)          화면이 바뀔 때마다 fn(state) — 폰 화면을 TV 와 맞출 때
@@ -987,10 +1003,11 @@ window.TVRemote = {
     if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape", "Home"].includes(k)) return false;
     key(k); return true;
   },
+  channel(n) { return tune(Number(n)); },
   say(text) { const v = VOICE.find(([t]) => t === text); if (!v) return false; sheet.classList.remove("open"); v[1](); return true; },
   state() {
     return {screen: st.s, screenName: NAMES[st.s] || st.s, focus: foc() || null, focusIndex: st.f, grid: GRID(),
-      program: st.prog, fromZone: st.fromZone, infoShown: st.info, volume: st.vol, channel: (CH.find(c => c[1] === st.prog) || [null])[0], toast: st.toast || null, lastApi: $("api").textContent || null,
+      program: st.prog, fromZone: st.fromZone, infoShown: st.info, volume: st.vol, channel: st.tuned && st.tuned[1] === st.prog ? st.tuned[0] : (CH.find(c => c[2] === st.prog) || [null])[0], toast: st.toast || null, lastApi: $("api").textContent || null,
       voice: VOICE.map(([t]) => t),
       video: st.s === "s03" && curVideo() ? {id: curVideo().id, zone: curVideo().zone, title: curVideo().title, playing: yt.playing, notice: DV.notice} : null};
   },
@@ -998,7 +1015,7 @@ window.TVRemote = {
 };
 const drawOnly = render;
 render = function () { drawOnly(); ytSync(); const s = TVRemote.state(); remoteListeners.forEach(f => f(s)); };
-const fromOutside = m => { if (!m) return; if (m.tvRemote) TVRemote.press(m.tvRemote); if (m.tvSay) TVRemote.say(m.tvSay); };
+const fromOutside = m => { if (!m) return; if (m.tvRemote) TVRemote.press(m.tvRemote); if (m.tvSay) TVRemote.say(m.tvSay); if (m.tvChannel) TVRemote.channel(m.tvChannel); };
 addEventListener("message", e => fromOutside(e.data));
 if ("BroadcastChannel" in window) new BroadcastChannel("tv-remote").onmessage = e => fromOutside(e.data);
 }

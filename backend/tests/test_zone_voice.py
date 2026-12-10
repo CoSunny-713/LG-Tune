@@ -265,8 +265,46 @@ def test_remote_buttons_by_voice(client):
     assert run("아까 보던 방송으로 돌아가 줘").actions[0].intent == "go_back"
 
 
+def test_channel_by_number_or_station(client):
+    """'7번 틀어줘'·'엠비씨로 돌려' → 시연 채널표 번호로 (12/9 사용자). 확인 화면은 number 로 그 채널 방송을 틂."""
+    cases = {
+        "7번 틀어줘": 7,
+        "채널 11번": 11,
+        "칠 번으로 돌려 봐라": 7,
+        "채널 십일 번으로 바꿔": 11,
+        "케이비에스2 틀어줘": 7,
+        "엠비씨로 돌려봐": 11,
+        "티비조선 켜줘": 19,
+        "101번 틀어줘": 101,
+        "23번 틀어줘": 23,  # 표에 없는 번호도 그 채널로 (12/10 사용자)
+        "채널 삼백이십삼 번으로 돌려": 323,
+        "SBS 틀어줘": 5,
+    }
+    for said, n in cases.items():
+        r = client.post("/api/zones/demo1/voice", json={"text": said}).json()
+        a = r["actions"][0]
+        assert (r["status"], a["intent"], a["value"], a["number"], a["press"]) == (
+            "do",
+            "channel",
+            "set",
+            n,
+            None,
+        ), said
+        assert f"{n}번" in r["say"], said
+    # KBS 만 말하면 1·2 중 어느 쪽인지 되물음
+    r = client.post("/api/zones/demo1/voice", json={"text": "KBS 틀어줘"}).json()
+    assert r["status"] == "confirm" and r["actions"][0]["number"] == 9
+    # 되묻기에 '응' → 번호 그대로 실행
+    r = client.post("/api/zones/demo1/voice", json={"text": "응", "pending": r["actions"][0]}).json()
+    assert r["status"] == "do" and r["actions"][0]["number"] == 9
+    # 방송국 + ZONE 낱말이면 ZONE 이 먼저, 번호가 들어간 딴 말은 채널 아님
+    assert run("케이비에스 뉴스 틀어줘").actions[0].intent == "zone_on"
+    assert run("7번 출구가 어디야").actions == []
+    assert run("이번 거 재밌네").actions == []
+
+
 def test_out_of_scope_gets_its_own_guide():
     assert "전원 버튼" in run("티비 꺼줘").say
     assert "소리 작게" in run("음소거 해줘").say
-    assert "채널 넘겨" in run("7번 틀어줘").say
+    assert "번호로 말씀해" in run("OCN 틀어줘").say
     assert run("오늘 기분이 좋네").say == voice.GUIDE
