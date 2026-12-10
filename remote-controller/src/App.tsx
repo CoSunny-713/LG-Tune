@@ -27,9 +27,8 @@ export default function App() {
   const [answer, setAnswer] = useState('') // TV 의 대답 (TV 가 소리로도 읽음)
   const conn = useRef<ReturnType<typeof connect> | null>(null)
   const mic = useRef<{ stop(): void } | null>(null)
-  // 받아쓰기를 못 쓰는 곳(폰에서 http 주소 등)이거나 주소에 ?typing 이 있으면 글자로 보내는 칸을 보여 줌 (시험용)
+  // 받아쓰기를 못 쓰는 곳(폰에서 http 주소 등)이면 그 까닭을 버튼 안에 보여 줌
   const [noMic] = useState(cannotListen)
-  const typing = noMic !== null || new URLSearchParams(location.search).has('typing')
   const timers = useRef<{ delay?: ReturnType<typeof setTimeout>; every?: ReturnType<typeof setInterval> }>({})
 
   useEffect(() => {
@@ -137,24 +136,6 @@ export default function App() {
           )}
         </small>
       </button>
-      {typing && (
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            const input = e.currentTarget.elements.namedItem('say') as HTMLInputElement
-            if (input.value.trim()) sendVoice(input.value.trim())
-            input.value = ''
-          }}
-        >
-          <input
-            name="say"
-            className="min-w-0 flex-1 rounded-xl bg-chip px-3 py-2.5 text-[15px]"
-            placeholder="글자로 말하기 (시험용)"
-          />
-          <button className="rounded-xl bg-chip px-4 text-[15px] font-semibold active:bg-chip-press">보내기</button>
-        </form>
-      )}
 
       {/* 방향키: 원 안에 45° 돌린 2×2 칸 → 위·오른쪽·왼쪽·아래 네 조각 */}
       {/* 남는 높이를 다 쓰고, 방향키 원은 그 칸의 가로·세로 중 작은 쪽에 맞춤 (어느 폰이든 스크롤 없이 한 화면) */}
