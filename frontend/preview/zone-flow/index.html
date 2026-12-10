@@ -316,7 +316,7 @@ const I = (x, y, w, h, key, ov = false, extra = "") => `<div class="img${ov ? " 
 let FOC = [];   // 포커스 칸 목록 [{id, box}]
 const F = (id, x, y, w, h) => { FOC.push(id); return `<div class="el f${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${h > 120 ? 20 : 999}px;cursor:pointer"></div>`; };
 // 피그마에 없는 화면의 큰 버튼: 피그마 버튼 모양(둥글기 16·흰 테두리·흰 주 버튼) + 높이에 맞춘 글자(높이 70 넘으면 24px)
-const B = (id, x, y, w, h, label, pri = false, off = false) => { FOC.push(id); return `<div class="btn f${pri ? " pri" : ""}${off ? " off" : ""}${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;font-size:${h >= 70 ? 24 : 18}px;cursor:pointer">${label}</div>`; };
+const B = (id, x, y, w, h, label, pri = false, off = false) => { FOC.push(id); return `<div class="btn f${pri ? " pri" : ""}${off ? " off" : ""}${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;font-size:${h >= 70 ? 24 : h >= 60 ? 22 : 18}px;cursor:pointer">${label}</div>`; };
 const foc = () => GRID().flat()[st.f];
 // 피그마에 없는 화면 머리: 피그마 바탕(#08090B) + 머리줄(로고·테레비:ZONE | 나만의 방송국) + 오른쪽 작은 이름
 const head = right => `<div class="el" style="left:0;top:0;width:1920px;height:1080px;background:#08090B"></div>` + FHEAD() +
@@ -671,28 +671,20 @@ function moreOfThis(from = "btn") {
 }
 // 사이드바는 그 방송(03)에서만 열려 있음. 화면·방송이 바뀌면 저절로 닫힌 셈
 const SIDE = () => st.side && st.s === "s03" && st.side.prog === st.prog ? st.side : null;
-const sideGrid = () => st.side.list.map((_, i) => ["sz" + i]);
+const sideGrid = () => { const ids = st.side.list.map((_, i) => "sz" + i), rows = []; for (let i = 0; i < ids.length; i += 2) rows.push(ids.slice(i, i + 2)); return rows; };
 function sideClose() { const from = st.side.from; st.side = null; st.info = from !== "ok2"; st.f = st.info ? Math.max(0, GRID().flat().indexOf("more3")) : 0; render(); }
 function sideAct(id) {
   const sd = st.side, x = sd && id && id.startsWith("sz") ? sd.list[+id.slice(2)] : null; if (!x) return;
   st.side = null; if (x.i === "new") st.zone = "new"; else { st.zone = null; st.zi = x.i; } go("s06"); render();
   api(`GET /api/zones/{senior_id}/${x.i === "new" ? "mix" : "theme:" + x.z.key}?at=… → ZONE 화면 (방송 중 사이드바에서 들어옴, 뒤로 = 방송)`);
 }
+// 방송 중 ZONE 사이드바 = 피그마 04 드로어 모양 (지금 방송의 ZONE 이 맨 앞, 2칸씩 세 줄)
 function sideHtml() {
-  const sd = st.side, X = 1236, W = 636, cur = sd.zi >= 0 ? sd.list[0] : null;
-  let h = `<div class="shade" style="background:linear-gradient(90deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.6))"></div><div class="el sidebar" style="left:1188px;top:0;width:732px;height:1080px"></div>`, y;
-  if (cur) {
-    h += T(X, 52, 28, "지금 보는 방송의 ZONE", "d") + I(X, 100, W, 300, cur.z.img, true) +
-      TX(X + 28, 290, W - 56, 36, zname(cur.z), "b", 2, 1.2) + F("sz0", X, 100, W, 300);   // 이름만 (12/10 사용자: 안에 든 기능 줄은 넣지 않음)
-    y = 436;
-  } else {
-    h += BOX(X, 52, W, 170) + TX(X + 28, 78, W - 56, 30, `‘${st.prog}’은 아직 나의 ZONE에 없는 방송이에요. 이런 ZONE은 어떠세요?`, "", 3);
-    y = 252;
-  }
-  h += T(X, y, 28, cur ? "나의 ZONE" : "나의 ZONE 전체", "d");
-  sd.list.forEach((x, i) => { if (cur && !i) return; const ry = y + 48 + (i - (cur ? 1 : 0)) * 138;
-    h += I(X, ry, 186, 124, x.z.img, false) + TX(X + 210, ry + 18, W - 230, 30, zname(x.z), "b", 1) + TX(X + 210, ry + 68, W - 230, 28, x.z.tile, "d", 1) + F("sz" + i, X, ry, W, 124); });
-  return h;
+  const sd = st.side, cur = sd.zi >= 0, fi = Math.max(0, sd.list.findIndex((_, i) => foc() === "sz" + i)), fr = Math.floor(fi / 2);
+  sd.top = Math.min(fr, Math.max(sd.top || 0, fr - 2));
+  return skinDrawer({title: "나의 ZONE", sub: cur ? `지금 보는 ‘${st.prog}’과(와) 이어지는 ZONE이 맨 앞이에요.` : `‘${st.prog}’은(는) 아직 나의 ZONE에 없는 방송이에요.`,
+    zones: sd.list.map((x, i) => ({id: "sz" + i, badge: cur && !i ? "지금 방송" : "", name: zname(x.z), tags: String(x.z.theme || x.z.tile || "").split(/\s*·\s*/).slice(0, 3), img: x.z.img})),
+    suggest: false, rows: 3, top: sd.top});
 }
 // "이 레시피 정리해줘" · My Point 의 레시피 정리: 지금 방송(요리가 아니면 예시 요리 방송) 음식 레시피가 바로 뜸. share 면 LG 버디(카카오톡) 미리 보기까지
 function recipeNow(share) {
@@ -2094,7 +2086,7 @@ function relayConnect(r) {
 RELAYS.forEach(relayConnect);
 // ── 피그마 04 사이드 드로어 · 04.1~04.4 새 ZONE 만들기 그림 (모양만. 동작·데이터·포커스 줄은 flows.js) ──────────
 // flows.js 가 그릴 때마다 window.ZF_SKIN.drawer(vm) / make(vm) 를 불러 HTML 을 받아 홈(s04) 위에 얹음. vm 모양:
-//   drawer: {zones: [{id, name, tags: [..], img, edit?, del?}], add: "새 ZONE 칸 id", suggest: {id, name, tags, desc, img} | null,
+//   drawer: {zones: [{id, name, tags: [..], img, edit?, del?, badge?}], (편집|삭제 칩은 edit·del id 를 줄 때만) add: "새 ZONE 칸 id", suggest: {id, name, tags, desc, img} | null,
 //            toast: "새 ZONE을 만들었어요!" | "", top: 첫 줄 번호(2칸씩 한 줄, 두 줄 보임)}
 //   make:   {step: 1, mic: id, examples: [{id, text}]  (text 안 "\n" = 피그마 줄바꿈 자리)} · {step: 2, heard} · {step: 3, name, intro, items: [{title, genre, min, img}], edit: id, watch: id}
 //   search: {q, results: [{id, title, sub, img}], mic: id} · premium: {title, lines: [..], img, buttons: [{id, label, pri}]}
@@ -2113,14 +2105,14 @@ const IC = {
   mic1: '<path d="M1490 256.375C1487.87 256.375 1485.75 257.241 1484.24 258.729L1484.24 258.736C1482.94 260.033 1482.28 261.567 1482.03 263.49L1482.03 263.501C1481.91 264.412 1481.87 265.472 1481.87 267V272.937C1481.87 274.465 1481.91 275.525 1482.03 276.436L1482.03 276.447C1482.28 278.37 1482.94 279.904 1484.24 281.201L1484.24 281.208C1485.75 282.696 1487.87 283.562 1490 283.562C1492.14 283.562 1494.24 282.71 1495.76 281.208L1495.76 281.201C1497.06 279.905 1497.73 278.336 1497.98 276.452L1497.99 276.424C1498.09 275.581 1498.12 274.536 1498.12 272.937V267C1498.12 265.401 1498.09 264.356 1497.99 263.513L1497.98 263.485C1497.73 261.601 1497.06 260.032 1495.76 258.736L1495.76 258.729C1494.24 257.227 1492.14 256.375 1490 256.375ZM1485.75 263.979C1485.92 262.708 1486.28 261.993 1486.88 261.392C1487.68 260.607 1488.85 260.125 1490 260.125C1491.16 260.125 1492.31 260.596 1493.12 261.392C1493.72 261.993 1494.1 262.745 1494.27 263.976C1494.34 264.582 1494.37 265.436 1494.37 267V272.937C1494.37 274.501 1494.34 275.355 1494.27 275.961C1494.1 277.192 1493.72 277.944 1493.12 278.545C1492.31 279.341 1491.16 279.812 1490 279.812C1488.85 279.812 1487.68 279.33 1486.88 278.545C1486.28 277.944 1485.92 277.229 1485.75 275.958C1485.66 275.295 1485.62 274.431 1485.62 272.937V267C1485.62 265.506 1485.66 264.642 1485.75 263.979Z" fill-rule="evenodd" clip-rule="evenodd" fill="white"/><path d="M1478.33 272.312C1478.33 271.277 1477.49 270.437 1476.46 270.437C1475.42 270.437 1474.58 271.277 1474.58 272.312V275.437C1474.58 283.317 1480.49 289.816 1488.12 290.741V293.874H1481.67C1480.63 293.874 1479.79 294.713 1479.79 295.749C1479.79 296.784 1480.63 297.624 1481.67 297.624H1498.33C1499.37 297.624 1500.21 296.784 1500.21 295.749C1500.21 294.713 1499.37 293.874 1498.33 293.874H1491.87V290.741C1499.5 289.816 1505.42 283.317 1505.42 275.437V272.312C1505.42 271.277 1504.58 270.437 1503.54 270.437C1502.51 270.437 1501.67 271.277 1501.67 272.312V275.437C1501.67 281.864 1496.47 287.076 1490.05 287.104C1490.03 287.103 1490.02 287.103 1490 287.103C1489.98 287.103 1489.97 287.103 1489.95 287.104C1483.53 287.076 1478.33 281.864 1478.33 275.437V272.312Z" fill="white"/>', ring: '<path d="M1560.5 578C1560.5 616.66 1529.16 648 1490.5 648C1451.84 648 1420.5 616.66 1420.5 578C1420.5 539.34 1451.84 508 1490.5 508C1529.16 508 1560.5 539.34 1560.5 578ZM1433.22 578C1433.22 609.637 1458.86 635.284 1490.5 635.284C1522.14 635.284 1547.78 609.637 1547.78 578C1547.78 546.363 1522.14 520.716 1490.5 520.716C1458.86 520.716 1433.22 546.363 1433.22 578Z" fill="#616161"/>', arc: '<path d="M1490.5 514.358C1490.5 510.846 1487.65 507.97 1484.15 508.289C1477.13 508.928 1470.24 510.623 1463.71 513.328C1455.22 516.846 1447.5 522.002 1441 528.503C1434.5 535.003 1429.35 542.719 1425.83 551.212C1423.12 557.743 1421.43 564.635 1420.79 571.651C1420.47 575.148 1423.35 578 1426.86 578V578C1430.37 578 1433.18 575.145 1433.57 571.655C1434.16 566.311 1435.51 561.066 1437.58 556.078C1440.45 549.128 1444.67 542.813 1449.99 537.494C1455.31 532.174 1461.63 527.955 1468.58 525.076C1473.57 523.01 1478.81 521.664 1484.16 521.068C1487.64 520.679 1490.5 517.869 1490.5 514.358V514.358Z" fill="white"/>', pin: '<path d="M1370 91.4009C1367.28 91.4009 1365.07 93.6096 1365.07 96.3342C1365.07 98.1748 1366.07 99.779 1367.57 100.627L1367.57 100.756C1367.57 101.017 1367.57 101.248 1367.58 101.44C1367.6 101.644 1367.64 101.855 1367.74 102.061C1367.89 102.362 1368.14 102.606 1368.44 102.76C1368.65 102.865 1368.86 102.902 1369.06 102.919C1369.25 102.934 1369.48 102.934 1369.74 102.934H1370.26C1370.52 102.934 1370.75 102.934 1370.94 102.919C1371.14 102.902 1371.35 102.865 1371.56 102.76C1371.86 102.606 1372.11 102.362 1372.26 102.061C1372.36 101.855 1372.4 101.644 1372.42 101.44C1372.43 101.248 1372.43 101.017 1372.43 100.757L1372.43 100.627C1373.93 99.779 1374.93 98.1748 1374.93 96.3342C1374.93 93.6096 1372.72 91.4009 1370 91.4009ZM1366.27 96.3341C1366.27 94.2722 1367.94 92.6007 1370 92.6007C1372.06 92.6007 1373.73 94.2722 1373.73 96.3341C1373.73 97.8305 1372.85 99.1225 1371.58 99.7181C1371.37 99.8168 1371.23 100.029 1371.23 100.262V100.934C1371.23 101.353 1371.23 101.42 1371.21 101.458C1371.17 101.579 1371.08 101.675 1370.96 101.715C1370.92 101.727 1370.85 101.734 1370.43 101.734H1369.57C1369.15 101.734 1369.08 101.727 1369.04 101.715C1368.92 101.675 1368.83 101.579 1368.79 101.458C1368.77 101.42 1368.77 101.353 1368.77 100.934V100.262C1368.77 100.029 1368.63 99.8168 1368.42 99.7181C1367.15 99.1225 1366.27 97.8305 1366.27 96.3341Z" fill-rule="evenodd" clip-rule="evenodd" fill="#DADADA"/><path d="M1368.5 104.068C1368.17 104.068 1367.9 104.336 1367.9 104.668C1367.9 104.999 1368.17 105.268 1368.5 105.268H1371.5C1371.83 105.268 1372.1 104.999 1372.1 104.668C1372.1 104.336 1371.83 104.068 1371.5 104.068H1368.5Z" fill="#DADADA"/>',
 };
 function skinDrawer(vm) {
-  let h = DRAWER_BG() + FT(1140, 112, 40, "나의 ZONE", "#fff", 700) + FT(1140, 155, 24, "취향에 맞춰 만든 나만의 방송국", "#C7CBD3");
+  let h = DRAWER_BG() + FT(1140, 112, 40, vm.title || "나의 ZONE", "#fff", 700) + FE(1140, 155, 700, 24, vm.sub || "취향에 맞춰 만든 나만의 방송국", "#C7CBD3");
   if (vm.toast) h += `<div class="el" style="left:1345.5px;top:80px;height:36px;padding:0 14px 0 12px;border-radius:7.5px;background:#494949;box-shadow:inset 0 0 0 1px #B1B1B1;display:flex;align-items:center;gap:6px;font-size:16px;color:#DADADA">` +
     `<svg width="10" height="16" viewBox="1365 91 10 16">${IC.pin}</svg>${esc(vm.toast)}</div>`;
   // 2칸씩 줄, 두 줄 보임 (193 · 443). 줄이 더 있으면 top 부터
-  const cells = [...(vm.zones || []), {add: vm.add}], top = Math.max(0, vm.top || 0);
-  h += `<div class="el" style="left:1130px;top:185px;width:720px;height:492px;overflow:hidden">`;
+  const cells = [...(vm.zones || []), ...(vm.add !== undefined ? [{add: vm.add}] : [])], top = Math.max(0, vm.top || 0), rows = vm.rows || 2;
+  h += `<div class="el" style="left:1130px;top:185px;width:720px;height:${rows * 250 - 8}px;overflow:hidden">`;
   cells.forEach((z, i) => { const r = Math.floor(i / 2) - top, x = (i % 2 ? 1502 : 1140) - 1130, y = 193 + r * 250 - 185;
-    if (r < 0 || r > 1) { if (z.id) FOC.push(z.id); return; }
+    if (r < 0 || r >= rows) { if (z.id) FOC.push(z.id); return; }
     if (z.add !== undefined) {
       h += FBOX(z.add, x + .5, y + .5, 337, 225, 15.5, "#3D3D3D", "", ";outline:1px dashed #888888;outline-offset:-1px") +
         SVA(1638, 482, 68, 68, IC.plusc + IC.plus, x - 1502, y - 443) +
@@ -2131,12 +2123,14 @@ function skinDrawer(vm) {
       `<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,7,10,.12),rgba(8,10,13,.02) 49%,rgba(8,10,13,.82) 76%,rgba(8,10,13,.98))"></div>` +
       `<div style="position:absolute;left:24px;top:${168 - 24 * .95}px;width:290px;font-size:24px;font-weight:600;line-height:1.19;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(z.name)}</div>` +
       `<div style="position:absolute;left:24px;top:${201 - 20 * .95}px;font-size:20px;line-height:1.19;color:#DADADA;white-space:nowrap">${DOTS(z.tags)}</div>`);
-    if (on) h += `<div class="el" style="left:${x + 177.5}px;top:${y + 20.5}px;width:136px;height:39px;border-radius:7.5px;background:#303237;box-shadow:inset 0 0 0 1px #646464"></div>` +
+    if (z.badge) h += `<div class="pill" style="left:${x + 20}px;top:${y + 20}px;height:34px;padding:0 14px;font-size:16px">${esc(z.badge)}</div>`;
+    if (on && (z.edit || z.del)) h += `<div class="el" style="left:${x + 177.5}px;top:${y + 20.5}px;width:136px;height:39px;border-radius:7.5px;background:#303237;box-shadow:inset 0 0 0 1px #646464"></div>` +
       FBOX(z.edit, x + 178, y + 21, 66, 38, 7, "transparent", `<svg style="position:absolute;left:12px;top:7px" width="10" height="13" viewBox="1332 226 10 13">${IC.pencil}</svg><span style="position:absolute;left:32px;top:${16 - 12 * .95}px;font-size:12px;line-height:1.19;color:#fff">편집</span>`) +
       RB(x + 245, y + 32, 1, 16, 0, "#646464") +
       FBOX(z.del, x + 247, y + 21, 66, 38, 7, "transparent", `<svg style="position:absolute;left:14px;top:5px" width="12" height="14" viewBox="1401 224 12 14">${IC.trash}</svg><span style="position:absolute;left:33px;top:${16 - 12 * .95}px;font-size:12px;line-height:1.19;color:#fff">삭제</span>`);
   });
   h += `</div>`;
+  if (vm.suggest === false) return h;
   h += FT(1140, 761, 40, "이런 ZONE도 좋아하실 것 같아요", "#fff", 700) + FT(1140, 804, 24, "취향에 맞춰 만든 나만의 방송국", "#C7CBD3");
   const s = vm.suggest;
   if (s) h += FBOX(s.id, 1140, 842, 700, 166, 16, "#3D3D3D") + RI(1172, 868, 177, 111, 14, s.img) +
