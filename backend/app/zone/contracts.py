@@ -398,7 +398,7 @@ class FanCalendarResponse(BaseModel):
 
 
 class ThemeAiring(BaseModel):
-    """편성표의 방송 한 편 (동물·사랑 ZONE 기능 카드). 전부 편성표 칸 그대로."""
+    """편성표의 방송 한 편 (동물 ZONE 기능 카드). 전부 편성표 칸 그대로."""
 
     program_id: str
     title: str = Field(description="재방송 표시를 뗀 제목")
@@ -420,22 +420,6 @@ class AnimalGroup(BaseModel):
 class AnimalsResponse(BaseModel):
     date: date
     groups: list[AnimalGroup]
-    say: str
-
-
-class LoveCard(BaseModel):
-    title: str
-    image: str = Field(default="", description="사진: 'sample:<이름>' = 확인 화면에 든 예시 사진")
-    cast: list[str] = Field(
-        default_factory=list, description="편성표 출연자 칸에 있는 이름만 (없으면 빈 목록)"
-    )
-    count: int = Field(description="오늘 남은 방송 편수")
-    airings: list[ThemeAiring] = Field(default_factory=list, description="시작 순, 최대 3편")
-
-
-class LoveCardsResponse(BaseModel):
-    date: date
-    cards: list[LoveCard]
     say: str
 
 

@@ -43,6 +43,7 @@ Intent = Literal[
     "zone_side",
     "save",
     "share",
+    "zone_like",
 ]
 # 뜻 → 폰 리모컨 버튼 (확인 화면 TVRemote.press 값). 버튼과 같은 길로 실행
 PRESS = {
@@ -143,6 +144,12 @@ def _out(a: voice.Action, senior_id: str, zone_ref: str | None, day: str | None)
     api = None
     if a.intent == "zone_on" and a.zone:
         api = f"GET /api/zones/{senior_id}/{a.zone.ref}"
+    elif a.intent == "zone_like" and a.zone:  # 숨긴 ZONE 을 앞에 꺼내는 기존 길 (12/9)
+        api = (
+            f"DELETE /api/zones/{senior_id}/{a.zone.ref}"
+            if a.value == "off"
+            else f"POST /api/zones/{senior_id}/{a.zone.ref}/show"
+        )
     elif a.intent in ("more_like", "other_mood") and zone_ref:
         direction = "deeper" if a.intent == "more_like" else "wider"
         api = f'POST /api/zones/{senior_id}/{zone_ref}/taste {{"direction": "{direction}"}}'
@@ -282,10 +289,13 @@ def voice_tv_page(senior_id: str) -> HTMLResponse:
 
 
 def _with_videos(name: str) -> str:
-    """확인 화면이 옆 파일(demo-videos.js = 시연용 대체 영상 목록)을 부르는 줄을 파일 내용으로 바꿔 한 장으로 내줌."""
+    """확인 화면이 옆 파일(demo-videos.js = 시연용 대체 영상 목록, pics.js = 예시 그림)을 부르는 줄을 파일 내용으로 바꿔 한 장으로 내줌."""
     page = (_PREVIEW / name).read_text(encoding="utf-8")
-    js = (_PREVIEW / "demo-videos.js").read_text(encoding="utf-8")
-    return page.replace('<script src="demo-videos.js"></script>', f"<script>\n{js}</script>")
+    for side in ("demo-videos.js", "pics.js"):
+        tag = f'<script src="{side}"></script>'
+        if tag in page:
+            page = page.replace(tag, f"<script>\n{(_PREVIEW / side).read_text(encoding='utf-8')}</script>")
+    return page
 
 
 @router.get("/{senior_id}/voice/video-check", response_class=HTMLResponse, include_in_schema=False)

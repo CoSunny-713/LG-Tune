@@ -45,8 +45,6 @@ from .contracts import (
     GameItem,
     HobbyGuide,
     Ingredient,
-    LoveCard,
-    LoveCardsResponse,
     PlaceSaveRequest,
     PlacesResponse,
     ProgramAbout,
@@ -739,7 +737,7 @@ def exercise(session: Session, sid: str, day: date, at: datetime | None = None) 
     return ExerciseResponse(slots=slots, record=rec, say=say)
 
 
-# ---------------------------------------------------------------- 동물·사랑 (12/10): 편성표 사실만
+# ---------------------------------------------------------------- 동물 (12/10): 편성표 사실만
 
 # 제목(띄어쓰기 뺀 글자)에 이 말이 있으면 그 동물. 위에서부터 먼저 맞는 것. 없으면 '여러 동물'
 ANIMAL_WORDS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
@@ -750,7 +748,6 @@ ANIMAL_WORDS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("야생 동물", "animal_wild", ("야생", "왕국", "사파리", "맹수", "이색동물", "최강자")),
 )
 ANIMAL_REST = ("여러 동물", "animal_farm")
-LOVE_IMAGES = ("love_teatable", "love_bouquet", "love_walk")
 
 
 def _today(session: Session, theme_key: str, day: date, at: datetime | None) -> list[Program]:
@@ -805,38 +802,6 @@ def animals(session: Session, sid: str, day: date, at: datetime | None = None) -
     g = groups[0]
     say = f"오늘 {g.animal} 방송이 {g.count}편 있어요. " + _first_say(g.airings[0], at)
     return AnimalsResponse(date=day, groups=groups, say=say)
-
-
-def love_cards(session: Session, sid: str, day: date, at: datetime | None = None) -> LoveCardsResponse:
-    """사랑 ZONE: 오늘 남은 인연 방송을 프로그램별 카드로. 출연자 = 편성표 출연자 칸(그 프로그램 오늘 회차 전부)만.
-
-    누가 누구와 이어졌는지 같은 방송 내용은 여기서 만들지 않음 → 화면이 '물어보기'(ask, 근거 있는 답만)로 넘김.
-    """
-    _senior(session, sid)
-    names: dict = {}
-    rows: dict[str, dict] = {}
-    for p in _today(session, "love", day, at):
-        # '계약결혼'·'계약 결혼' 처럼 띄어쓰기만 다른 제목은 한 카드
-        r = rows.setdefault(norm(episode.base_title(p.title)), {"cast": [], "airings": []})
-        r["airings"].append(_airing(session, p, names))
-        r["cast"] += [c for c in (p.cast or []) if c and c not in r["cast"]]
-    cards = [
-        LoveCard(
-            title=r["airings"][0].title,
-            image=f"sample:{LOVE_IMAGES[i % len(LOVE_IMAGES)]}",
-            cast=r["cast"][:8],
-            count=len(r["airings"]),
-            airings=r["airings"][:3],
-        )
-        for i, r in enumerate(rows.values())
-    ]
-    if not cards:
-        return LoveCardsResponse(date=day, cards=[], say="오늘 남은 인연 방송이 없어요.")
-    c = cards[0]
-    say = f"오늘 인연 방송이 {len(cards)}개 있어요. " + _first_say(c.airings[0], at)
-    if c.cast:
-        say += f" {', '.join(c.cast[:3])} 님이 나와요."
-    return LoveCardsResponse(date=day, cards=cards, say=say)
 
 
 def reset_caches() -> None:

@@ -511,26 +511,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/zones/{senior_id}/features/love-cards": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Love Cards
-         * @description 사랑 ZONE: 오늘 남은 인연 방송 카드 (출연자 = 편성표 출연자 칸만).
-         */
-        get: operations["love_cards_api_zones__senior_id__features_love_cards_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/zones/{senior_id}/features/exercise": {
         parameters: {
             query?: never;
@@ -1259,44 +1239,6 @@ export interface components {
             /** Amount */
             amount: string;
         };
-        /** LoveCard */
-        LoveCard: {
-            /** Title */
-            title: string;
-            /**
-             * Image
-             * @description 사진: 'sample:<이름>' = 확인 화면에 든 예시 사진
-             * @default
-             */
-            image: string;
-            /**
-             * Cast
-             * @description 편성표 출연자 칸에 있는 이름만 (없으면 빈 목록)
-             */
-            cast?: string[];
-            /**
-             * Count
-             * @description 오늘 남은 방송 편수
-             */
-            count: number;
-            /**
-             * Airings
-             * @description 시작 순, 최대 3편
-             */
-            airings?: components["schemas"]["ThemeAiring"][];
-        };
-        /** LoveCardsResponse */
-        LoveCardsResponse: {
-            /**
-             * Date
-             * Format: date
-             */
-            date: string;
-            /** Cards */
-            cards: components["schemas"]["LoveCard"][];
-            /** Say */
-            say: string;
-        };
         /** PlaceSaveRequest */
         PlaceSaveRequest: {
             /** Name */
@@ -1628,7 +1570,7 @@ export interface components {
         };
         /**
          * ThemeAiring
-         * @description 편성표의 방송 한 편 (동물·사랑 ZONE 기능 카드). 전부 편성표 칸 그대로.
+         * @description 편성표의 방송 한 편 (동물 ZONE 기능 카드). 전부 편성표 칸 그대로.
          */
         ThemeAiring: {
             /** Program Id */
@@ -1678,7 +1620,7 @@ export interface components {
              * Intent
              * @enum {string}
              */
-            intent: "zone_on" | "more_like" | "other_mood" | "exclude" | "go_back" | "help" | "caption" | "where" | "recipe" | "volume" | "channel" | "home" | "screen_back" | "next_program" | "other_now" | "zone_side" | "save" | "share";
+            intent: "zone_on" | "more_like" | "other_mood" | "exclude" | "go_back" | "help" | "caption" | "where" | "recipe" | "volume" | "channel" | "home" | "screen_back" | "next_program" | "other_now" | "zone_side" | "save" | "share" | "zone_like";
             /**
              * Zone Ref
              * @description zone_on 일 때 틀 ZONE (theme:trot | zone:3)
@@ -3381,40 +3323,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnimalsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    love_cards_api_zones__senior_id__features_love_cards_get: {
-        parameters: {
-            query?: {
-                date?: string | null;
-                at?: string | null;
-            };
-            header?: never;
-            path: {
-                senior_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LoveCardsResponse"];
                 };
             };
             /** @description Validation Error */

@@ -138,24 +138,24 @@ def test_animal_zone_takes_animal_shows(client):
 
 
 def test_list_has_all_themes(client):
-    """앞 = 기본 6개(12/10: 음식·여행·추억·배움·동물·사랑) + 요즘 즐겨 보는 숨김 ZONE
-    (s1 샘플은 일일드라마를 날마다 봄), 나머지는 '더 보기'. 샘플 편성엔 연애 예능이 없어 사랑 ZONE 은 0편."""
+    """앞 = 기본 5개(12/10: 음식·여행·추억·배움·동물) + 요즘 즐겨 보는 숨김 ZONE
+    (s1 샘플은 일일드라마를 날마다 봄), 나머지는 '더 보기'. 사랑 ZONE 은 12/10 오후 숨김으로(이름은 그대로)."""
     j = client.get("/api/zones/s1", params={"date": D}).json()
     assert sorted(z["ref"] for z in j["zones"]) == [
-        "theme:animal",  # 12/10 기본 6개로 앞에 (샘플 '동물 친구들'·'동물 이야기')
+        "theme:animal",  # 12/10 기본 장르로 앞에 (샘플 '동물 친구들'·'동물 이야기')
         "theme:culture",
         "theme:drama",
         "theme:food",
-        "theme:love",
         "theme:memory",
         "theme:travel",
     ]
     assert {z["ref"]: z["shown"] for z in j["zones"]}["theme:drama"] == "liked"
     assert all(z["kind"] == "theme" and z["intro"] for z in j["zones"])
-    assert [z["ref"] for z in j["zones"] if not z["count"]] == ["theme:love"]
+    assert all(z["count"] for z in j["zones"])
     # 트로트 오디션(추억+예능)만 봐서는 예능 ZONE 을 안 꺼냄. 뉴스는 한두 번이라 숨김 그대로
     assert sorted(z["ref"] for z in j["more"]) == [
         "theme:exercise",
+        "theme:love",  # 12/10 오후: 숨김 (이름 '내가 중매 서고 싶네' 그대로)
         "theme:news",
         "theme:sports",
         "theme:variety",
@@ -565,8 +565,7 @@ def test_ordered_copy_covers_every_main_and_subs():
         "sports",
         "exercise",
         "animal",
-        "love",
-    }
+    }  # 사랑은 숨김 ZONE, 기능 없음
 
 
 _LIVE_COMBOS = ["+".join(sorted(c)) for n in (2, 3) for c in __import__("itertools").combinations(

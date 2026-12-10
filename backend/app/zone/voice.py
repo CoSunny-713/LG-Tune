@@ -30,12 +30,15 @@ INTENTS = (
     "zone_side",  # "이거 더 보여줘"            → 이 방송의 ZONE 사이드바
     "save",  # "이거 담아 줘"                   → 화면 속 레시피·장소 등 담기
     "share",  # "딸한테 보내 줘"                → LG 버디로 가족에게 보낼 내용
+    # 12/10 오후 사용자: "나 로맨스 재밌어해" 처럼 취향을 말하면 그 ZONE(숨긴 것도)이 홈 앞줄로
+    "zone_like",  # "나 로맨스 재밌어해"         → 그 ZONE 을 홈 앞줄에 올림 (POST …/{ref}/show). 틀지는 않음.
+    #                 "로맨스 안 좋아해"(value off) → 도로 내림 (DELETE …/{ref})
 )
 # 온보딩·안내용 목적 5묶음 (뜻 → 묶음). 화면·문서가 같은 이름을 쓴다
 GROUP = {
     **dict.fromkeys(("zone_on", "channel", "next_program", "other_now", "go_back"), "틀기·바꾸기"),
     **dict.fromkeys(("where", "zone_side", "recipe", "save", "share"), "이 방송 더 알기"),
-    **dict.fromkeys(("more_like", "other_mood", "exclude"), "내 편성 맞추기"),
+    **dict.fromkeys(("more_like", "other_mood", "exclude", "zone_like"), "내 편성 맞추기"),
     **dict.fromkeys(("volume", "caption", "home", "screen_back"), "TV 조작"),
     "help": "도움",
 }
@@ -121,6 +124,7 @@ ALIASES: dict[str, tuple[str, ...]] = {
     ),
     # 12/10 사랑 = 연애 리얼리티·인연 예능 ('우리가 사랑한' 은 추억 쪽이 먼저 잡음)
     "love": (
+        "로맨스",
         "중매",
         "연애",
         "짝짓기",
@@ -255,6 +259,11 @@ R_SIDE = (
     r"^(이거|이것|이건|요거|이방송|이프로|지금거|지금방송)?(좀|조금|쪼금)?(더|자세히|자세하게)(좀)?(보여|알려|봐|볼래)|"
     r"^(존|zone)(좀)?(보여|열어|띄워|봐)|사이드바|옆(에|으로)?(좀)?(띄워|열어)"
 )
+# 취향을 또렷이 말하는 말만 ("좋아해·재밌어해·즐겨 봐"). "좋네·재밌다" 같은 지나가는 말, 묻는 말, 남 얘기는 아님
+R_LIKE = r"좋아(해|한다|합니다|하거든|하는데|하지|하니까|함)|(재밌|재미있|재미나)어(해|한다|합니다|하거든|하는데|하지)|즐겨(봐|본다|봅니다|보거든|보는데|보지)|(내|제)취향|팬이(야|에요|라|거든)|없(으면|이는)못살"
+R_UNLIKE = r"안좋아(해|한다|합니다|하거든|하는데|함)|싫어(해|한다|합니다|하거든|하는데|함)|이제안(봐|본다|봅니다)|관심없|흥미없"  # 올린 걸 도로 내림
+R_LIKE_OTHERS = r"(손주|손자|손녀|아들|딸|며느리|사위|영감|할멈|남편|아내|마누라|친구|엄마|아빠|걔|쟤|그사람|저사람)(가|이|는|은|도|들)"
+R_LIKE_NOT = r"안좋아|안재밌|안재미|않|싫|별로|(손주|손자|손녀|아들|딸|며느리|사위|영감|할멈|남편|아내|마누라|친구|엄마|아빠|걔|쟤|그사람|저사람)(가|이|는|은|도|들)"
 R_SAVE = r"(담아|담어|저장해|찜해|보관해)(둬|도|놔|놓|두|줘|주|라|요|$)|^찜(해|좀|$)|^저장$"
 R_SHARE = (
     r"(가족|딸|아들|며느리|사위|손주|손자|손녀|자식|애들|카톡|카카오톡?|버디|폰|핸드폰|휴대폰)"
@@ -604,6 +613,15 @@ def _rule(c: str, zones: list[ZoneName]) -> Action | None:
     if (
         zone
         and not negated
+        and _has(R_LIKE, c)
+        and not _has(R_LIKE_NOT + "|" + STRONG_VERB + "|" + R_QUESTION, q)
+    ):
+        return Action("zone_like", zone=zone)  # "나 로맨스 재밌어해" — 틀라는 말이 아니라 취향
+    if zone and _has(R_UNLIKE, c) and not _has(R_LIKE_OTHERS + "|" + STRONG_VERB + "|" + R_QUESTION, q):
+        return Action("zone_like", zone=zone, value="off")  # "로맨스 안 좋아해" — 앞줄에서 도로 내림
+    if (
+        zone
+        and not negated
         and not _has(R_QUESTION, q)
         and (_has(STRONG_VERB, c) or _has(ZONE_WORD + "$", c))
     ):
@@ -930,6 +948,8 @@ def _ch(a: Action) -> str:
 def question(a: Action) -> str:
     return {
         "zone_on": f"{a.zone.name if a.zone else 'ZONE'}을 틀어 드릴까요?",
+        "zone_like": f"{a.zone.name if a.zone else 'ZONE'}을 홈 앞줄"
+        + ("에서 내릴까요?" if a.value == "off" else "에 올려 드릴까요?"),
         "more_like": "이런 방송을 더 넣어 드릴까요?",
         "other_mood": "다른 분위기 방송으로 바꿔 드릴까요?",
         "exclude": "이 방송을 편성에서 뺄까요?",
@@ -977,6 +997,9 @@ def done(a: Action, screen: str | None, program: str | None) -> str:
     this = f"‘{program}’" if program else "이 방송"
     return {
         "zone_on": f"{a.zone.name if a.zone else 'ZONE'}을 틀어 드릴게요.",
+        "zone_like": f"알겠어요. {a.zone.name if a.zone else 'ZONE'}을 홈 앞줄에서 내릴게요."
+        if a.value == "off"
+        else f"좋아하시는군요. {a.zone.name if a.zone else 'ZONE'}을 홈 앞줄에 올려 드릴게요.",
         "more_like": "이런 방송을 더 넣어 드릴게요.",
         "other_mood": "다른 분위기 방송을 찾아 드릴게요.",
         "exclude": f"{this}을 편성에서 뺄게요.",

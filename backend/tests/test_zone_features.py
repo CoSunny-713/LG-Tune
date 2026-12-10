@@ -362,7 +362,10 @@ def test_where_by_title_for_screen_examples(client, session):
 def test_feature_cards_carry_sample_images_and_week(client, session):
     """12/10 화면 카드용: 음식·장소·취미에 예시 사진 이름, 저장한 곳도 사진, 운동 기록은 최근 7일 도장 줄."""
     f = client.get(url("where"), params={"title": "한국인의 밥상", "theme": "food"}).json()
-    assert [d["image"] for d in f["dishes"]] == ["sample:dish_stew", "sample:dish_fish"]
+    assert [d["image"] for d in f["dishes"]] == [
+        "sample:dish_siraegi_doenjangguk",
+        "sample:dish_godeungeo_mujorim",
+    ]
     t = client.get(url("where"), params={"title": "동네 한 바퀴", "theme": "travel"}).json()
     assert t["places"][1]["image"] == "sample:place_lighthouse"
     saved = client.post(url("places"), json={"name": "오동도", "program_id": t["program_id"]}).json()
@@ -372,7 +375,7 @@ def test_feature_cards_carry_sample_images_and_week(client, session):
     assert client.post(url("places"), json={"name": "처음 듣는 곳"}).json()["image"] == ""
 
     rec = client.post(url("recipe"), json={"dish": "시래기 된장국", "servings": 1}).json()
-    assert rec["image"] == "sample:dish_stew" and rec["label"].startswith("일반 요리법")
+    assert rec["image"] == "sample:dish_siraegi_doenjangguk" and rec["label"].startswith("일반 요리법")
     assert {"name": "삶은 시래기", "amount": "75g"} in rec["ingredients"]  # 2인분 샘플 → 1인분
     assert {"name": "두부", "amount": "¼모"} in rec["ingredients"] and len(rec["steps"]) == 4
 
@@ -486,7 +489,7 @@ def test_claude_answer_dropped_when_a_name_is_not_backed():
     ).matched  # 이름을 묻는데 이름이 없음
 
 
-# ── 12/10 동물·사랑 ZONE 기능: 편성표 사실만 (제목·시각·채널·출연자 칸) ──
+# ── 12/10 동물 ZONE 기능: 편성표 사실만 (제목·시각·채널·출연자 칸) ──
 
 
 def _add(session, pid, title, hour, cast=(), genre="예능", ch="KBS2", day=1):
@@ -533,20 +536,3 @@ def test_animals_groups_todays_shows_by_the_animal_in_the_title(client, session)
     # 밤늦게는 남은 방송이 없음 → 없다고 말함
     late = client.get(url("animals"), params={"date": D, "at": f"{D}T23:59:00"}).json()
     assert late["groups"] == [] and "없어요" in late["say"]
-
-
-def test_love_cards_show_schedule_cast_only(client, session):
-    """사랑 ZONE: 오늘 인연 방송을 프로그램별 카드로. 출연자는 편성표 출연자 칸에 있는 이름만, 없으면 빈 채로."""
-    assert client.get(url("love-cards"), params={"date": D}).json()["cards"] == []  # 샘플 편성엔 없음
-    _add(session, "x-l1", "솔로라서", 14, cast=["신동엽", "황정음"])
-    _add(session, "x-l2", "솔로라서 (재)", 21, cast=["신동엽", "황정음", "윤세아"])
-    _add(session, "x-l3", "나는 SOLO", 22)
-    _add(session, "x-l4", "연애의 참견 드라마", 15, genre="드라마")  # 드라마는 사랑 ZONE 아님
-    j = client.get(url("love-cards"), params={"date": D, "at": f"{D}T13:00:00"}).json()
-    assert [c["title"] for c in j["cards"]] == ["솔로라서", "나는 SOLO"]
-    solo, nasolo = j["cards"]
-    assert solo["cast"] == ["신동엽", "황정음", "윤세아"] and solo["count"] == 2
-    assert [a["start"][11:16] for a in solo["airings"]] == ["14:00", "21:00"]
-    assert nasolo["cast"] == [] and nasolo["image"].startswith("sample:love_")
-    assert "솔로라서" in j["say"]
-    assert client.get(url("love-cards", "nobody"), params={"date": D}).status_code == 404

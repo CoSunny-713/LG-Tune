@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.api.schedules import get_session, open_session
 from app.main import app
-from app.zone import voice
+from app.zone import themes, voice
 from app.zone.voice_eval import CASES, LLM_CACHE, LLM_REAL, ZONES, CachedLLM, judge
 
 
@@ -411,3 +411,40 @@ def test_out_of_scope_gets_its_own_guide():
     assert "소리 작게" in run("음소거 해줘").say
     assert "번호로 말씀해" in run("OCN 틀어줘").say
     assert run("오늘 기분이 좋네").say == voice.GUIDE
+
+
+def test_saying_a_taste_brings_that_zone_to_the_front():
+    """12/10 오후 사용자: "나 로맨스 재밌어해" → 숨긴 사랑 ZONE 이 홈 앞줄로 (틀지는 않음, POST …/show 길).
+
+    또렷한 취향 말에만. 지나가는 말·묻는 말·남 얘기·싫다는 말엔 앞줄이 안 바뀐다. 숨김 ZONE 전체에 같은 규칙."""
+    zones = [voice.ZoneName(f"theme:{t.key}", t.name, (t.key,)) for t in themes.THEMES]
+
+    def said(text):
+        p = asyncio.run(voice.understand(text, zones))
+        a = p.actions[0] if p.actions else None
+        return (p.status, a.intent, a.zone.ref) if a and a.zone else (p.status, a.intent if a else None, None)
+
+    for text, ref in {
+        "나 로맨스 재밌어해": "theme:love",
+        "나는 연애 프로 좋아해": "theme:love",
+        "나 야구 좋아해": "theme:sports",
+        "난 드라마 즐겨 봐": "theme:drama",
+        "동물 방송 좋아하거든": "theme:animal",
+    }.items():
+        assert said(text) == ("do", "zone_like", ref), text
+    for text in (
+        "로맨스가 뭐야",
+        "우리 딸이 로맨스 좋아해",
+        "요리 방송 좋네",
+        "이 노래 좋아",
+    ):
+        assert said(text)[1] != "zone_like", text
+    assert said("연애 방송 틀어줘") == ("do", "zone_on", "theme:love")  # 틀라는 말은 그대로 틀기
+    assert voice.GROUP["zone_like"] == "내 편성 맞추기"
+    off = asyncio.run(voice.understand("나 로맨스 안 좋아해", zones))  # 되돌리기 = 반대로 말하기
+    a = off.actions[0]
+    assert (off.status, a.intent, a.value, a.zone.ref) == ("do", "zone_like", "off", "theme:love")
+    assert "앞줄에서 내릴게요" in off.say
+    assert said("우리 영감은 야구 싫어해")[1] != "zone_like"
+    p = asyncio.run(voice.understand("나 로맨스 재밌어해", zones))
+    assert "내가 중매 서고 싶네 ZONE" in p.say and "홈 앞줄" in p.say

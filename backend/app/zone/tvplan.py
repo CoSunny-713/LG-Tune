@@ -134,6 +134,10 @@ class TvPlanRequest(BaseModel):
     watched: list[str] = Field(
         default=[], description="시연 중 실제로 튼 방송의 series_key (빨리 감기 기록의 씨앗)"
     )
+    show: list[str] = Field(
+        default=[],
+        description='말로 취향을 밝혀 앞줄에 꺼낸 ZONE 주제 ("나 로맨스 재밌어해" → love). 숨긴 ZONE 도 맨 앞에 넣음',
+    )
 
 
 class TvLog(BaseModel):
@@ -535,9 +539,11 @@ def tv_plan(session: Session, viewer: str, req: TvPlanRequest) -> TvPlanResponse
         day_items = _no_overlap(day_items)
         view = view_of(session, x, day)
         order = themes + [t.key for t in THEMES if t.featured and t.key not in themes]
+        shown = list(dict.fromkeys(k for k in req.show if k in BY_KEY))  # 꺼낸 것 맨 앞 (모르는 이름은 버림)
         if history:  # 써 본 뒤엔 ZONE 순서 = 요즘 본 무게 (service.ordered 와 같은 taste.by_theme)
             w = taste.by_theme(view.logs, day)
             order = sorted(order, key=lambda k: (-round(w.get(k, 0.0), 6), order.index(k)))
+        order = shown + [k for k in order if k not in shown]
         lg_rows = list(
             session.scalars(select(LgContent).order_by(LgContent.id))
         )  # service.timeline 과 같은 목록

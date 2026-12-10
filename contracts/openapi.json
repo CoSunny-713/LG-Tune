@@ -2435,84 +2435,6 @@
         }
       }
     },
-    "/api/zones/{senior_id}/features/love-cards": {
-      "get": {
-        "tags": [
-          "zones",
-          "zone-features"
-        ],
-        "summary": "Love Cards",
-        "description": "사랑 ZONE: 오늘 남은 인연 방송 카드 (출연자 = 편성표 출연자 칸만).",
-        "operationId": "love_cards_api_zones__senior_id__features_love_cards_get",
-        "parameters": [
-          {
-            "name": "senior_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Senior Id"
-            }
-          },
-          {
-            "name": "date",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Date"
-            }
-          },
-          {
-            "name": "at",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "At"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LoveCardsResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/zones/{senior_id}/features/exercise": {
       "get": {
         "tags": [
@@ -3914,74 +3836,6 @@
         ],
         "title": "Ingredient"
       },
-      "LoveCard": {
-        "properties": {
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "image": {
-            "type": "string",
-            "title": "Image",
-            "description": "사진: 'sample:<이름>' = 확인 화면에 든 예시 사진",
-            "default": ""
-          },
-          "cast": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Cast",
-            "description": "편성표 출연자 칸에 있는 이름만 (없으면 빈 목록)"
-          },
-          "count": {
-            "type": "integer",
-            "title": "Count",
-            "description": "오늘 남은 방송 편수"
-          },
-          "airings": {
-            "items": {
-              "$ref": "#/components/schemas/ThemeAiring"
-            },
-            "type": "array",
-            "title": "Airings",
-            "description": "시작 순, 최대 3편"
-          }
-        },
-        "type": "object",
-        "required": [
-          "title",
-          "count"
-        ],
-        "title": "LoveCard"
-      },
-      "LoveCardsResponse": {
-        "properties": {
-          "date": {
-            "type": "string",
-            "format": "date",
-            "title": "Date"
-          },
-          "cards": {
-            "items": {
-              "$ref": "#/components/schemas/LoveCard"
-            },
-            "type": "array",
-            "title": "Cards"
-          },
-          "say": {
-            "type": "string",
-            "title": "Say"
-          }
-        },
-        "type": "object",
-        "required": [
-          "date",
-          "cards",
-          "say"
-        ],
-        "title": "LoveCardsResponse"
-      },
       "PlaceSaveRequest": {
         "properties": {
           "name": {
@@ -4592,7 +4446,7 @@
           "end"
         ],
         "title": "ThemeAiring",
-        "description": "편성표의 방송 한 편 (동물·사랑 ZONE 기능 카드). 전부 편성표 칸 그대로."
+        "description": "편성표의 방송 한 편 (동물 ZONE 기능 카드). 전부 편성표 칸 그대로."
       },
       "ValidationError": {
         "properties": {
@@ -4656,7 +4510,8 @@
               "other_now",
               "zone_side",
               "save",
-              "share"
+              "share",
+              "zone_like"
             ],
             "title": "Intent"
           },
