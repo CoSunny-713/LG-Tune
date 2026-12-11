@@ -634,3 +634,12 @@ def test_ask_falls_back_to_general_knowledge_without_naming_the_animal(client, m
         monkeypatch.setattr(ask, "_llm", lambda bad=bad: FakeLLM(bad))
         n = client.get(url("ask"), params=q).json()
         assert n["status"] == "none" and n["say"].endswith("찾지 못했어요.")
+
+
+def test_ask_unrelated_price_question_gets_one_polite_sentence(client):
+    """12/11 사용자: "구구콘 가격이 얼마야"에 멈추거나 '못 찾았어요'로 끝내지 않음. 값은 지어내지 않음."""
+    from app.zone import ask, smalltalk
+
+    ask._CACHE.clear()
+    g = client.get(url("ask"), params={"program_id": NEWS, "q": "구구콘 가격이 얼마야"}).json()
+    assert g["status"] == "general" and g["say"] == smalltalk.SAY_PRICE
