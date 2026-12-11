@@ -5,6 +5,7 @@ ZONE_SEARCH_MODEL / ZONE_AI_MODEL  기본 claude-haiku-5-5 (비용 표: Claude �
 ZONE_SEARCH_CAP_USD            한 번 실행에 쓸 최대 금액 (달러)
 ZONE_GEOCODER=fake|nominatim   장소 → 좌표 (OpenStreetMap Nominatim, 키 없음, 1초에 1번)
 ZONE_CONCERTS=fake|kopis       공연 일정·예매처 (KOPIS 공연예술통합전산망, ZONE_KOPIS_API_KEY)
+ZONE_EATS=fake|real             나들이 계획 근처 밥집 (국내 TourAPI ZONE_TOURAPI_KEY · 해외 Google Places ZONE_GOOGLE_PLACES_KEY, eats.py)
 ZONE_YOUTUBE=fake|api          편성 칸과 같은 프로그램 영상 찾기 (YouTube Data API v3, ZONE_YOUTUBE_API_KEY, ytsearch.py)
 test 프로필이면 전부 가짜 (네트워크 금지 규칙).
 """
@@ -28,6 +29,10 @@ class ZoneEnv(BaseSettings):
     concerts: Literal["fake", "kopis"] = "fake"
     kopis_api_key: SecretStr = SecretStr("")
     youtube: Literal["fake", "api"] = "fake"
+    eats: Literal["fake", "real"] = "fake"
+    tourapi_key: SecretStr = SecretStr("")
+    tourapi_url: str = "https://apis.data.go.kr/B551011/KorService2/locationBasedList2"
+    google_places_key: SecretStr = SecretStr("")
     youtube_api_key: SecretStr = SecretStr("")
 
     def real(self, which: str) -> bool:

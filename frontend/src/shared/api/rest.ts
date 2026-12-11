@@ -1299,6 +1299,31 @@ export interface components {
             /** Amount */
             amount: string;
         };
+        /** OutingEat */
+        OutingEat: {
+            /** Name */
+            name: string;
+            /**
+             * Address
+             * @default
+             */
+            address: string;
+            /**
+             * Dist M
+             * @description 그 곳에서 직선거리(m)
+             */
+            dist_m?: number | null;
+            /**
+             * Source
+             * @description TourAPI(한국관광공사) · Google — 받은 자료 그대로, AI 가 만든 이름 아님
+             */
+            source: string;
+            /**
+             * Map Url
+             * @default
+             */
+            map_url: string;
+        };
         /**
          * OutingResponse
          * @description 나들이 계획 (12/10 사용자: 자식에게 부탁하던 일을 대신). 담아 둔 곳을 지역으로 묶고 가까운 순서로 잇기만 함.
@@ -1388,6 +1413,11 @@ export interface components {
              * @default false
              */
             sample: boolean;
+            /**
+             * Eats
+             * @description 근처 실제 음식점 (ZONE_EATS=real 일 때만, 좌표가 그 곳 것일 때만)
+             */
+            eats?: components["schemas"]["OutingEat"][];
         };
         /** PlaceSaveRequest */
         PlaceSaveRequest: {
