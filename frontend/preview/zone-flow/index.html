@@ -299,7 +299,8 @@ const CHANGE = {
 const GEN = [["요리·음식", "food2"], ["여행·기행", "coast"], ["트로트·가요", "singing"], ["옛 드라마·추억", "vinyl"],
   ["동네·사람 이야기", "alley"], ["예능", "show"], ["자연·풍경", "mountain"], ["전통·민속", "folk"],
   // 12/11 사용자: 피그마 02.1 셋째 줄까지 (사진도 피그마 셋째 줄 그대로) → 12개, 아래로 내리며 고름. 이름은 내가 사진에 맞춰 붙임
-  ["스포츠", "sports"], ["운동·건강", "jog"], ["동물·반려", "dog"], ["맛집·기행", "table"]];
+  ["스포츠", "sports"], ["운동·건강", "jog"], ["동물·반려", "dog"], ["맛집·기행", "table"],
+  ["로맨스·인연", "love_walk"]];   // 12/11 사용자: 로맨스도 장르 (연애 리얼리티·인연 예능, 드라마 아님) → 고르면 숨김 ZONE '내가 중매 서고 싶네'가 홈 앞줄로
 // 01-2 프로그램 후보: 고른 장르의 프로그램만 (12/8 사용자). 장르를 여럿 고르면 장르마다 번갈아 섞음.
 // 12/10 사용자: 여러 개 넣고 스크롤 → 최대 ONB_MAX 개, 4개씩 줄. 서버가 있으면 그날 편성표 후보(GET …/tv/setup?per=16)로 바뀜.
 // 아래 고정 목록은 서버 없이 열 때만 쓰는 예시 = 팀 U+ 편성표(12/1~5)에 실제로 있는 프로그램 이름 (사진은 예시 사진)
@@ -319,11 +320,12 @@ const BYGEN = [
   [["자연의 철학자들", "mountain"], ["동물의 왕국", "seaside"], ["한국기행", "mountain"], ["걸어서 세계속으로", "coast"], ["TV 동물농장", "seaside"],
     ["나는 자연인이다", "mountain"], ["영상앨범 산", "mountain"], ["주말여행 산이 좋다", "mountain"], ["지구달력 자연의 사계", "coast2"], ["다큐 나는 산다", "village"]],
   [["국악한마당", "folk"], ["역사저널 그날", "village"], ["한국인의 밥상", "food2"], ["전원일기", "vinyl"], ["러브인 문화유산", "folk"],
-    ["한국의 문화유산", "village"], ["역사따라 걷는시간", "alley"], ["호락호락 젊은 국악", "folk"], ["문화유산 미스토리", "village"], ["명인들의 복기", "folk"]],,
+    ["한국의 문화유산", "village"], ["역사따라 걷는시간", "alley"], ["호락호락 젊은 국악", "folk"], ["문화유산 미스토리", "village"], ["명인들의 복기", "folk"]],   // 12/11: 쉼표가 두 개라 스포츠 이후 장르 목록이 한 칸씩 밀려 '다음'이 멈췄음
   [["프로야구 중계", "sports"], ["K리그 하이라이트", "sports"], ["골프 아카데미", "sports"], ["천하장사 씨름", "sports"]],
   [["생로병사의 비밀", "jog"], ["명의", "jog"], ["100세 건강 체조", "jog"], ["건강 플러스", "jog"]],
   [["TV 동물농장", "dog"], ["개는 훌륭하다", "dog"], ["동물의 왕국", "dog"], ["세상에 나쁜 개는 없다", "dog"]],
-  [["백반기행", "table"], ["생생정보", "table"], ["6시 내고향", "table"], ["토요일은 밥이 좋아", "table"]]
+  [["백반기행", "table"], ["생생정보", "table"], ["6시 내고향", "table"], ["토요일은 밥이 좋아", "table"]],
+  [["나는 SOLO", "love_teatable"], ["신랑수업", "love_bouquet"], ["솔로라서", "love_walk"]]
 ];
 const ONB_MAX = 32, ONB_COLS = 4, ONB_ROWS = 2;   // 화면에 2줄(8개)씩 보이고(피그마 02.2 틀), 아래로 내리면 넘어감
 const ONB_ALL = () => {
@@ -1592,7 +1594,9 @@ function asVoice(fn, reply) {
 }
 function play(name, fromZone = false) { st.demo = null; st.other = null; st.prog = name; st.fromZone = fromZone; st.info = true; go("s03"); }
 // 처음 설정 끝 → 바로 방송 (12/10 사용자: 3/3 'TV 서비스 고르기'는 흐름에서 뺌. s02 코드는 남김, 가는 길 없음)
-function setupDone() { st.hist = []; play("걸어서 세계속으로"); api(`POST /api/schedules/{id}/interests  {genres:[${st.genres.map(i => GEN[i][0]).join(", ")}], series:[${st.picked.length ? st.picked.join(", ") : "건너뜀"}]} → GET /api/schedules/{id}`); }
+const GEN_ZONE = {"로맨스·인연": "love"};   // 장르로 고르면 홈 앞줄에 올릴 숨김 ZONE
+function setupDone() { st.hist = [];
+  st.genres.forEach(i => { const zi = ZONES.findIndex(z => z.key === GEN_ZONE[GEN[i][0]]); if (zi >= 0 && ZONES[zi].hidden) st.pinned = [zi, ...st.pinned.filter(x => x !== zi)].slice(0, 3); }); play("걸어서 세계속으로"); api(`POST /api/schedules/{id}/interests  {genres:[${st.genres.map(i => GEN[i][0]).join(", ")}], series:[${st.picked.length ? st.picked.join(", ") : "건너뜀"}]} → GET /api/schedules/{id}`); }
 // 이지 TV 홈 타일 (피그마 01 색). 서비스 이름은 12/9 사용자 정정대로 '테레비:ZONE' (피그마 01 타일은 '텔레비:ZONE')
 const EZ_TILES = [["테레비:ZONE", "취향에 맞는 방송 바로 보기", "#C6BA2D"], ["게임", "두뇌 훈련과 게임 즐기기", "#827BA5"], ["생활 알리미", "일상에 필요한 알람 받기", "#777FA2"],
   ["사진관", "소중한 순간 촬영하기", "#73878C"], ["스마트폰 연결", "영상과 음악 TV로 보내기", "#8B8C8C"]];
