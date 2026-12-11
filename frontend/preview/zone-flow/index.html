@@ -840,7 +840,7 @@ function fxLoad() {
   render();
 }
 const fxFix = () => { if (st.f >= GRID().flat().length) st.f = 0; };
-function fxRun(fn, after) { const f = st.fx, tok = ++f.tok; f.view = {kind: "msg", lines: ["불러오는 중이에요…"], acts: []}; render();
+function fxRun(fn, after) { const f = st.fx, tok = ++f.tok; if (!f.preview) { f.view = {kind: "msg", lines: ["불러오는 중이에요…"], acts: []}; render(); }   // 보내기 창에서 인분을 바꿀 땐 창을 그대로 두고 바꿈
   fn().then(v => { if (st.fx === f && f.tok === tok) { f.view = fxMore(v); if (v.note) api(v.note + exNote(v)); if (after) after(v); fxFix(); render(); } })
     .catch(e => { if (st.fx === f && f.tok === tok) { f.view = fxMore({kind: "msg", lines: [e.message], acts: []}); render(); } }); }
 
@@ -1103,14 +1103,27 @@ function fxExerciseBody(v, Y) {
   return h;
 }
 // LG 연동 자리 (실제 연동 전): 버디 = 내 폰으로 보내기(시연은 폰 리모컨에 실제 도착) · ThinQ = 가전으로 레시피 · Travel+ = 여행 영상 · 이지 TV = 키오스크 연습·두뇌 게임 · My Page = 응원 팀 위젯
-function fxShare(v) { buddySend(v.shareTitle || "TV에서 보낸 글", v.share); st.fx.preview = "buddy"; st.f = 0; }
-const fxSend = v => st.fx.preview === "buddy" ? {title: v.shareTitle || "TV에서 보낸 글", text: v.share, label: "다시 보내기"} : (v.lg && v.lg[1].send) || null;
+function fxShare(v) { st.fx.preview = "buddy"; st.f = 0; if (v.sendOpts) { st.fx.sent = false; return; }   // 고르는 창이 있으면 고른 뒤 '보내기'로
+  buddySend(v.shareTitle || "TV에서 보낸 글", v.share); }
+const fxSend = v => st.fx.preview === "buddy" ? {title: v.shareTitle || "TV에서 보낸 글", text: v.share, label: v.sendOpts && !st.fx.sent ? "내 폰으로 보내기" : "다시 보내기"} : (v.lg && v.lg[1].send) || null;
 function fxSheet(kind, v) {
   let h = `<div class="shade" style="background:#000c"></div>` + BOX(360, 120, 1200, 820, "", ";background:#20232a");
   const step = (y, n, t) => `<div class="el num" style="left:410px;top:${y}px">${n}</div>` + TX(476, y + 6, 1030, 30, t, "", 2, 1.4);
   if (kind === "steps") { const r = v.r || {steps: []}; h += T(410, 160, 38, `${r.topic || r.dish || ""} · 따라 하는 순서`, "b") + TX(410, 220, 1100, 28, "천천히 하나씩 해 보세요 · 뒤로 = 닫기", "d", 1) +
     r.steps.slice(0, 6).map((x, i) => step(300 + i * 100, i + 1, x)).join(""); }
-  if (kind === "buddy") h += T(410, 160, 38, "LG 버디로 내 폰에 보내기", "b") + TX(410, 220, 1100, 28, buddyLine(v.shareTitle || "TV에서 보낸 글") || "내 폰에서 받는 내용이에요", "m", 1) + buddyBox(410, 280, 1100, 520, v.share);
+  if (kind === "buddy" && v.sendOpts) { const ops = v.sendOpts, sv = v.r && v.r.servings, sd = (window.ZF && ZF.fxSide && ZF.fxSide()) || {};
+    // 12/11 사용자: 보내기(무료) 창에서 장보기 목록·레시피를 고르고 인분도 여기서 바꿈 → ZF.fxSendPick(i) · ZF.fxServings(±1)
+    h += T(410, 160, 38, "내 폰으로 보내기", "b") + `<div class="el" style="left:${410 + 300}px;top:166px;height:40px;padding:0 16px;border-radius:20px;background:#2f333b;color:#C9E7C9;font-size:24px;font-weight:700;line-height:40px">무료</div>` +
+      TX(410, 222, 1100, 28, "LG 버디 앱으로 내 폰에 도착해요 · 무엇을 보낼지 고르세요", "d", 1) + T(410, 290, 28, "보낼 것", "d");
+    ops.slice(0, 3).forEach((o, i) => { const on = foc() === "so" + i, pick = v.sendPick === i; FOC.push("so" + i);
+      h += `<div class="el f${on ? " on" : ""}" data-id="so${i}" style="left:${560 + i * 300}px;top:274px;width:280px;height:68px;border-radius:34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:10px;font-size:28px;font-weight:700;cursor:pointer;outline:none;` +
+        `background:${pick ? "#F3D9A4" : "#2f333b"};color:${pick ? "#2A1E08" : "#E4E6EA"};box-shadow:${on ? "0 0 0 4px #fff" : "none"}">${pick ? "✓ " : ""}${esc(o.label)}</div>`; });
+    if (sv) { const on = foc() === "sserv"; FOC.push("sserv");
+      h += T(410, 386, 28, "인분", "d") + `<div class="el f${on ? " on" : ""}" data-id="sserv" style="left:560px;top:370px;width:580px;height:68px;border-radius:34px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:28px;font-weight:700;cursor:pointer;outline:none;background:#2f333b;color:#fff;box-shadow:${on ? "0 0 0 4px #fff" : "none"}">` +
+        `<span style="color:${sd.less ? "#fff" : "#5b5f67"}">◀ ${sd.less ? sd.less + "인분" : ""}</span><span style="font-size:34px">${sv}인분</span><span style="color:${sd.more ? "#fff" : "#5b5f67"}">${sd.more ? sd.more + "인분" : ""} ▶</span></div>` +
+        TX(1170, 388, 340, 24, on ? "리모컨 ◀ ▶ 로 바꿔요" : "", "d", 1); }
+    h += buddyBox(410, 466, 1100, 340, v.share); }
+  else if (kind === "buddy") h += T(410, 160, 38, "LG 버디로 내 폰에 보내기", "b") + TX(410, 220, 1100, 28, buddyLine(v.shareTitle || "TV에서 보낸 글") || "내 폰에서 받는 내용이에요", "m", 1) + buddyBox(410, 280, 1100, 520, v.share);
   if (kind === "thinq") h += T(410, 160, 38, "스마트 가전으로 요리하기", "b") + TX(410, 220, 1100, 28, "LG ThinQ 연동 자리 · 지금은 레시피가 내 폰에 도착하는 데까지 돼요", "d", 1) +
     step(310, 1, "TV가 이 레시피를 LG 버디로 내 폰에 보내요.") + step(410, 2, "폰의 LG ThinQ 앱에서 레시피를 열어요.") +
     step(510, 3, "광파오븐 같은 스마트 가전이 있으면 조리 시간과 온도를 가전으로 넘겨요. 없으면 장보기 목록까지만 쓰면 돼요.") +
@@ -1125,7 +1138,8 @@ function fxSheet(kind, v) {
     BOX(560, 330, 800, 300, "", ";background:#f4f5f7") + `<div class="el emb" style="left:600px;top:390px;width:160px;height:160px;font-size:44px">${esc((g.team || "경기").slice(0, 3))}</div>` +
     TX(800, 380, 520, 28, "다음 경기", "ink2", 1) + TX(800, 424, 520, 36, g.title, "b ink", 2) + TX(800, 520, 520, 32, `${md(g.start)} ${hm(g.start)}`, "m ink", 1); }
   const send = fxSend(v);
-  return h + (send ? B("psend", 870, 840, 420, 72, esc(send.label)) : "") + B("pclose", 1310, 840, 200, 72, "닫기", true);
+  const main = kind === "buddy" && v.sendOpts;   // 고르는 보내기 창은 '보내기'가 주 버튼
+  return h + (send ? B("psend", 870, 840, 420, 72, esc(send.label), main) : "") + B("pclose", 1310, 840, 200, 72, "닫기", !main);
 }
 // 12/11 사용자 새 시안: ZONE 기능 화면 = 왼쪽 큰 사진 한 장 + 이름·한 줄, 오른쪽 버튼 3개 정도 + '다른 방송 보기 · 닫기' (글 목록·탭 없음)
 // 한 ZONE 에서 연 기능(solo)이고 결과가 그림 한 장으로 설명되는 것(레시피·취미·방송 속 곳·동물 앨범)만. 공연 일정·나들이 계획처럼 목록이 곧 내용인 건 예전 틀
@@ -1134,20 +1148,23 @@ const FX_ICON = {home: '<path d="M4 11l8-7 8 7v9H4z" fill="none" stroke="#fff" s
   heart: '<path d="M12 20C5 15 3 11.5 3 8.5a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1c0 3-2 6.5-9 11.5z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>'};
 function fxHeroVm(v) {
   const f = st.fx; if (!f || !f.solo || !v || f.view !== v) return null;
+  const pay = (window.ZF && ZF.pay && ZF.pay()) || {}, paySub = pay.sub ? "ZONE+ 이용 중" : pay.free > 0 ? `이용권 ${pay.free}장 있음` : "광고 한 편 보고 1번 무료";
   const acts = (v.acts || []).map(([label], i) => ({id: "a" + i, label: String(label)})), other = acts.find(a => /^다른 방송/.test(a.label));
-  const rest = acts.filter(a => a !== other && !/순서|단계/.test(a.label)).map(a => ({...a, label: a.label.replace(/\s*›$/, "")}));   // 순서 넘기기는 새 틀에 없음 (순서는 시트·폰으로)
-  const lg = v.lg ? [{id: "lg", label: v.lg[0], icon: "home"}] : [], share = v.share ? [{id: "share", label: v.shareLabel || "내 폰으로 보내기", icon: "phone"}] : [];
-  if (v.kind === "recipe") { const r = v.r, sd = (window.ZF && ZF.fxSide && ZF.fxSide()) || {};
-    const lr = [sd.less ? `${sd.less}인분 ◀` : "", sd.more ? `▶ ${sd.more}인분` : ""].filter(Boolean).join("  ");
+  const rest = acts.filter(a => a !== other && !/순서|단계|인분으로/.test(a.label)).map(a => ({...a, label: a.label.replace(/\s*›$/, ""), ...(/✦/.test(a.label) ? {sub: paySub, paid: 1} : {})}));
+  const paid = rest.filter(a => a.paid), free = rest.filter(a => !a.paid);   // 순서 넘기기는 새 틀에 없음 (순서는 시트·폰으로)
+  // 12/11 사용자 수익 구조: '스마트 가전으로 요리하기'·'여행 계획 짜기'는 유료(✦, 광고 1편 = 1번·이용권·구독), 내 폰으로 보내기는 무료
+  const lgPaid = v.kind === "recipe", lg = v.lg ? [{id: "lg", label: v.lg[0] + (lgPaid ? " ✦" : ""), icon: "home", ...(lgPaid ? {sub: paySub, paid: 1} : {})}] : [];
+  const share = v.share ? [{id: "share", label: v.shareLabel || "내 폰으로 보내기", icon: "phone", sub: "무료"}] : [];
+  if (v.kind === "recipe") { const r = v.r;
     return {pic: v.pic, name: r.dish, sub: `${r.servings}인분 · 일반 요리법`, side: ["레시피 스마트 기능", "요리 시작하기"],
-      btns: [...lg, {id: "serv", label: "인분 수 바꾸기", sub: lr ? `(${lr})` : `(${r.servings}인분)`}, ...share.map(b => ({...b, sub: `재료 ${r.ingredients.length}가지`})), ...rest], other}; }
+      btns: [...lg, ...share.map(b => ({...b, sub: `무료 · 장보기 목록·레시피 · ${r.servings}인분`})), ...paid, ...free], other}; }
   if (v.kind === "hobby") { const r = v.r;
-    return {pic: v.pic, name: r.topic, sub: (r.prep || []).length ? "준비물 · " + r.prep.slice(0, 3).join(", ") : "오늘 10분이면 돼요", side: ["취미 가이드", "오늘 따라 해 보기"], btns: [{id: "steps", label: "따라 하는 순서 보기", sub: `${r.steps.length}단계 · 10분`}, ...lg, ...share, ...rest], other}; }
+    return {pic: v.pic, name: r.topic, sub: (r.prep || []).length ? "준비물 · " + r.prep.slice(0, 3).join(", ") : "오늘 10분이면 돼요", side: ["취미 가이드", "오늘 따라 해 보기"], btns: [{id: "steps", label: "따라 하는 순서 보기", sub: `${r.steps.length}단계 · 10분`}, ...paid, ...lg, ...share, ...free], other}; }
   if (v.kind === "places" && v.cards.length) { const cul = v.theme === "culture", c = v.cards[0];
     return {pic: c.pic, name: c.p.name, sub: [c.p.region, c.p.kind].filter(Boolean).join(" · ") || c.p.note || "", side: [cul ? "문화 탐방 수첩" : "가고 싶은 곳 지도", cul ? "방송 속 유적·전시" : "방송 속 그곳"],
-      btns: [...v.cards.slice(0, 2).map((x, i) => ({id: "c" + i, label: x.saved ? (cul ? `✓ ‘${x.p.name}’ 수첩에 담음` : `♥ ‘${x.p.name}’ 담았어요`) : `‘${x.p.name}’ ${cul ? "수첩에 담기" : "가고 싶은 곳에 담기"}`, icon: "heart"})), ...lg, ...share, ...rest], other}; }
+      btns: [...paid, ...v.cards.slice(0, 2).map((x, i) => ({id: "c" + i, label: x.saved ? (cul ? `✓ ‘${x.p.name}’ 수첩에 담음` : `♥ ‘${x.p.name}’ 담았어요`) : `‘${x.p.name}’ ${cul ? "수첩에 담기" : "가고 싶은 곳에 담기"}`, icon: "heart"})).slice(0, paid.length ? 1 : 2), ...lg, ...share, ...free], other}; }
   if (v.kind === "album" && v.photos.length) { const a = v.photos[0];
-    return {pic: {src: a.src}, name: a.note || "우리 집 식구", sub: `${a.from}이 보낸 사진${v.total > 1 ? ` · 앨범 ${v.total}장` : ""}`, side: ["우리 집 동물 앨범", "가족이 보낸 사진"], btns: [...lg, ...share, ...rest], other}; }
+    return {pic: {src: a.src}, name: a.note || "우리 집 식구", sub: `${a.from}이 보낸 사진${v.total > 1 ? ` · 앨범 ${v.total}장` : ""}`, side: ["우리 집 동물 앨범", "가족이 보낸 사진"], btns: [...paid, ...lg, ...share, ...free], other}; }
   return null;
 }
 function fxHero(v, x) {
@@ -1172,7 +1189,7 @@ function fxHero(v, x) {
   return h;
 }
 function fxGrid() {
-  const f = st.fx, v = f.view || {}; if (f.preview) return [[...(fxSend(v) ? ["psend"] : []), "pclose"]];
+  const f = st.fx, v = f.view || {}; if (f.preview) return [...(f.preview === "buddy" && v.sendOpts ? [v.sendOpts.slice(0, 3).map((_, i) => "so" + i), ...(v.r && v.r.servings ? [["sserv"]] : [])] : []), [...(fxSend(v) ? ["psend"] : []), "pclose"]];
   const hx = fxHeroVm(v); if (hx) return [...hx.btns.slice(0, 4).map(b => [b.id]), [...(hx.other ? [hx.other.id] : []), "close"]];
   return [f.solo ? [] : fxTabs().map(i => "t" + i), (v.cards || []).map((_, i) => "c" + i), (v.acts || []).map((_, i) => "a" + i), [...(v.lg ? ["lg"] : []), ...(v.share ? ["share"] : []), "close"]].filter(r => r.length);
 }
@@ -1197,7 +1214,9 @@ function fxAct(id) {
   else if (id === "close") { st.s = st.hist.pop() || "s06"; st.f = 0; }
   else if (id === "steps") { f.preview = "steps"; st.f = GRID().flat().indexOf("pclose"); }
   else if (id === "serv") { if (!(window.ZF && ZF.fxServings && ZF.fxServings(1))) say("인분은 리모컨 ◀ ▶ 로 줄이고 늘려요."); return; }
-  else if (id === "psend") { const x = fxSend(v); if (x) buddySend(x.title, x.text); }
+  else if (id === "psend") { const x = fxSend(v); if (x && buddySend(x.title, x.text)) f.sent = true; }
+  else if (/^so\d$/.test(id)) { f.sent = false; if (window.ZF && ZF.fxSendPick) ZF.fxSendPick(+id.slice(2)); }
+  else if (id === "sserv") { say("인분은 리모컨 ◀ ▶ 로 줄이고 늘려요."); }
   else if (id === "share") { if (v.share) { fxShare(v); st.f = GRID().flat().indexOf("pclose"); } else say("보낼 내용이 아직 없어요."); }
   else if (id === "lg") { if (v.lg) { f.preview = v.lg[1].kind; st.f = GRID().flat().indexOf("pclose"); } }
   else if (id[0] === "t") { f.tab = +id.slice(1); f.ti = 0; st.f = Math.max(0, fxTabs().indexOf(f.tab)); fxLoad(); return; }
@@ -1696,7 +1715,7 @@ function key(k) {
     if (quick) return st.s === "s03" ? moreOfThis("ok2") : undefined; }   // 첫 번째가 다른 화면으로 넘겼으면 둘째는 무시
   if (k === "Escape") return back();
   if (k === "Home") { st.side = null; return home(); }
-  if (st.s === "fx" && foc() === "serv" && (k === "ArrowLeft" || k === "ArrowRight")) { if (window.ZF && ZF.fxServings) ZF.fxServings(k === "ArrowLeft" ? -1 : 1); return; }
+  if (st.s === "fx" && (foc() === "serv" || foc() === "sserv") && (k === "ArrowLeft" || k === "ArrowRight")) { if (window.ZF && ZF.fxServings) ZF.fxServings(k === "ArrowLeft" ? -1 : 1); return; }
   if (INFO_NONE()) { if (k === "Enter") st.info = false; else st.f = Math.max(0, GRID().flat().indexOf("more3")); render(); return; }
   if (k === "Enter") { if (st.s === "s03" && !st.info) { st.info = true; render(); return; } return act(foc()); }
   if (st.s === "s03" && !st.info) { st.info = true; render(); return; }
