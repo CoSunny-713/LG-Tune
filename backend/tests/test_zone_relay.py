@@ -76,3 +76,13 @@ def test_remote_page_served():
         )  # 말하기·받은 글·사진 보내기 폰 리모컨 (빌드본을 한 장으로)
         assert phone.status_code == 200 and "./assets/" not in phone.text
         assert "buddy.note" in phone.text and '"/api/zones/relay"' in phone.text
+
+
+def test_tv_photos_served():
+    """확인 화면 사진(img/*.jpg)은 TV 페이지 옆 주소로 나가고, 이상한 이름은 404."""
+    with TestClient(app) as c:
+        r = c.get("/api/zones/demo1/voice/img/palace.jpg")
+        assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg" and len(r.content) > 10_000
+        assert c.get("/api/zones/demo1/voice/img/nope.jpg").status_code == 404
+        assert c.get("/api/zones/demo1/voice/img/..%2Fflows.js").status_code == 404
+        assert c.get("/api/zones/demo1/voice/img/Palace.JPG").status_code == 404
