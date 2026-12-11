@@ -36,7 +36,7 @@ from ..engine_v2.profile import build_profile
 from ..engine_v2.reason import make_reason
 from ..engine_v2.service import load_inputs
 from ..models.db import Channel, LgContent, Program, Senior, WatchLog
-from . import config, fill, mix, setup_search, taste, vmatch
+from . import config, fill, mix, setup_search, taste, vmatch, ytsearch
 from .planner import Signal, Slot, build
 from .reader import DayView, view_of
 from .service import Ref, block_item, change_of, options_of, recent_videos
@@ -461,6 +461,7 @@ class Screen:
         self.used: set[str] = set()
         self.by_title: dict[str, vmatch.Pick | None] = {}
         self.turn = 0
+        self.found = ytsearch.table()
 
     def video(self, x: TvItem, listed: set[str] = frozenset()) -> TvVideo | None:
         """listed = 같은 목록에 이미 유튜브 칸으로 있는 영상 (한 목록에 같은 영상을 두 번 틀지 않음)."""
@@ -470,7 +471,9 @@ class Screen:
             pick = vmatch.for_lg(x.program_id)
         else:
             if x.title not in self.by_title:
-                self.by_title[x.title] = vmatch.for_title(x.title, self.day, self.used, x.channel_id)
+                self.by_title[x.title] = vmatch.for_title(
+                    x.title, self.day, self.used, x.channel_id
+                ) or ytsearch.cached(x.title, self.found)  # 손 목록에 없으면 전에 유튜브에서 찾아 둔 것
             pick = self.by_title[x.title]
         if not pick or pick.id in listed:
             return None
@@ -870,3 +873,20 @@ def post_plan(viewer: str, req: TvPlanRequest, session: DB) -> TvPlanResponse:
     if bad:
         raise HTTPException(422, f"모르는 장르예요: {', '.join(bad)}")
     return tv_plan(session, viewer, req)
+
+
+class TvFindResponse(BaseModel):
+    title: str
+    status: str = Field(description="cached · found · none · off(찾기 꺼짐) · cap(오늘 한도) · error")
+    video: TvVideo | None = None
+
+
+@router.get("/{viewer}/tv/find", response_model=TvFindResponse, include_in_schema=False)
+def get_find(viewer: str, title: Annotated[str, Query(min_length=1, max_length=120)]) -> TvFindResponse:
+    """틀 영상이 없는 칸을 틀었을 때 화면이 부름: 그 프로그램 영상을 유튜브 공식 채널에서 찾아 봄 (ytsearch.py).
+    못 찾으면 video 없음 → 화면은 방송 이름·그림 그대로 (다른 영상으로 메우지 않음)."""
+    pick, status = ytsearch.find(title)
+    video = pick and TvVideo(
+        id=pick.id, title=pick.title, channel=pick.channel, start=pick.start, how=pick.how
+    )
+    return TvFindResponse(title=title, status=status, video=video)

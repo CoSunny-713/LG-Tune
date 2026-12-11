@@ -438,13 +438,25 @@
   const CLOCK_FIXED = /^\d{2}:\d{2}$/.test(CLOCK_Q || "");
   const kst = () => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false}).formatToParts(new Date()).map(x => [x.type, x.value]));
     return {hm: CLOCK_FIXED ? CLOCK_Q : `${p.hour === "24" ? "00" : p.hour}:${p.minute}`, month: +p.month, day: +p.day}; };
-  const VID = {has: new Set(), none: new Set(), at: 0};
+  const VID = {has: new Set(), none: new Set(), at: 0, full: {}, asked: new Set()};
+  // 12/11 사용자 "맞는 영상이 없으면 찾아내": 영상이 없는 칸을 틀면 서버에 한 번 물어 그 프로그램 영상을 유튜브 공식 채널에서 찾음
+  // (GET …/tv/find, 서버에 ZONE_YOUTUBE=api + 키가 있을 때만 실제로 찾음). 못 찾으면 그대로 이름·그림만
+  function findVideo() {
+    const n = h.st.prog, api = h.ZAPI; if (!n || !api || !VID.none.has(n) || VID.asked.has(n)) return;
+    VID.asked.add(n);
+    fetch(`/api/zones/${encodeURIComponent(api)}/tv/find?title=${encodeURIComponent(VID.full[n] || n)}`).then(r => r.ok ? r.json() : null).then(d => {
+      if (!d || !d.video) return;
+      const v = d.video, dvBy = h.dvBy; VID.none.delete(n); VID.has.add(n);
+      Object.keys(h.ZN).forEach(k => { dvBy[n + "|" + k] = {id: v.id, start: v.start || 0, title: v.title, channel: v.channel, program: "", zone: k, checked: 1, how: v.how}; });
+      if (h.st.prog === n) h.ytSync();
+    }).catch(() => {});
+  }
   function clockPaint() { const el = document.querySelector(".phone .sb span"), t = kst().hm; if (el) el.textContent = `${+t.slice(0, 2)}:${t.slice(3)}`; }
   function planVideos(p) {   // 서버가 정한 영상을 재생 목록에 (같은 이름은 먼저 나온 칸 것)
     const kinds = Object.keys(h.ZN), dvBy = h.dvBy; VID.has.clear(); VID.none.clear(); VID.at = Date.now();
     const each = x => { if (!x) return; const n = h.engShort(x.title);
       if (x.video && !VID.has.has(n)) { VID.has.add(n); kinds.forEach(k => { dvBy[n + "|" + k] = {id: x.video.id, start: x.video.start || 0, title: x.video.title, channel: x.video.channel, program: "", zone: k, checked: 1, how: x.video.how}; }); }
-      else if (!x.video && !x.embed_url) VID.none.add(n); };
+      else if (!x.video && !x.embed_url) { VID.none.add(n); VID.full[n] = x.title; } };
     [...p.day, ...p.zones.flatMap(z => [...z.items, ...(z.deeper ? z.deeper.items : []), ...(z.wider ? z.wider.items : [])]), ...p.mixes.flatMap(m => m.items),
       ...p.channels.flatMap(c => [c.now, c.next])].forEach(each);
     VID.none.forEach(n => { if (VID.has.has(n)) VID.none.delete(n); else kinds.forEach(k => { delete dvBy[n + "|" + k]; }); });
@@ -570,6 +582,7 @@
       h.ZONES.forEach(z => { if (z.made && z.madeEng) { z.madeEng.items.forEach(x => h.engLearn(x)); z.eng = z.madeEng; z.items = h.engItems(z.madeEng.items); } }); return r; });
     wrap("dvNext", base => function (theme, title) { return title && h.ENG.plan && VID.none.has(title) ? null : base.apply(this, arguments); });
     wrap("openFx", base => function (zoneKey, items, then, solo) { const k = String(zoneKey || "").split("+")[0]; return base.call(this, zoneKey, items, then, solo || h.FX.some(t => t.key === k)); });   // 12/11 사용자: ZONE 기능은 그 ZONE 것 하나만 (탭 줄 없음)
+    wrap("ytSync", base => function () { const r = base.apply(this, arguments); try { findVideo(); } catch (e) { console.error("find", e); } return r; });
     wrap("side", base => function (b) { return /^ch/.test(b) ? surf(b, x => base.call(this, x)) : base.apply(this, arguments); });
     { const row = h.VOICE.find(v => v[0] === "다음 방송 틀어줘");
       if (row) { const old = row[1]; row[1] = () => nextProgram(old);

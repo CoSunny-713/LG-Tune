@@ -2101,6 +2101,76 @@ window.DEMO_VIDEOS = {
    "start": 0,
    "duration_sec": 703,
    "checked": "2026-12-10"
+  },
+  {
+   "zone": "culture",
+   "id": "Zr3-DuQnU40",
+   "title": "[기분 좋은 날] 갑자기 실신했다면 다리부터 높여라?!, MBC 250116 방송",
+   "channel": "MBClife",
+   "program": "기분 좋은 날",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-11"
+  },
+  {
+   "zone": "culture",
+   "id": "Ge03qgDqedI",
+   "title": "[기분 좋은 날] 관리 잘하면 10년 젊어진다, MBC 250901 방송",
+   "channel": "MBClife",
+   "program": "기분 좋은 날",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-11"
+  },
+  {
+   "zone": "culture",
+   "id": "uwKq0zcX0p0",
+   "title": "[무엇이든 물어보세요] 절대 놓쳐서는 안되는 이상신호들! | KBS 220315 방송",
+   "channel": "에헤라 티비 : KBS LIFE",
+   "program": "무엇이든 물어보세요",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-11"
+  },
+  {
+   "zone": "culture",
+   "id": "pjDhytePgpg",
+   "title": "틈새운동으로🏃‍♂️ 살 빼고 건강 지켜요💪 [무엇이든 물어보세요] | KBS 방송",
+   "channel": "에헤라 티비 : KBS LIFE",
+   "program": "무엇이든 물어보세요",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-11"
+  },
+  {
+   "zone": "food",
+   "id": "L8MNTY--cDA",
+   "title": "2020년 고수뎐을 빛낸 고수들!ㅣ생방송 투데이(Live Today)ㅣSBS Story",
+   "channel": "SBS STORY",
+   "program": "생방송 투데이",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-11"
+  },
+  {
+   "zone": "food",
+   "id": "DOAHBd9Ii5Y",
+   "title": "입안 가득 퍼지는 신선함, 제철 맞은 해산물 모둠!ㅣ생방송 투데이(Live Today)ㅣSBS Story",
+   "channel": "SBS STORY",
+   "program": "생방송 투데이",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-11"
+  },
+  {
+   "zone": "animal",
+   "id": "iwHMI1IynVc",
+   "title": "치타 5형제의 모험 #Studio Hamburg #KBS #동물의왕국 #full (KBS1 20200125 방송)",
+   "channel": "KBS 동물의 왕국",
+   "program": "동물의 왕국",
+   "start": 0,
+   "duration_sec": null,
+   "checked": "2026-12-11"
   }
  ]
 };
