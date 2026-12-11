@@ -765,6 +765,11 @@ FF_TASTE_PER_DAY = 4  # 고른 취향 방송 (25~55분)
 FF_OTHER_PER_DAY = 1  # 다른 장르 맛보기 (8~20분)
 # 가상 기록에 안 넣는 학습·외국어 방송 (팀 엔진 KIDS_EDU_WORDS 에 없는 것 보충)
 STUDY = re.compile(r"EBSe|EBS ?English|중학|고등|수능|특강|강의|파닉스|영어|회화|일본어|중국어")
+# EBS 어린이 만화·인형극 (편성표 장르가 '교양'이라 팀 엔진 낱말 거름을 지나감. 12/11 배포 실측: 번개맨·파이어로보Z·미니특공대).
+# 다른 채널의 'VJ특공대' 같은 어른 방송이 걸리지 않게 EBS 채널에서만 봄
+KIDS_EBS = re.compile(
+    r"특공대|수호대|탐험대|로보|번개맨|공주|티니핑|또봇|캐치|요정|동화|만화|애니|딩동댕|보니하니|뚝딱|꼬마|다이노|코코|모여라|펭수|포텐|만점왕"
+)
 
 
 def _fits(p: Program, seed: dict[str, list[str]], themes: list[str]) -> bool:
@@ -775,7 +780,17 @@ def _fits(p: Program, seed: dict[str, list[str]], themes: list[str]) -> bool:
 
 def _unfit(p: Program, extra: Any = None) -> bool:
     """어린이·학습·외국어·성인 방송 (팀 엔진 판정 + 처음 설정과 같은 어린이 규칙)."""
-    return bool(program_kind(p, extra)) or setup_search.is_kids(p.title) or bool(STUDY.search(p.title))
+    return bool(program_kind(p, extra)) or _kids(p)
+
+
+def _kids(p: Program) -> bool:
+    """어린이·학생 방송 (처음 설정 어린이 규칙 + 학습 + EBS 만화)."""
+    ebs = (p.channel_id or "").upper().startswith("EBS")
+    return (
+        setup_search.is_kids(p.title)
+        or bool(STUDY.search(p.title))
+        or (ebs and bool(KIDS_EBS.search(p.title)))
+    )
 
 
 def fake_history(
@@ -875,7 +890,9 @@ def tv_plan(session: Session, viewer: str, req: TvPlanRequest) -> TvPlanResponse
     with loaded(session, viewer, req) as ctx:
         x, view, day, at = ctx.x, ctx.view, ctx.day, ctx.at
         seed, themes, history, lg_rows = ctx.seed, ctx.themes, ctx.history, ctx.lg_rows
-        entries = build_plan(x.programs, x.lg, x.senior, x.profile, x.rules, day, x.extra)
+        # 12/11 사용자: 빨리 감기 뒤 어린이·학습 방송이 '새로' 들어감 → 하루표 후보에서만 뺌 (채널 ▲▼ 편성표는 그대로)
+        progs = [p for p in x.programs if not _kids(p)]
+        entries = build_plan(progs, x.lg, x.senior, x.profile, x.rules, day, x.extra)
         day_items = [
             _item(e.source, x.numbers.get(e.channel_id), e.kind, make_reason(e, x.profile), row=e)
             for e in entries

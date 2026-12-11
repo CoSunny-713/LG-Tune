@@ -299,3 +299,18 @@ def test_fast_forward_never_watches_kids_or_study_shows():
     seen = {lg.series_key for lg in logs}
     assert seen and seen <= {"k4", "k5"}
     assert [t for t in titles if tvplan._unfit(next(p for p in progs if p.title == t))] == titles[:4]
+
+
+def test_ebs_cartoons_are_kids_but_vj_special_forces_is_not(db):
+    def prog(title, ch):
+        return Program(id="x", channel_id=ch, title=title, series_key="x", genre="교양", genres=["교양"])
+
+    assert tvplan._kids(prog("지구 영웅 번개맨", "EBS1")) and tvplan._kids(
+        prog("강철소방대 파이어로보Z", "EBS1")
+    )
+    assert not tvplan._kids(prog("VJ특공대 리턴즈", "리빙TV")) and not tvplan._kids(prog("한국기행", "EBS1"))
+    s = next(open_session(db))
+    req = tvplan.TvPlanRequest(genres=["동물·반려"], clock="09:00", days_after=7)
+    a = tvplan.tv_plan(s, "demo1", req)
+    s.close()
+    assert not any("어린이" in i.title for i in a.day)
