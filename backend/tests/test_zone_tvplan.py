@@ -17,7 +17,11 @@ EXTRA = [  # 시연일(12/1)에 요리·여행 방송을 더 넣음
     ("t-cook", "KBS1", "최고의 요리비결", "cook", "요리", 15, 0, 30),
     ("t-world", "EBS1", "세계테마기행", "worldtheme", "교양", 9, 30, 50),
     ("t-walk", "KBS2", "걸어서 세계속으로", "walkworld", "교양", 17, 0, 50),
+    ("t-animal", "SBS", "TV 동물농장", "animalfarm", "교양", 9, 0, 60),
+    ("t-kids", "EBS1", "어린이 동물티비", "kidsanimal", "교양", 8, 0, 30),
+    ("t-song", "KBS1", "임영웅 콘서트 다시 보기", "hero-live", "트로트", 20, 0, 60),
 ]
+CAST = {"t-bapsang": ["최불암"], "t-song": ["임영웅"]}
 
 
 @pytest.fixture
@@ -36,7 +40,7 @@ def db(tmp_path):
                 genres=[genre],
                 start=start,
                 end=start + timedelta(minutes=mins),
-                cast=[],
+                cast=CAST.get(pid, []),
                 is_new=True,
             )
         )
@@ -62,6 +66,67 @@ def test_setup_candidates_follow_genre(client):
     travel = [p["title"] for p in by["여행·기행"]["programs"]]
     assert "세계테마기행" in travel
     assert all(len(g["programs"]) <= tvplan.SETUP_PER_GENRE for g in by.values())
+
+
+def test_setup_more_candidates_and_no_kids(client):
+    """12/10: 후보를 장르마다 여러 개 (per 로 조절), 어린이 방송은 빼고."""
+    r = client.get("/api/zones/demo1/tv/setup", params={"per": 2})
+    assert all(len(g["programs"]) <= 2 for g in r.json()["genres"])
+    r = client.get("/api/zones/demo1/tv/setup")
+    titles = [p["title"] for g in r.json()["genres"] for p in g["programs"]]
+    assert "TV 동물농장" in titles
+    assert not any("어린이" in t for t in titles)
+    assert tvplan.SETUP_PER_GENRE > 4
+    assert client.get("/api/zones/demo1/tv/setup", params={"per": 999}).status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("text", "words"),
+    [
+        ("임영웅 나오는 거", ["임영웅"]),
+        ("임영웅 나오는 거 찾아줘", ["임영웅"]),
+        ("임영웅나오는거", ["임영웅"]),
+        ("동물농장", ["동물농장"]),
+        ("동물농장 틀어줘", ["동물농장"]),
+        ("TV 동물농장 보여줘", ["tv", "동물농장"]),
+        ("최불암이 나오는 프로그램", ["최불암"]),
+        ("트로트 방송", ["트로트"]),
+        ("찾아줘", []),
+    ],
+)
+def test_search_words(text, words):
+    from app.zone.setup_search import words_of
+
+    assert words_of(text) == words
+
+
+def _search(client, q):
+    r = client.get("/api/zones/demo1/tv/setup/search", params={"q": q})
+    assert r.status_code == 200
+    return r.json()
+
+
+def test_search_title_cast_genre(client):
+    j = _search(client, "동물농장")
+    assert [p["title"] for p in j["programs"]][:1] == ["TV 동물농장"]
+    assert j["programs"][0]["why"] == "제목"
+    assert not any("어린이" in p["title"] for p in j["programs"])  # 어린이 방송은 안 찾음
+    j = _search(client, "한국인의밥상")  # 띄어쓰기 없이 말해도
+    assert "한국인의 밥상" in [p["title"] for p in j["programs"]]
+    j = _search(client, "최불암 나오는 거")  # 출연자
+    assert j["programs"][0]["title"] == "한국인의 밥상"
+    assert j["programs"][0]["why"] == "출연: 최불암"
+    assert "1개" in j["say"]
+    j = _search(client, "트로트")  # 장르 낱말
+    assert any(p["title"] == "임영웅 콘서트 다시 보기" for p in j["programs"])
+
+
+def test_search_not_found_does_not_make_up(client):
+    j = _search(client, "세상에없는프로그램")
+    assert j["programs"] == []
+    assert "못 찾았어요" in j["say"]
+    j = _search(client, "찾아줘")
+    assert j["words"] == [] and j["programs"] == []
 
 
 def test_plan_uses_setup_and_writes_nothing(db, client):

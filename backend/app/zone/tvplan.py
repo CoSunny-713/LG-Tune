@@ -1,6 +1,7 @@
 """확인 화면(frontend/preview/zone-flow) 전용: 처음 설정에서 고른 취향 → 팀 엔진 하루표 + ZONE 편성을 한 번에.
 
-GET  /api/zones/{viewer}/tv/setup?date=    처음 설정 2단계 '최근 재미있게 본 프로그램' 후보 (고른 장르마다, 그날 편성표에 있는 것)
+GET  /api/zones/{viewer}/tv/setup?date=&per=    처음 설정 2단계 '최근 재미있게 본 프로그램' 후보 (고른 장르마다, 그날 편성표에 있는 것)
+GET  /api/zones/{viewer}/tv/setup/search?q=     같은 화면 '말로 찾기' (제목·출연자·장르, 시연일 앞뒤 1주 편성표, setup_search.py)
 POST /api/zones/{viewer}/tv/plan           {genres: [처음 설정 장르 이름], series: [series_key], date?, clock?: "HH:MM"}
                                            → 하루표(팀 v2) · ZONE 편성 · 취향 더하기/넓히기 결과 · 조합 ZONE 편성
 
@@ -35,13 +36,13 @@ from ..engine_v2.profile import build_profile
 from ..engine_v2.reason import make_reason
 from ..engine_v2.service import load_inputs
 from ..models.db import Channel, LgContent, Program, Senior, WatchLog
-from . import config, fill, mix, taste, vmatch
+from . import config, fill, mix, setup_search, taste, vmatch
 from .planner import Signal, Slot, build
 from .reader import DayView, view_of
 from .service import Ref, block_item, change_of, options_of, recent_videos
 from .themes import BY_KEY, THEMES, in_theme, themes_of
 
-# 처음 설정 1단계 장르 8개 (확인 화면 GEN 과 같은 이름·순서) → (팀 편성표 장르 칸, ZONE 주제)
+# 처음 설정 1단계 장르 12개 (확인 화면 GEN 과 같은 이름·순서) → (팀 편성표 장르 칸, ZONE 주제)
 # 장르 칸은 seed_prefs.genres 로 팀 엔진에 들어감. 편성표 장르 칸에 없는 취향(여행·기행 등)은 ZONE 주제로만 잡히므로,
 # 프로그램을 안 고르면 그 장르 후보 맨 위 2개를 첫날 정보 series 에 대신 넣는다 (TOP_FOR_THEME_ONLY).
 SETUP_GENRES: dict[str, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]] = {
@@ -62,8 +63,14 @@ SETUP_GENRES: dict[str, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]
     "예능": (("예능",), ("variety",), ()),
     "자연·풍경": (("다큐",), ("animal", "travel"), ("자연", "동물", "풍경", "숲", "바다", "산")),
     "전통·민속": (("국악",), ("culture", "travel"), ("국악", "전통", "민속", "역사", "유산", "명인")),
+    # 12/11 사용자: 피그마 02.1 처럼 셋째 줄(스포츠·운동·동물·맛집)까지 → 12개, 내리면서 고름
+    "스포츠": (("스포츠",), ("sports",), ("야구", "축구", "골프", "씨름", "배구", "농구", "스포츠", "중계")),
+    "운동·건강": (("건강",), ("exercise",), ("건강", "체조", "운동", "명의", "생로병사", "걷기")),
+    "동물·반려": ((), ("animal",), ("동물", "반려", "강아지", "개는", "고양이", "농장")),
+    "맛집·기행": (("요리",), ("food", "travel"), ("백반", "맛집", "기행", "밥", "생생", "식객")),
 }
-SETUP_PER_GENRE = 4  # 2단계 후보 (장르마다)
+SETUP_PER_GENRE = 16  # 2단계 후보 (장르마다). 12/10 사용자: 여러 개 넣고 스크롤 (전엔 4)
+SETUP_PER_MAX = 40
 TOP_FOR_THEME_ONLY = 2
 MERGE_GAP = timedelta(minutes=10)
 SENIOR_PREFIX = "tvplan:"  # 이 요청 안에서만 있는 어르신 id (DB 에 없음)
@@ -192,6 +199,9 @@ class TvSetupProgram(BaseModel):
     channel_id: str
     genres: list[str]
     themes: list[str]
+    why: str = Field(
+        default="", description="말로 찾기에서 맞은 곳 (제목 · 출연: 이름 · 장르: 이름). 후보 목록에선 빈 칸"
+    )
 
 
 class TvSetupGenre(BaseModel):
@@ -204,6 +214,15 @@ class TvSetupGenre(BaseModel):
 class TvSetupResponse(BaseModel):
     date: str
     genres: list[TvSetupGenre]
+
+
+class TvSearchResponse(BaseModel):
+    query: str
+    words: list[str] = Field(description="말에서 군말을 걷어 낸 찾을 낱말")
+    date_from: str
+    date_to: str
+    programs: list[TvSetupProgram]
+    say: str = Field(description="TV 가 보여 주고 읽을 대답 한 줄")
 
 
 # ── 처음 설정 후보 ──
@@ -220,11 +239,15 @@ def _day_programs(session: Session, day: date) -> list[Program]:
     return [p for p in rows if p.channel_id in numbered]
 
 
-def _candidates(programs: list[Program], label: str) -> list[TvSetupProgram]:
+def _candidates(programs: list[Program], label: str, per: int = SETUP_PER_GENRE) -> list[TvSetupProgram]:
     """그 장르의 프로그램: 제목 낱말 > 편성표 장르 > ZONE 주제 순으로 맞는 것 먼저, 같으면 그날 여러 번 하는 것."""
     genres, keys, words = SETUP_GENRES[label]
     found: dict[str, list[Any]] = {}  # series_key → [맞은 정도, 횟수, 첫 방송]
     for p in programs:
+        if setup_search.is_kids(p.title) or setup_search.NOT_SETUP.search(p.title):
+            continue
+        if {"뉴스", "시사"} & set(genres_of(p)):
+            continue
         t = p.title.replace(" ", "")
         hit = (
             4 * any(w in t for w in words)
@@ -238,9 +261,11 @@ def _candidates(programs: list[Program], label: str) -> list[TvSetupProgram]:
         row[1] += 1
     ranked = sorted(found.values(), key=lambda r: (-r[0], -r[1], r[2].start, r[2].title))
     out: list[TvSetupProgram] = []
+    seen: set[str] = set()  # 같은 프로그램의 시즌·스페셜은 하나만
     for _, _, p in ranked:
-        if any(x.title == p.title for x in out):
+        if setup_search.base_title(p.title) in seen:
             continue
+        seen.add(setup_search.base_title(p.title))
         out.append(
             TvSetupProgram(
                 title=p.title,
@@ -250,17 +275,19 @@ def _candidates(programs: list[Program], label: str) -> list[TvSetupProgram]:
                 themes=themes_of(p),
             )
         )
-        if len(out) == SETUP_PER_GENRE:
+        if len(out) == per:
             break
     return out
 
 
-def setup_candidates(session: Session, day: date) -> TvSetupResponse:
+def setup_candidates(session: Session, day: date, per: int = SETUP_PER_GENRE) -> TvSetupResponse:
     programs = _day_programs(session, day)
     return TvSetupResponse(
         date=day.isoformat(),
         genres=[
-            TvSetupGenre(label=label, genres=list(g), themes=list(k), programs=_candidates(programs, label))
+            TvSetupGenre(
+                label=label, genres=list(g), themes=list(k), programs=_candidates(programs, label, per)
+            )
             for label, (g, k, _) in SETUP_GENRES.items()
         ],
     )
@@ -787,9 +814,54 @@ DB = Annotated[Session, Depends(get_session)]
 
 @router.get("/{viewer}/tv/setup", response_model=TvSetupResponse, include_in_schema=False)
 def get_setup(
-    viewer: str, session: DB, day: Annotated[date | None, Query(alias="date")] = None
+    viewer: str,
+    session: DB,
+    day: Annotated[date | None, Query(alias="date")] = None,
+    per: Annotated[int, Query(ge=1, le=SETUP_PER_MAX)] = SETUP_PER_GENRE,
 ) -> TvSetupResponse:
-    return setup_candidates(session, day or DEMO_DATE)
+    return setup_candidates(session, day or DEMO_DATE, per)
+
+
+def search_setup(session: Session, q: str, day: date) -> TvSearchResponse:
+    words = setup_search.words_of(q)
+    labels = {label: g for label, (g, _, _) in SETUP_GENRES.items()}
+    found = setup_search.search(setup_search.pool(session, day), words, labels) if words else []
+    span = timedelta(days=setup_search.SEARCH_DAYS)
+    said = " ".join(words)
+    if not words:
+        reply = "찾을 프로그램 이름이나 출연자를 말씀해 주세요. 예: “동물농장”, “임영웅 나오는 거”"
+    elif found:
+        reply = f"‘{said}’ 프로그램을 {len(found)}개 찾았어요. 보신 걸 골라 주세요."
+    else:
+        reply = f"편성표에서 ‘{said}’ 프로그램을 못 찾았어요. 다른 이름으로 말씀해 보세요."
+    return TvSearchResponse(
+        query=q,
+        words=words,
+        date_from=(day - span).isoformat(),
+        date_to=(day + span).isoformat(),
+        programs=[
+            TvSetupProgram(
+                title=r.title,
+                series_key=r.series_key,
+                channel_id=r.channel_id,
+                genres=r.genres,
+                themes=r.themes,
+                why=why,
+            )
+            for r, why in found
+        ],
+        say=reply,
+    )
+
+
+@router.get("/{viewer}/tv/setup/search", response_model=TvSearchResponse, include_in_schema=False)
+def get_setup_search(
+    viewer: str,
+    session: DB,
+    q: Annotated[str, Query(max_length=100)] = "",
+    day: Annotated[date | None, Query(alias="date")] = None,
+) -> TvSearchResponse:
+    return search_setup(session, q, day or DEMO_DATE)
 
 
 @router.post("/{viewer}/tv/plan", response_model=TvPlanResponse, include_in_schema=False)
