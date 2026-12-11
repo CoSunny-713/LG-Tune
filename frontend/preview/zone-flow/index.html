@@ -1216,6 +1216,9 @@ function render() {
     } else {
       // 피그마 07 My Point 무료 질문 답변: 방송 그림 + 검정 20% · 오른쪽 판 844×789
       const qz = (st.mp && st.mp.q) || (mpDish() ? "이 음식은 뭐예요?" : mpPlace() || !ZAPI ? "저 마을은 어디예요?" : "지금 보는 건 뭐예요?"), zi = progZone();
+      // 12/11 동작 스레드: 서버가 그 곳 실제 사진(/api/zones/photos/…)을 주면 방송 그림 대신 배경으로 + 왼쪽 아래 출처 16px
+      const ph = mpPlace(), phImg = ph && /^\/api\//.test(ph.image || "") ? ph.image : "";
+      if (phImg) h = `<div class="img" style="left:0;top:0;width:1920px;height:1080px;border-radius:0;background-image:url('${esc(phImg).replace(/'/g, "%27")}')"></div>`;
       h += `<div class="shade" style="background:rgba(0,0,0,.2)"></div>` + RB(956, 146, 844, 789, 24, "#313131") +
         FT(1036, 258, 40, "My Point", "#fff", 600) + FT(1036, 311, 26, "리모컨 마이크로 편하게 질문하세요.", "#C8C8C8") +
         RB(1036, 361, 684, 80, 20, "#454545") + MPMIC + FE(1124, 411, 580, 28, qz) + mpAnswer() +
@@ -1225,6 +1228,7 @@ function render() {
         FE(1036, 855, 540, 20, zi >= 0 ? `‘${zname(ZONES[zi])}’에서 이 방송과 이어지는 기능을 만나요.` : mpDish() ? "AI로 레시피와 장보기 목록을 정리해드려요." : "AI로 손쉽게 나만의 여행 일정을 만들어드려요.", "#C8C8C8") +
         `<div class="el f${foc() === "adv" ? " on" : ""}" data-id="adv" style="left:1590px;top:${(855 - 20 * .95 - 6).toFixed(1)}px;width:130px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:flex-end;font-size:20px;font-weight:600;color:#fff;cursor:pointer">AI 맞춤 서비스</div>`;
       FOC.push("adv");
+      if (phImg && ph.image_credit) h += `<div class="el" style="left:40px;top:${(1024 - 16 * .95).toFixed(1)}px;max-width:880px;overflow:hidden;text-overflow:ellipsis;font-size:16px;line-height:1.19;color:#F2F2F2;text-shadow:0 1px 3px #000,0 0 6px #000">${esc(ph.image_credit)}</div>`;
       if (st.mp && st.mp.preview) h += sharePreview(st.mp.share);
     }
   } else if (s === "fx") {
@@ -2354,14 +2358,22 @@ function skinS13(vm) {
   if (v.loading) h += `<div class="el" style="left:592px;top:560px;width:120px;height:120px;border-radius:50%;border:8px solid #3A3D44;border-top-color:#fff;box-sizing:border-box;animation:zfspin 1.2s linear infinite"></div>`;
   else if (!v.error) {
     h += FE(116, 355, 1070, 35, v.name || "", "#FAFAFB", 700) + FE(117, 398, 1070, 22, v.note || "", "#D0D2D5");
-    const days = (v.days || []).slice(0, 2);
-    days.forEach((d, j) => { const x = days.length === 1 ? 117 : [117, 669][j], w = days.length === 1 ? 1067 : 515, items = (d.items || []).slice(0, 7), gap = Math.min(69, Math.floor(214 / Math.max(1, items.length - 1)));
-      h += `<div class="el" style="left:${x}px;top:447px;width:${w}px;height:362px;border-radius:18px;background:#2B2E32"></div>` + FE(x + 28, 510, w - 56, 27, d.label, "#FAFAFB", 700) +
-        items.map((t, i) => `<div class="el" style="left:${x + 29}px;top:${565 + i * gap}px;width:10px;height:10px;border-radius:50%;background:#fff"></div>` + FE(x + 54, 579 + i * gap, w - 84, 22, t, "#FAFAFB")).join(""); });
+    // 한 칸은 두 줄까지 줄바꿈(12/11 요리 순서가 … 로 잘림). 줄 수를 어림해 칸 사이를 정하고, 안 들어가면 판만 아래로 늘림(피그마 362 → 최대 493)
+    const days = (v.days || []).slice(0, 2), lh = 29,
+      wid = t => [...String(t)].reduce((a, c) => a + (/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7a3\u2460-\u24ff\u3000-\u303f\u4e00-\u9fff]/.test(c) ? 22 : 12), 0),
+      cols = days.map((d, j) => { const w = days.length === 1 ? 1067 : 515, items = (d.items || []).slice(0, 7);
+        return {label: d.label, x: days.length === 1 ? 117 : [117, 669][j], w, items, L: items.reduce((a, t) => a + (wid(t) > w - 84 ? 2 : 1), 0)}; }),
+      need = Math.max(0, ...cols.map(c => c.L * lh + Math.max(0, c.items.length - 1) * 14)),
+      bh = Math.min(493, Math.max(362, need + 125));
+    cols.forEach(({label, x, w, items, L}) => { const n = items.length, gap = n > 1 ? Math.max(6, Math.min(40, Math.floor((bh - 125 - L * lh) / (n - 1)))) : 0;
+      h += `<div class="el" style="left:${x}px;top:447px;width:${w}px;height:${bh}px;border-radius:18px;background:#2B2E32"></div>` + FE(x + 28, 510, w - 56, 27, label, "#FAFAFB", 700) +
+        `<div class="el" style="left:${x + 29}px;top:558px;width:${w - 58}px;height:${bh - 125}px;display:flex;flex-direction:column;gap:${gap}px;overflow:hidden;white-space:normal">` +
+        items.map(t => `<div style="display:flex;align-items:flex-start;flex:none"><div style="flex:none;width:10px;height:10px;margin-top:${(lh - 10) / 2}px;border-radius:50%;background:#fff"></div>` +
+          `<div class="clamp" style="margin-left:15px;font-size:22px;line-height:${lh}px;color:#FAFAFB;word-break:keep-all;-webkit-line-clamp:2">${esc(t)}</div></div>`).join("") + `</div>`; });
   }
   h += `<div class="el" style="left:1260px;top:275px;width:588px;height:693px;border-radius:22px;background:#202226"></div>` + FE(1302, 355, 510, 32, sd.title, "#FAFAFB", 700) +
     (sd.lines || []).slice(0, 3).map((t, i) => FE(1302, 415 + i * 40, 510, 23, t, "#D0D2D5")).join("") +
-    (sd.status ? `<div class="el" style="left:1302px;top:${(560 - 22 * .95).toFixed(1)}px;width:503px;font-size:22px;line-height:1.3;color:#FAFAFB;font-weight:500">${esc(sd.status)}</div>` : "") +
+    (sd.status ? `<div class="el" style="left:1302px;top:${(560 - 22 * .95).toFixed(1)}px;width:503px;font-size:22px;line-height:1.3;color:#FAFAFB;font-weight:500;white-space:pre-line;word-break:keep-all">${esc(sd.status)}</div>` : "") +
     FB(sd.save.id, 1300, 629, 505, 66, esc(sd.save.label), "pri s13p", 25) + FB(sd.back.id, 1300, 717, 505, 66, esc(sd.back.label), "s13o", 25) +
     `<div class="el" style="left:1304px;top:${(876 - 17 * .95).toFixed(1)}px;width:503px;font-size:17px;line-height:1.3;color:#A3A6AB">${esc(sd.note || "")}</div>` + FT(74, 1042, 19, v.foot || "", "#A3A6AB");
   return h;
