@@ -184,6 +184,14 @@ class FeaturePlace(BaseModel):
         default="",
         description="사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소",
     )
+    lead: str = Field(
+        default="", description="그 곳을 한 문장으로 (My Point 굵은 줄). 비면 화면이 지역·종류·이름으로 만듦"
+    )
+    sights: list[str] = Field(
+        default_factory=list,
+        description="그 곳의 널리 알려진 볼거리 (방송에 나온 일정 아님). 나들이 계획의 '둘러볼 곳'",
+    )
+    image_credit: str = Field(default="", description="사진 출처 표시 (실제 사진일 때 화면에 같이 띄움)")
 
 
 class FeatureDish(BaseModel):
@@ -307,6 +315,10 @@ class OutingResponse(BaseModel):
 
     region: str = Field(description="이번 나들이 지역 (없으면 빈 글자)")
     stops: list[OutingStop] = Field(description="도는 순서. 하루 3곳까지")
+    days: list[list[OutingStop]] = Field(
+        default_factory=list,
+        description="날마다 도는 순서 (첫째 날 = stops, 미룬 곳이 있으면 둘째 날까지. 피그마 13 DAY 1·DAY 2)",
+    )
     later: list[str] = Field(default_factory=list, description="같은 지역인데 다음으로 미룬 곳")
     regions: list[str] = Field(
         default_factory=list, description="담아 둔 곳의 지역들 (?region= 으로 다시 짜기)"
@@ -337,6 +349,10 @@ class RecipeResponse(BaseModel):
     label: str = Field(description="'일반 요리법' — 방송 레시피 그대로가 아님을 화면에 표시")
     recipe_url: str = Field(default="", description="방송사 공개 레시피가 있으면 그 주소")
     share_text: str = Field(description="장보기 목록 카카오톡으로 보내기 본문")
+    appliance: list[str] = Field(
+        default_factory=list,
+        description="LG 스마트 가전으로 보낼 때의 불 세기·시간 제안 (ThinQ 연동 자리 — 실제 가전을 움직이지 않음). 비면 없음",
+    )
     image: str = Field(
         default="",
         description="사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소",
@@ -395,7 +411,11 @@ class ConcertsResponse(BaseModel):
 
 
 class HobbyRequest(BaseModel):
-    topic: str = Field(min_length=1, max_length=40)
+    topic: str = Field(
+        min_length=1,
+        max_length=200,
+        description="취미·방송 이름 또는 영상 제목 (긴 제목은 AI 에 안 보내고 사전에서만 찾음)",
+    )
 
 
 class HobbyGuide(BaseModel):

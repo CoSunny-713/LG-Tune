@@ -19,7 +19,7 @@ from functools import lru_cache
 from itertools import combinations
 from pathlib import Path
 
-from . import ads, config, demo_video, limits, taste
+from . import ads, config, demo_video, limits, taste, topic
 from .planner import Signal, Slot, keys_of_slot, signal_weight
 from .reader import DayView
 from .themes import FACETS, Theme, facets_of, norm, themes_of, title_of
@@ -87,8 +87,8 @@ def youtube_pool() -> dict[str, tuple[Video, ...]]:
     out: dict[str, list[Video]] = defaultdict(list)
     if POOL_FILE.exists():
         for r in json.loads(POOL_FILE.read_text(encoding="utf-8"))["videos"]:
-            if r.get("checked") and r.get("duration_sec"):
-                out[r["zone"]].append(_video(r, r["zone"]))
+            if r.get("checked") and r.get("duration_sec") and not topic.is_off(r["zone"], r["id"]):
+                out[r["zone"]].append(_video(r, r["zone"]))  # 주제 밖으로 고른 영상(topic_off.json)은 뺌
     for theme, rows in demo_video.by_zone().items():
         if theme not in out:
             out[theme] = [_video(v.model_dump(), theme) for v in rows if v.duration_sec]

@@ -19,17 +19,19 @@ GET    /api/zones/demo-videos/match?title=&genre=&date=&seq=&exclude=   칸 하�
 GET    /api/zones/{senior_id}/{ref}/videos?date=&at=    ZONE 편성 칸마다 틀 대체 영상
 …      /api/zones/{senior_id}/features/…               ZONE 기능 (features_api.py: 지도·레시피·최애·공연·팬 캘린더·운동)
 …      /api/zones/{viewer}/tv/setup · tv/plan           확인 화면 전용: 처음 설정 → 팀 엔진 하루표·ZONE 한 번에 (tvplan.py, 저장 없음)
+…      /api/zones/{viewer}/tv/make · tv/search          확인 화면 전용: 말로 새 ZONE 만들기 · 홈 검색 (tvflow.py, 저장 없음)
 """
 
 from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from ..api.schedules import DEMO_DATE, get_session  # 팀 하루표 API 의 DB 연결 그대로 (읽기만 가져옴)
 from ..engine.service import SeniorNotFound
-from . import demo_video, service
+from . import demo_video, pointbook, service
 from .contracts import (
     ZoneCard,
     ZoneListResponse,
@@ -81,6 +83,27 @@ def demo_video_match(
     exclude: Annotated[list[str] | None, Query(description="빼고 고를 영상 ID (이거 말고 딴 거)")] = None,
 ) -> demo_video.DemoVideo | None:
     return demo_video.match(title, genre, _day(day), seq, exclude)
+
+
+# ── My Point 곳 사진 (실제 사진, 출처 장부 photos/credits.json · 명세 7절). 고정 경로라 /{senior_id} 보다 먼저 ──
+# 사진 파일이 photos/ 에 있으면 그 파일, 없으면 장부의 위키미디어 공용 주소로 넘김 (받는 건 화면을 연 브라우저 — 서버는 밖에 안 나감)
+@router.get("/photos", include_in_schema=False)
+def place_photos() -> HTMLResponse:
+    """사람이 한눈에 확인하는 쪽: 곳 이름 · 사진 · 출처. 사진이 그 곳이 맞는지 볼 때."""
+    return HTMLResponse(pointbook.gallery_html())
+
+
+@router.get("/photos/{name}", include_in_schema=False)
+def place_photo(name: str) -> Response:
+    file = pointbook.PHOTOS / name
+    if "/" in name or ".." in name or file.suffix != ".jpg":
+        raise HTTPException(404, "없는 사진이에요")
+    if file.is_file():
+        return FileResponse(file, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
+    remote = pointbook.credits().get(name, {}).get("url", "")
+    if not remote.startswith("https://"):
+        raise HTTPException(404, "없는 사진이에요")
+    return RedirectResponse(remote, status_code=307, headers={"Cache-Control": "public, max-age=86400"})
 
 
 @router.get("/{senior_id}", response_model=ZoneListResponse)
@@ -181,6 +204,7 @@ def remove_zone(senior_id: str, ref: str, session: DB, day: Day = None) -> Respo
 
 from .features_api import router as _features_router
 from .relay import router as _relay_router
+from .tvflow import router as _tvflow_router
 from .tvplan import router as _tvplan_router
 from .voice_api import router as _voice_router
 
@@ -188,3 +212,4 @@ router.include_router(_relay_router)  # WebSocket /api/zones/relay (폰 리모�
 router.include_router(_voice_router)
 router.include_router(_features_router)
 router.include_router(_tvplan_router)  # 확인 화면 전용 (처음 설정 → 하루표·ZONE 한 번에)
+router.include_router(_tvflow_router)  # 확인 화면 전용 (말로 새 ZONE 만들기 · 홈 검색)

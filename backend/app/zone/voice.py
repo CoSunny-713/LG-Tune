@@ -435,6 +435,13 @@ R_CH = r"채널|체널|채늘"
 R_CH_UP = r"올려|올리|위로|다음|넘겨|넘기|업"
 R_CH_DOWN = r"내려|내리|아래|이전|전으로|앞으로|뒤로"
 R_CH_SOME = r"돌려|바꿔|바까|바꾸"  # 어느 쪽인지 없으면 다음 채널로 되묻기
+# 12/11 사용자: "다음 영상으로 넘겨 줘" = 일반 TV 처럼 셋톱 채널 번호 순서대로 다음 채널 (ZONE 이동·편성표 다음 칸이 아님).
+# '채널'이라는 말이 없어도 영상을 넘기라는 말이면 채널 ▲. "다음 방송 틀어줘"(편성표 다음 칸)는 그대로 next_program
+R_SKIP = (
+    r"다음(영상|편|거|꺼|걸|것)?(으로|로|을|를)?(좀)?(넘겨|넘기)|다음영상(으로|로|을|좀)*(틀|보여|봐|볼래|가|줘|$)|"
+    r"^(이거|이건|이방송|이영상|그냥|좀)*(넘겨|넘기)(줘|주라|주세요|라|봐|자|요|$)"
+)
+R_SKIP_NOT = r"소리|음량|볼륨|존|zone|화면|페이지|장|단계"
 R_HOME = r"(?<!쇼)(홈|처음화면|첫화면|메인화면|시작화면)(?!쇼핑|런|트)"
 R_SCREEN_BACK = r"뒤로(가|가줘|가자|가기|돌아|이동|$)|(이전|앞|전)화면(으로|에|$)|뒤로$"
 
@@ -529,6 +536,8 @@ def _remote(c: str) -> Action | None:
             return Action("channel", value="down")
         if _has(R_CH_SOME, c):
             return Action("channel", value="up", sure=False)
+    if _has(R_SKIP, c) and not _has(R_SKIP_NOT, c) and not re.search(r"[0-9]|번", c):
+        return Action("channel", value="up")
     if len(c) <= 10 and _has(R_DEAF, c) and not _has(R_DEAF_NOT, c):
         return Action("volume", value="up", sure=False, count=vol_steps(c))  # "안 들려" → 소리 키울까요?
     if _has(R_VOL_BARE, c):

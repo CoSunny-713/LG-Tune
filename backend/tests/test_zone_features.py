@@ -174,6 +174,10 @@ def test_outing_plan_orders_saved_places_by_distance(client, session):
     assert "다음에 갈 곳: 향일암" in r["share_text"] and "확인해 주세요" in r["share_text"]
     assert not any(w in r["share_text"] + " ".join(r["tips"]) for w in ("분 걸", "시간 걸", "입장료"))
     assert "3곳" in r["say"] and "내 폰으로" in r["say"]
+    # 12/11 화면용 날짜별 묶음: 첫날 = stops, 미룬 곳은 둘째 날 (보내는 글은 '다음에 갈 곳' 한 줄 그대로)
+    assert r["days"][0] == r["stops"] and [s["name"] for s in r["days"][1]] == ["향일암", "이름만 아는 곳"]
+    assert r["days"][1][0]["order"] == 1 and r["days"][1][0]["from_prev_km"] is None
+    assert r["days"][1][1]["from_prev_km"] is None  # 좌표 없는 곳은 거리를 말하지 않음
     # 시연 샘플 좌표(시군청 근처 대략값)는 그 곳 위치가 아님 → 거리 안 말하고 지도는 이름 검색으로
     la, lo = features.SAMPLES["regions"]["전남 여수"]
     add("돌산공원", "전남 순천", la, lo)
