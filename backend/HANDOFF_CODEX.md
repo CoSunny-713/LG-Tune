@@ -1,4 +1,4 @@
-# Codex 인계 문서 (2026-12-11 기준, 12:05 KST 상태 갱신)
+# Codex 인계 문서 (2026-12-11 기준, 12:35 KST 상태 갱신)
 
 > Claude 사용 한도 때문에 Codex가 이어서 개발하기 위한 문서. **규칙 원본은 저장소 `AGENTS.md`**, 모양(API·DB) 원본은 `docs/명세.md`. 이 문서는 "지금 어디까지 왔고 무엇을 하면 되는지"만 적는다. 비밀키는 여기 없다(사용자 PC의 `backend/.env` 에만).
 
@@ -18,9 +18,9 @@
 
 | 저장소 / 브랜치 | 지금 | 규칙 |
 | --- | --- | --- |
-| fork `CoSunny-713/LG-Tune` · **`jinhyeok-2`** | `dd036d6` (PR 84까지, 12/11 12:05 KST) | **모든 작업 PR의 base.** 새 브랜치 → PR → 사용자가 확인 후 병합. PR 위에 PR 쌓지 않기. 합칠 땐 **merge commit**(squash X) |
+| fork `CoSunny-713/LG-Tune` · **`jinhyeok-2`** | `e83a275` (PR 85까지, 12/11 12:33 KST) | **모든 작업 PR의 base.** 새 브랜치 → PR → 사용자가 확인 후 병합. PR 위에 PR 쌓지 않기. 합칠 땐 **merge commit**(squash X) |
 | 팀 `lgax-team2/LG-Telev-ZONE` · `Zone-Preview` | `7c0b162` (12/11부터 안 거침) | 12/11 사용자: "preview zone 을 굳이 거치지 말자" → jinhyeok-2 를 바로 release 로 |
-| 팀 · `release` | `2d2d206` (jinhyeok-2 dd036d6 merge, AWS·Vercel 성공) | 여기 합치면 자동 배포(frontend→Vercel, backend→AWS, GitHub Actions). **사용자 컨펌 후에만** |
+| 팀 · `release` | `89c68b1` (jinhyeok-2 e83a275 merge, AWS·Vercel 성공) | 여기 합치면 자동 배포(frontend→Vercel, backend→AWS, GitHub Actions). **사용자 컨펌 후에만** |
 | 팀 · `main` / fork `main` | — | **절대 push·merge 금지** (최종에 사용자가 직접) |
 | 옛 `jinhyeok` | — | 안 씀 |
 
@@ -69,17 +69,17 @@
 | 팀원 미리보기 TV (Vercel) | https://lg-telev-zone.vercel.app/preview/zone-flow/index.html |
 | 팀원 폰 리모컨(버튼만) | https://remote-controller-chi.vercel.app |
 
-## 6. 열린 PR (fork, 12/11 12:05 KST 확인)
+## 6. 열린 PR (fork, 12/11 12:35 KST 확인)
 
-없음. 12/11 사용자 "있는 거 다 병합하고 release 에 반영" → PR 80·82·83·84 를 jinhyeok-2 에 merge commit 으로 합치고 release 로 보냄(Zone-Preview 건너뜀). 82 충돌(명세 7절 사진 줄)은 두 줄 다 살림.
+이 문서 갱신 PR 말고는 없음. 12/11 사용자 "있는 거 다 병합하고 release 에 반영" → PR 80·82·83·84·85 를 jinhyeok-2 에 merge commit 으로 합치고 release 로 보냄(Zone-Preview 건너뜀). 82 충돌(명세 7절 사진 줄)은 두 줄 다 살림.
 
-## 7. 진행 중이던 일 (우선순위 순, 12/11 12:05 KST)
+## 7. 진행 중이던 일 (우선순위 순, 12/11 12:35 KST)
 
 1~4번(제목과 같은 영상·다음 영상·ZONE 주제 거르기·실제 시각)과 6번(ZONE 기능 화면)은 PR 80·82 로 끝남. 규칙은 프로젝트 메모 `video-match-1211`·`paid-features-1211`, 화면 쪽 `frontend/preview/zone-flow/README.md`.
 
 | # | 할 일 | 메모 |
 | --- | --- | --- |
-| 1 | **여행 계획에 실제 음식점 붙이기** (사용자 12/11 승인) | 국내 = 한국관광공사 TourAPI 위치기반(음식점), 해외 = Google Places Nearby. AI 는 지어내지 말고 받은 가게로 순서만. 키는 사용자 PC `backend/.env` 에만. 결과는 13 결과 화면(`flows.js` premRun travel 길) |
+| 1 | 여행 계획 실제 음식점 **켜기** | 코드는 PR 85 로 끝남(`zone/eats.py`, 국내 TourAPI·해외 Google Places, 곳마다 2km 안 2곳). 켜려면 사용자 PC `.env` 에 `ZONE_EATS=real` + `ZONE_TOURAPI_KEY`(+ 해외는 `ZONE_GOOGLE_PLACES_KEY`). TourAPI 주소(`locationBasedList2`)는 공식 문서로 확인 못 함 → 키 넣고 첫 호출이 실패하면 `ZONE_TOURAPI_URL` 로 바꿈 |
 | 2 | 유튜브 영상 찾기 켜기 | `ZONE_YOUTUBE=api` + `ZONE_YOUTUBE_API_KEY` (사용자 PC). 없으면 영상 없는 칸은 이름·그림만 |
 | 3 | 이용 규칙 다시 정하기 | 지금 = 광고 1편 1번·1회 이용권·구독(`flows.js` PAY). 사용자 "나중에 바꾸자" |
 | 4 | 사진 없는 곳 19곳 | 클라우드에서 위키미디어 내려받기 429 |
@@ -116,11 +116,9 @@
 - index.html = 모양, flows.js = 동작. ZF.install 이 감싸는 함수 이름은 function 선언으로 유지, ZF.install 줄은 맨 끝.
 
 먼저 할 것
-0) 열린 PR #80, #82 가 병합됐는지 확인. 안 됐으면 내게 "80 → 82 순서로 병합할지" 물어보고, 그 사이엔 #80 브랜치(claude/project-thread-qcdy5s) 위에서 시작해(아래 일들이 #80 코드에 걸려 있음).
-1) 첫 재생 칸의 유튜브 영상이 편성 제목과 같은 영상이 되게 (backend/app/zone/demo_video.py).
-2) "다음 영상으로 넘겨 줘" 음성이 ZONE 이동이 아니라 같은 편성표의 다음 방송을 틀게 (zone/voice.py + 화면).
-3) ZONE별 실제 편성 칸을 뽑아 주제와 안 맞는 영상(예: 여행 ZONE의 고양이·건설·자동차)을 거르게 (video_filter.py / video_pool.json). 걸러진 목록을 PR 본문에 표로.
-4) 폰 리모컨·TV 화면의 9:41 고정 시각을 빼고 실제 현재 시각 기준으로 재생되게.
+0) 열린 PR 이 있는지 보고, 있으면 병합할지 내게 물어봐.
+1) 인계 문서 7절 표의 남은 일 중 내가 고른 것부터. 키가 필요한 일(유튜브 찾기·음식점)은 코드가 이미 있으니 내가 키를 넣은 뒤 실제로 돌려 보고 어긋난 점만 고쳐.
+2) 이용 규칙(flows.js PAY)·'오른쪽 세로로' 피드백처럼 내가 아직 안 정한 건 먼저 물어봐.
 각 일마다 테스트 먼저(backend/tests/test_zone_*), 끝나면
   cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q
   cd frontend && pnpm typecheck && pnpm build
