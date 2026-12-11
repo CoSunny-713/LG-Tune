@@ -820,7 +820,7 @@ const fxTabs = () => FX.map((t, i) => i).filter(i => !FX[i].hidden || (st.fx && 
 function openFx(zoneKey, items, then, solo = false) {
   const k = String(zoneKey || "").split("+")[0], i = FX.findIndex(t => t.key === k);
   st.fx = {tab: Math.max(0, i), ti: 0, items: items || [], view: null, preview: false, tok: 0, then, solo, fromProg: ["s03", "s10"].includes(st.s)};
-  go("fx", Math.max(0, fxTabs().indexOf(Math.max(0, i)))); fxLoad();
+  go("fx", solo ? 0 : Math.max(0, fxTabs().indexOf(Math.max(0, i)))); fxLoad();
 }
 function fxTitles(t) { return t.titles ? [...new Set([...st.fx.items.filter(x => THEME_OF[x] === t.zone || t.titles.includes(x)), ...t.titles])] : []; }
 const fxTitle = () => { const f = st.fx, list = fxTitles(FX[f.tab]); return list.length ? list[f.ti % list.length] : ""; };
@@ -1108,6 +1108,8 @@ const fxSend = v => st.fx.preview === "buddy" ? {title: v.shareTitle || "TV에�
 function fxSheet(kind, v) {
   let h = `<div class="shade" style="background:#000c"></div>` + BOX(360, 120, 1200, 820, "", ";background:#20232a");
   const step = (y, n, t) => `<div class="el num" style="left:410px;top:${y}px">${n}</div>` + TX(476, y + 6, 1030, 30, t, "", 2, 1.4);
+  if (kind === "steps") { const r = v.r || {steps: []}; h += T(410, 160, 38, `${r.topic || r.dish || ""} · 따라 하는 순서`, "b") + TX(410, 220, 1100, 28, "천천히 하나씩 해 보세요 · 뒤로 = 닫기", "d", 1) +
+    r.steps.slice(0, 6).map((x, i) => step(300 + i * 100, i + 1, x)).join(""); }
   if (kind === "buddy") h += T(410, 160, 38, "LG 버디로 내 폰에 보내기", "b") + TX(410, 220, 1100, 28, buddyLine(v.shareTitle || "TV에서 보낸 글") || "내 폰에서 받는 내용이에요", "m", 1) + buddyBox(410, 280, 1100, 520, v.share);
   if (kind === "thinq") h += T(410, 160, 38, "스마트 가전으로 요리하기", "b") + TX(410, 220, 1100, 28, "LG ThinQ 연동 자리 · 지금은 레시피가 내 폰에 도착하는 데까지 돼요", "d", 1) +
     step(310, 1, "TV가 이 레시피를 LG 버디로 내 폰에 보내요.") + step(410, 2, "폰의 LG ThinQ 앱에서 레시피를 열어요.") +
@@ -1125,12 +1127,58 @@ function fxSheet(kind, v) {
   const send = fxSend(v);
   return h + (send ? B("psend", 870, 840, 420, 72, esc(send.label)) : "") + B("pclose", 1310, 840, 200, 72, "닫기", true);
 }
+// 12/11 사용자 새 시안: ZONE 기능 화면 = 왼쪽 큰 사진 한 장 + 이름·한 줄, 오른쪽 버튼 3개 정도 + '다른 방송 보기 · 닫기' (글 목록·탭 없음)
+// 한 ZONE 에서 연 기능(solo)이고 결과가 그림 한 장으로 설명되는 것(레시피·취미·방송 속 곳·동물 앨범)만. 공연 일정·나들이 계획처럼 목록이 곧 내용인 건 예전 틀
+const FX_ICON = {home: '<path d="M4 11l8-7 8 7v9H4z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="17" cy="17" r="3" fill="none" stroke="#fff" stroke-width="2"/>',
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5" fill="none" stroke="#fff" stroke-width="2"/><path d="M11 18h2" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
+  heart: '<path d="M12 20C5 15 3 11.5 3 8.5a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1c0 3-2 6.5-9 11.5z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>'};
+function fxHeroVm(v) {
+  const f = st.fx; if (!f || !f.solo || !v || f.view !== v) return null;
+  const acts = (v.acts || []).map(([label], i) => ({id: "a" + i, label: String(label)})), other = acts.find(a => /^다른 방송/.test(a.label));
+  const rest = acts.filter(a => a !== other && !/순서|단계/.test(a.label)).map(a => ({...a, label: a.label.replace(/\s*›$/, "")}));   // 순서 넘기기는 새 틀에 없음 (순서는 시트·폰으로)
+  const lg = v.lg ? [{id: "lg", label: v.lg[0], icon: "home"}] : [], share = v.share ? [{id: "share", label: v.shareLabel || "내 폰으로 보내기", icon: "phone"}] : [];
+  if (v.kind === "recipe") { const r = v.r, sd = (window.ZF && ZF.fxSide && ZF.fxSide()) || {};
+    const lr = [sd.less ? `${sd.less}인분 ◀` : "", sd.more ? `▶ ${sd.more}인분` : ""].filter(Boolean).join("  ");
+    return {pic: v.pic, name: r.dish, sub: `${r.servings}인분 · 일반 요리법`, side: ["레시피 스마트 기능", "요리 시작하기"],
+      btns: [...lg, {id: "serv", label: "인분 수 바꾸기", sub: lr ? `(${lr})` : `(${r.servings}인분)`}, ...share.map(b => ({...b, sub: `재료 ${r.ingredients.length}가지`})), ...rest], other}; }
+  if (v.kind === "hobby") { const r = v.r;
+    return {pic: v.pic, name: r.topic, sub: (r.prep || []).length ? "준비물 · " + r.prep.slice(0, 3).join(", ") : "오늘 10분이면 돼요", side: ["취미 가이드", "오늘 따라 해 보기"], btns: [{id: "steps", label: "따라 하는 순서 보기", sub: `${r.steps.length}단계 · 10분`}, ...lg, ...share, ...rest], other}; }
+  if (v.kind === "places" && v.cards.length) { const cul = v.theme === "culture", c = v.cards[0];
+    return {pic: c.pic, name: c.p.name, sub: [c.p.region, c.p.kind].filter(Boolean).join(" · ") || c.p.note || "", side: [cul ? "문화 탐방 수첩" : "가고 싶은 곳 지도", cul ? "방송 속 유적·전시" : "방송 속 그곳"],
+      btns: [...v.cards.slice(0, 2).map((x, i) => ({id: "c" + i, label: x.saved ? (cul ? `✓ ‘${x.p.name}’ 수첩에 담음` : `♥ ‘${x.p.name}’ 담았어요`) : `‘${x.p.name}’ ${cul ? "수첩에 담기" : "가고 싶은 곳에 담기"}`, icon: "heart"})), ...lg, ...share, ...rest], other}; }
+  if (v.kind === "album" && v.photos.length) { const a = v.photos[0];
+    return {pic: {src: a.src}, name: a.note || "우리 집 식구", sub: `${a.from}이 보낸 사진${v.total > 1 ? ` · 앨범 ${v.total}장` : ""}`, side: ["우리 집 동물 앨범", "가족이 보낸 사진"], btns: [...lg, ...share, ...rest], other}; }
+  return null;
+}
+function fxHero(v, x) {
+  const t = FX[st.fx.tab], bw = 637, bx = 1197;
+  let h = `<div class="img" style="left:0;top:0;width:1920px;height:1080px;border-radius:0;background-image:url('${String(x.pic && x.pic.src || "").replace(/'/g, "%27")}');background-position:30% center"></div>` +
+    `<div class="shade" style="background:linear-gradient(90deg,rgba(8,9,11,.15) 0%,rgba(8,9,11,.35) 42%,rgba(8,9,11,.93) 60%,#08090B 74%)"></div>` +
+    `<div class="shade" style="background:linear-gradient(180deg,rgba(8,9,11,.85) 0%,rgba(8,9,11,0) 30%,rgba(8,9,11,0) 66%,rgba(8,9,11,.88) 100%)"></div>` + FHEAD() +
+    FT(96, 182, 48, t.name, "#fff", 700);
+  if (v.why) h += `<div class="el" style="left:96px;top:212px;height:42px;padding:0 18px;border-radius:21px;background:#F3D9A4;color:#3A2A0C;font-size:24px;font-weight:700;line-height:42px">내 취향</div>` +
+    FE(220, 243, 1000, 28, v.why, "#EBCB8B", 500);
+  h += FE(96, 892, 1040, 58, x.name, "#fff", 700) + FE(98, 948, 1040, 28, x.sub || "", "#D6D6D6", 500);
+  h += FC(bx + bw / 2, 305, 30, x.side[0], "#fff", 700) + FC(bx + bw / 2, 346, 24, x.side[1], "#A9ADB5", 500);
+  const btns = x.btns.slice(0, 4), bh = 104, gap = 22, y0 = 382;
+  btns.forEach((b, i) => { FOC.push(b.id); const y = y0 + i * (bh + gap), on = foc() === b.id;
+    h += `<div class="el f${on ? " on" : ""}" data-id="${b.id}" style="left:${bx}px;top:${y}px;width:${bw}px;height:${bh}px;border-radius:18px;box-sizing:border-box;cursor:pointer;` +
+      `background:${on ? "#3A3B3E" : "#26272A"};box-shadow:inset 0 0 0 ${on ? 3 : 2}px ${on ? "#E9D3A2" : "#3E4045"};outline:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px">` +
+      `<div style="display:flex;align-items:center;gap:12px;font-size:30px;font-weight:700;color:#fff">${b.icon ? `<svg width="32" height="32" viewBox="0 0 24 24">${FX_ICON[b.icon]}</svg>` : ""}${esc(b.label)}</div>` +
+      (b.sub ? `<div style="font-size:23px;color:#B9BCC3;font-weight:500">${esc(b.sub)}</div>` : "") + `</div>`; });
+  const ly = y0 + btns.length * (bh + gap) + 30, links = [...(x.other ? [[x.other.id, "다른 방송 보기 ›"]] : []), ["close", "↶ 닫기"]];
+  links.forEach(([id, label], i) => { FOC.push(id); const lx = links.length === 2 ? bx + 120 + i * 260 : bx + bw / 2 - 110, on = foc() === id;
+    h += `<div class="el f${on ? " on" : ""}" data-id="${id}" style="left:${lx}px;top:${ly}px;width:220px;height:60px;border-radius:30px;display:flex;align-items:center;justify-content:center;font-size:27px;font-weight:600;color:${on ? "#fff" : "#C9CCD2"};cursor:pointer;outline:none;${on ? "background:#3A3B3E;box-shadow:inset 0 0 0 3px #E9D3A2" : ""}">${label}</div>`; });
+  return h;
+}
 function fxGrid() {
   const f = st.fx, v = f.view || {}; if (f.preview) return [[...(fxSend(v) ? ["psend"] : []), "pclose"]];
+  const hx = fxHeroVm(v); if (hx) return [...hx.btns.slice(0, 4).map(b => [b.id]), [...(hx.other ? [hx.other.id] : []), "close"]];
   return [f.solo ? [] : fxTabs().map(i => "t" + i), (v.cards || []).map((_, i) => "c" + i), (v.acts || []).map((_, i) => "a" + i), [...(v.lg ? ["lg"] : []), ...(v.share ? ["share"] : []), "close"]].filter(r => r.length);
 }
 function fxRender() {
   const f = st.fx, t = FX[f.tab], v = f.view || {kind: "msg", lines: [], acts: []};
+  const hx = fxHeroVm(v); if (hx) return fxHero(v, hx) + (f.preview ? fxSheet(f.preview, v) : "");
   let h = head(f.solo ? "ZONE 기능 · 뒤로 = 돌아가기" : "ZONE 기능 · 리모컨 ◀▶ 로 다른 기능") + T(72, 112, 40, t.name, "b");
   if (f.solo) h += f.fromProg && f.items[0] ? T(74, 190, 28, `‘${f.items[0]}’ 보다가 연 기능 · 뒤로를 누르면 방송으로 돌아가요`, "d") : "";
   else { const tabs = fxTabs(), step = Math.min(300, Math.floor(1788 / tabs.length));
@@ -1145,8 +1193,10 @@ function fxRender() {
 }
 function fxAct(id) {
   const f = st.fx, v = f.view || {}; if (!id) { render(); return; }
-  if (id === "pclose") { const back = f.preview === "buddy" ? "share" : "lg"; f.preview = false; st.f = Math.max(0, GRID().flat().indexOf(back)); }
+  if (id === "pclose") { const back = f.preview === "buddy" ? "share" : f.preview === "steps" ? "steps" : "lg"; f.preview = false; st.f = Math.max(0, GRID().flat().indexOf(back)); }
   else if (id === "close") { st.s = st.hist.pop() || "s06"; st.f = 0; }
+  else if (id === "steps") { f.preview = "steps"; st.f = GRID().flat().indexOf("pclose"); }
+  else if (id === "serv") { if (!(window.ZF && ZF.fxServings && ZF.fxServings(1))) say("인분은 리모컨 ◀ ▶ 로 줄이고 늘려요."); return; }
   else if (id === "psend") { const x = fxSend(v); if (x) buddySend(x.title, x.text); }
   else if (id === "share") { if (v.share) { fxShare(v); st.f = GRID().flat().indexOf("pclose"); } else say("보낼 내용이 아직 없어요."); }
   else if (id === "lg") { if (v.lg) { f.preview = v.lg[1].kind; st.f = GRID().flat().indexOf("pclose"); } }
@@ -1646,6 +1696,7 @@ function key(k) {
     if (quick) return st.s === "s03" ? moreOfThis("ok2") : undefined; }   // 첫 번째가 다른 화면으로 넘겼으면 둘째는 무시
   if (k === "Escape") return back();
   if (k === "Home") { st.side = null; return home(); }
+  if (st.s === "fx" && foc() === "serv" && (k === "ArrowLeft" || k === "ArrowRight")) { if (window.ZF && ZF.fxServings) ZF.fxServings(k === "ArrowLeft" ? -1 : 1); return; }
   if (INFO_NONE()) { if (k === "Enter") st.info = false; else st.f = Math.max(0, GRID().flat().indexOf("more3")); render(); return; }
   if (k === "Enter") { if (st.s === "s03" && !st.info) { st.info = true; render(); return; } return act(foc()); }
   if (st.s === "s03" && !st.info) { st.info = true; render(); return; }
