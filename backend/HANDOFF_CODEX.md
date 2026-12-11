@@ -1,4 +1,4 @@
-# Codex 인계 문서 (2026-12-11 기준)
+# Codex 인계 문서 (2026-12-11 기준, 12:05 KST 상태 갱신)
 
 > Claude 사용 한도 때문에 Codex가 이어서 개발하기 위한 문서. **규칙 원본은 저장소 `AGENTS.md`**, 모양(API·DB) 원본은 `docs/명세.md`. 이 문서는 "지금 어디까지 왔고 무엇을 하면 되는지"만 적는다. 비밀키는 여기 없다(사용자 PC의 `backend/.env` 에만).
 
@@ -18,9 +18,9 @@
 
 | 저장소 / 브랜치 | 지금 | 규칙 |
 | --- | --- | --- |
-| fork `CoSunny-713/LG-Tune` · **`jinhyeok-2`** | `4e98d26` (PR 81까지) | **모든 작업 PR의 base.** 새 브랜치 → PR → 사용자가 확인 후 병합. PR 위에 PR 쌓지 않기. 합칠 땐 **merge commit**(squash X) |
-| 팀 `lgax-team2/LG-Telev-ZONE` · `Zone-Preview` | `7c0b162` | 팀원 미리보기. **사용자가 "올려" 한 뒤에만** fork `jinhyeok-2` 를 fast-forward/merge 로 반영 |
-| 팀 · `release` | `cb0c6e0` | 여기 합치면 자동 배포(frontend→Vercel, backend→AWS, GitHub Actions). **사용자 컨펌 후에만** |
+| fork `CoSunny-713/LG-Tune` · **`jinhyeok-2`** | `dd036d6` (PR 84까지, 12/11 12:05 KST) | **모든 작업 PR의 base.** 새 브랜치 → PR → 사용자가 확인 후 병합. PR 위에 PR 쌓지 않기. 합칠 땐 **merge commit**(squash X) |
+| 팀 `lgax-team2/LG-Telev-ZONE` · `Zone-Preview` | `7c0b162` (12/11부터 안 거침) | 12/11 사용자: "preview zone 을 굳이 거치지 말자" → jinhyeok-2 를 바로 release 로 |
+| 팀 · `release` | `2d2d206` (jinhyeok-2 dd036d6 merge, AWS·Vercel 성공) | 여기 합치면 자동 배포(frontend→Vercel, backend→AWS, GitHub Actions). **사용자 컨펌 후에만** |
 | 팀 · `main` / fork `main` | — | **절대 push·merge 금지** (최종에 사용자가 직접) |
 | 옛 `jinhyeok` | — | 안 씀 |
 
@@ -53,7 +53,7 @@
 | --- | --- |
 | 처음 설치 | `pnpm setup` (uv·pnpm 필요, Python 3.12+, Node 22.12+) |
 | 백엔드 실행 | `pnpm dev:be` → TV 화면 `http://localhost:8000/api/zones/demo1/voice/tv`, 폰 `…/voice/phone?room=demo` |
-| 백엔드 검사(PR 전) | `cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q` (PR 80 기준 1,879개) |
+| 백엔드 검사(PR 전) | `cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q` (12/11 release 기준 1,980개) |
 | 화면 검사(PR 전) | `cd frontend && pnpm typecheck && pnpm build` |
 | 계약 다시 만들기 | `pnpm gen` (contracts 바꿨을 때, 결과도 커밋) |
 | 키 | `backend/.env` (예시 `.env.example`). 키 없으면 fake/규칙으로 돌아감. `test` 프로필은 네트워크 호출 금지 |
@@ -69,25 +69,20 @@
 | 팀원 미리보기 TV (Vercel) | https://lg-telev-zone.vercel.app/preview/zone-flow/index.html |
 | 팀원 폰 리모컨(버튼만) | https://remote-controller-chi.vercel.app |
 
-## 6. 열린 PR (fork, 12/11 10:30 KST 확인)
+## 6. 열린 PR (fork, 12/11 12:05 KST 확인)
 
-| PR | 브랜치 → base | 상태 | 내용 |
-| --- | --- | --- | --- |
-| **#80** | `claude/project-thread-qcdy5s` → `jinhyeok-2` | CI 3개 초록, 충돌 없음, 사용자 병합 대기 | 피그마 새 화면 **동작**: 사이드 드로어, 말로 새 ZONE 만들기(`POST …/tv/make`), 말로 찾기(`…/tv/search`), AI 맞춤 서비스 11→12→13, 좋아하는 가수, My Point 제목 사전(곳 48·요리법 26·취미 가이드), 실제 사진 경로 `/api/zones/photos/…` |
-| **#82** | `claude/project-thread-luu17r` → `jinhyeok-2` | CI 초록, 충돌 없음, **#80과 짝** | 13 결과 칸 두 줄 + My Point 실제 사진 배경(index.html 1개 파일) |
+없음. 12/11 사용자 "있는 거 다 병합하고 release 에 반영" → PR 80·82·83·84 를 jinhyeok-2 에 merge commit 으로 합치고 release 로 보냄(Zone-Preview 건너뜀). 82 충돌(명세 7절 사진 줄)은 두 줄 다 살림.
 
-병합 순서 **80 → 82**. 둘 다 `index.html` 을 고쳐서 하나 합친 뒤 다른 쪽이 충돌날 수 있음 → 나면 사용자에게 설명하고 물어볼 것(임의 해결 금지).
+## 7. 진행 중이던 일 (우선순위 순, 12/11 12:05 KST)
 
-## 7. 진행 중이던 일 (우선순위 순)
+1~4번(제목과 같은 영상·다음 영상·ZONE 주제 거르기·실제 시각)과 6번(ZONE 기능 화면)은 PR 80·82 로 끝남. 규칙은 프로젝트 메모 `video-match-1211`·`paid-features-1211`, 화면 쪽 `frontend/preview/zone-flow/README.md`.
 
 | # | 할 일 | 메모 |
 | --- | --- | --- |
-| 1 | **첫 재생 칸 유튜브 = 편성 제목과 같은 영상** | `demo_video.py` `match/pick/assign`. 제목과 다른 영상이 나오면 안 됨 |
-| 2 | **"다음 영상으로 넘겨 줘" = 같은 편성표의 다음 방송** | 지금은 ZONE 이동으로 처리됨 → 다음 칸 재생으로. 음성 뜻(`voice.py`)과 TV 동작(flows.js/index.html) 둘 다 |
-| 3 | **ZONE 편성이 주제와 맞는지 점검·거르기** | 여행 풀에 고양이·건설·자동차 영상이 섞임(`video_pool.json`). `video_filter.py` 로 걸러 ZONE별 실제 칸을 뽑아 확인 |
-| 4 | **폰 리모컨 9:41 고정 시각 제거 → 실제 시각 기준 재생** | 폰 화면 상태 줄(`index.html` 의 `.sb` 9:41, `remote-controller/`)과 재생 시각이 실제 현재 시각 기준이 되게 |
-| 5 | 화면 이미지 에셋 고해상도·맥락 맞게 교체 | 피그마 담당 쪽 일. 사진 없는 곳 19곳. 클라우드에서 위키미디어 내려받기가 429로 막혀 `/api/zones/photos/x.jpg` 가 공용 주소로 307. `backend/app/zone/photos/` 에 같은 이름 파일을 넣으면 그 파일을 씀, 출처는 `photos/credits.json` + 명세 7절 |
-| 6 | ZONE 기능 탭 페이지가 매력 없다(사용자 지적) | **사용자 미결정.** 제안안: 탭 페이지 없애고 My Point에서 묻는 방식 + 여행·음식 두 흐름만 깊게. 사용자 답 전엔 손대지 말 것 |
+| 1 | **여행 계획에 실제 음식점 붙이기** (사용자 12/11 승인) | 국내 = 한국관광공사 TourAPI 위치기반(음식점), 해외 = Google Places Nearby. AI 는 지어내지 말고 받은 가게로 순서만. 키는 사용자 PC `backend/.env` 에만. 결과는 13 결과 화면(`flows.js` premRun travel 길) |
+| 2 | 유튜브 영상 찾기 켜기 | `ZONE_YOUTUBE=api` + `ZONE_YOUTUBE_API_KEY` (사용자 PC). 없으면 영상 없는 칸은 이름·그림만 |
+| 3 | 이용 규칙 다시 정하기 | 지금 = 광고 1편 1번·1회 이용권·구독(`flows.js` PAY). 사용자 "나중에 바꾸자" |
+| 4 | 사진 없는 곳 19곳 | 클라우드에서 위키미디어 내려받기 429 |
 
 ## 8. 사용자 결정 원칙 (지킬 것)
 
