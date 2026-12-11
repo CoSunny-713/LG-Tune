@@ -331,6 +331,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/zones/{senior_id}/features/point": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Point
+         * @description My Point 한 장: 회차 정보 → 제목에 나온 곳·음식 → 표시 붙은 시연 샘플 순. 저장 안 함.
+         */
+        get: operations["point_api_zones__senior_id__features_point_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/zones/{senior_id}/features/ask": {
         parameters: {
             query?: never;
@@ -1106,6 +1126,23 @@ export interface components {
              * @default
              */
             image: string;
+            /**
+             * Lead
+             * @description 그 곳을 한 문장으로 (My Point 굵은 줄). 비면 화면이 지역·종류·이름으로 만듦
+             * @default
+             */
+            lead: string;
+            /**
+             * Sights
+             * @description 그 곳의 널리 알려진 볼거리 (방송에 나온 일정 아님). 나들이 계획의 '둘러볼 곳'
+             */
+            sights?: string[];
+            /**
+             * Image Credit
+             * @description 사진 출처 표시 (실제 사진일 때 화면에 같이 띄움)
+             * @default
+             */
+            image_credit: string;
         };
         /** FeaturePrefs */
         FeaturePrefs: {
@@ -1249,7 +1286,10 @@ export interface components {
         };
         /** HobbyRequest */
         HobbyRequest: {
-            /** Topic */
+            /**
+             * Topic
+             * @description 취미·방송 이름 또는 영상 제목 (긴 제목은 AI 에 안 보내고 사전에서만 찾음)
+             */
             topic: string;
         };
         /** Ingredient */
@@ -1512,6 +1552,11 @@ export interface components {
              */
             share_text: string;
             /**
+             * Appliance
+             * @description LG 스마트 가전으로 보낼 때의 불 세기·시간 제안 (ThinQ 연동 자리 — 실제 가전을 움직이지 않음). 비면 없음
+             */
+            appliance?: string[];
+            /**
              * Image
              * @description 사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소
              * @default
@@ -1553,6 +1598,23 @@ export interface components {
              * @default
              */
             image: string;
+            /**
+             * Lead
+             * @description 그 곳을 한 문장으로 (My Point 굵은 줄). 비면 화면이 지역·종류·이름으로 만듦
+             * @default
+             */
+            lead: string;
+            /**
+             * Sights
+             * @description 그 곳의 널리 알려진 볼거리 (방송에 나온 일정 아님). 나들이 계획의 '둘러볼 곳'
+             */
+            sights?: string[];
+            /**
+             * Image Credit
+             * @description 사진 출처 표시 (실제 사진일 때 화면에 같이 띄움)
+             * @default
+             */
+            image_credit: string;
             /** Id */
             id: number;
             /**
@@ -3046,6 +3108,45 @@ export interface operations {
                 /** @description 이름으로 부를 때 주제 food·travel·culture (편성표에 없을 때 장르로 씀) */
                 theme?: string;
                 date?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureEpisode"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    point_api_zones__senior_id__features_point_get: {
+        parameters: {
+            query?: {
+                program_id?: string | null;
+                /** @description 칸 제목 (편성표 밖 칸이면 이것만) */
+                title?: string;
+                /** @description 지금 나오는 영상 제목 (있으면 먼저 봄) */
+                video?: string;
+                /** @description 이름으로 부를 때 주제 food·travel·culture (편성표에 없을 때 장르로 씀) */
+                theme?: string;
             };
             header?: never;
             path: {

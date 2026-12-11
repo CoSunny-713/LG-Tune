@@ -13,7 +13,7 @@
 //   1) 메인 스크립트는 { } 블록 안이라 바깥에서 st·act 를 못 본다 → 블록 맨 끝의 한 줄이 문을 열어 줌:
 //        if (window.ZF) window.ZF.install((__code, __v) => eval(__code));
 //      이 파일은 메인 스크립트보다 먼저 실려야 하고, 아래 '감싸는 함수'는 function 선언이어야 함:
-//        GRID · render · key · act · home · voiceText · ready · engApply · setupDone
+//        GRID · render · key · act · home · voiceText · ready · engApply · setupDone · mpLoad · mpAnswer · fxFood · fxRecipe · fxPlaces · fxHobby
 //   2) 상태는 st.zf 아래에만 둠. 판(드로어·만들기·찾기)이 열려 있으면 GRID() 가 판의 포커스 줄을 돌려주고(foc() 그대로 씀),
 //      방향키·확인·뒤로는 이 파일이 받음. 판 밖 칸은 눌러도 안 먹음.
 //   3) 그리기: window.ZF_SKIN.{drawer, make, search}(vm) 이 HTML 글자를 돌려주면 화면 위에 덧붙임 (없으면 이 파일의 수수한 그림).
@@ -296,17 +296,31 @@
       Promise.all(places.map(pl => h.zf("places", {method: "POST", body: {name: pl.name, program_id: m.ep.program_id}}).catch(() => null)))
         .then(() => h.zf(`outing${m.place.region ? "?region=" + enc(m.place.region) : ""}`)).then(r => { if (S().prem !== m) return;
           m.loading = false;
-          const days = (r.days && r.days.length ? r.days : [r.stops]).filter(d => d.length).map((d, i) => ({label: `DAY ${i + 1}`, items: d.map(s => s.name + (s.from_prev_km != null ? ` (앞 곳에서 약 ${s.from_prev_km}km)` : ""))}));
-          if (!days.length) { m.result = {error: r.say || "담아 둔 곳이 없어 계획을 만들지 못했어요."}; return draw(); }
-          m.result = {title: "나들이 계획이 준비됐어요.", sub: "방송 속 장소와 담아 두신 곳을 가까운 순서로 이었어요." + (r.sample || (m.place.sources || []).some(x => /샘플/.test(x.title || "")) ? " (시연 샘플 장소 · 방송 내용 아님)" : ""), name: `${r.region || m.place.name} 나들이 ${days.length > 1 ? "이틀" : "하루"} 계획`,
-            note: (r.tips || [])[0] || "여는 날과 시간은 가기 전에 확인해 주세요.", days, shareTitle: "나들이 계획", share: r.share_text};
+          const stops = (r.days && r.days.length ? r.days : [r.stops]).filter(d => d.length), two = stops.length > 1;
+          const line = s => s.name + (s.from_prev_km != null ? ` (앞 곳에서 약 ${s.from_prev_km}km)` : "");
+          if (!stops.length) { m.result = {error: r.say || "담아 둔 곳이 없어 계획을 만들지 못했어요."}; return draw(); }
+          // 둘러볼 곳 = 그 곳의 널리 알려진 볼거리 (서버 사전 sights, 방송에 나온 일정 아님). 없으면 예전처럼 날짜별 칸
+          const sights = (m.place.sights || []).slice(0, 5), smp = r.sample || (m.place.sources || []).some(x => /샘플/.test(x.title || ""));
+          const days = sights.length ? [{label: stops.flat().length > 1 ? "가는 순서" : "담아 둔 곳", items: stops.flatMap((d, i) => d.map(x => (two ? `${i + 1}일째 · ` : "") + line(x))).slice(0, 7)}, {label: `‘${m.place.name}’ 둘러볼 곳`, items: sights}]
+            : stops.map((d, i) => ({label: `DAY ${i + 1}`, items: d.map(line)}));
+          m.result = {title: "나들이 계획이 준비됐어요.", sub: (sights.length ? "담아 두신 곳을 가까운 순서로 잇고, 그 곳의 널리 알려진 볼거리를 붙였어요." : "방송 속 장소와 담아 두신 곳을 가까운 순서로 이었어요.") + (smp ? " (시연 샘플 장소 · 방송 내용 아님)" : ""),
+            name: `${r.region || m.place.name} 나들이 ${two ? "이틀" : "하루"} 계획`, note: (r.tips || [])[0] || "여는 날과 시간은 가기 전에 확인해 주세요.", days, shareTitle: "나들이 계획",
+            share: [r.share_text, ...(sights.length ? [`■ ‘${m.place.name}’ 둘러볼 곳 (널리 알려진 곳 · 방송 일정 아님)`, ...sights.map(x => "· " + x)] : [])].filter(Boolean).join("\n")};
           h.api(`POST …/features/places ×${places.length} → GET …/features/outing${r.region ? "?region=" + r.region : ""} → ${r.stops.length}곳${r.days && r.days[1] ? " + 둘째 날 " + r.days[1].length + "곳" : ""} (가까운 순서, AI 안 씀)${r.sample ? " · sample=true" : ""}`); draw(); }).catch(fail);
     } else {
-      h.zf("recipe", {method: "POST", body: {dish: m.dish.name, program_id: m.ep.program_id}}).then(r => { if (S().prem !== m) return;
+      h.zf("recipe", {method: "POST", body: {dish: m.dish.name, ...(m.ep.program_id ? {program_id: m.ep.program_id} : {})}}).then(r => { if (S().prem !== m) return;
         m.loading = false;
-        m.result = {title: "요리 준비가 정리됐어요.", sub: r.label, name: `${r.dish} ${r.servings}인분`, note: "장볼 것과 만드는 순서를 한 장에 정리했어요.",
-          days: [{label: "장볼 것", items: r.shopping.slice(0, 6)}, {label: "만드는 순서", items: r.steps.slice(0, 6)}], shareTitle: `${r.dish} 장보기 목록`, share: r.share_text};
-        h.api(`POST …/features/recipe {dish: ${r.dish}} → 재료 ${r.ingredients.length} · 순서 ${r.steps.length} (${r.label})`); draw(); }).catch(fail);
+        if (!r.steps.length) { m.result = {error: r.label}; h.api(`POST …/features/recipe {dish: ${r.dish}} → 요리법 없음 (지어내지 않음)`); return draw(); }
+        // 재료가 7줄을 넘으면 뒤에서부터 두 개씩 한 줄에 (빠지는 재료가 없게)
+        const pack = (a, n) => { const out = a.slice(); for (let i = out.length - 2; out.length > n && i >= 0; i -= 2) out.splice(i, 2, out[i] + " · " + out[i + 1]); return out.slice(0, n); };
+        const NUM = "①②③④⑤⑥⑦", ing = r.ingredients.map(i => `${i.name} ${i.amount}`.trim()), cook = r.appliance || [];
+        // 내 폰으로 가는 글: 재료·순서 전부 + LG 가전이 있으면 쓸 불 세기·시간 (가전을 직접 움직이지 않음 → ThinQ 연동 자리)
+        const share = [`[요리 준비] ${r.dish} ${r.servings}인분`, "■ 재료", ...ing.map(x => "· " + x), "■ 만드는 순서", ...r.steps.map((x, i) => `${i + 1}. ${x}`),
+          ...(cook.length ? ["■ LG 스마트 가전이 있으면 (ThinQ 연동 자리)", ...cook.map(x => "· " + x)] : []), `(${r.label})`].join("\n");
+        m.result = {title: "요리 준비가 정리됐어요.", sub: r.label, name: `${r.dish} ${r.servings}인분`, note: "재료와 분량, 만드는 순서를 한 장에 정리했어요.",
+          days: [{label: `재료 (${r.servings}인분)`, items: pack(ing, 7)}, {label: "만드는 순서", items: r.steps.slice(0, 5).map((x, i) => `${NUM[i]} ${x}`)}],
+          cook, shareTitle: `${r.dish} 요리 준비`, share};
+        h.api(`POST …/features/recipe {dish: ${r.dish}} → 재료 ${r.ingredients.length} · 순서 ${r.steps.length} · 가전 설정 제안 ${cook.length} (${r.label})`); draw(); }).catch(fail);
     }
   }
   function premAct(s, id) {   // true = 여기서 끝, false = 원래 길로
@@ -323,7 +337,8 @@
     }
     if (s === "s13") {
       if (id === "thinq") { const r = m && m.result; if (!r || r.error || !r.share) { h.say("아직 보낼 내용이 없어요."); return true; }
-        m.sent = r.shareTitle; h.buddySend(r.shareTitle, r.share); h.api("ThinQ에 저장 = 연동 자리 → 지금은 LG 버디로 내 폰에 보냄 (중계 buddy.note)"); return true; }
+        m.sent = r.shareTitle; h.buddySend(r.shareTitle, r.share);
+        h.api(m.kind === "food" ? "ThinQ로 레시피 보내기 = LG 가전 연동 자리 (가전을 직접 움직이지 않음) → 지금은 LG 버디로 내 폰에 재료·순서·불 세기를 보냄" : "ThinQ에 저장 = 연동 자리 → 지금은 LG 버디로 내 폰에 보냄 (중계 buddy.note)"); return true; }
       z.prem = null; return false;   // 방송으로 돌아가기 = 원래 길
     }
     return false;
@@ -331,22 +346,54 @@
   function premVm(s) {
     const m = S().prem; if (!m) return null;
     const t = m.kind === "travel", nm = t ? m.place.name : m.dish.name;
-    if (s === "s11") return {head: "My Point", img: (h.PG[h.st.prog] || {}).img || (t ? "village" : "food2"),   // 보던 방송 그림 (그 장소 사진인 척하지 않게)
+    // 그림: 그 곳 실제 사진이 있으면 그것, 없으면 보던 방송 그림 (다른 곳 사진이 그 장소처럼 보이지 않게)
+    if (s === "s11") return {head: "My Point", img: (t && photoOf(m.place)) || (h.PG[h.st.prog] || {}).img || (t ? "village" : "food2"),
       title: t ? "방송 속 장소로 나들이 계획을 짜 볼까요?" : "방송 속 음식으로 요리 준비를 해볼까요?",
-      lines: t ? [`‘${nm}’${eul(nm)} 포함해 담아 두신 곳을`, "가까운 순서로 묶어 계획표로 정리해 드려요."] : [`‘${nm}’ 장볼 것과 만드는 순서를`, "식구 수에 맞춰 한 장으로 정리해 드려요."],
-      card: t ? {title: "AI 나들이 플래너", sub: "갈 곳 · 도는 순서 · 가기 전에 확인할 것"} : {title: "AI 요리 도우미", sub: "장볼 것 · 만드는 순서 · 내 폰으로 보내기"},
+      lines: t ? [`‘${nm}’${eul(nm)} 포함해 담아 두신 곳을`, "가까운 순서로 묶어 계획표로 정리해 드려요."] : [`‘${nm}’ 재료와 만드는 순서를 식구 수에 맞춰 정리해 드려요.`, "LG 스마트 가전이 있으면 조리할 때도 도와드려요."],
+      card: t ? {title: "AI 나들이 플래너", sub: "갈 곳 · 도는 순서 · 가기 전에 확인할 것"} : {title: "AI 요리 도우미", sub: "재료와 분량 · 만드는 순서 · LG 스마트 가전 연결"},
       make: {id: "make", label: t ? "나들이 계획 만들기" : "요리 준비 정리하기"}, skip: {id: "skip", label: "다음에 할게요"},
       foot: "기본 장소·음식 안내는 무료입니다. 계획표·정리 만들기는 선택형 고급 기능이에요."};
     if (s !== "s13") return null;
-    const r = m.result || {}, status = m.sent ? h.buddyLine(m.sent) : "";
+    const r = m.result || {}, sent = m.sent ? h.buddyLine(m.sent) : "", arrived = /^✓/.test(sent);
+    // 음식: 가전이 없으면 이 화면이 설명, LG 스마트 가전이 있으면 ThinQ 로 보내 조리 때 도움 (12/11 사용자: LG 생태계로 이끄는 느낌. 직접 제어 아님 → 연동 자리 표시)
+    const side = t ? {title: "저장해서 이어보기", lines: ["TV에서 찾은 내용을", "내 폰에서도", "확인할 수 있어요."], save: {id: "thinq", label: arrived ? "내 폰에 도착했어요" : m.sent ? "다시 보내기" : "ThinQ에 저장"},
+        back: {id: "tv", label: "방송으로 돌아가기"}, status: sent, note: "※ ThinQ 직접 저장은 LG 연동 자리 · 지금은 LG 버디로 내 폰에 보내요"}
+      : {title: "LG 스마트 가전이 있으면", lines: ["ThinQ로 레시피를 보내 두면", "불 세기와 시간을 가전이 맞춰 줘요.", "없으면 이 순서대로 따라 하세요."],
+        save: {id: "thinq", label: arrived ? "내 폰에 도착했어요" : m.sent ? "다시 보내기" : "ThinQ로 레시피 보내기"}, back: {id: "tv", label: "방송으로 돌아가기"},
+        status: sent || (r.cook || [])[0] || "", note: "※ 가전 연동은 LG ThinQ 연결 제안 자리 · 지금은 LG 버디로 내 폰에 보내요"};
     return {head: t ? "AI 나들이 플래너" : "AI 요리 도우미", loading: !m.result, error: r.error || "",
       title: !m.result ? "만들고 있어요…" : r.error ? "만들지 못했어요." : r.title, sub: !m.result ? "잠시만 기다려 주세요." : r.error || r.sub,
-      name: r.name || "", note: r.note || "", days: r.days || [],
-      side: {title: "저장해서 이어보기", lines: ["TV에서 찾은 내용을", "내 폰에서도", "확인할 수 있어요."], save: {id: "thinq", label: /^✓/.test(status) ? "내 폰에 도착했어요" : m.sent ? "다시 보내기" : "ThinQ에 저장"},
-        back: {id: "tv", label: "방송으로 돌아가기"}, status, note: "※ ThinQ 직접 저장은 LG 연동 자리 · 지금은 LG 버디로 내 폰에 보내요"},
+      name: r.name || "", note: r.note || "", days: r.days || [], side,
       foot: t ? "여는 날·시간·값은 자료가 없어 넣지 않았어요. 가기 전에 꼭 확인해 주세요." : "일반 요리법이에요. 방송에 나온 레시피와 다를 수 있어요."};
   }
 
+  // ── My Point: 제목에 나온 곳·음식 (12/11 사용자: 여행 ZONE My Point 는 곳 이름·설명·그 곳 사진이 나와야) ──────────
+  // 유튜브·LG 채널 칸은 원래 서버에 안 묻고 '지금 보시는 건 …'만 답했음. 이제 …/features/point 에 제목을 보내
+  // 회차 정보 → 제목에 나온 곳·음식 → 표시 붙은 시연 샘플 순으로 받음. 방송 장면을 알아보는 게 아니라 제목이 말한 것만.
+  const POINT_THEMES = ["travel", "food", "culture"];
+  const photoOf = p => p && /^(\/api\/|https?:)/.test(p.image || "") ? p.image : "";
+  function pointLoad(mp) {
+    const st = h.st, t = st.prog, th = h.curTheme();
+    if (!h.ZAPI || !mp || mp.ask || !POINT_THEMES.includes(th)) return;
+    const it = h.mpItem(t), live = it && h.engSrc(it) === "live" && it.program_id, video = h.mpVideo(), full = (it && it.title) || t;
+    // 답이 둘(원래 길 · 이 길)이라 mp.ep 를 한 곳에서 고름: 이 길이 끝날 때까지는 '찾는 중', 찾았으면 이 답, 못 찾았으면 원래 답
+    let mine = null, pending = true, base = mp.ep;
+    Object.defineProperty(mp, "ep", {configurable: true, enumerable: true, get: () => mine || (pending ? null : base), set: v => { base = v; }});
+    const done = () => { pending = false; if (h.st.mp !== mp) return; draw(); h.mpSpeak(mp); if (mine) mp.voice = false; };   // 말 대답은 한 번만
+    h.zf(`point?theme=${th}${live ? "&program_id=" + enc(it.program_id) : ""}&title=${enc(full)}${video ? "&video=" + enc(video) : ""}`).then(e => {
+      if (e.status === "found" && ((e.places || []).length || (e.dishes || []).length)) {
+        mine = {...e, point: true}; const p = e.places[0];
+        if (p && !mp.q && !/마을/.test(p.kind || "")) mp.q = "저기는 어디예요?";
+        h.api(`GET …/features/point → ${p ? p.name : e.dishes.map(d => d.name).join("·")} (${((p || e.dishes[0]).sources[0] || {}).title || ""})${p && p.image ? " · 실제 사진" : ""}${e.sample ? " · sample=true" : ""}`);
+      }
+      done(); }).catch(done);
+  }
+  function pointAnswer(e) {   // 피그마 07 자리 그대로: 굵은 답 두 줄 + 설명 세 줄
+    const A = (hd, dt) => h.FW(1036, 513, 684, 32, hd, "#fff", 600, 2, 42) + (dt ? h.FW(1036, 610, 684, 26, dt, "#C8C8C8", 400, 3, 39) : "");
+    const p = e.places[0];
+    if (p) return A(p.lead || `‘${p.name}’${/[가-힣]$/.test(p.name) && (p.name.slice(-1).charCodeAt(0) - 0xAC00) % 28 ? "이에요" : "예요"}.`, [p.note, e.places.length > 1 ? `제목에 나온 곳이 ${e.places.length - 1}곳 더 있어요.` : ""].filter(Boolean).join(" "));
+    const t = String(e.say || ""), k = t.search(/[.?!요]\s/); return k > 0 ? A(t.slice(0, k + 1), t.slice(k + 2)) : A(t);
+  }
   // ── 좋아하는 가수 (음성 singer_like) ────────────────────────────────────
   function singer(name, off) {
     if (!name || !h.ZAPI) return;
@@ -476,6 +523,25 @@
       if (REMEMBER) try { localStorage.setItem(USER_KEY, JSON.stringify({genres: st.genres, picked: st.picked, at: Date.now()})); } catch { /* 기억 못 해도 그대로 진행 */ }
       return base.apply(this, arguments); });
     wrap("home", base => function () { closePanel(); S().prem = null; return base.apply(this, arguments); });
+    wrap("mpLoad", base => function () { const r = base.apply(this, arguments); try { pointLoad(h.st.mp); } catch (e) { console.error("point", e); } return r; });
+    // ZONE 기능 화면(레시피·여행 지도·취미): 실제 편성 칸은 이름이 잘려 있어('공연 전 필수 코스?!…') 전체 제목으로 물음 → 서버가 제목에 나온 곳·음식·취미로 답함.
+    // 없는 요리법·가이드는 빈 틀 대신 그렇다고 알림 (12/11 검수)
+    const fullOf = t => { const it = h.mpItem(t); return (it && it.title) || t; };
+    const byTitle = e => /^제목에 나온/.test(((((e && (e.places || [])[0]) || (e && (e.dishes || [])[0]) || {}).sources || [])[0] || {}).title || "");
+    const none = (name, r, v) => ({kind: "msg", lines: [`‘${name}’`, r.label], acts: [], note: v.note});
+    wrap("fxFood", base => function (t) { return base.call(this, fullOf(t)); });
+    wrap("fxRecipe", base => function (dish, pid, n, ctx) { return base.apply(this, arguments).then(v => {
+      if (!v.r.steps.length) return none(dish, v.r, v);
+      if (ctx && byTitle(ctx.e)) v.why = `제목에 나온 ‘${dish}’${eul(dish)} ${v.r.servings}인분으로 정리했어요`;
+      return v; }); });
+    wrap("fxPlaces", base => function (t, theme) { return base.call(this, fullOf(t), theme).then(v => {
+      if (v.cards && v.cards.length && byTitle(v.e)) v.why = `영상 제목에 나온 곳이에요. 확인을 누르면 ${theme === "culture" ? "탐방 수첩에" : "가고 싶은 곳에"} 담겨요`;
+      return v; }); });
+    wrap("fxHobby", base => function (t) { const full = fullOf(t); return base.call(this, full).then(v => {
+      if (!v.r.steps.length) return none(t, v.r, v);
+      if (v.r.topic !== full) v.why = `이 방송과 이어지는 ‘${v.r.topic}’, 오늘 10분만 따라 해 보세요`;
+      return v; }); });
+    wrap("mpAnswer", base => function () { const e = h.st.mp && h.st.mp.ep; return e && e.point ? pointAnswer(e) : base.apply(this, arguments); });
     wrap("render", base => function () {
       const st = h.st, z = S(); let p = z.panel;
       if (p && (h.SETUP() || st.s !== p.at)) { clearTimeout(timer); tok++; z.panel = p = null; }   // 다른 화면으로 넘어갔으면 판을 닫음

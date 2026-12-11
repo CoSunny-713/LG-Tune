@@ -26,11 +26,12 @@ from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from ..api.schedules import DEMO_DATE, get_session  # 팀 하루표 API 의 DB 연결 그대로 (읽기만 가져옴)
 from ..engine.service import SeniorNotFound
-from . import demo_video, service
+from . import demo_video, pointbook, service
 from .contracts import (
     ZoneCard,
     ZoneListResponse,
@@ -82,6 +83,27 @@ def demo_video_match(
     exclude: Annotated[list[str] | None, Query(description="빼고 고를 영상 ID (이거 말고 딴 거)")] = None,
 ) -> demo_video.DemoVideo | None:
     return demo_video.match(title, genre, _day(day), seq, exclude)
+
+
+# ── My Point 곳 사진 (실제 사진, 출처 장부 photos/credits.json · 명세 7절). 고정 경로라 /{senior_id} 보다 먼저 ──
+# 사진 파일이 photos/ 에 있으면 그 파일, 없으면 장부의 위키미디어 공용 주소로 넘김 (받는 건 화면을 연 브라우저 — 서버는 밖에 안 나감)
+@router.get("/photos", include_in_schema=False)
+def place_photos() -> HTMLResponse:
+    """사람이 한눈에 확인하는 쪽: 곳 이름 · 사진 · 출처. 사진이 그 곳이 맞는지 볼 때."""
+    return HTMLResponse(pointbook.gallery_html())
+
+
+@router.get("/photos/{name}", include_in_schema=False)
+def place_photo(name: str) -> Response:
+    file = pointbook.PHOTOS / name
+    if "/" in name or ".." in name or file.suffix != ".jpg":
+        raise HTTPException(404, "없는 사진이에요")
+    if file.is_file():
+        return FileResponse(file, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
+    remote = pointbook.credits().get(name, {}).get("url", "")
+    if not remote.startswith("https://"):
+        raise HTTPException(404, "없는 사진이에요")
+    return RedirectResponse(remote, status_code=307, headers={"Cache-Control": "public, max-age=86400"})
 
 
 @router.get("/{senior_id}", response_model=ZoneListResponse)

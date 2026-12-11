@@ -25,8 +25,8 @@ from sqlalchemy.orm import Session
 from ..data.sources import SourceError
 from ..engine.service import SeniorNotFound
 from ..models.db import Channel, Program, Senior, WatchLog
-from . import episode, taste
-from .adapters import SAMPLES, FakeConcerts, make_ai, make_concerts, make_geocoder
+from . import episode, pointbook, taste
+from .adapters import SAMPLES, FakeConcerts, Guide, guide_named, make_ai, make_concerts, make_geocoder
 from .contracts import (
     AnimalGroup,
     AnimalsResponse,
@@ -67,6 +67,16 @@ CULTURE_KINDS = ("유적", "전시", "공연장", "박물관", "미술관")
 OSM_CREDIT = "© OpenStreetMap contributors (ODbL)"
 KOPIS_CREDIT = "자료: KOPIS 공연예술통합전산망 (예술경영지원센터)"
 NO_INFO = "방송 정보에 없어요."
+NO_RECIPE = "이 음식의 요리법은 아직 준비하지 못했어요."
+NO_GUIDE = "이 방송에 맞는 취미 가이드는 아직 준비하지 못했어요."
+NO_GUIDE_HEALTH = (
+    "건강 방송은 따라 하기 가이드를 만들지 않아요. 몸 상태에 맞는 방법은 병원에서 확인해 주세요."
+)
+# 건강·병 이야기 제목 (배움 ZONE 에 건강 방송이 많음). 이런 제목으로는 '따라 해 보기'를 만들지 않음
+HEALTH = re.compile(
+    r"건강|명의|생로|피곤|질환|질병|증후군|통증|디스크|당뇨|혈압|혈관|심장|척추|관절|오십견|요실금|치매|비만|위암|전립선|발암"
+    r"|파킨슨|두통|수술|치료|환자|병원|검진|백신|흡연|내장지방|뱃살|노화|체중|다이어트|허리|화병|예민"
+)
 
 
 def image_for(name: str) -> str:
@@ -214,8 +224,14 @@ def episode_of(session: Session, sid: str, pid: str, kinds: tuple[str, ...] | No
 def episode_by_title(
     session: Session, sid: str, title: str, theme: str, day: date, kinds: tuple[str, ...] | None = None
 ) -> FeatureEpisode:
+    """제목으로 회차 정보. 없으면(유튜브·LG 채널 칸 등) 제목에 나온 곳·음식으로 (pointbook, 샘플은 안 붙임)."""
     _senior(session, sid)
-    return _episode(session, program_by_title(session, title, theme, day), kinds)
+    ep = _episode(session, program_by_title(session, title, theme, day), kinds)
+    if ep.status != "found" and kinds is None:
+        hit = pointbook.find(title, "", theme)
+        if hit:
+            return _point_episode(hit, ep, ep.title)
+    return ep
 
 
 def ask_of(session: Session, sid: str, pid: str, question: str) -> FeatureAnswer:
@@ -329,6 +345,54 @@ def _say_episode(places: list[FeaturePlace], dishes: list[FeatureDish]) -> str:
     return f"오늘 방송 음식은 {names}{_ida(names)}. 몇 인분으로 정리해 드릴까요?"
 
 
+def point(session: Session, sid: str, pid: str | None, title: str, video: str, theme: str) -> FeatureEpisode:
+    """My Point 한 장 (12/11): 회차 정보에 곳·음식이 있으면 그것, 없으면 '제목에 나온 곳·음식'(pointbook).
+
+    유튜브·LG 채널 칸처럼 편성표에 없는 칸도 받음 (pid 없음). 제목에도 없으면 표시 붙은 시연 샘플,
+    그것도 없으면 회차 조회 결과(무슨 방송인지) 그대로. 방송 장면을 알아보는 게 아니라 제목이 말한 것만 답함.
+    """
+    _senior(session, sid)
+    base: FeatureEpisode | None = None
+    if pid:
+        try:
+            base = _episode(session, _program(session, pid), None)
+        except ProgramNotFound:
+            base = None
+    if base and base.status == "found":
+        return base
+    # 시연 샘플은 편성표 방송 칸이고 다른 영상이 나오는 중이 아닐 때만 (영상 제목과 어긋나는 곳·음식을 붙이지 않음)
+    hit = pointbook.find(
+        video, title or (base.title if base else ""), theme, sample_ok=bool(pid) and not video
+    )
+    name = episode.base_title(title or video)
+    if not hit:
+        return base or FeatureEpisode(program_id="", title=name, air_date="", status="not_topic", say=NO_INFO)
+    return _point_episode(hit, base, name)
+
+
+def _point_episode(hit: pointbook.Point, base: FeatureEpisode | None, name: str) -> FeatureEpisode:
+    """pointbook 이 찾은 곳·음식을 회차 정보 모양으로. base = 편성표 회차 조회 결과(있으면 방송 사실을 그대로 둠)."""
+    places = [FeaturePlace(**x) for x in hit.places]
+    dishes = [FeatureDish(**{**x, "image": image_for(x["name"])}) for x in hit.dishes]
+    if places:
+        say = f"{places[0].lead or places[0].name} 가고 싶은 곳 지도에 저장할까요?"
+    else:
+        names = "·".join(d.name for d in dishes[:2])
+        head = "이 방송의 음식은" if hit.sample else "제목에 나온 음식은"
+        say = f"{head} {names}{_ida(names)}. 몇 인분으로 정리해 드릴까요?"
+    return FeatureEpisode(
+        program_id=base.program_id if base else "",
+        title=base.title if base else name,
+        air_date=base.air_date if base else "",
+        status="found",
+        places=places,
+        dishes=dishes,
+        sample=hit.sample,
+        say=say,
+        about=base.about if base else None,
+    )
+
+
 def culture_note(session: Session, sid: str, pid: str) -> FeatureEpisode:
     """문화 탐방 노트 = 방송 속 유적·전시만."""
     return episode_of(session, sid, pid, kinds=CULTURE_KINDS)
@@ -399,6 +463,10 @@ def save_place(session: Session, sid: str, req: PlaceSaveRequest) -> SavedPlace:
             row.lat, row.lng = hit.get("lat"), hit.get("lng")
             row.source_url = next((s.get("url", "") for s in hit.get("sources", []) if s.get("url")), "")
             row.sample = bool(ep and ep.sample)
+    known = pointbook.place_named(name)
+    if known and not row.region:  # 제목에 나온 곳(My Point 사전): 지역·종류·그 곳 좌표
+        row.region, row.kind = known.get("region", ""), row.kind or known.get("kind", "")
+        row.lat, row.lng = known.get("lat"), known.get("lng")
     if row.lat is None:
         got = make_geocoder().locate(name, row.region)
         row.lat, row.lng = got if got else (None, None)
@@ -549,14 +617,22 @@ def recipe(session: Session, sid: str, req: RecipeRequest) -> RecipeResponse:
     if key not in _recipes:
         r = ai.recipe(dish, n)
         shop = r.shopping or [i["name"] for i in r.ingredients]
+        amount = {i["name"]: i["amount"] for i in r.ingredients}
         _recipes[key] = RecipeResponse(
             dish=dish,
             servings=n,
             ingredients=[Ingredient(**i) for i in r.ingredients],
             steps=r.steps,
             shopping=shop,
-            label="일반 요리법 (방송 레시피 그대로가 아니에요)",
-            share_text="\n".join([f"[장보기] {dish} {n}인분"] + [f"· {s}" for s in shop]),
+            # 재료·순서가 비면(사전에 없는 음식 + AI 꺼짐) 빈 틀 대신 없다고 알림
+            label="일반 요리법 (방송 레시피 그대로가 아니에요)" if r.steps else NO_RECIPE,
+            # 내 폰으로 가는 장보기 글에는 분량도 (얼마나 살지 알 수 있게)
+            share_text="\n".join(
+                [f"[장보기] {dish} {n}인분"] + [f"· {x} {amount.get(x, '')}".rstrip() for x in shop]
+            )
+            if shop
+            else "",
+            appliance=list(getattr(r, "cook", []) or []),
         )
     return _recipes[key].model_copy(update={"recipe_url": url, "image": image_for(dish)})
 
@@ -564,14 +640,34 @@ def recipe(session: Session, sid: str, req: RecipeRequest) -> RecipeResponse:
 # ---------------------------------------------------------------- 배움: 취미 가이드
 
 
+HOBBY_NAME_MAX = 30  # 이보다 길면 취미 이름이 아니라 영상 제목으로 봄
+
+
+def _book_guide(topic: str) -> Guide:
+    g = guide_named(topic)
+    if not g:
+        return Guide(topic=topic, steps=[], prep=[], record_tip="")
+    return Guide(topic=g["name"], steps=list(g["steps"]), prep=list(g["prep"]), record_tip=g["record_tip"])
+
+
 def hobby(session: Session, sid: str, topic: str) -> HobbyGuide:
+    """취미 가이드. 건강·병 이야기 방송은 따라 하기를 만들지 않고(12/10: 건강은 답 대신 안내), 모르는 주제는 없다고 알림."""
     _senior(session, sid)
+    topic = topic.strip()
+    if HEALTH.search(topic):
+        return HobbyGuide(topic=topic, steps=[], prep=[], record_tip="", label=NO_GUIDE_HEALTH)
     ai = make_ai()
-    key = (getattr(ai, "name", ""), topic.strip())
+    key = (getattr(ai, "name", ""), topic)
     if key not in _guides:
-        g = ai.hobby_guide(topic.strip())
+        # 긴 글 = 영상 제목 → AI 에게 '이 제목을 취미로 시작하는 법'을 시키지 않고 사전(guides.json)에서만 찾음
+        g = ai.hobby_guide(topic) if len(topic) <= HOBBY_NAME_MAX else _book_guide(topic)
         _guides[key] = HobbyGuide(
-            topic=g.topic, steps=g.steps, prep=g.prep, record_tip=g.record_tip, image=hobby_image(g.topic)
+            topic=g.topic,
+            steps=g.steps,
+            prep=g.prep,
+            record_tip=g.record_tip,
+            image=hobby_image(g.topic),
+            **({} if g.steps else {"label": NO_GUIDE}),
         )
     return _guides[key]
 

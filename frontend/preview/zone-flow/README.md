@@ -118,6 +118,7 @@ ZONE `ref`: `theme:food`(금강산도 식후경) · `theme:travel`(리모컨 들
 | 가고 싶은 곳 | `GET …/features/where?title=&theme=travel` → `POST …/features/places` · `GET …/features/places` · `DELETE …/features/places/{id}` |
 | 최애·공연 | `GET …/features/favorites` · `GET …/features/concerts` · `GET·PUT …/features/prefs` (가수 정하기) |
 | 취미 가이드 | `POST …/features/hobby {topic}` |
+| My Point (12/11) | `GET …/features/point?theme=&title=&video=&program_id=` → 제목에 나온 곳·음식(이름·한 문장·설명·실제 사진·볼거리). 유튜브·LG 채널 칸도 물음. 기능 칸을 실제 편성 칸에서 열 때는 잘린 이름 대신 전체 제목으로 물음(`flows.js` 가 `fxFood`·`fxPlaces`·`fxHobby` 를 감쌈). 사진 확인 쪽 `/api/zones/photos` |
 | 문화 탐방 | `GET …/features/culture-note?title=&theme=culture` (+ 장소 저장) |
 | 팬 캘린더 · 운동 기록 | `GET …/features/fan-calendar` · `GET …/features/exercise` |
 

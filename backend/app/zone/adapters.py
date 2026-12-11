@@ -54,6 +54,7 @@ class Recipe:
     steps: list[str]
     shopping: list[str]
     general: bool  # True = 일반 요리법 (방송 그대로 아님)
+    cook: list[str] = field(default_factory=list)  # LG 가전으로 보낼 때의 불 세기·시간 제안 (연동 자리)
 
 
 @dataclass
@@ -95,6 +96,29 @@ SAMPLES: dict[str, dict] = json.loads(
 )
 
 
+RECIPES: dict[str, dict] = json.loads(
+    (__import__("pathlib").Path(__file__).with_name("recipes.json")).read_text(encoding="utf-8")
+)["recipes"]
+
+
+GUIDES: dict[str, dict] = json.loads(
+    (__import__("pathlib").Path(__file__).with_name("guides.json")).read_text(encoding="utf-8")
+)["guides"]
+
+
+def guide_named(topic: str) -> dict | None:
+    """취미 가이드 사전에서 찾음: 제목에 그 주제 낱말이 들어 있으면 ('부천필하모닉 오케스트라 …' → 클래식 음악 듣기)."""
+    return next(({"name": n, **g} for n, g in GUIDES.items() if any(k in topic for k in g["keys"])), None)
+
+
+def recipe_named(dish: str) -> dict | None:
+    """일반 요리법 사전에서 찾음: 이름이 같거나, 이름에 그 요리 낱말이 들어 있으면 ('어남선생 김치찌개' → 김치찌개)."""
+    name = dish.strip()
+    if name in RECIPES:
+        return RECIPES[name]
+    return next((r for r in RECIPES.values() if any(k in name for k in r.get("keys", []))), None)
+
+
 class FakeAI:
     """네트워크 없음. 회차 정보는 episode_samples.json 의 시연 샘플만 (sample 표시), 나머지는 '못 찾음'."""
 
@@ -125,8 +149,8 @@ class FakeAI:
     def recipe(self, dish: str, servings: int) -> Recipe:
         self.calls += 1
         n = max(1, servings)
-        r = SAMPLES.get("recipes", {}).get(dish)
-        if r:  # 시연용 일반 요리법 샘플 (2인분 기준 → 인원수만큼)
+        r = recipe_named(dish)
+        if r:  # 일반 요리법 사전 (2인분 기준 → 인원수만큼)
             ing = [{"name": a, "amount": scale_amount(b, n / 2)} for a, b in r["ingredients"]]
             return Recipe(
                 dish=dish,
@@ -135,18 +159,10 @@ class FakeAI:
                 steps=list(r["steps"]),
                 shopping=[i["name"] for i in ing],
                 general=True,
+                cook=list(r.get("cook", [])),
             )
-        return Recipe(
-            dish=dish,
-            servings=n,
-            ingredients=[
-                {"name": f"{dish} 주재료", "amount": f"{n}인분"},
-                {"name": "양념", "amount": "적당량"},
-            ],
-            steps=["재료를 손질해요.", "양념과 함께 익혀요.", "그릇에 담아요."],
-            shopping=[f"{dish} 주재료"],
-            general=True,
-        )
+        # 사전에 없는 음식: 빈 틀('주재료·손질해요')로 채우지 않고 없다고 답함 (12/11 사용자: 그게 전부는 아니잖아)
+        return Recipe(dish=dish, servings=n, ingredients=[], steps=[], shopping=[], general=True)
 
     def hobby_guide(self, topic: str) -> Guide:
         self.calls += 1
@@ -155,26 +171,27 @@ class FakeAI:
             return Guide(
                 topic=topic, steps=list(g["steps"]), prep=list(g["prep"]), record_tip=g["record_tip"]
             )
-        return Guide(
-            topic=topic,
-            steps=[f"{topic} 기초 방송 한 편 보기", "준비물 갖추기", "하루 10분씩 따라 해 보기"],
-            prep=["편한 옷", "메모할 공책"],
-            record_tip="한 날마다 한 줄씩 적어 두면 늘어난 게 보여요.",
-        )
+        g = guide_named(topic)  # 제목에 낱말이 있으면 그 가이드 (guides.json)
+        if g:
+            return Guide(
+                topic=g["name"], steps=list(g["steps"]), prep=list(g["prep"]), record_tip=g["record_tip"]
+            )
+        # 모르는 주제: 빈 틀('○○ 기초 방송 한 편 보기')을 만들지 않고 비워 둠 → features.hobby 가 '아직 없어요'로 알림
+        return Guide(topic=topic, steps=[], prep=[], record_tip="")
 
 
-_FRAC = {"½": 0.5, "¼": 0.25, "¾": 0.75}
-_NUM = re.compile(r"^(\d+(?:\.\d+)?|[½¼¾])")
+_FRAC = {"½": 0.5, "¼": 0.25, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3}
+_NUM = re.compile(r"^(\d+(?:\.\d+)?|[½¼¾⅓⅔])")
 
 
 def scale_amount(amount: str, k: float) -> str:
-    """'300g' × 1.5 → '450g', '½모' × 2 → '1모'. 앞 숫자가 없으면 그대로 ('적당량')."""
+    """'300g' × 1.5 → '450g', '½모' × 2 → '1모', '⅓개' × 2 → '⅔개'. 앞 숫자가 없으면 그대로 ('적당량')."""
     m = _NUM.match(amount)
     if not m or k == 1:
         return amount
     v = (_FRAC.get(m.group(1)) or float(m.group(1))) * k
-    whole, part = int(v), round(v - int(v), 2)
-    frac = {0.25: "¼", 0.5: "½", 0.75: "¾"}.get(part)
+    whole, part = int(v + 1e-6), round(v - int(v + 1e-6), 2)
+    frac = {0.25: "¼", 0.5: "½", 0.75: "¾", 0.33: "⅓", 0.67: "⅔"}.get(part)
     if part == 0:
         txt = str(whole)
     elif frac:
