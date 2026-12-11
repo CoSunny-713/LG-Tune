@@ -439,6 +439,7 @@
   const CLOCK_FIXED = /^\d{2}:\d{2}$/.test(CLOCK_Q || "");
   const kst = () => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false}).formatToParts(new Date()).map(x => [x.type, x.value]));
     return {hm: CLOCK_FIXED ? CLOCK_Q : `${p.hour === "24" ? "00" : p.hour}:${p.minute}`, month: +p.month, day: +p.day}; };
+  const BAND = {on: false};
   const VID = {has: new Set(), none: new Set(), at: 0, full: {}, ch: {}, asked: new Set()};
   // 12/11 사용자 "맞는 영상이 없으면 찾아내": 영상이 없는 칸을 틀면 서버에 한 번 물어 그 프로그램 영상을 유튜브 공식 채널에서 찾음
   // (GET …/tv/find, 서버에 ZONE_YOUTUBE=api + 키가 있을 때만 실제로 찾음). 못 찾으면 그대로 이름·그림만
@@ -453,6 +454,16 @@
     }).catch(() => {});
   }
   function clockPaint() { const el = document.querySelector(".phone .sb span"), t = kst().hm; if (el) el.textContent = `${+t.slice(0, 2)}:${t.slice(3)}`; }
+  // 12/11 사용자: 띠에 같은 그림(도시 항공 사진)이 두 칸 연달아 → 방송 고유 그림(썸네일·제목 낱말)이 아닌 장르 공용 그림은
+  //   바로 앞 3칸과 겹치지 않게 같은 장르의 다른 그림으로 (하루표·ZONE 편성 순서대로 봄)
+  function spreadPics(p) {
+    const PG = h.PG, P = h.P, IMG = h.ENG_IMG, rows = [p.day, ...p.zones.map(z => z.items.filter(x => x.source !== "ad"))];
+    rows.forEach(xs => { const last = [];
+      xs.forEach(x => { const n = h.engShort(x.title), g = PG[n]; if (!g) return;
+        const pool = (IMG[h.engKey(x)] || IMG.culture || []).filter(k => P[k]);
+        if (!g.yt && pool.includes(g.img) && last.includes(g.img)) { const free = pool.filter(k => !last.includes(k)); if (free.length) g.img = free[h.engHash(x.title) % free.length]; }
+        if (last[last.length - 1] !== g.img) last.push(g.img); if (last.length > 3) last.shift(); }); });
+  }
   function planVideos(p) {   // 서버가 정한 영상을 재생 목록에 (같은 이름은 먼저 나온 칸 것)
     const kinds = Object.keys(h.ZN), dvBy = h.dvBy; VID.has.clear(); VID.none.clear(); VID.at = Date.now();
     const each = x => { if (!x) return; const n = h.engShort(x.title);
@@ -618,10 +629,25 @@
     const open = () => { const z = h.st.zf; return z && z.panel; };
     wrap("GRID", base => function () { const p = open(); return p ? panelGrid(p) : base.apply(this, arguments); });
     wrap("ready", base => function () { const Z = h.ZONES; for (let i = Z.length - 1; i >= 0; i--) if (Z[i].made) Z.splice(i, 1); clearTimeout(timer); tok++; return base.apply(this, arguments); });
-    wrap("engApply", base => function (p) { const r = base.apply(this, arguments);
+    // 12/11 사용자: 처음 설정을 마치면 예시 편성(걸어서 세계속으로…)이 잠깐 보였다가 고른 장르 편성으로 바뀜
+    //   → 고른 취향 편성이 올 때까지 예시 방송·띠를 가리고 '만들고 있어요'만 보임 (못 받으면 예시 편성 그대로 = 원래 동작)
+    wrap("engStart", base => function (fromSetup) { if (fromSetup && h.ZAPI) S().fresh = true; const r = base.apply(this, arguments);
+      if (!h.ENG.waiting) S().fresh = false; return r; });
+    wrap("engApply", base => function (p) { S().fresh = false; const r = base.apply(this, arguments);
       try { planVideos(p); } catch (e) { console.error("plan videos", e); }
+      try { spreadPics(p); } catch (e) { console.error("pics", e); }
       h.ZONES.forEach(z => { if (z.made && z.madeEng) { z.madeEng.items.forEach(x => h.engLearn(x)); z.eng = z.madeEng; z.items = h.engItems(z.madeEng.items); } }); return r; });
     // 12/11 오후 사용자: 셋톱에 없는 번호는 지어내서 틀지 않음 → 없는 채널이라고 말하고 가까운 채널을 알려 줌 (LG 채널 101~ 은 그대로)
+    // 12/11 사용자: ZONE 에서 틀면 아래 편성 띠도 그 ZONE 편성 → 지금 방송 다음 칸 3개를 ZONE 편성 순서·시각 그대로 (광고 칸 빼고)
+    wrap("zoneOf", base => function () { const z = base.apply(this, arguments), e = BAND.on && h.ZONES[h.st.zi] && h.ZONES[h.st.zi].eng;
+      if (!e || h.st.zone === "new" || h.CHANGED()) return z;
+      const xs = e.items.filter(x => x.source !== "ad"), names = xs.map(x => h.engShort(x.title)), i = names.indexOf(h.st.prog);
+      const at = h.ENG.plan && h.ENG.plan.at || "", from = i >= 0 ? i : Math.max(0, xs.findIndex(x => String(x.end) > at));
+      return {...z, items: xs.slice(from, from + 4).map((x, k) => [names[from + k], h.engWhen(x, k), !!x.changed])}; });
+    wrap("playPanel", base => function () { BAND.on = h.st.fromZone; try { return base.apply(this, arguments); } finally { BAND.on = false; } });
+    { const span = h.ENG.span; h.ENG.span = n => { const z = h.st.fromZone && h.ZONES[h.st.zi] && h.ZONES[h.st.zi].eng;
+      const x = z && z.items.find(y => y.source !== "ad" && h.engShort(y.title) === n);
+      return x ? `${hm(x.start)} – ${hm(x.end)}` : span ? span(n) : ""; }; }
     wrap("tune", base => function (num) { const E = h.ENG, n = Number(num), chs = E.plan ? E.plan.channels.filter(c => c.now) : [];
       if (!chs.length || h.SETUP() || chs.some(c => c.number === n) || (h.CH.find(c => c[0] === n) || [])[1] === "LG Channels") return base.apply(this, arguments);
       const c = chs.slice().sort((a, b) => Math.abs(a.number - n) - Math.abs(b.number - n) || a.number - b.number)[0];
@@ -690,6 +716,8 @@
       base.apply(this, arguments);
       const tv = X("tv"), toast = st.toast ? `<div class="toast">${h.esc(st.toast)}</div>` : "";
       if (z.prem && (st.s === "s11" || st.s === "s13")) { if (st.s === "s13") premRun(); tv.innerHTML = paint(st.s, premVm(st.s)) + toast; }
+      if (z.fresh && h.ENG.waiting && st.s === "s03") tv.insertAdjacentHTML("beforeend",
+        `<div class="el" style="left:0;top:0;width:1920px;height:1080px;background:#0B1120;display:flex;align-items:center;justify-content:center;color:#fff;font-size:44px;font-weight:600">고르신 취향으로 오늘 편성을 만들고 있어요…</div>`);
       if (p) tv.insertAdjacentHTML("beforeend", paint(p.kind, ZF.vm(p.kind)) + (p.kind === "drawer" && p.badge && !p.touched ? "" : toast));   // 완료 화면(04.4)은 위 배지가 알림
     });
     wrap("key", base => function (k) {
