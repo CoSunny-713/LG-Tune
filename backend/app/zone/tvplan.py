@@ -42,7 +42,7 @@ from .reader import DayView, view_of
 from .service import Ref, block_item, change_of, options_of, recent_videos
 from .themes import BY_KEY, THEMES, in_theme, themes_of
 
-# 처음 설정 1단계 장르 8개 (확인 화면 GEN 과 같은 이름·순서) → (팀 편성표 장르 칸, ZONE 주제)
+# 처음 설정 1단계 장르 12개 (확인 화면 GEN 과 같은 이름·순서) → (팀 편성표 장르 칸, ZONE 주제)
 # 장르 칸은 seed_prefs.genres 로 팀 엔진에 들어감. 편성표 장르 칸에 없는 취향(여행·기행 등)은 ZONE 주제로만 잡히므로,
 # 프로그램을 안 고르면 그 장르 후보 맨 위 2개를 첫날 정보 series 에 대신 넣는다 (TOP_FOR_THEME_ONLY).
 SETUP_GENRES: dict[str, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]] = {
@@ -63,6 +63,11 @@ SETUP_GENRES: dict[str, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]
     "예능": (("예능",), ("variety",), ()),
     "자연·풍경": (("다큐",), ("animal", "travel"), ("자연", "동물", "풍경", "숲", "바다", "산")),
     "전통·민속": (("국악",), ("culture", "travel"), ("국악", "전통", "민속", "역사", "유산", "명인")),
+    # 12/11 사용자: 피그마 02.1 처럼 셋째 줄(스포츠·운동·동물·맛집)까지 → 12개, 내리면서 고름
+    "스포츠": (("스포츠",), ("sports",), ("야구", "축구", "골프", "씨름", "배구", "농구", "스포츠", "중계")),
+    "운동·건강": (("건강",), ("exercise",), ("건강", "체조", "운동", "명의", "생로병사", "걷기")),
+    "동물·반려": ((), ("animal",), ("동물", "반려", "강아지", "개는", "고양이", "농장")),
+    "맛집·기행": (("요리",), ("food", "travel"), ("백반", "맛집", "기행", "밥", "생생", "식객")),
 }
 SETUP_PER_GENRE = 16  # 2단계 후보 (장르마다). 12/10 사용자: 여러 개 넣고 스크롤 (전엔 4)
 SETUP_PER_MAX = 40
