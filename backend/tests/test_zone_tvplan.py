@@ -68,6 +68,16 @@ def test_setup_candidates_follow_genre(client):
     assert all(len(g["programs"]) <= tvplan.SETUP_PER_GENRE for g in by.values())
 
 
+def test_setup_cards_have_program_picture(client):
+    """12/11 사용자: 카드는 장르 공용 그림 말고 그 프로그램 그림 → 공식 영상이 있는 프로그램만, 영상 ID(thumb)와 함께."""
+    r = client.get("/api/zones/demo1/tv/setup")
+    progs = [p for g in r.json()["genres"] for p in g["programs"]]
+    assert progs and all(p["thumb"] for p in progs)
+    pick = tvplan.vmatch.for_title("한국인의 밥상", tvplan.DEMO_DATE)
+    food = next(g for g in r.json()["genres"] if g["label"] == "요리·음식")["programs"]
+    assert pick and any(p["title"] == "한국인의 밥상" and p["thumb"] == pick.id for p in food)
+
+
 def test_setup_more_candidates_and_no_kids(client):
     """12/10: 후보를 장르마다 여러 개 (per 로 조절), 어린이 방송은 빼고."""
     r = client.get("/api/zones/demo1/tv/setup", params={"per": 2})

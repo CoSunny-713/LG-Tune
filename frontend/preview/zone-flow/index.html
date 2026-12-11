@@ -220,6 +220,11 @@ const HOME_DEF = [2, 1, 0, 3, 4];   // 음식·여행·추억·배움·동물 (1
 const TILE_KEY = {love: ["#D9576B", "#6E1528", "heart", "#E07A8A"], drama: ["#9A6A4A", "#3E2212", "spark", "#B08466"], variety: ["#C9A12A", "#5E4306", "spark", "#D6B456"],
   news: ["#6A7C92", "#202A38", "book", "#8495AA"], sports: ["#3B7BDA", "#0F2E66", "spark", "#5B90E0"], exercise: ["#5FA344", "#1F4A10", "spark", "#7DB866"]};
 const tileOf = k => TILE[k] || TILE_KEY[ZONES[k].key] || TILE.new;
+// 12/11 사용자: 'AI 맞춤 편성' 배지 = 칸 바탕색을 연하게 (피그마 파랑 칸 #A8C1EA·#09409F 처럼). 빨강 칸이면 연한 빨강. 글자는 같은 색 진하게, 대비 4.5 이상
+const hexMix = (a, b, t) => "#" + [1, 3, 5].map(i => { const x = parseInt(a.slice(i, i + 2), 16), y = parseInt(b.slice(i, i + 2), 16); return Math.round(x + (y - x) * t).toString(16).padStart(2, "0"); }).join("");
+const hexLum = c => { const v = [1, 3, 5].map(i => { const x = parseInt(c.slice(i, i + 2), 16) / 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+const pillOf = (c1, c2) => { const bg = hexMix(c1, "#ffffff", .55); let fg = hexMix(c2, c1, .3);
+  for (let n = 0; n < 8 && (hexLum(bg) + .05) / (hexLum(fg) + .05) < 4.5; n++) fg = hexMix(fg, "#000000", .15); return [bg, fg]; };
 const HOME_ORDER = () => {
   const base = (ENG.order || HOME_DEF).filter(i => !ZONES[i].hidden && !st.pinned.includes(i) && !st.dropped.includes(i));
   const o = [...st.pinned, ...base]; return st.added ? ["new", ...o.slice(0, 5)] : o.slice(0, 6); };
@@ -707,6 +712,10 @@ const bal2 = t => { if (t.length <= 10) return t; const w = t.split(" "); let be
 const ZMORE = () => { const k = zoneOf().key.split("+")[0]; return k !== "food" && FX.some(t => t.key === k); };   // 기능이 없는 ZONE(사랑·드라마·예능·뉴스)은 단추 없음
 const progZone = () => { const k = curTheme(); return ZONES.findIndex(z => !z.hidden && z.key === (SIDE_ZONE[k] || k)); };
 function moreOfThis(from = "btn") {
+  // 12/11 사용자: 확인 두 번으로 여는 사이드바도 피그마 04 드로어 그대로 (나의 ZONE 2칸씩 + 새 ZONE 만들기 + '이런 ZONE도 좋아하실 것 같아요' + 편집·삭제 → 04.1~04.4)
+  // = 홈 '전체보기'와 같은 판(flows.js). flows.js 가 없을 때만 아래 예전 사이드바
+  if (window.ZF && ZF.ready && ZF.open) { st.info = false; ZF.open("drawer");
+    api(`방송 중 ZONE 사이드 드로어 (${from === "ok2" ? "확인 두 번" : from === "voice" ? "말로" : "이 방송 더 보기"}) = 피그마 04 · 목록 = GET /api/zones/{senior_id}`); return; }
   const k = curTheme(), zi = progZone(), all = [...ZONES.map((z, i) => ({z, i})).filter(x => !x.z.hidden), ...(st.added ? [{z: NEWZONE, i: "new"}] : [])];
   st.side = {k, zi, prog: st.prog, from, at: Date.now(), list: [...all.filter(x => x.i === zi), ...all.filter(x => x.i !== zi)]};
   st.info = false; st.f = 0; render();
@@ -1354,9 +1363,10 @@ function render() {
       h += `<div class="el f${foc() === id ? " on" : ""}" data-id="${id}" style="left:${x}px;top:0;width:422px;height:220px;border-radius:28px;background:linear-gradient(90deg,${c1},${c2});overflow:hidden;cursor:pointer">` +
         `<div style="position:absolute;left:230px;top:28px;width:164px;height:164px;border-radius:82px;background:${cc};opacity:.25"></div><div style="position:absolute;left:254px;top:52px;width:116px;height:116px;border-radius:58px;background:${cc};opacity:.25"></div>` +
         ficon(ic, 312, 110) +
-        (i === 0 || k === "new" ? `<div style="position:absolute;left:40px;top:36px;width:${k === "new" ? 100 : 128}px;height:37px;border-radius:18.5px;background:#A8C1EA;color:#09409F;font-size:18px;font-weight:600;display:flex;align-items:center;justify-content:center">${k === "new" ? "새 ZONE" : "AI 맞춤 편성"}</div>` : "") +
-        `<div style="position:absolute;left:40px;bottom:83px;width:220px;font-size:28px;line-height:32px;color:#fff;font-weight:600;white-space:nowrap">${nm.replace("\n", "<br>")}</div>` +
-        `<div style="position:absolute;left:40px;top:${169 - 22 * .95}px;font-size:22px;line-height:1.19;color:#DADADA;white-space:nowrap">${dotted(k === "new" ? z.theme : z.theme)}</div></div>`;
+        (i === 0 || k === "new" ? `<div style="position:absolute;left:40px;top:36px;width:${k === "new" ? 100 : 128}px;height:37px;border-radius:18.5px;background:${pillOf(c1, c2)[0]};color:${pillOf(c1, c2)[1]};font-size:18px;font-weight:600;display:flex;align-items:center;justify-content:center">${k === "new" ? "새 ZONE" : "AI 맞춤 편성"}</div>` : "") +
+        // 12/11 사용자: 배지·이름 줄 수와 상관없이 피그마 '요리 ZONE' 칸 배치 그대로 → 이름은 아래(145px)에 맞춰 위로 자라고, 설명 줄은 158px 고정
+        `<div style="position:absolute;left:40px;bottom:75px;width:220px;font-size:28px;line-height:30px;color:#fff;font-weight:600;white-space:nowrap">${nm.replace("\n", "<br>")}</div>` +
+        `<div style="position:absolute;left:40px;top:158px;font-size:22px;line-height:26px;color:#DADADA;white-space:nowrap">${dotted(z.theme)}</div></div>`;
     });
     h += `</div></div>`;
     // 나만의 편성표 · 최근 시청 이어보기
@@ -1520,7 +1530,7 @@ async function onbFind(text, fromVoice = false, jump = false) {
   if (ZAPI) {
     try {
       const r = await jfetch(`/api/zones/${enc(ZAPI)}/tv/setup/search?q=${enc(text)}`);
-      list = r.programs.map(x => { const n = engShort(x.title); ENG.series[n] = x.series_key; PG[n] ??= {img: engImg(x), sub: (x.genres || [])[0] || "", eng: 1};
+      list = r.programs.map(x => { const n = engShort(x.title); ENG.series[n] = x.series_key; PG[n] ??= {img: x.thumb ? ytPic(x.thumb) : engImg(x), sub: (x.genres || [])[0] || "", eng: 1};
         return [n, PG[n].img, /^출연/.test(x.why) ? x.why : (x.genres || [])[0] || ""]; });
       reply = r.say; api(`GET /api/zones/${ZAPI}/tv/setup/search?q=${text} → 낱말 [${r.words.join(", ")}] · ${r.programs.length}개 (편성표 ${r.date_from}~${r.date_to}, 제목·출연자·장르)`);
     } catch (e) { list = []; reply = "지금은 찾지 못했어요. 잠시 뒤에 다시 말씀해 주세요."; api(`…/tv/setup/search 실패: ${e.message}`); }
@@ -1943,6 +1953,10 @@ const ENG_GENRE = {요리: "food", 트로트: "memory", 가요: "memory", 드라
 const ENG_CHANGE0 = JSON.parse(JSON.stringify(CHANGE));
 const engHash = t => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 const engKey = x => (x.themes || [])[0] || (x.genres || []).map(g => ENG_GENRE[g]).find(Boolean) || "culture";
+// 그 프로그램 공식 유튜브 영상 썸네일 → P 에 'yt_ID' 로 넣고 열쇠를 돌려줌. 처음엔 mqdefault(늘 있음, 16:9 라 검은 띠 없음),
+// 1280 짜리(maxresdefault)가 있으면 바꿔 끼움 (없는 영상은 120px 회색 그림이 와서 너비로 거름). hq·sd 는 4:3 검은 띠라 안 씀
+function ytPic(id) { const k = "yt_" + id; if (P[k]) return k; P[k] = `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`;
+  const im = new Image(); im.onload = () => { if (im.naturalWidth > 320) { P[k] = im.src; clearTimeout(ytPic.t); ytPic.t = setTimeout(render, 300); } }; im.src = `https://i.ytimg.com/vi/${encodeURIComponent(id)}/maxresdefault.jpg`; return k; }
 const engImg = x => { const kw = ENG_KW.find(([re, k]) => P[k] && re.test(x.title || ""));
   if (kw) return kw[1];
   const l = (ENG_IMG[engKey(x)] || ENG_IMG.culture).filter(k => P[k]); return l.length ? l[engHash(x.title) % l.length] : "village"; };
@@ -1960,7 +1974,10 @@ function engLearn(x) {   // 엔진 방송 한 칸 → PG(그림·아래 줄) · 
     : [x.channel_number ? x.channel_number + "번" : "", (ENG.station || {})[x.channel_id] || x.channel_id].filter(Boolean).join(" ");
   const v = engVid(x.embed_url);   // 유튜브·광고 칸은 그 영상을 그대로 틂 (대체 영상 고르기 대신)
   if (v) Object.keys(ZN).forEach(k => { dvBy[n + "|" + k] = {...v, title: x.title, channel: x.channel_id, zone: k, checked: 1}; });
-  PG[n] = {img: old && !old.eng ? old.img : engImg(x), sub: [where, (x.genres || [])[0]].filter(Boolean).join(" · "), eng: 1};
+  // 12/11 사용자: 그림은 그 방송 것 → 유튜브·광고 칸은 제 영상, 방송·LG 칸은 같은 프로그램 영상(how=program)일 때만 썸네일. 갈래만 같은 영상(topic)은 남의 방송이라 안 씀
+  const yid = v ? v.id : x.video && x.video.how === "program" ? x.video.id : "";
+  PG[n] = {img: yid ? ytPic(yid) : old && (old.yt || !old.eng) ? old.img : engImg(x), yt: !!yid || !!(old && old.yt),
+    sub: [where, (x.genres || [])[0]].filter(Boolean).join(" · "), eng: 1};
   if (!ENG.item[n] || (src !== "live" && engSrc(ENG.item[n]) === "live")) ENG.item[n] = x;   // 하루표 칸 먼저
   THEME_OF[n] = engKey(x); if (x.channel_number) ENG.chOf[n] = x.channel_number; if (x.series_key) ENG.sk[n] = x.series_key; return n;
 }
@@ -2036,9 +2053,10 @@ function engStart(fromSetup) {
     if (fromSetup) { say("편성 서버에 연결하지 못해 예시 편성으로 보여 드려요."); api(`POST …/tv/plan 실패: ${e.message} → 고정 예시`); render(); } });
 }
 // 처음 설정 2단계 후보 = 그날 편성표에 있는 프로그램 (고른 프로그램 → 엔진 첫날 정보 series)
+// 12/11 사용자: 카드는 장르 공용 그림 말고 그 프로그램 그림 → 서버가 그 프로그램 공식 유튜브 영상(thumb)이 있는 것만 보냄. 서버가 답하면 빈 장르도 그대로(공용 그림 예시로 채우지 않음)
 if (ZAPI) jfetch(`/api/zones/${enc(ZAPI)}/tv/setup?per=16`).then(r => {
-  r.genres.forEach(g => { const i = GEN.findIndex(x => x[0] === g.label); if (i < 0 || !g.programs.length) return;
-    BYGEN[i].splice(0, BYGEN[i].length, ...g.programs.map(x => { const n = engShort(x.title); ENG.series[n] = x.series_key; PG[n] ??= {img: engImg(x), sub: g.label, eng: 1}; return [n, engImg(x)]; })); });
+  r.genres.forEach(g => { const i = GEN.findIndex(x => x[0] === g.label); if (i < 0) return;
+    BYGEN[i].splice(0, BYGEN[i].length, ...g.programs.map(x => { const n = engShort(x.title), k = x.thumb ? ytPic(x.thumb) : engImg(x); ENG.series[n] = x.series_key; PG[n] ??= {img: k, sub: g.label, eng: 1}; return [n, k]; })); });
   if (SETUP()) render();
 }).catch(() => {});
 // 화면을 그릴 때마다: 처음 설정을 막 끝냈으면 엔진 하루표로 · 2단계에 들어오면 미리 부르기 · 정보 띠·더하기/넓히기를 지금 상태에 맞춤
