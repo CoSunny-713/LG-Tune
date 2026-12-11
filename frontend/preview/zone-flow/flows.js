@@ -433,6 +433,7 @@
   //       바꿔 보내므로 편성표 제목과 화면이 같음. 채널을 직접 틀었는데 그 방송 영상이 없으면 다른 영상을 틀지 않고 그림으로 둠.
   // 채널: "다음 영상으로 넘겨 줘" = 채널 ▲ (서버 음성 규칙). 채널 ▲▼ 는 셋톱(U+) 채널 번호 순서대로, 지금 틀 영상이 있는 채널만 돎
   //       (SURF_ALL = true 면 모든 채널을 차례로 — 영상 없는 채널은 그림). 번호로 틀기는 어느 채널이든 그대로.
+  const SURF_MAIN = 20;   // 앞 번호대(지상파·EBS·종편, U+ 1~20번)는 영상이 없어도 들름 — 화면엔 그 방송 이름·그림만
   const SURF_ALL = false, REFRESH_MS = 30 * 60e3, CLOCK_Q = new URLSearchParams(location.search).get("clock");
   const CLOCK_FIXED = /^\d{2}:\d{2}$/.test(CLOCK_Q || "");
   const kst = () => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false}).formatToParts(new Date()).map(x => [x.type, x.value]));
@@ -456,13 +457,13 @@
     const cur = (E.day || [])[E.now], now = `${E.plan.date}T${kst().hm}:00`;
     if ((cur && String(cur.end).slice(0, 19) <= now) || Date.now() - VID.at > REFRESH_MS) { const c = h.engCache; Object.keys(c).forEach(k => { delete c[k]; }); VID.at = Date.now(); h.engStart(false); }
   }
-  function surf(b, base) {   // 채널 ▲▼: 번호 순서대로 (영상이 있는 채널만)
-    const E = h.ENG, st = h.st, all = E.plan ? E.plan.channels.filter(c => c.now) : [], chs = SURF_ALL ? all : all.filter(c => c.now.video);
+  function surf(b, base) {   // 채널 ▲▼: 번호 순서대로 (앞 번호대 + 영상이 있는 채널)
+    const E = h.ENG, st = h.st, all = E.plan ? E.plan.channels.filter(c => c.now) : [], chs = SURF_ALL ? all : all.filter(c => c.now.video || c.number <= SURF_MAIN);
     if (!chs.length || h.SETUP() || st.s === "ad") return base(b);
     const d = b === "chUp" ? 1 : -1, n = chs.length, cur = E.chProg === st.prog ? E.ch : E.chOf[st.prog];
     let i = chs.findIndex(c => c.number === cur);
     i = i >= 0 ? (i + d + n) % n : d > 0 ? Math.max(0, chs.findIndex(c => c.number > (cur || 0))) : (chs.findLastIndex(c => c.number < (cur || 1e9)) + n) % n;
-    h.engTune(chs[i], `채널 ${d > 0 ? "▲" : "▼"} · 셋톱 번호순${SURF_ALL ? "" : ` (지금 틀 영상이 있는 ${n}개 채널)`}`);
+    h.engTune(chs[i], `채널 ${d > 0 ? "▲" : "▼"} · 셋톱 번호순${SURF_ALL ? "" : ` (앞 번호대 + 지금 틀 영상이 있는 채널, ${n}개)`}`);
   }
   function nextProgram(base) {   // "다음 방송 틀어줘": 보던 편성표의 다음 칸 (ZONE 에서 보던 중이면 그 ZONE 편성, 아니면 하루표)
     const st = h.st, E = h.ENG; if (h.SETUP()) return;
