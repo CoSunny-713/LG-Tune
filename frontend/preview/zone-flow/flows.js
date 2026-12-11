@@ -439,7 +439,7 @@
   const CLOCK_FIXED = /^\d{2}:\d{2}$/.test(CLOCK_Q || "");
   const kst = () => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false}).formatToParts(new Date()).map(x => [x.type, x.value]));
     return {hm: CLOCK_FIXED ? CLOCK_Q : `${p.hour === "24" ? "00" : p.hour}:${p.minute}`, month: +p.month, day: +p.day}; };
-  const BAND = {on: false};
+  const BAND = {on: false}, PRE = {k: "", t: 0};
   const VID = {has: new Set(), none: new Set(), up: new Set(), at: 0, full: {}, ch: {}, asked: new Set()};
   // 12/11 사용자 "맞는 영상이 없으면 찾아내": 영상이 없는 칸을 틀면 서버에 한 번 물어 그 프로그램 영상을 유튜브 공식 채널에서 찾음
   // (GET …/tv/find, 서버에 ZONE_YOUTUBE=api + 키가 있을 때만 실제로 찾음). 못 찾으면 그대로 이름·그림만
@@ -716,6 +716,10 @@
       base.apply(this, arguments);
       const tv = X("tv"), toast = st.toast ? `<div class="toast">${h.esc(st.toast)}</div>` : "";
       if (z.prem && (st.s === "s11" || st.s === "s13")) { if (st.s === "s13") premRun(); tv.innerHTML = paint(st.s, premVm(st.s)) + toast; }
+      // 12/11 사용자 "만들고 있어요 너무 오래 걸린다": 처음 설정 2단계에서 프로그램을 고르는 대로(1.5초 멈추면) 그 취향 편성을 미리 부탁해 둠
+      //   → '다음'을 누를 땐 이미 받았거나 만드는 중 (같은 취향이면 engFetch 가 한 번만 부름)
+      if (st.s === "s01b" && h.ZAPI) { const k = JSON.stringify([st.genres, st.picked]);
+        if (k !== PRE.k) { PRE.k = k; clearTimeout(PRE.t); PRE.t = setTimeout(() => { if (h.st.s === "s01b") h.engFetch(h.engReq()).catch(() => {}); }, 1500); } }
       if (z.fresh && h.ENG.waiting && st.s === "s03") tv.insertAdjacentHTML("beforeend",
         `<div class="el" style="left:0;top:0;width:1920px;height:1080px;background:#0B1120;display:flex;align-items:center;justify-content:center;color:#fff;font-size:44px;font-weight:600">고르신 취향으로 오늘 편성을 만들고 있어요…</div>`);
       if (p) tv.insertAdjacentHTML("beforeend", paint(p.kind, ZF.vm(p.kind)) + (p.kind === "drawer" && p.badge && !p.touched ? "" : toast));   // 완료 화면(04.4)은 위 배지가 알림

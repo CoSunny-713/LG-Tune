@@ -518,6 +518,13 @@ def test_general_questions_answer_without_ai_where_they_can():
         smalltalk.quick("가요무대 몇 시에 해", now) is None
         and smalltalk.quick("그거 며칠 동안 해", now) is None
     )
+    # 12/11 사용자: "구구콘 가격이 얼마야" → 값은 지어내지 않되 한 문장은 답함. 남은 시간·방송 질문은 가격 아님
+    assert smalltalk.quick("구구콘 가격이 얼마야", now) == smalltalk.SAY_PRICE
+    assert smalltalk.quick("배추 값이 얼마예요", now) == smalltalk.SAY_PRICE
+    assert (
+        smalltalk.quick("남은 시간 얼마야", now) is None
+        and smalltalk.quick("이 방송 얼마나 남았어", now) is None
+    )
 
 
 def test_general_answers_fall_back_when_ai_is_missing_slow_or_odd():

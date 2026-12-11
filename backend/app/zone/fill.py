@@ -255,7 +255,10 @@ def _value(combo: tuple, scores: dict) -> float:
     return v - config.SWITCH_PENALTY * (len(combo) - 1) - config.SOURCE_PENALTY * (sources - 1)
 
 
-def keys_of(v: Video) -> list[tuple[str, str]]:
+@lru_cache(maxsize=65536)
+def keys_of(
+    v: Video,
+) -> list[tuple[str, str]]:  # 조합마다 다시 물어 기억해 둠 (12/11 첫 편성 속도, 결과는 같음)
     channel = "LG채널" if v.source == "lgch" else v.channel
     return limits.keys(v.program, channel, limits.is_stage(v.title, v.program, v.channel), v.facets)
 

@@ -540,7 +540,7 @@ function ytFail(code) {
   render();
 }
 function ytSync() {
-  const v = st.s === "s03" && !yt.dead ? curVideo() : null;
+  const v = (st.s === "s03" || st.s === "s10") && !yt.dead ? curVideo() : null;   // 12/11 사용자: My Point 중에도 보던 영상 그대로
   tv.classList.toggle("video", !!(v && yt.playing && yt.cur === v.id));
   $("yt").style.display = v ? "block" : "none";
   $("dvlog").innerHTML = yt.dead ? esc(yt.dead) : v ? `대체 영상: <b>${esc(v.title)}</b> · ${esc(v.channel || "")} · <code>youtu.be/${v.id}${v.start ? "?t=" + v.start : ""}</code>` : "";
@@ -1297,7 +1297,7 @@ function render() {
       foot("LG Channels 중심으로 편성하며, 다른 서비스는 공식 앱·콘텐츠 연결 조건에 따라 이용합니다.");
   } else if (s === "s03" || s === "s10" || s === "ad") {
     const pg = PG[st.prog] || {sub: "", img: "coast"};
-    const dv = s === "s03" && !yt.dead ? curVideo() : null;   // 시연용 대체 영상이 돌고 있으면 그림 대신 영상(#yt)이 비침
+    const dv = (s === "s03" || s === "s10") && !yt.dead ? curVideo() : null;   // 시연용 대체 영상이 돌고 있으면 그림 대신 영상(#yt)이 비침
     // 12/10 사용자: 채널을 바꿀 때 그림이 먼저 뜨는 '버퍼링' 없앰 → 영상이 나올 때까지 검은 화면 + 채널 띠 (실제 TV 채널 전환처럼).
     // 그림은 영상을 못 틀 때만 (유튜브 막힘·대체 영상 없음·YT_WAIT 지나도 안 나옴)
     const ytWait = dv && !(yt.playing && yt.cur === dv.id) && (yt.cur !== dv.id || Date.now() - yt.t0 < YT_WAIT);

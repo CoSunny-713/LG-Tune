@@ -98,6 +98,16 @@ def answer(session: Session, p: Program, question: str, ai: ZoneAI | None = None
         "about": about,
     }
     what = say_about(title, about).split(".")[0] + "." if about else f"지금 보시는 건 ‘{title}’{_ida(title)}."
+    if (
+        kind == "other"
+    ):  # 12/11 사용자: 방송과 무관한 질문(구구콘 가격 등)도 멈추지 않고 한 문장 (값·건강·돈은 지어내지 않는 정해진 말)
+        from datetime import datetime
+
+        from .smalltalk import KST, quick
+
+        fixed = quick(question, datetime.now(KST))
+        if fixed:
+            return FeatureAnswer(**base, status="general", say=fixed)
 
     if kind == "when" and about:
         return FeatureAnswer(
@@ -137,7 +147,10 @@ def answer(session: Session, p: Program, question: str, ai: ZoneAI | None = None
     tail = f" {label}{'은' if _ida(label) == '이에요' else '는'} 방송 정보에서 찾지 못했어요."
     extra = general(question, title, about)
     if extra:  # 12/11 사용자: 방송 정보에 없으면 Claude 가 일반 상식으로라도 답 (화면 속 대상은 단정 안 함)
-        return FeatureAnswer(**base, status="general", say=f"{what}{tail} {extra}")
+        say = (
+            extra if kind == "other" else f"{what}{tail} {extra}"
+        )  # 방송과 무관한 질문엔 방송 이야기 없이 답만
+        return FeatureAnswer(**base, status="general", say=say)
     return FeatureAnswer(**base, status="error" if got.model == "error" else "none", say=what + tail)
 
 
