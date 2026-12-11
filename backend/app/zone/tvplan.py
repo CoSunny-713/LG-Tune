@@ -89,7 +89,7 @@ class TvVideo(BaseModel):
     channel: str
     start: int = 0
     how: str = Field(
-        description="program 같은 프로그램 · topic 같은 갈래(뉴스·클래식) · stand_in LG 샘플 칸에 짝 지은 영상"
+        description="program 같은 프로그램 · topic 같은 갈래(뉴스·클래식) · stand_in LG 샘플 칸에 짝 지은 영상 · search 유튜브에서 찾은 같은 프로그램 · like 같은 프로그램 영상이 없어 같은 주제 영상"
     )
 
 
@@ -551,6 +551,56 @@ FRONT_MAX = timedelta(hours=3)  # 남은 편성이 없을 때 채우는 길이
 FACET_ALIAS = {"드라마": "옛드라마", "사극": "옛드라마", "가요": "옛가요"}
 
 
+# 칸 장르 → 비슷한 주제 영상 목록 (fill.youtube_pool 의 키)
+GENRE_THEME = {
+    "뉴스": "news", "시사": "news", "경제": "news", "보도": "news", "드라마": "drama", "예능": "variety",
+    "오락": "variety", "스포츠": "sports", "건강": "exercise", "운동": "exercise", "요리": "food", "음식": "food",
+    "여행": "travel", "기행": "travel", "음악": "memory", "트로트": "memory", "가요": "memory", "동물": "animal",
+    "교양": "culture", "다큐": "culture", "어린이": "culture", "영화": "drama",
+}  # fmt: skip
+
+
+# 제목에 나오는 나라·지역 (12/11 사용자: 결만 비슷하면 되지만 '이탈리아 남부' 칸에 '프랑스' 영상처럼 대놓고 다른 곳은 안 됨)
+PLACES = re.compile(
+    r"이탈리아|프랑스|아일랜드|영국|스페인|포르투갈|독일|스위스|오스트리아|그리스|튀르키예|터키|체코|헝가리|폴란드|러시아|노르웨이|스웨덴|핀란드|덴마크|"
+    r"네덜란드|벨기에|크로아티아|아이슬란드|미국|캐나다|멕시코|쿠바|페루|브라질|아르헨티나|칠레|볼리비아|일본|중국|대만|홍콩|몽골|베트남|태국|라오스|"
+    r"캄보디아|미얀마|필리핀|인도네시아|말레이시아|싱가포르|인도|네팔|부탄|스리랑카|이란|이집트|모로코|튀니지|케냐|탄자니아|남아공|에티오피아|"
+    r"호주|뉴질랜드|하와이|알래스카|두바이|파리|런던|로마|도쿄|오사카|교토|홋카이도|오키나와|베이징|상하이|"
+    r"서울|부산|인천|대구|대전|광주|울산|제주|강원|충북|충남|전북|전남|경북|경남|강릉|속초|여수|통영|남해|안동|경주|전주|목포|포항|거제|"
+    r"지리산|설악산|한라산|울릉도|독도|섬진강|DMZ|히말라야|알프스|아마존|사하라|시베리아|안데스"
+)
+
+
+# 제목에 나오는 음식 (12/11 사용자: "제목은 피자인데 영상은 짜장면" 같은 것만 아니면 됨)
+FOODS = re.compile(
+    r"피자|파스타|스테이크|햄버거|짜장면|짬뽕|탕수육|만두|라면|국수|냉면|칼국수|우동|소바|초밥|스시|생선회|김치|된장|청국장|"
+    r"비빔밥|불고기|갈비|삼겹살|족발|보쌈|치킨|닭갈비|떡볶이|순대|김밥|빈대떡|잡채|나물|곰탕|설렁탕|해장국|"
+    r"감자탕|삼계탕|추어탕|매운탕|육개장|미역국|찌개|전골|게장|전복|대게|꽃게|새우|오징어|문어|낙지|고등어|갈치|조기|"
+    r"한우|돼지|오리|빵|케이크|커피|카레|쌀국수|딤섬|훠궈|타코|커리|순두부|두부|젓갈|장어|과메기|홍어|막국수|떡국"
+)
+
+
+def places(title: str) -> set[str]:
+    return set(PLACES.findall(title or ""))
+
+
+def foods(title: str) -> set[str]:
+    return set(FOODS.findall(title or ""))
+
+
+def place_clash(slot: str, video: str) -> bool:
+    """칸 제목에 곳·음식이 있는데 영상 제목엔 다른 곳·음식만 나오면 True (대놓고 다른 것)."""
+    for got in (places, foods):
+        a, b = got(slot), got(video)
+        if a and b and not (a & b):
+            return True
+    return False
+
+
+def _hash(t: str) -> int:
+    return int(hashlib.sha256(t.encode()).hexdigest()[:8], 16)
+
+
 class Screen:
     """응답 하나 안에서 칸마다 틀 영상을 정함. 같은 제목은 같은 영상, 다른 제목은 다른 영상."""
 
@@ -563,6 +613,8 @@ class Screen:
         self.by_title: dict[str, vmatch.Pick | None] = {}
         self.turn = 0
         self.found = ytsearch.table()
+        self.liked: dict[str, Any] = {}
+        self.used_like: set[str] = set()
 
     def video(self, x: TvItem, listed: set[str] = frozenset()) -> TvVideo | None:
         """listed = 같은 목록에 이미 유튜브 칸으로 있는 영상 (한 목록에 같은 영상을 두 번 틀지 않음)."""
@@ -576,9 +628,43 @@ class Screen:
                     x.title, self.day, self.used, x.channel_id
                 ) or ytsearch.cached(x.title, self.found)  # 손 목록에 없으면 전에 유튜브에서 찾아 둔 것
             pick = self.by_title[x.title]
-        if not pick or pick.id in listed:
+        if pick and pick.id not in listed and not place_clash(x.title, pick.title):
+            return TvVideo(id=pick.id, title=pick.title, channel=pick.channel, start=pick.start, how=pick.how)
+        return self.like(x, listed)
+
+    def like(self, x: TvItem, listed: set[str] = frozenset()) -> TvVideo | None:
+        """12/11 사용자: "그림만 나오는 칸은 단 하나도 없어야 해" → 같은 프로그램 영상이 없으면 같은 주제의 공식 영상 (how=like).
+        칸(방송 이름·채널)은 그대로 두고 트는 영상만. 주제 = 칸의 ZONE 주제 → 장르 → 그분이 고른 주제. 같은 제목은 같은 영상."""
+        if x.title in self.liked:
+            v = self.liked[x.title]
+        else:
+            pool = fill.youtube_pool()
+            keys = [k for k in x.themes if k in pool]
+            keys += [GENRE_THEME[g] for g in (x.genres or []) if GENRE_THEME.get(g) in pool]
+            keys += self.themes + ["culture"]
+            facets = set(x.genres or [])
+            v = None
+            for k in dict.fromkeys(keys):
+                cands = [
+                    c
+                    for c in pool.get(k, ())
+                    if c.source == "youtube"
+                    and c.embed_url
+                    and c.id.removeprefix("yt:") not in listed
+                    and not place_clash(x.title, c.title)
+                ]
+                if not places(x.title):  # 곳이 없는 칸엔 특정 곳 영상보다 곳 없는 영상 먼저
+                    cands = [c for c in cands if not places(c.title)] or cands
+                if cands:
+                    fresh = [c for c in cands if c.id not in self.used_like] or cands
+                    best = [c for c in fresh if set(c.facets) & facets] or fresh
+                    v = best[_hash(x.title) % len(best)]
+                    self.used_like.add(v.id)
+                    break
+            self.liked[x.title] = v
+        if v is None:
             return None
-        return TvVideo(id=pick.id, title=pick.title, channel=pick.channel, start=pick.start, how=pick.how)
+        return TvVideo(id=v.id.removeprefix("yt:"), title=v.title, channel=v.channel, start=0, how="like")
 
     def fill(
         self,
@@ -653,7 +739,8 @@ class Screen:
                 )
             )
             cursor = stop + timedelta(seconds=config.AD_RESERVE_SEC)  # 팀원 ZONE 채우기와 같은 광고 자리
-        return out
+        # LG 채널 칸도 틀 영상을 붙임 (그림만 나오는 칸 없음)
+        return [x.model_copy(update={"video": self.video(x)}) if x.source == "lgch" else x for x in out]
 
     def playable(self, items: list[TvItem], themes: list[str]) -> list[TvItem]:
         """목록의 칸마다 영상을 붙이고, 맞는 영상이 없는 방송·LG 채널 칸은 그 자리를 유튜브 영상 칸으로 바꿈.

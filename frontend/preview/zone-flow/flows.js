@@ -440,15 +440,15 @@
   const kst = () => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false}).formatToParts(new Date()).map(x => [x.type, x.value]));
     return {hm: CLOCK_FIXED ? CLOCK_Q : `${p.hour === "24" ? "00" : p.hour}:${p.minute}`, month: +p.month, day: +p.day}; };
   const BAND = {on: false};
-  const VID = {has: new Set(), none: new Set(), at: 0, full: {}, ch: {}, asked: new Set()};
+  const VID = {has: new Set(), none: new Set(), up: new Set(), at: 0, full: {}, ch: {}, asked: new Set()};
   // 12/11 사용자 "맞는 영상이 없으면 찾아내": 영상이 없는 칸을 틀면 서버에 한 번 물어 그 프로그램 영상을 유튜브 공식 채널에서 찾음
   // (GET …/tv/find, 서버에 ZONE_YOUTUBE=api + 키가 있을 때만 실제로 찾음). 못 찾으면 그대로 이름·그림만
   function findVideo() {
-    const n = h.st.prog, api = h.ZAPI; if (!n || !api || !VID.none.has(n) || VID.asked.has(n)) return;
+    const n = h.st.prog, api = h.ZAPI; if (!n || !api || !(VID.none.has(n) || VID.up.has(n)) || VID.asked.has(n)) return;
     VID.asked.add(n);
     fetch(`/api/zones/${encodeURIComponent(api)}/tv/find?title=${encodeURIComponent(VID.full[n] || n)}&channel=${encodeURIComponent(VID.ch[n] || "")}`).then(r => r.ok ? r.json() : null).then(d => {
       if (!d || !d.video) return;
-      const v = d.video, dvBy = h.dvBy; VID.none.delete(n); VID.has.add(n);
+      const v = d.video, dvBy = h.dvBy; VID.none.delete(n); VID.up.delete(n); VID.has.add(n);
       Object.keys(h.ZN).forEach(k => { dvBy[n + "|" + k] = {id: v.id, start: v.start || 0, title: v.title, channel: v.channel, program: "", zone: k, checked: 1, how: v.how}; });
       if (h.st.prog === n) h.ytSync();
     }).catch(() => {});
@@ -465,9 +465,9 @@
         if (last[last.length - 1] !== g.img) last.push(g.img); if (last.length > 3) last.shift(); }); });
   }
   function planVideos(p) {   // 서버가 정한 영상을 재생 목록에 (같은 이름은 먼저 나온 칸 것)
-    const kinds = Object.keys(h.ZN), dvBy = h.dvBy; VID.has.clear(); VID.none.clear(); VID.at = Date.now();
+    const kinds = Object.keys(h.ZN), dvBy = h.dvBy; VID.has.clear(); VID.none.clear(); VID.up.clear(); VID.at = Date.now();
     const each = x => { if (!x) return; const n = h.engShort(x.title);
-      if (x.video && !VID.has.has(n)) { VID.has.add(n); kinds.forEach(k => { dvBy[n + "|" + k] = {id: x.video.id, start: x.video.start || 0, title: x.video.title, channel: x.video.channel, program: "", zone: k, checked: 1, how: x.video.how}; }); }
+      if (x.video && !VID.has.has(n)) { VID.has.add(n); if (x.video.how === "like") { VID.up.add(n); VID.full[n] = x.title; if (x.channel_id) VID.ch[n] = String(x.channel_id).slice(0, 40); } kinds.forEach(k => { dvBy[n + "|" + k] = {id: x.video.id, start: x.video.start || 0, title: x.video.title, channel: x.video.channel, program: "", zone: k, checked: 1, how: x.video.how}; }); }
       else if (!x.video && !x.embed_url) { VID.none.add(n); VID.full[n] = x.title; if (x.channel_id) VID.ch[n] = String(x.channel_id).slice(0, 40); } };
     [...p.day, ...p.zones.flatMap(z => [...z.items, ...(z.deeper ? z.deeper.items : []), ...(z.wider ? z.wider.items : [])]), ...p.mixes.flatMap(m => m.items),
       ...p.channels.flatMap(c => [c.now, c.next])].forEach(each);

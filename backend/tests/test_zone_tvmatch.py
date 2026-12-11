@@ -112,17 +112,20 @@ def test_baduk_slot_has_no_stand_in_and_doctor_slot_has_one():
     assert v and "명의" in v.title and v.how == "stand_in"
 
 
-def test_tv_zone_keeps_lg_slots_but_never_plays_a_mismatched_video(client):
-    """12/11 오후 사용자: 맞는 영상이 없는 칸도 유튜브로 바꾸지 않고 그대로 (화면은 이름·그림). 틀어도 짝 지은 영상만."""
+def test_every_slot_plays_a_video_and_keeps_its_own_name(client):
+    """12/11 사용자: "그림만 나오는 건 단 하나도 없어야 해" → 같은 프로그램 영상이 없으면 같은 주제 영상(how=like).
+    칸 자체(방송 이름·채널)는 유튜브 칸으로 바꾸지 않음 (셋톱 채널은 지어내지 않음)."""
     p = plan(client, "06:00", genres=("전통·민속", "요리·음식"))
-    lg = [x for z in p["zones"] for x in z["items"] if x["source"] == "lgch"]
+    slots = [
+        x for x in p["day"] + [x for z in p["zones"] for x in z["items"]] if x["source"] in ("live", "lgch")
+    ]
+    lg = [x for x in slots if x["source"] == "lgch"]
     assert lg, "LG 채널 칸이 하나는 있어야 이 테스트가 뜻이 있음"
-    for x in lg:
-        if x["video"]:
-            assert x["video"]["how"] in ("stand_in", "program", "topic"), x
-    assert not any(x["swapped"] for z in p["zones"] for x in z["items"])
-    baduk = [x for x in lg if "바둑" in x["title"]]
-    assert all(x["video"] is None for x in baduk)  # 바둑 칸에 히말라야가 나오지 않게
+    assert all(x["video"] for x in slots), [x["title"] for x in slots if not x["video"]]
+    assert {x["video"]["how"] for x in slots} <= {"stand_in", "program", "topic", "search", "like"}
+    assert not any(x["swapped"] for x in slots)
+    for c in p["channels"]:  # 채널 ▲▼ 로 넘겨도 그림만 나오는 채널 없음
+        assert c["now"] is None or c["now"]["video"], c["now"]["title"]
 
 
 def test_day_keeps_live_slots_and_youtube_is_capped(client):
@@ -180,7 +183,7 @@ def test_broadcast_slot_carries_its_program_video(client):
         by.update({x["title"]: x for x in z["items"] if x["source"] == "live"})
     assert by["한국인의 밥상"]["video"]["how"] == "program"
     if "세상의 모든 달인" in by:
-        assert by["세상의 모든 달인"]["video"] is None
+        assert by["세상의 모든 달인"]["video"]["how"] == "like"  # 같은 프로그램 영상이 없으면 같은 결 영상
     own = [x for z in p["zones"] for x in z["items"] if x["source"] == "youtube"]
     assert own and all(x["video"] is None and x["embed_url"] for x in own)  # 유튜브 칸은 제 영상 그대로
 
@@ -290,3 +293,21 @@ def test_next_program_is_still_the_next_slot_of_the_schedule(client, text):
 @pytest.mark.parametrize("text", ["소리 좀 넘겨", "다음 화면으로 넘겨줘", "요리 존으로 넘겨줘"])
 def test_other_words_are_not_channel_up(client, text):
     assert all(a["intent"] != "channel" for a in say(client, text)["actions"])
+
+
+def test_like_video_never_names_a_different_place_or_dish():
+    """12/11 사용자: 결만 비슷하면 되지만 '이탈리아 남부' 칸에 '프랑스' 영상, 피자 칸에 짜장면 영상은 안 됨."""
+    assert tvplan.place_clash("걸어서 세계속으로 이탈리아 남부", "프랑스, 아일랜드 여행 [걸어서세계속으로]")
+    assert not tvplan.place_clash("걸어서 세계속으로 이탈리아 남부", "이탈리아 아말피 해안")
+    assert tvplan.place_clash("화덕 피자 만들기", "짜장면 한 그릇의 비밀")
+    assert not tvplan.place_clash(
+        "화덕 피자 만들기", "이탈리아 화덕 요리 이야기"
+    )  # 음식 이름이 겹치지 않아도 다른 음식 이름이 없으면 괜찮음
+    assert not tvplan.place_clash("전원일기 3회", "경기 하이라이트")  # 한 글자·흔한 낱말은 안 봄
+    s = tvplan.Screen(DT.date(), ["travel"])
+    x = tvplan.TvItem(
+        program_id="p", title="걸어서 세계속으로 이탈리아 남부", series_key="p", channel_id="KBS1",
+        start=DT, end=DT, kind="pick", reason="", genres=["여행"], themes=["travel"],
+    )  # fmt: skip
+    v = s.like(x)
+    assert v and v.how == "like" and not tvplan.place_clash(x.title, v.title)
