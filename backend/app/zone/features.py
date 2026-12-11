@@ -540,11 +540,13 @@ def outing(session: Session, sid: str, region: str | None = None) -> OutingRespo
     def stop(i: int, r: ZonePlace, prev: ZonePlace | None) -> OutingStop:
         km = _km(prev, r) if prev is not None else None
         km = None if km is None else round(km, 1) if km < 10 else float(round(km))
-        found = (
-            eats.near(r.lat, r.lng) if _exact(r) else []
-        )  # 샘플 대략 좌표로는 안 찾음 (엉뚱한 동네 가게가 붙지 않게)
+        # 샘플 대략 좌표로는 실시간으로 안 찾음 (엉뚱한 동네 가게가 붙지 않게) → 받아 둔 자료(곳 이름)만
+        exact = _exact(r)
+        found = eats.near(r.lat, r.lng, name=r.name) if exact else eats.saved(r.name)
+        far = eats.abroad(r.lat if exact else None, r.lng if exact else None, r.region)
         return OutingStop(
             eats=[OutingEat(**vars(e)) for e in found],
+            eats_note=eats.ABROAD_NOTE if far and not found else "",
             order=i + 1,
             name=r.name,
             region=r.region,
@@ -570,6 +572,7 @@ def outing(session: Session, sid: str, region: str | None = None) -> OutingRespo
             f"   근처 밥집: {e.name}" + (f" ({e.address})" if e.address else "") + f" · 자료 {e.source}"
             for e in stops[-1].eats
         ]
+        lines += [f"   근처 밥집: {stops[-1].eats_note}"] if stops[-1].eats_note else []
     later = [r.name for r in left]
     if later:
         lines.append("다음에 갈 곳: " + ", ".join(later))

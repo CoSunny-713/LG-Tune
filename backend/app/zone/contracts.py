@@ -315,7 +315,11 @@ class OutingStop(BaseModel):
     map_url: str = Field(description="폰에서 여는 지도 주소 (카카오맵 길찾기, 좌표 없으면 이름 검색)")
     sample: bool = False
     eats: list[OutingEat] = Field(
-        default_factory=list, description="근처 실제 음식점 (ZONE_EATS=real 일 때만, 좌표가 그 곳 것일 때만)"
+        default_factory=list,
+        description="근처 실제 음식점 (국내 = TourAPI 실시간 또는 받아 둔 자료 eats_snapshot.json, 해외 = Google 키 있을 때만)",
+    )
+    eats_note: str = Field(
+        default="", description="가게 대신 보일 한 줄 (해외 곳: 프리미엄 Google 연동 준비 중)"
     )
 
 

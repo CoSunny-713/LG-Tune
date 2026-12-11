@@ -88,3 +88,87 @@ def test_failure_is_empty(on):
         raise OSError("down")
 
     assert eats.near(34.74, 127.74, opener) == []
+
+
+@pytest.fixture
+def snap(tmp_path, monkeypatch):
+    f = tmp_path / "eats_snapshot.json"
+    f.write_text(
+        json.dumps(
+            {
+                "_설명": "x",
+                "여수 오동도": {
+                    "lat": 34.74,
+                    "lng": 127.76,
+                    "eats": [
+                        {"name": "가", "address": "전남 여수시", "dist_m": 100, "source": "TourAPI"},
+                        {"name": "나", "dist_m": 200, "source": "TourAPI"},
+                        {"name": "다", "dist_m": 300, "source": "TourAPI"},
+                    ],
+                },
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(eats, "SNAPSHOT", f)
+    eats._snap.cache_clear()
+    yield f
+    eats._snap.cache_clear()
+
+
+def test_saved_used_when_off(snap):
+    def boom(*a):
+        raise AssertionError("네트워크 금지")
+
+    got = eats.near(34.74, 127.76, boom, boom, name="여수 오동도")
+    assert [e.name for e in got] == ["가", "나"]
+    assert eats.near(34.74, 127.76, boom, boom, name="없는 곳") == []
+    assert eats.saved("여수 오동도")[0].address == "전남 여수시"
+
+
+def test_saved_when_live_fails(on, snap):
+    def bad(url, headers, timeout):
+        raise OSError("down")
+
+    assert [e.name for e in eats.near(34.74, 127.76, bad, name="여수 오동도")] == ["가", "나"]
+
+
+def test_abroad():
+    assert eats.abroad(41.9, 12.5)
+    assert not eats.abroad(34.74, 127.76)
+    assert eats.abroad(None, None, "일본 규슈")
+    assert not eats.abroad(None, None, "전남 여수")
+    assert not eats.abroad(None, None, "")
+
+
+def test_snapshot_run(on, tmp_path, monkeypatch):
+    from app.zone import eats_snapshot
+
+    monkeypatch.setattr(
+        eats_snapshot,
+        "_book",
+        lambda: {
+            "places": [
+                {"name": "여수 오동도", "region": "전남 여수", "lat": 34.74, "lng": 127.76},
+                {"name": "통영", "region": "경남 통영"},
+                {"name": "로마", "region": "이탈리아", "lat": 41.9, "lng": 12.5},
+            ]
+        },
+    )
+    seen = []
+
+    def opener(url, headers, timeout):
+        seen.append(url)
+        if "/searchKeyword2?" in url:
+            item = [{"title": "통영시", "addr1": "경남 통영시", "mapx": "128.43", "mapy": "34.85"}]
+        else:
+            item = [{"title": "밥집", "addr1": "주소", "mapx": "128.431", "mapy": "34.851", "dist": "90"}]
+        return json.dumps({"response": {"body": {"items": {"item": item}}}}).encode()
+
+    out = tmp_path / "s.json"
+    got = eats_snapshot.run(opener, out)
+    assert set(got) == {"_설명", "여수 오동도", "통영"}  # 해외는 안 받음
+    assert got["통영"]["lat"] == 34.85 and got["통영"]["eats"][0]["name"] == "밥집"
+    assert sum("/searchKeyword2?" in u for u in seen) == 1  # 좌표 있는 곳은 검색 안 함
+    assert "TK%2B" not in out.read_text(encoding="utf-8")  # 키는 파일에 안 남김

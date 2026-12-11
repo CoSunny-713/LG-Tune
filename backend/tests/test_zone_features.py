@@ -191,6 +191,20 @@ def test_outing_plan_orders_saved_places_by_distance(client, session):
     assert client.get(url("outing")).json()["region"] == "전북 전주"
 
 
+def test_outing_abroad_says_premium_instead_of_shops(client, session):
+    """12/11 사용자: 해외 맛집(Google Places)은 유료라 지금은 안 부르고 '프리미엄 준비 중' 한 줄. 가게를 지어내지 않음."""
+    session.add(ZonePlace(senior_id="s1", name="로마", region="이탈리아", lat=41.9, lng=12.5))
+    session.add(ZonePlace(senior_id="s1", name="후쿠오카", region="일본 규슈"))
+    session.add(ZonePlace(senior_id="s1", name="통영", region="경남 통영"))
+    session.commit()
+    r = client.get(url("outing"), params={"region": "이탈리아"}).json()
+    assert r["stops"][0]["eats"] == [] and "프리미엄" in r["stops"][0]["eats_note"]
+    r = client.get(url("outing"), params={"region": "일본 규슈"}).json()
+    assert "프리미엄" in r["stops"][0]["eats_note"]
+    r = client.get(url("outing"), params={"region": "경남 통영"}).json()
+    assert r["stops"][0]["eats_note"] == ""  # 국내는 받아 둔 TourAPI 자료가 있으면 그걸, 없으면 아무 말 안 함
+
+
 def test_concerts_need_artist_and_give_sellers(client):
     r = client.get(url("concerts"), params={"date": D}).json()
     assert r["concerts"] == [] and "알려 주시면" in r["say"]

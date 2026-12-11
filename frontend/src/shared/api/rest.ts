@@ -1415,9 +1415,15 @@ export interface components {
             sample: boolean;
             /**
              * Eats
-             * @description 근처 실제 음식점 (ZONE_EATS=real 일 때만, 좌표가 그 곳 것일 때만)
+             * @description 근처 실제 음식점 (국내 = TourAPI 실시간 또는 받아 둔 자료 eats_snapshot.json, 해외 = Google 키 있을 때만)
              */
             eats?: components["schemas"]["OutingEat"][];
+            /**
+             * Eats Note
+             * @description 가게 대신 보일 한 줄 (해외 곳: 프리미엄 Google 연동 준비 중)
+             * @default
+             */
+            eats_note: string;
         };
         /** PlaceSaveRequest */
         PlaceSaveRequest: {
