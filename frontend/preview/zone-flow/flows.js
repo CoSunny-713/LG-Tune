@@ -433,7 +433,7 @@
   //       바꿔 보내므로 편성표 제목과 화면이 같음. 채널을 직접 틀었는데 그 방송 영상이 없으면 다른 영상을 틀지 않고 그림으로 둠.
   // 채널: "다음 영상으로 넘겨 줘" = 채널 ▲ (서버 음성 규칙). 채널 ▲▼ 는 셋톱(U+) 채널 번호 순서대로, 지금 틀 영상이 있는 채널만 돎
   //       (SURF_ALL = true 면 모든 채널을 차례로 — 영상 없는 채널은 그림). 번호로 틀기는 어느 채널이든 그대로.
-  const SURF_MAIN = 20;   // 앞 번호대(지상파·EBS·종편, U+ 1~20번)는 영상이 없어도 들름 — 화면엔 그 방송 이름·그림만
+  const SURF_MAIN = 999;  // 12/11 사용자: 전체 편성표가 뒤에 있으니 채널 ▲▼ 는 셋톱의 모든 채널을 번호순으로 (영상이 아직 없으면 그 방송 이름·그림만)
   const SURF_ALL = false, REFRESH_MS = 30 * 60e3, CLOCK_Q = new URLSearchParams(location.search).get("clock");
   const CLOCK_FIXED = /^\d{2}:\d{2}$/.test(CLOCK_Q || "");
   const kst = () => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false}).formatToParts(new Date()).map(x => [x.type, x.value]));
@@ -463,7 +463,7 @@
     const d = b === "chUp" ? 1 : -1, n = chs.length, cur = E.chProg === st.prog ? E.ch : E.chOf[st.prog];
     let i = chs.findIndex(c => c.number === cur);
     i = i >= 0 ? (i + d + n) % n : d > 0 ? Math.max(0, chs.findIndex(c => c.number > (cur || 0))) : (chs.findLastIndex(c => c.number < (cur || 1e9)) + n) % n;
-    h.engTune(chs[i], `채널 ${d > 0 ? "▲" : "▼"} · 셋톱 번호순${SURF_ALL ? "" : ` (앞 번호대 + 지금 틀 영상이 있는 채널, ${n}개)`}`);
+    h.engTune(chs[i], `채널 ${d > 0 ? "▲" : "▼"} · 셋톱 번호순${SURF_ALL ? "" : ` (${n}개 채널)`}`);
   }
   function nextProgram(base) {   // "다음 방송 틀어줘": 보던 편성표의 다음 칸 (ZONE 에서 보던 중이면 그 ZONE 편성, 아니면 하루표)
     const st = h.st, E = h.ENG; if (h.SETUP()) return;
@@ -569,6 +569,7 @@
       try { planVideos(p); } catch (e) { console.error("plan videos", e); }
       h.ZONES.forEach(z => { if (z.made && z.madeEng) { z.madeEng.items.forEach(x => h.engLearn(x)); z.eng = z.madeEng; z.items = h.engItems(z.madeEng.items); } }); return r; });
     wrap("dvNext", base => function (theme, title) { return title && h.ENG.plan && VID.none.has(title) ? null : base.apply(this, arguments); });
+    wrap("openFx", base => function (zoneKey, items, then, solo) { const k = String(zoneKey || "").split("+")[0]; return base.call(this, zoneKey, items, then, solo || h.FX.some(t => t.key === k)); });   // 12/11 사용자: ZONE 기능은 그 ZONE 것 하나만 (탭 줄 없음)
     wrap("side", base => function (b) { return /^ch/.test(b) ? surf(b, x => base.call(this, x)) : base.apply(this, arguments); });
     { const row = h.VOICE.find(v => v[0] === "다음 방송 틀어줘");
       if (row) { const old = row[1]; row[1] = () => nextProgram(old);
@@ -584,14 +585,21 @@
     const fullOf = t => { const it = h.mpItem(t); return (it && it.title) || t; };
     const byTitle = e => /^제목에 나온/.test(((((e && (e.places || [])[0]) || (e && (e.dishes || [])[0]) || {}).sources || [])[0] || {}).title || "");
     const none = (name, r, v) => ({kind: "msg", lines: [`‘${name}’`, r.label], acts: [], note: v.note});
-    wrap("fxFood", base => function (t) { return base.call(this, fullOf(t)); });
+    // 12/11 사용자: ZONE 에서 기능을 열면 그 기능 결과(음식 ZONE = 레시피)가 바로 → 첫 칸에 음식·곳이 없으면 다음 칸으로 넘어가 처음 나오는 것을 보여 줌
+    const firstHit = (fn, ok) => async function (t, ...rest) {
+      const f = h.st.fx, v = await fn.call(this, t, ...rest);
+      if (!f || !f.solo || ok(v)) return v;
+      const list = h.fxTitles(h.FX[f.tab]);
+      for (let k = 1; k < list.length; k++) { const i = (f.ti + k) % list.length, w = await fn.call(this, list[i], ...rest); if (ok(w)) { f.ti = i; return w; } }
+      return v; };
+    wrap("fxFood", base => firstHit(function (t) { return base.call(this, fullOf(t)); }, v => v && v.kind !== "msg"));
     wrap("fxRecipe", base => function (dish, pid, n, ctx) { return base.apply(this, arguments).then(v => {
       if (!v.r.steps.length) return none(dish, v.r, v);
       if (ctx && byTitle(ctx.e)) v.why = `제목에 나온 ‘${dish}’${eul(dish)} ${v.r.servings}인분으로 정리했어요`;
       return v; }); });
-    wrap("fxPlaces", base => function (t, theme) { return base.call(this, fullOf(t), theme).then(v => {
+    wrap("fxPlaces", base => firstHit(function (t, theme) { return base.call(this, fullOf(t), theme).then(v => {
       if (v.cards && v.cards.length && byTitle(v.e)) v.why = `영상 제목에 나온 곳이에요. 확인을 누르면 ${theme === "culture" ? "탐방 수첩에" : "가고 싶은 곳에"} 담겨요`;
-      return v; }); });
+      return v; }); }, v => v && v.cards && v.cards.length));
     wrap("fxHobby", base => function (t) { const full = fullOf(t); return base.call(this, full).then(v => {
       if (!v.r.steps.length) return none(t, v.r, v);
       if (v.r.topic !== full) v.why = `이 방송과 이어지는 ‘${v.r.topic}’, 오늘 10분만 따라 해 보세요`;
