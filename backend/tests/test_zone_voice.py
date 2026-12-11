@@ -379,8 +379,6 @@ def test_channel_by_number_or_station(client):
         "엠비씨로 돌려봐": 11,
         "티비조선 켜줘": 19,
         "101번 틀어줘": 101,
-        "23번 틀어줘": 23,  # 표에 없는 번호도 그 채널로 (12/10 사용자)
-        "채널 삼백이십삼 번으로 돌려": 323,
         "SBS 틀어줘": 5,
     }
     for said, n in cases.items():
@@ -394,6 +392,24 @@ def test_channel_by_number_or_station(client):
             None,
         ), said
         assert f"{n}번" in r["say"], said
+    # 12/11 오후 사용자: 셋톱(DB 채널표)에 없는 번호는 지어내서 틀지 않음 → 없다고 하고 가까운 채널을 되물음 (12/10 '어느 번호든' 대체)
+    for said, near in (
+        ("23번 틀어줘", 19),
+        ("12번 틀어줘", 11),
+        ("채널 삼백이십삼 번으로 돌려", 105),
+        ("6번 틀어줘", 5),
+    ):
+        r = client.post("/api/zones/demo1/voice", json={"text": said}).json()
+        a = r["actions"][0]
+        assert (r["status"], a["intent"], a["value"], a["number"]) == ("confirm", "channel", "set", near), (
+            said
+        )
+        assert "셋톱에 없는 채널" in r["say"] and f"{near}번" in r["say"], said
+    r = client.post(
+        "/api/zones/demo1/voice",
+        json={"text": "응", "pending": {"intent": "channel", "value": "set", "number": 11}},
+    ).json()
+    assert r["status"] == "do" and r["actions"][0]["number"] == 11 and "11번" in r["say"]
     # KBS 만 말하면 1·2 중 어느 쪽인지 되물음
     r = client.post("/api/zones/demo1/voice", json={"text": "KBS 틀어줘"}).json()
     assert r["status"] == "confirm" and r["actions"][0]["number"] == 9
