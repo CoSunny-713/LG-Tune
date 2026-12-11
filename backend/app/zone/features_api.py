@@ -3,6 +3,7 @@
 GET      …/features/who                         화면이 쓸 어르신 id (없는 id 면 DB 첫 어르신 — 시연 화면 demo1)
 GET·PUT  …/features/prefs                       응원 팀·좋아하는 가수·식구 수
 GET      …/features/where?program_id= | ?title=&theme=   여행 '여기 어디야' · 요리 '방송 음식' (회차 정보, 없으면 "방송 정보에 없어요")
+GET      …/features/point?program_id=&title=&video=&theme=   My Point 한 장: 회차 정보 → 제목에 나온 곳·음식(pointbook) → 시연 샘플 (12/11)
 GET      …/features/ask?q=&program_id= | ?q=&title=&theme=   화면 속 질문 (누구·노래·동물·줄거리·언제·채널·음식·장소, ask.py)
 GET      …/features/culture-note?program_id=   배움 문화 탐방 노트 (방송 속 유적·전시)
 GET·POST …/features/places · DELETE …/features/places/{id}   가고 싶은 곳 지도 (+ 내 폰으로 보내기 본문)
@@ -100,6 +101,21 @@ def where(
     day: Day = None,
 ) -> FeatureEpisode:
     return _episode(session, senior_id, program_id, title, theme, day)
+
+
+@router.get("/point", response_model=FeatureEpisode)
+def point(
+    senior_id: str,
+    session: DB,
+    program_id: str | None = None,
+    title: Annotated[str, Query(max_length=300, description="칸 제목 (편성표 밖 칸이면 이것만)")] = "",
+    video: Annotated[str, Query(max_length=300, description="지금 나오는 영상 제목 (있으면 먼저 봄)")] = "",
+    theme: Theme = "",
+) -> FeatureEpisode:
+    """My Point 한 장: 회차 정보 → 제목에 나온 곳·음식 → 표시 붙은 시연 샘플 순. 저장 안 함."""
+    if not (program_id or title or video):
+        raise HTTPException(422, "program_id·title·video 중 하나는 있어야 해요")
+    return _run(f.point, session, senior_id, program_id, title, video, theme)
 
 
 @router.get("/ask", response_model=FeatureAnswer)

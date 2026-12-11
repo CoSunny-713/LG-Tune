@@ -331,6 +331,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/zones/{senior_id}/features/point": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Point
+         * @description My Point 한 장: 회차 정보 → 제목에 나온 곳·음식 → 표시 붙은 시연 샘플 순. 저장 안 함.
+         */
+        get: operations["point_api_zones__senior_id__features_point_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/zones/{senior_id}/features/ask": {
         parameters: {
             query?: never;
@@ -1106,6 +1126,23 @@ export interface components {
              * @default
              */
             image: string;
+            /**
+             * Lead
+             * @description 그 곳을 한 문장으로 (My Point 굵은 줄). 비면 화면이 지역·종류·이름으로 만듦
+             * @default
+             */
+            lead: string;
+            /**
+             * Sights
+             * @description 그 곳의 널리 알려진 볼거리 (방송에 나온 일정 아님). 나들이 계획의 '둘러볼 곳'
+             */
+            sights?: string[];
+            /**
+             * Image Credit
+             * @description 사진 출처 표시 (실제 사진일 때 화면에 같이 띄움)
+             * @default
+             */
+            image_credit: string;
         };
         /** FeaturePrefs */
         FeaturePrefs: {
@@ -1249,7 +1286,10 @@ export interface components {
         };
         /** HobbyRequest */
         HobbyRequest: {
-            /** Topic */
+            /**
+             * Topic
+             * @description 취미·방송 이름 또는 영상 제목 (긴 제목은 AI 에 안 보내고 사전에서만 찾음)
+             */
             topic: string;
         };
         /** Ingredient */
@@ -1276,6 +1316,11 @@ export interface components {
              * @description 도는 순서. 하루 3곳까지
              */
             stops: components["schemas"]["OutingStop"][];
+            /**
+             * Days
+             * @description 날마다 도는 순서 (첫째 날 = stops, 미룬 곳이 있으면 둘째 날까지. 피그마 13 DAY 1·DAY 2)
+             */
+            days?: components["schemas"]["OutingStop"][][];
             /**
              * Later
              * @description 같은 지역인데 다음으로 미룬 곳
@@ -1507,6 +1552,11 @@ export interface components {
              */
             share_text: string;
             /**
+             * Appliance
+             * @description LG 스마트 가전으로 보낼 때의 불 세기·시간 제안 (ThinQ 연동 자리 — 실제 가전을 움직이지 않음). 비면 없음
+             */
+            appliance?: string[];
+            /**
              * Image
              * @description 사진: 'sample:<이름>' = 확인 화면에 든 예시 사진(실제 그곳·그 음식 사진 아님), 아니면 주소
              * @default
@@ -1548,6 +1598,23 @@ export interface components {
              * @default
              */
             image: string;
+            /**
+             * Lead
+             * @description 그 곳을 한 문장으로 (My Point 굵은 줄). 비면 화면이 지역·종류·이름으로 만듦
+             * @default
+             */
+            lead: string;
+            /**
+             * Sights
+             * @description 그 곳의 널리 알려진 볼거리 (방송에 나온 일정 아님). 나들이 계획의 '둘러볼 곳'
+             */
+            sights?: string[];
+            /**
+             * Image Credit
+             * @description 사진 출처 표시 (실제 사진일 때 화면에 같이 띄움)
+             * @default
+             */
+            image_credit: string;
             /** Id */
             id: number;
             /**
@@ -1725,7 +1792,7 @@ export interface components {
              * Intent
              * @enum {string}
              */
-            intent: "zone_on" | "more_like" | "other_mood" | "exclude" | "go_back" | "help" | "caption" | "where" | "recipe" | "volume" | "channel" | "home" | "screen_back" | "next_program" | "other_now" | "zone_side" | "save" | "share" | "zone_like";
+            intent: "zone_on" | "more_like" | "other_mood" | "exclude" | "go_back" | "help" | "caption" | "where" | "recipe" | "volume" | "channel" | "home" | "screen_back" | "next_program" | "other_now" | "zone_side" | "save" | "share" | "zone_like" | "zone_make" | "zone_list" | "search" | "singer_like";
             /**
              * Zone Ref
              * @description zone_on 일 때 틀 ZONE (theme:trot | zone:3)
@@ -1748,6 +1815,11 @@ export interface components {
              * @description where 의 ask = 화면 속 질문(누구·노래·동물·줄거리·언제·채널) → 들은 말 그대로 …/features/ask?q= 에 물음 (12/10)
              */
             topic?: string | null;
+            /**
+             * Query
+             * @description zone_make 의 만들 말(없으면 화면이 물음) · search 의 찾을 말 · singer_like 의 가수 이름 (12/10 밤)
+             */
+            query?: string | null;
             /**
              * Press
              * @description 리모컨 버튼으로 되는 일이면 TVRemote.press 에 넣을 값 (volUp·volDown·chUp·chDown·home·back)
@@ -3036,6 +3108,45 @@ export interface operations {
                 /** @description 이름으로 부를 때 주제 food·travel·culture (편성표에 없을 때 장르로 씀) */
                 theme?: string;
                 date?: string | null;
+            };
+            header?: never;
+            path: {
+                senior_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureEpisode"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    point_api_zones__senior_id__features_point_get: {
+        parameters: {
+            query?: {
+                program_id?: string | null;
+                /** @description 칸 제목 (편성표 밖 칸이면 이것만) */
+                title?: string;
+                /** @description 지금 나오는 영상 제목 (있으면 먼저 봄) */
+                video?: string;
+                /** @description 이름으로 부를 때 주제 food·travel·culture (편성표에 없을 때 장르로 씀) */
+                theme?: string;
             };
             header?: never;
             path: {

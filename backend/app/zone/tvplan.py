@@ -36,7 +36,7 @@ from ..engine_v2.profile import build_profile
 from ..engine_v2.reason import make_reason
 from ..engine_v2.service import load_inputs
 from ..models.db import Channel, LgContent, Program, Senior, WatchLog
-from . import fill, mix, setup_search, taste
+from . import config, fill, mix, setup_search, taste, vmatch, ytsearch
 from .planner import Signal, Slot, build
 from .reader import DayView, view_of
 from .service import Ref, block_item, change_of, options_of, recent_videos
@@ -76,6 +76,18 @@ MERGE_GAP = timedelta(minutes=10)
 SENIOR_PREFIX = "tvplan:"  # 이 요청 안에서만 있는 어르신 id (DB 에 없음)
 
 
+class TvVideo(BaseModel):
+    """이 칸에서 틀 영상 (시연 화면엔 방송 신호가 없음). 칸 제목과 같은 프로그램·같은 결일 때만 붙는다 (vmatch)."""
+
+    id: str = Field(description="유튜브 영상 ID")
+    title: str
+    channel: str
+    start: int = 0
+    how: str = Field(
+        description="program 같은 프로그램 · topic 같은 갈래(뉴스·클래식) · stand_in LG 샘플 칸에 짝 지은 영상"
+    )
+
+
 class TvItem(BaseModel):
     program_id: str
     title: str
@@ -95,6 +107,14 @@ class TvItem(BaseModel):
     embed_url: str | None = None
     watch_url: str | None = None
     sample: bool = False
+    video: TvVideo | None = Field(
+        default=None,
+        description="방송·LG 채널 칸에서 틀 영상. 유튜브·광고 칸은 embed_url 이 제 영상이라 비어 있음",
+    )
+    swapped: str = Field(
+        default="",
+        description="맞는 영상이 없어 유튜브 영상 칸으로 바꾼 원래 칸 제목 (화면 밖 기록용, 12/11 사용자: 제목과 화면이 어긋나지 않게)",
+    )
 
 
 class TvTaste(BaseModel):
@@ -110,7 +130,9 @@ class TvZone(BaseModel):
     key: str
     name: str
     sub: str
-    items: list[TvItem] = Field(description="clock 부터 남은 편성 (남은 게 없으면 그날 전체)")
+    items: list[TvItem] = Field(
+        description="clock 부터 볼 수 있는 편성 (지금 틀 게 없으면 영상 칸으로 앞을 채움)"
+    )
     deeper: TvTaste | None = None
     wider: TvTaste | None = None
 
@@ -364,14 +386,18 @@ def _zone_items(
     lg_rows: list[LgContent],
     sig: list[Signal] = (),
     changed: set[str] = frozenset(),
+    screen: "Screen | None" = None,
 ) -> list[TvItem]:
     """팀 ZONE 자동 편성 (service.timeline 과 같은 길: 적합한 실시간 → LG채널·유튜브 채우기 → 광고).
     timeline 은 DB 에 저장된 취향 신호만 읽어서, 더하기·넓히기 미리 보기 신호를 넘기려고 같은 순서를 여기서 부름."""
     sig = list(sig)
     live = build(view, r.parts, sig, None, fit=True)
     out = []
+    aired: set[str] = set()  # 오늘 앞서 나간 영상 (지금 틀 게 없을 때 다시 쓸 수 있음)
     for x in fill.compose(view, r.parts, live, lg_rows, sig, recent_videos(session, view, r, lg_rows)):
         if at is not None and (x.program.end if isinstance(x, Slot) else x.end) <= at:
+            if not isinstance(x, Slot) and x.source == "youtube":
+                aired.add(x.ref_id)
             continue
         if isinstance(x, Slot):
             out.append(_slot_item(x, x.program.id in changed))
@@ -395,7 +421,157 @@ def _zone_items(
                 sample=z.sample,
             )
         )
+    if screen is None:
+        return out
+    keys = [t.key for t in r.parts]
+    out = screen.playable(out, keys)
+    if at is not None and (not out or out[0].start > at + FRONT_GAP):
+        # 지금 볼 게 없음 (첫 칸이 한참 뒤 · 오늘 편성이 끝남) → 앞을 영상 칸으로. 안 나간 영상 먼저, 없으면 오늘 나간 영상 다시
+        end = out[0].start - timedelta(seconds=config.AD_RESERVE_SEC) if out else at + FRONT_MAX
+        taken = {x.program_id for x in out if x.source == "youtube"}
+        taken |= {f"yt:{x.video.id}" for x in out if x.video}
+        front = screen.fill(at, end, keys, set(), taken, aired)
+        if not front and out and out[0].source != "live":
+            # 채울 영상이 더 없음 (영상이 몇 개뿐인 주제) → 뒤에 잡힌 영상·LG 채널 칸을 지금으로 당김 (언제든 틀 수 있는 것만)
+            shift = out[0].start - at
+            k = next((i for i, x in enumerate(out) if x.source == "live"), len(out))
+            out[:k] = [x.model_copy(update={"start": x.start - shift, "end": x.end - shift}) for x in out[:k]]
+        out = front + out
     return out
+
+
+# ── 칸 제목 = 나오는 영상 (12/11 사용자) ──
+# 방송·LG 채널 칸은 ① 같은 프로그램 영상 ② 결이 같은 영상(갈래 이름·손으로 짝 지은 것)이 있을 때만 그대로 두고 그 영상을 붙인다.
+# ③ 없으면 그 칸을 유튜브 영상 칸으로 바꾼다 (제목 = 그 영상 제목). 팀 엔진·ZONE API 결과는 그대로이고 이 응답에서만.
+SWAP_MIN_MIN = 4  # 이보다 짧은 자리는 안 채움 (목록에서 가장 짧은 영상이 4분쯤)
+SWAP_MAX_ITEMS = 4  # 바꾼 자리 하나에 영상 최대 개수
+FRONT_GAP = timedelta(minutes=5)  # ZONE 첫 칸이 이보다 뒤에 시작하면 그 앞을 영상으로 채움
+FRONT_MAX = timedelta(hours=3)  # 남은 편성이 없을 때 채우는 길이
+FACET_ALIAS = {"드라마": "옛드라마", "사극": "옛드라마", "가요": "옛가요"}
+
+
+class Screen:
+    """응답 하나 안에서 칸마다 틀 영상을 정함. 같은 제목은 같은 영상, 다른 제목은 다른 영상."""
+
+    def __init__(self, day: date, themes: list[str]):
+        self.day = day
+        self.themes = [
+            k for k in themes if k in fill.youtube_pool()
+        ]  # 바꿀 때 먼저 볼 주제 (그분이 고른 순서)
+        self.used: set[str] = set()
+        self.by_title: dict[str, vmatch.Pick | None] = {}
+        self.turn = 0
+        self.found = ytsearch.table()
+
+    def video(self, x: TvItem, listed: set[str] = frozenset()) -> TvVideo | None:
+        """listed = 같은 목록에 이미 유튜브 칸으로 있는 영상 (한 목록에 같은 영상을 두 번 틀지 않음)."""
+        if x.source in ("youtube", "ad"):
+            return None
+        if x.source == "lgch" or x.kind == "lg":
+            pick = vmatch.for_lg(x.program_id)
+        else:
+            if x.title not in self.by_title:
+                self.by_title[x.title] = vmatch.for_title(
+                    x.title, self.day, self.used, x.channel_id
+                ) or ytsearch.cached(x.title, self.found)  # 손 목록에 없으면 전에 유튜브에서 찾아 둔 것
+            pick = self.by_title[x.title]
+        if not pick or pick.id in listed:
+            return None
+        return TvVideo(id=pick.id, title=pick.title, channel=pick.channel, start=pick.start, how=pick.how)
+
+    def fill(
+        self,
+        start: datetime,
+        end: datetime,
+        themes: list[str],
+        facets: set[str],
+        taken: set[str],
+        aired: set[str] = frozenset(),
+        swapped: str = "",
+    ) -> list[TvItem]:
+        """[start, end) 를 유튜브 영상 칸으로 (들어가는 것 중 긴 것부터, 최대 SWAP_MAX_ITEMS).
+
+        themes = 이 주제 안에서만 (ZONE). 비어 있으면 그분이 고른 주제를 돌아가며 (하루표).
+        facets = 원래 칸의 장르·세부 주제 (같은 결을 먼저: 트로트 칸엔 트로트 무대).
+        taken = 이 목록에 이미 있는 영상(여기서 늘어남) · aired = 오늘 앞서 나간 영상(안 나간 것 다음에 씀).
+        """
+        pool = fill.youtube_pool()
+        keys = [k for k in themes if k in pool] if themes else self.themes
+        if not keys and not themes:
+            keys = [t.key for t in THEMES if t.featured and t.key in pool]
+        out: list[TvItem] = []
+        cursor = start
+        while keys and len(out) < SWAP_MAX_ITEMS:
+            room = (end - cursor).total_seconds() / 60
+            if room < SWAP_MIN_MIN:
+                break
+            turn = 0 if themes else self.turn % len(keys)
+            order = keys[turn:] + keys[:turn]
+            cands = [
+                (v, i)
+                for i, k in enumerate(order)
+                for v in pool[k]
+                if v.source == "youtube" and v.id not in taken and v.minutes <= room
+            ]
+            if not cands:
+                break
+            v, i = min(
+                cands,
+                key=lambda c: (
+                    c[0].id in aired,
+                    not (set(c[0].facets) & facets),
+                    c[1],
+                    -c[0].minutes,
+                    c[0].id,
+                ),
+            )
+            taken.add(v.id)
+            self.turn += 1
+            stop = cursor + timedelta(seconds=round(v.minutes * 60))
+            out.append(
+                TvItem(
+                    program_id=v.id,
+                    title=v.title,
+                    series_key=f"youtube:{v.id}",
+                    channel_id=v.channel,
+                    start=cursor,
+                    end=stop,
+                    kind="fill",
+                    reason="같은 주제의 영상이에요",
+                    themes=[order[i]],
+                    source="youtube",
+                    label="유튜브",
+                    embed_url=v.embed_url,
+                    watch_url=v.watch_url,
+                    swapped=swapped,
+                )
+            )
+            cursor = stop + timedelta(seconds=config.AD_RESERVE_SEC)  # 팀원 ZONE 채우기와 같은 광고 자리
+        return out
+
+    def playable(self, items: list[TvItem], themes: list[str]) -> list[TvItem]:
+        """목록의 칸마다 영상을 붙이고, 맞는 영상이 없는 방송·LG 채널 칸은 그 자리를 유튜브 영상 칸으로 바꿈.
+        themes = 바꿀 때 쓸 주제 (ZONE 은 그 ZONE 주제만, 하루표는 비워서 그분이 고른 주제)."""
+        taken = {x.program_id for x in items if x.source == "youtube"}
+        listed = {x.program_id.removeprefix("yt:") for x in items if x.source == "youtube"}
+        out: list[TvItem] = []
+        for x in items:
+            if x.source in ("youtube", "ad"):
+                out.append(x)
+                continue
+            v = self.video(x, listed)
+            if v:
+                listed.add(v.id)
+                taken.add(f"yt:{v.id}")
+                out.append(x.model_copy(update={"video": v}))
+                continue
+            facets = {FACET_ALIAS.get(g, g) for g in x.genres}
+            out.extend(self.fill(x.start, x.end, themes, facets, taken, swapped=x.title))
+        while out and out[0].source == "ad":  # 앞 칸이 빠져 맨 앞에 남은 광고
+            out.pop(0)
+        while out and out[-1].source == "ad":
+            out.pop()
+        return out
 
 
 def _now_index(items: list[TvItem], at: datetime | None) -> int | None:
@@ -407,13 +583,15 @@ def _now_index(items: list[TvItem], at: datetime | None) -> int | None:
     return None
 
 
-def _zone(session: Session, view: DayView, key: str, at: datetime | None, lg_rows: list[LgContent]) -> TvZone:
+def _zone(
+    session: Session, view: DayView, key: str, at: datetime | None, lg_rows: list[LgContent], screen: "Screen"
+) -> TvZone:
     t = BY_KEY[key]
     r = Ref(f"theme:{key}", t.name, t.sub, "theme", [t])
-    items = _zone_items(session, view, r, at, lg_rows)
+    items = _zone_items(session, view, r, at, lg_rows, screen=screen)
     if not items and at is not None:
-        at = None  # 오늘 남은 게 없으면 그날 전체
-        items = _zone_items(session, view, r, at, lg_rows)
+        at = None  # 채울 영상도 없는 주제 (영상 목록이 없음) → 그날 전체
+        items = _zone_items(session, view, r, at, lg_rows, screen=screen)
     out = TvZone(ref=r.ref, key=key, name=t.name, sub=t.sub, items=items)
     now = build(view, r.parts, (), at, fit=True)
     for opt in options_of(view, r, build(view, r.parts, fit=True)):
@@ -425,7 +603,7 @@ def _zone(session: Session, view: DayView, key: str, at: datetime | None, lg_row
             facet=opt.facet,
             say=opt.say,
             why=change.why,
-            items=_zone_items(session, view, r, at, lg_rows, sig, changed),
+            items=_zone_items(session, view, r, at, lg_rows, sig, changed, screen),
         )
         setattr(out, opt.direction, taste)
     return out
@@ -542,7 +720,10 @@ def fake_history(
     return logs
 
 
-def tv_plan(session: Session, viewer: str, req: TvPlanRequest) -> TvPlanResponse:
+@contextmanager
+def loaded(session: Session, viewer: str, req: TvPlanRequest) -> Iterator[SimpleNamespace]:
+    """처음 설정 어르신을 세션에만 올리고 팀 엔진 입력을 한 번 읽음 (tv/plan · tv/make · tv/search 가 같이 씀).
+    돌려주는 것: x(팀 load_inputs) · view(ZONE 후보) · day · at · seed · themes · history · lg_rows."""
     day = req.date or DEMO_DATE
     at = datetime.combine(day, time.fromisoformat(req.clock)) if req.clock else None
     seed, themes = seed_of(session, req, day)
@@ -558,30 +739,47 @@ def tv_plan(session: Session, viewer: str, req: TvPlanRequest) -> TvPlanResponse
             # 팀 load_inputs 와 같은 식으로 취향만 다시 (기록을 DB 에 넣지 않고)
             profile = build_profile(history, x.senior, day, x.extra.channels, x.extra.links)
             x = replace(x, logs=history, profile=profile)
+        view = view_of(session, x, day)
+        lg_rows = list(
+            session.scalars(select(LgContent).order_by(LgContent.id))
+        )  # service.timeline 과 같은 목록
+        yield SimpleNamespace(
+            x=x, view=view, day=day, at=at, seed=seed, themes=themes, history=history, lg_rows=lg_rows
+        )
+
+
+def tv_plan(session: Session, viewer: str, req: TvPlanRequest) -> TvPlanResponse:
+    with loaded(session, viewer, req) as ctx:
+        x, view, day, at = ctx.x, ctx.view, ctx.day, ctx.at
+        seed, themes, history, lg_rows = ctx.seed, ctx.themes, ctx.history, ctx.lg_rows
         entries = build_plan(x.programs, x.lg, x.senior, x.profile, x.rules, day, x.extra)
         day_items = [
             _item(e.source, x.numbers.get(e.channel_id), e.kind, make_reason(e, x.profile), row=e)
             for e in entries
         ]
         day_items = _no_overlap(day_items)
-        view = view_of(session, x, day)
         order = themes + [t.key for t in THEMES if t.featured and t.key not in themes]
+        screen = Screen(day, themes)
+        day_items = screen.playable(day_items, [])  # 맞는 영상이 없는 칸은 그분이 고른 주제의 영상 칸으로
         shown = list(dict.fromkeys(k for k in req.show if k in BY_KEY))  # 꺼낸 것 맨 앞 (모르는 이름은 버림)
         if history:  # 써 본 뒤엔 ZONE 순서 = 요즘 본 무게 (service.ordered 와 같은 taste.by_theme)
             w = taste.by_theme(view.logs, day)
             order = sorted(order, key=lambda k: (-round(w.get(k, 0.0), 6), order.index(k)))
         order = shown + [k for k in order if k not in shown]
-        lg_rows = list(
-            session.scalars(select(LgContent).order_by(LgContent.id))
-        )  # service.timeline 과 같은 목록
-        zones = [_zone(session, view, k, at, lg_rows) for k in order]
+        zones = [_zone(session, view, k, at, lg_rows, screen) for k in order]
         channels = channels_at(session, x.programs, at)
+        for c in channels:  # 채널 ▲▼ · 번호로 틀기: 같은 프로그램 영상이 있을 때만 (없으면 화면이 그림으로)
+            c.now = c.now and c.now.model_copy(update={"video": screen.video(c.now)})
+            c.next = c.next and c.next.model_copy(update={"video": screen.video(c.next)})
         mixes = []
         for parts in combinations(mix.MIX_KEYS, 2):
             slots = build(view, mix.themes(tuple(sorted(parts))), (), at) or build(view, mix.themes(parts))
             mixes.append(
-                TvMix(key=mix.mix_key(parts), items=[_slot_item(s) for s in slots])
-            )  # 조합 제안은 실시간만
+                TvMix(
+                    key=mix.mix_key(parts),
+                    items=screen.playable([_slot_item(s) for s in slots], list(parts)),
+                )
+            )  # 조합 제안은 실시간만 (맞는 영상이 없는 칸은 그 주제 영상 칸으로)
         suggest = _suggest(themes, zones)
         if history:
             got = mix.suggest(view, set(), {}, at)
@@ -675,3 +873,20 @@ def post_plan(viewer: str, req: TvPlanRequest, session: DB) -> TvPlanResponse:
     if bad:
         raise HTTPException(422, f"모르는 장르예요: {', '.join(bad)}")
     return tv_plan(session, viewer, req)
+
+
+class TvFindResponse(BaseModel):
+    title: str
+    status: str = Field(description="cached · found · none · off(찾기 꺼짐) · cap(오늘 한도) · error")
+    video: TvVideo | None = None
+
+
+@router.get("/{viewer}/tv/find", response_model=TvFindResponse, include_in_schema=False)
+def get_find(viewer: str, title: Annotated[str, Query(min_length=1, max_length=120)]) -> TvFindResponse:
+    """틀 영상이 없는 칸을 틀었을 때 화면이 부름: 그 프로그램 영상을 유튜브 공식 채널에서 찾아 봄 (ytsearch.py).
+    못 찾으면 video 없음 → 화면은 방송 이름·그림 그대로 (다른 영상으로 메우지 않음)."""
+    pick, status = ytsearch.find(title)
+    video = pick and TvVideo(
+        id=pick.id, title=pick.title, channel=pick.channel, start=pick.start, how=pick.how
+    )
+    return TvFindResponse(title=title, status=status, video=video)

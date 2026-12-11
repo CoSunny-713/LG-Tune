@@ -21,7 +21,7 @@ from ..api.schedules import get_session
 from ..engine.service import SeniorNotFound
 from ..llm import make_llm
 from ..settings import settings
-from . import service, smalltalk, stt, voice
+from . import flowtalk, service, smalltalk, stt, voice
 
 router = APIRouter(tags=["zones"])
 DB = Annotated[Session, Depends(get_session)]
@@ -45,6 +45,11 @@ Intent = Literal[
     "save",
     "share",
     "zone_like",
+    # 12/10 밤: 피그마 새 화면을 말로 여는 뜻 (flowtalk.py)
+    "zone_make",
+    "zone_list",
+    "search",
+    "singer_like",
 ]
 # 뜻 → 폰 리모컨 버튼 (확인 화면 TVRemote.press 값). 버튼과 같은 길로 실행
 PRESS = {
@@ -85,6 +90,10 @@ class VoiceAction(BaseModel):
     topic: str | None = Field(
         default=None,
         description="where 의 ask = 화면 속 질문(누구·노래·동물·줄거리·언제·채널) → 들은 말 그대로 …/features/ask?q= 에 물음 (12/10)",
+    )
+    query: str | None = Field(
+        default=None,
+        description="zone_make 의 만들 말(없으면 화면이 물음) · search 의 찾을 말 · singer_like 의 가수 이름 (12/10 밤)",
     )
     press: str | None = Field(
         default=None,
@@ -175,6 +184,18 @@ def _out(a: voice.Action, senior_id: str, zone_ref: str | None, day: str | None)
     )
 
 
+def _flow_action(hit: flowtalk.Hit, senior_id: str) -> VoiceAction:
+    api = {
+        "zone_make": "POST /api/zones/{viewer}/tv/make",
+        "zone_list": f"GET /api/zones/{senior_id}",
+        "search": "POST /api/zones/{viewer}/tv/search",
+        "singer_like": f"PUT /api/zones/{senior_id}/features/prefs",
+    }[hit.intent]
+    return VoiceAction(
+        intent=hit.intent, query=hit.query, value=hit.value, api=api, group=flowtalk.GROUP[hit.intent]
+    )
+
+
 def _same(a: voice.Action, b: voice.Action) -> bool:
     return (a.intent, a.zone.ref if a.zone else None, a.value, a.topic) == (
         b.intent,
@@ -209,6 +230,14 @@ async def _answer(
             number=req.pending.number,
             topic=req.pending.topic,
         )
+    hit = flowtalk.match(req.text, zones, req.pending)  # 새 ZONE 만들기 · ZONE 목록 · 찾기 · 좋아하는 가수
+    if hit is not None:
+        acts = [] if hit.status == "cancel" else [_flow_action(hit, senior_id)]
+        return VoiceResponse(
+            heard=req.text, status=hit.status, actions=acts, say=hit.say, via="rule", stt_ms=stt_ms
+        )
+    if pending is not None and pending.intent in flowtalk.INTENTS:
+        pending = None  # 새 뜻의 되물음에 다른 말을 함 → 그 말을 새로 알아들음
     llm = None if settings.profile == "test" or settings.llm_provider == "fake" else make_llm(settings)
     p = await voice.understand(
         req.text,
