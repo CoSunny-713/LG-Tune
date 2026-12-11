@@ -563,6 +563,16 @@
   };
   const skinOf = k => { const s = window.ZF_SKIN; return s && typeof s[k] === "function" ? s[k] : null; };
   const paint = (k, vm) => { const s = skinOf(k); if (s) { try { return String(s(vm)); } catch (e) { console.error("ZF_SKIN." + k, e); } } return PLAIN[k](vm); };
+  // 12/11 사용자 ZONE 기능 새 틀(왼쪽 큰 사진 + 오른쪽 버튼 몇 개): '인분 수 바꾸기 (2인분 ◀ ▶ 4인분)' 버튼에서 ◀▶ 를 누르면 부름.
+  // d = -1 | +1. 레시피 화면이 아니면 아무것도 안 함. 인분 단계 = SERVINGS
+  const SERVINGS = [1, 2, 3, 4, 6];
+  ZF.fxServings = d => { const f = h.st.fx, v = f && f.view; if (!v || v.kind !== "recipe" || !v.args) return false;
+    const i = SERVINGS.indexOf(v.r.servings), n = SERVINGS[Math.min(SERVINGS.length - 1, Math.max(0, (i < 0 ? 1 : i) + d))];
+    if (n === v.r.servings) return false; const a = v.args; h.fxRun(() => h.fxRecipe(a.dish, a.pid, n, a.ctx)); return n; };
+  // 같은 화면 오른쪽 버튼에 쓸 값: 이웃 인분(◀ 쪽·▶ 쪽), 스마트 가전(v.lg), 장보기 보내기(v.share), 다른 방송(acts 끝)
+  ZF.fxSide = () => { const f = h.st.fx, v = f && f.view; if (!v || v.kind !== "recipe") return null; const i = SERVINGS.indexOf(v.r.servings);
+    return {dish: v.r.dish, servings: v.r.servings, less: i > 0 ? SERVINGS[i - 1] : null, more: i >= 0 && i < SERVINGS.length - 1 ? SERVINGS[i + 1] : null,
+      lg: !!v.lg, share: !!v.share, other: (v.acts || []).some(a => a[0] === "다른 방송 보기 ›")}; };
   ZF.vm = k => { const p = S().panel;
     if (k === "drawer" || k === "make" || k === "search") return p && p.kind === k ? {drawer: drawerVm, make: makeVm, search: searchVm}[k]() : null;
     return premVm(k); };
@@ -608,6 +618,7 @@
     wrap("fxFood", base => firstHit(function (t) { return base.call(this, fullOf(t)); }, v => v && v.kind !== "msg"));
     wrap("fxRecipe", base => function (dish, pid, n, ctx) { return base.apply(this, arguments).then(v => {
       if (!v.r.steps.length) return none(dish, v.r, v);
+      v.args = {dish, pid, ctx};   // 인분 ◀▶ (ZF.fxServings) 가 같은 음식을 다시 부를 때 씀
       if (ctx && byTitle(ctx.e)) v.why = `제목에 나온 ‘${dish}’${eul(dish)} ${v.r.servings}인분으로 정리했어요`;
       return v; }); });
     wrap("fxPlaces", base => firstHit(function (t, theme) { return base.call(this, fullOf(t), theme).then(v => {
