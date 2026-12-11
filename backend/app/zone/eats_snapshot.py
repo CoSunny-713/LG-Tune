@@ -5,7 +5,8 @@
     uv run python -m app.zone.eats_snapshot
 
 대상 = pointbook.json 의 국내 곳. 그 곳 좌표가 사전에 있으면 그 좌표, 없으면 TourAPI 키워드 검색(searchKeyword2)
-첫 결과의 좌표를 씀(맞은 이름·주소를 같이 적어 두니 엉뚱한 곳이면 그 줄을 지우면 됨). 그 좌표 2km 안 음식점(39) 가까운 순 5곳.
+첫 결과의 좌표를 씀(맞은 이름·주소를 같이 적어 두니 엉뚱한 곳이면 그 줄을 지우면 됨). 그 좌표 2km(없으면 5km) 안 음식점(39) 가까운 순 5곳, 카페·빵집은 뺌.
+검색은 주소가 그 곳 지역(pointbook region 끝 낱말)인 결과만 씀 → 못 고르면 '위치 못 찾음'.
 """
 
 import json
@@ -18,6 +19,7 @@ from .env import env
 from .pointbook import _book
 
 KEEP = 5
+RADII = (eats.RADIUS_M, 5000)
 
 
 def _get(op: str, params: dict[str, str], opener) -> list[dict]:
@@ -31,18 +33,37 @@ def _get(op: str, params: dict[str, str], opener) -> list[dict]:
         raise RuntimeError(raw[:300].decode("utf-8", "replace")) from None
 
 
+def _words(p: dict) -> list[str]:
+    """검색 낱말: 이름 그대로 → '·' 앞 → 지역 말 뺀 끝 낱말 (서울 남산 → 남산)."""
+    name = p["name"]
+    out = [name, name.split("·")[0].strip(), name.split()[-1]]
+    return list(dict.fromkeys(w for w in out if len(w) >= 2))
+
+
+def _in_region(addr: str, region: str) -> bool:
+    """주소가 그 곳 지역 안인가 (지역 끝 낱말이 주소에 있어야). 지역이 여러 도에 걸치면(영남·호남) 못 가림 → False."""
+    last = region.replace("·", " ").split()[-1] if region.strip() else ""
+    return bool(last) and "·" not in region and last in addr
+
+
 def where(p: dict, opener) -> tuple[float, float, str] | None:
+    """그 곳 좌표. 사전 좌표 우선, 없으면 키워드 검색 중 주소가 그 지역이고 이름이 제목에 든 것 (여행 코스(25)는 뒤로)."""
     if p.get("lat") is not None and p.get("lng") is not None:
         return float(p["lat"]), float(p["lng"]), "사전 좌표"
-    for it in _get("searchKeyword2", {"keyword": p["name"], "numOfRows": "5", "pageNo": "1"}, opener):
-        try:
-            return (
-                float(it["mapy"]),
-                float(it["mapx"]),
-                f"검색: {it.get('title', '')} ({it.get('addr1', '')})",
-            )
-        except (KeyError, TypeError, ValueError):
-            continue
+    for w in _words(p):
+        good = []
+        for it in _get("searchKeyword2", {"keyword": w, "numOfRows": "20", "pageNo": "1"}, opener):
+            addr, title = (it.get("addr1") or "").strip(), it.get("title") or ""
+            try:
+                y, x = float(it["mapy"]), float(it["mapx"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if _in_region(addr, p.get("region", "")):
+                good.append(
+                    (w not in title, str(it.get("contenttypeid")) == "25", y, x, f"검색: {title} ({addr})")
+                )
+        if good:
+            return min(good)[2:]
     return None
 
 
@@ -65,20 +86,24 @@ def run(opener=None, out=eats.SNAPSHOT) -> dict:
             print(f"- {p['name']}: 위치 못 찾음")
             continue
         lat, lng, how = at
-        items = _get(
-            "locationBasedList2",
-            {
-                "mapX": f"{lng:.6f}",
-                "mapY": f"{lat:.6f}",
-                "radius": str(eats.RADIUS_M),
-                "contentTypeId": "39",
-                "arrange": "E",
-                "numOfRows": "10",
-                "pageNo": "1",
-            },
-            opener,
-        )
-        found = eats.from_tourapi(items, lat, lng)[:KEEP]
+        found = []
+        for radius in RADII:  # 산·바닷가처럼 2km 안에 없으면 한 번 더 넓게
+            items = _get(
+                "locationBasedList2",
+                {
+                    "mapX": f"{lng:.6f}",
+                    "mapY": f"{lat:.6f}",
+                    "radius": str(radius),
+                    "contentTypeId": "39",
+                    "arrange": "E",
+                    "numOfRows": "20",
+                    "pageNo": "1",
+                },
+                opener,
+            )
+            found = eats.from_tourapi(items, lat, lng)[:KEEP]
+            if found:
+                break
         got[p["name"]] = {
             "lat": lat,
             "lng": lng,

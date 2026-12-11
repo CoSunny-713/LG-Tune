@@ -25,6 +25,8 @@ RADIUS_M = 2000  # 그 곳에서 이만큼 안 (어르신 걸음 · 차로 몇 �
 PER_STOP = 2
 GOOGLE_URL = "https://places.googleapis.com/v1/places:searchNearby"
 SNAPSHOT = Path(__file__).with_name("eats_snapshot.json")
+CAFE_CAT = "A05020900"
+NOT_MEAL = ("카페", "커피", "베이커리", "제과", "찻집", "갤러리")
 ABROAD_NOTE = "해외 맛집은 ZONE+ 프리미엄에서 Google 지도로 찾아 드려요 (준비 중)"
 
 
@@ -72,8 +74,8 @@ def from_tourapi(items: list[dict], lat: float, lng: float) -> list[Eat]:
     out = []
     for x in items:
         name = (x.get("title") or "").strip()
-        if not name:
-            continue
+        if not name or x.get("cat3") == CAFE_CAT or any(w in name for w in NOT_MEAL):
+            continue  # 밥집만: 카페·전통찻집(cat3 A05020900)·빵집은 뺌
         try:
             y, xx = float(x.get("mapy")), float(x.get("mapx"))
         except (TypeError, ValueError):
