@@ -15,12 +15,15 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..api.schedules import get_session
 from ..engine.service import SeniorNotFound
 from ..llm import make_llm
+from ..models.db import Channel
 from ..settings import settings
+from . import channels as chtable
 from . import flowtalk, service, smalltalk, stt, voice
 
 router = APIRouter(tags=["zones"])
@@ -214,6 +217,35 @@ def _match(action: voice.Action, candidates: list[str], zones: list[voice.ZoneNa
     return None
 
 
+def _real_channels(session: Session) -> dict[int, str]:
+    """셋톱에 실제로 있는 채널 = DB 채널표(번호 있는 것) + LG 채널(101~). DB 에 번호가 하나도 없으면 빈 표(= 검사 안 함)."""
+    got = {
+        n: name or cid
+        for cid, n, name in session.execute(select(Channel.id, Channel.number, Channel.name))
+        if n is not None
+    }
+    if got:
+        got |= {n: st for n, st, _, _ in chtable.CHANNELS if st == "LG Channels"}
+    return got
+
+
+def no_channel(p: voice.Parsed, real: dict[int, str]) -> voice.Parsed:
+    """12/11 오후 사용자: 셋톱에 없는 번호는 지어내서 틀지 않는다 → 없다고 말하고 가까운 채널을 되묻기 ("응" 하면 그 채널)."""
+    a = p.actions[0] if p.status in ("do", "confirm") and len(p.actions) == 1 else None
+    if not real or a is None or a.intent != "channel" or a.value != "set" or a.number in real:
+        return p
+    near = min(real, key=lambda n: (abs(n - a.number), n))
+    name = real[near]
+    ask = voice.Action("channel", value="set", number=near, sure=False)
+    return voice.Parsed(
+        "confirm",
+        [ask],
+        p.via,
+        f"{a.number}번은 지금 쓰시는 셋톱에 없는 채널이에요. 가까운 {near}번 {name} 채널을 틀어 드릴까요? "
+        "보고 싶은 방송 이름을 말씀하셔도 찾아 드려요.",
+    )
+
+
 async def _answer(
     session: Session, senior_id: str, req: VoiceRequest, stt_ms: int | None = None
 ) -> VoiceResponse:
@@ -255,6 +287,7 @@ async def _answer(
         if req.clock:
             now = now.replace(hour=int(req.clock[:2]) % 24, minute=int(req.clock[3:]) % 60)
         p = await smalltalk.answer(req.text, zones, llm=llm, now=now, timeout_s=settings.llm_timeout_s) or p
+    p = no_channel(p, _real_channels(session))
     return VoiceResponse(
         heard=req.text,
         status=p.status,

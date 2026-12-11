@@ -297,8 +297,8 @@
         .then(() => h.zf(`outing${m.place.region ? "?region=" + enc(m.place.region) : ""}`)).then(r => { if (S().prem !== m) return;
           m.loading = false;
           const stops = (r.days && r.days.length ? r.days : [r.stops]).filter(d => d.length), two = stops.length > 1;
-          // 근처 밥집 = 서버가 TourAPI(국내)·구글(해외)에서 받은 실제 가게만 (ZONE_EATS=real 일 때). AI 가 만든 이름 아님
-          const line = s => s.name + (s.from_prev_km != null ? ` (앞 곳에서 약 ${s.from_prev_km}km)` : "") + ((s.eats || []).length ? ` · 근처 밥집 ${s.eats.map(e => e.name).join(", ")}` : "");
+          // 근처 밥집 = 서버가 TourAPI(국내, 실시간 또는 받아 둔 자료)에서 받은 실제 가게만. 해외는 '프리미엄 준비 중' 한 줄. AI 가 만든 이름 아님
+          const line = s => s.name + (s.from_prev_km != null ? ` (앞 곳에서 약 ${s.from_prev_km}km)` : "") + ((s.eats || []).length ? ` · 근처 밥집 ${s.eats.map(e => e.name).join(", ")}` : s.eats_note ? ` · ${s.eats_note}` : "");
           if (!stops.length) { m.result = {error: r.say || "담아 둔 곳이 없어 계획을 만들지 못했어요."}; return draw(); }
           // 둘러볼 곳 = 그 곳의 널리 알려진 볼거리 (서버 사전 sights, 방송에 나온 일정 아님). 없으면 예전처럼 날짜별 칸
           const sights = (m.place.sights || []).slice(0, 5), smp = r.sample || (m.place.sources || []).some(x => /샘플/.test(x.title || ""));
@@ -621,6 +621,19 @@
     wrap("engApply", base => function (p) { const r = base.apply(this, arguments);
       try { planVideos(p); } catch (e) { console.error("plan videos", e); }
       h.ZONES.forEach(z => { if (z.made && z.madeEng) { z.madeEng.items.forEach(x => h.engLearn(x)); z.eng = z.madeEng; z.items = h.engItems(z.madeEng.items); } }); return r; });
+    // 12/11 오후 사용자: 셋톱에 없는 번호는 지어내서 틀지 않음 → 없는 채널이라고 말하고 가까운 채널을 알려 줌 (LG 채널 101~ 은 그대로)
+    wrap("tune", base => function (num) { const E = h.ENG, n = Number(num), chs = E.plan ? E.plan.channels.filter(c => c.now) : [];
+      if (!chs.length || h.SETUP() || chs.some(c => c.number === n) || (h.CH.find(c => c[0] === n) || [])[1] === "LG Channels") return base.apply(this, arguments);
+      const c = chs.slice().sort((a, b) => Math.abs(a.number - n) - Math.abs(b.number - n) || a.number - b.number)[0];
+      h.say(`${n}번은 지금 쓰시는 셋톱에 없는 채널이에요. 가까운 ${c.number}번 ${c.name}${eul(c.name)} 보시려면 “${c.number}번 틀어줘”라고 말씀해 주세요.`);
+      h.api(`번호로 틀기 ${n} → 셋톱 채널표에 없음 (지어내서 틀지 않음) · 가까운 ${c.number}번 안내`); draw(); return true; });
+    // 07 취향 더하기·넓히기 카드: 서버가 고른 pick(바뀐 실시간 → LG 채널 → 실시간)을 '다음에 볼 프로그램'으로. 유튜브는 이유를 말할 수 없어 안 고름
+    wrap("engSync", base => function () { const r = base.apply(this, arguments), z = h.ZONES[h.st.zi], e = z && z.eng, C = h.CHANGE, I = h.ENG.item || {};
+      for (const d of ["deeper", "wider"]) { const t = e && e[d], c = C[d]; if (!c) continue;
+        if (t && t.pick) { const n = h.engShort(t.pick.title); c.items = [[n, "새롭게 추가", h.engWhen(t.pick, 0)], ...c.items.filter(x => x[0] !== n).map(x => [x[0], "그대로 유지", x[2]])].slice(0, 3); }
+        else if (e) { c.items = c.items.map(x => [x[0], "그대로 유지", x[2]]).sort((a, b) => ((I[a[0]] || {}).source === "youtube") - ((I[b[0]] || {}).source === "youtube"));
+          if (t) c.why = "오늘은 이 취향으로 더 넣을 방송이 없어 지금 편성 그대로예요."; } }
+      return r; });
     wrap("dvNext", base => function (theme, title) { return title && h.ENG.plan && VID.none.has(title) ? null : base.apply(this, arguments); });
     wrap("openFx", base => function (zoneKey, items, then, solo) { const k = String(zoneKey || "").split("+")[0]; return base.call(this, zoneKey, items, then, solo || h.FX.some(t => t.key === k)); });   // 12/11 사용자: ZONE 기능은 그 ZONE 것 하나만 (탭 줄 없음)
     wrap("ytSync", base => function () { const r = base.apply(this, arguments); try { findVideo(); } catch (e) { console.error("find", e); } return r; });

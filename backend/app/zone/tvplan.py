@@ -126,6 +126,10 @@ class TvTaste(BaseModel):
     say: str
     why: str
     items: list[TvItem]
+    pick: TvItem | None = Field(
+        default=None,
+        description="07 카드 '다음에 볼 프로그램': 바뀐 실시간 칸 → LG 채널 → 실시간 순. 유튜브는 안 고름 (12/11 사용자)",
+    )
 
 
 class TvZone(BaseModel):
@@ -477,6 +481,12 @@ def _zone_items(
         )
     if screen is None:
         return out
+    return cap_youtube(_zone_play(out, r, at, screen, aired))
+
+
+def _zone_play(
+    out: list[TvItem], r: Ref, at: datetime | None, screen: "Screen", aired: set[str]
+) -> list[TvItem]:
     keys = [t.key for t in r.parts]
     out = screen.playable(out, keys)
     if at is not None and (not out or out[0].start > at + FRONT_GAP):
@@ -484,7 +494,7 @@ def _zone_items(
         end = out[0].start - timedelta(seconds=config.AD_RESERVE_SEC) if out else at + FRONT_MAX
         taken = {x.program_id for x in out if x.source == "youtube"}
         taken |= {f"yt:{x.video.id}" for x in out if x.video}
-        front = screen.fill(at, end, keys, set(), taken, aired)
+        front = screen.fill(at, end, keys, set(), taken, aired, lg_first=True)
         if not front and out and out[0].source != "live":
             # 채울 영상이 더 없음 (영상이 몇 개뿐인 주제) → 뒤에 잡힌 영상·LG 채널 칸을 지금으로 당김 (언제든 틀 수 있는 것만)
             shift = out[0].start - at
@@ -492,6 +502,41 @@ def _zone_items(
             out[:k] = [x.model_copy(update={"start": x.start - shift, "end": x.end - shift}) for x in out[:k]]
         out = front + out
     return out
+
+
+YT_MIN = 2  # 실시간·LG 채널이 거의 없는 주제도 이만큼은 유튜브로 (빈 ZONE 이 되지 않게)
+
+
+def cap_youtube(items: list[TvItem]) -> list[TvItem]:
+    """12/11 오후 사용자: 유튜브 도배 금지. 유튜브 칸 ≤ 실시간·LG 채널 칸의 절반 (= 전체의 1/3), 최소 YT_MIN.
+    앞(지금에 가까운) 것부터 남기고, 빠진 자리 옆에 겹친 광고는 하나만."""
+    others = sum(x.source in ("live", "lgch") for x in items)
+    room = max(YT_MIN, others // 2)
+    out: list[TvItem] = []
+    for x in items:
+        if x.source == "youtube":
+            if room <= 0:
+                continue
+            room -= 1
+        if x.source == "ad" and (not out or out[-1].source == "ad"):
+            continue
+        out.append(x)
+    while out and out[-1].source == "ad":
+        out.pop()
+    return out
+
+
+def taste_pick(items: list[TvItem]) -> TvItem | None:
+    """취향 더하기·넓히기 카드에 보일 한 칸: 그 선택으로 바뀐 실시간 칸 → LG 채널 → 실시간. 유튜브는 이유를 말할 수 없어 안 고름."""
+    for ok in (
+        lambda x: x.changed and x.source == "live",
+        lambda x: x.source == "lgch",
+        lambda x: x.source == "live",
+    ):
+        hit = next((x for x in items if ok(x)), None)
+        if hit:
+            return hit
+    return None
 
 
 # ── 칸 제목 = 나오는 영상 (12/11 사용자) ──
@@ -542,6 +587,7 @@ class Screen:
         taken: set[str],
         aired: set[str] = frozenset(),
         swapped: str = "",
+        lg_first: bool = False,
     ) -> list[TvItem]:
         """[start, end) 를 유튜브 영상 칸으로 (들어가는 것 중 긴 것부터, 최대 SWAP_MAX_ITEMS).
 
@@ -561,17 +607,20 @@ class Screen:
                 break
             turn = 0 if themes else self.turn % len(keys)
             order = keys[turn:] + keys[:turn]
+            lg = [v for v in fill.lg_samples() if lg_first and set(v.themes) & set(order)]
             cands = [
                 (v, i)
                 for i, k in enumerate(order)
-                for v in pool[k]
-                if v.source == "youtube" and v.id not in taken and v.minutes <= room
+                for v in [*(x for x in lg if k in x.themes), *pool.get(k, ())]
+                if v.source in ("youtube", "lgch") and v.id not in taken and v.minutes <= room
             ]
             if not cands:
                 break
             v, i = min(
                 cands,
                 key=lambda c: (
+                    c[0].source
+                    != "lgch",  # lg_first: LG 채널 먼저 (12/11 오후 사용자: 대표 추천은 실시간·LG 채널)
                     c[0].id in aired,
                     not (set(c[0].facets) & facets),
                     c[1],
@@ -586,15 +635,16 @@ class Screen:
                 TvItem(
                     program_id=v.id,
                     title=v.title,
-                    series_key=f"youtube:{v.id}",
+                    series_key=f"{v.source}:{v.id}",
                     channel_id=v.channel,
                     start=cursor,
                     end=stop,
                     kind="fill",
                     reason="같은 주제의 영상이에요",
                     themes=[order[i]],
-                    source="youtube",
-                    label="유튜브",
+                    source=v.source,
+                    label="LG 채널" if v.source == "lgch" else "유튜브",
+                    sample=v.sample,
                     embed_url=v.embed_url,
                     watch_url=v.watch_url,
                     swapped=swapped,
@@ -619,8 +669,9 @@ class Screen:
                 taken.add(f"yt:{v.id}")
                 out.append(x.model_copy(update={"video": v}))
                 continue
-            facets = {FACET_ALIAS.get(g, g) for g in x.genres}
-            out.extend(self.fill(x.start, x.end, themes, facets, taken, swapped=x.title))
+            out.append(
+                x
+            )  # 12/11 오후 사용자: 셋톱 방송은 그대로 (영상이 없으면 화면이 이름·그림). 유튜브로 안 바꿈
         while out and out[0].source == "ad":  # 앞 칸이 빠져 맨 앞에 남은 광고
             out.pop(0)
         while out and out[-1].source == "ad":
@@ -657,7 +708,8 @@ def _zone(
             facet=opt.facet,
             say=opt.say,
             why=change.why,
-            items=_zone_items(session, view, r, at, lg_rows, sig, changed, screen),
+            items=(items := _zone_items(session, view, r, at, lg_rows, sig, changed, screen)),
+            pick=taste_pick(items),
         )
         setattr(out, opt.direction, taste)
     return out

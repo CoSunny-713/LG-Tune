@@ -6,12 +6,17 @@ AI 는 가게를 만들지 않는다. 여기서 받은 실제 가게 이름·주
   · 국내 좌표 → 한국관광공사 TourAPI 위치기반 관광정보(음식점 contentTypeId=39), 키 ZONE_TOURAPI_KEY (공공데이터포털 서비스키)
   · 해외 좌표 → Google Places API (New) Nearby Search (restaurant), 키 ZONE_GOOGLE_PLACES_KEY
   주소 = ZONE_TOURAPI_URL (기본 KorService2/locationBasedList2). 공공데이터포털에서 신청한 서비스 주소가 다르면 .env 에서 바꿈
+- 받아 둔 자료(eats_snapshot.json): 사용자 PC 에서 `python -m app.zone.eats_snapshot` 으로 TourAPI 결과를 미리 받아 둔 것.
+  키가 없는 서버(AWS 배포·시연)에서도 국내 곳은 이 실제 가게를 씀 (12/11 사용자: 미리 찾아서 붙여 두자)
+- 해외: Google Places 는 유료라 지금은 안 부름 → 빈 목록 + ABROAD_NOTE (12/11 사용자: "나중엔 API, 유료 플랜" 느낌)
 """
 
 import json
 import math
 import urllib.parse
 from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
 from typing import Protocol
 
 from .env import env
@@ -19,6 +24,10 @@ from .env import env
 RADIUS_M = 2000  # 그 곳에서 이만큼 안 (어르신 걸음 · 차로 몇 분)
 PER_STOP = 2
 GOOGLE_URL = "https://places.googleapis.com/v1/places:searchNearby"
+SNAPSHOT = Path(__file__).with_name("eats_snapshot.json")
+CAFE_CAT = "A05020900"
+NOT_MEAL = ("카페", "커피", "베이커리", "제과", "찻집", "갤러리")
+ABROAD_NOTE = "해외 맛집은 ZONE+ 프리미엄에서 Google 지도로 찾아 드려요 (준비 중)"
 
 
 @dataclass
@@ -65,8 +74,8 @@ def from_tourapi(items: list[dict], lat: float, lng: float) -> list[Eat]:
     out = []
     for x in items:
         name = (x.get("title") or "").strip()
-        if not name:
-            continue
+        if not name or x.get("cat3") == CAFE_CAT or any(w in name for w in NOT_MEAL):
+            continue  # 밥집만: 카페·전통찻집(cat3 A05020900)·빵집은 뺌
         try:
             y, xx = float(x.get("mapy")), float(x.get("mapx"))
         except (TypeError, ValueError):
@@ -100,15 +109,74 @@ def from_google(places: list[dict], lat: float, lng: float) -> list[Eat]:
     return sorted(out, key=lambda e: (e.dist_m is None, e.dist_m or 0))
 
 
+@cache
+def _snap() -> dict[str, dict]:
+    try:
+        d = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {k: v for k, v in d.items() if not k.startswith("_") and isinstance(v, dict)}
+
+
+def saved(name: str) -> list[Eat]:
+    """받아 둔 TourAPI 가게 (곳 이름으로). 없으면 빈 목록."""
+    row = _snap().get(name.strip())
+    if not row:
+        return []
+    out = [
+        Eat(
+            e["name"], e.get("address", ""), e.get("dist_m"), e.get("source", "TourAPI"), e.get("map_url", "")
+        )
+        for e in row.get("eats") or []
+        if e.get("name")
+    ]
+    return out[:PER_STOP]
+
+
+KO_REGIONS = (
+    "서울",
+    "부산",
+    "대구",
+    "인천",
+    "광주",
+    "대전",
+    "울산",
+    "세종",
+    "경기",
+    "강원",
+    "충북",
+    "충남",
+    "전북",
+    "전남",
+    "경북",
+    "경남",
+    "제주",
+    "영남",
+    "호남",
+)
+
+
+def abroad(lat: float | None, lng: float | None, region: str = "") -> bool:
+    """해외 곳인가: 그 곳 좌표가 있으면 좌표로, 없으면 지역 이름이 국내 시도로 시작하지 않으면 해외."""
+    if lat is not None and lng is not None:
+        return not in_korea(lat, lng)
+    return bool(region) and not region.startswith(KO_REGIONS)
+
+
 def near(
     lat: float | None,
     lng: float | None,
     opener: Opener | None = None,
     post: PostOpener | None = None,
+    name: str = "",
 ) -> list[Eat]:
-    """그 좌표 근처 실제 음식점 (가까운 순 PER_STOP 곳). 꺼져 있거나 키가 없거나 실패하면 빈 목록."""
-    if lat is None or lng is None or not env.real("eats"):
-        return []
+    """그 곳 근처 실제 음식점 (가까운 순 PER_STOP 곳).
+    real + 키 → 바로 부름, 못 받으면 받아 둔 자료(이름). fake·키 없음 → 받아 둔 자료. 그것도 없으면 빈 목록."""
+    live = [] if lat is None or lng is None or not env.real("eats") else _live(lat, lng, opener, post)
+    return live or (saved(name) if name else [])
+
+
+def _live(lat: float, lng: float, opener: Opener | None, post: PostOpener | None) -> list[Eat]:
     try:
         if in_korea(lat, lng):
             key = env.tourapi_key.get_secret_value()

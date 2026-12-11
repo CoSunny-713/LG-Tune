@@ -531,6 +531,72 @@
    ],
    "channel_number": null,
    "sample": true
+  },
+  {
+   "id": "lgs-love-1",
+   "zone": "love",
+   "title": "[샘플] 다시 보는 인연 예능 명장면",
+   "duration_min": 30,
+   "facets": [
+    "연애"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-love-2",
+   "zone": "love",
+   "title": "[샘플] 황혼 맞선 이야기",
+   "duration_min": 25,
+   "facets": [
+    "연애"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-love-3",
+   "zone": "love",
+   "title": "[샘플] 노부부 연애 시절 사연",
+   "duration_min": 28,
+   "facets": [
+    "연애"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-love-4",
+   "zone": "love",
+   "title": "[샘플] 중매 서는 날",
+   "duration_min": 32,
+   "facets": [
+    "연애"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-love-5",
+   "zone": "love",
+   "title": "[샘플] 커플 노래자랑",
+   "duration_min": 27,
+   "facets": [
+    "연애"
+   ],
+   "channel_number": null,
+   "sample": true
+  },
+  {
+   "id": "lgs-love-6",
+   "zone": "love",
+   "title": "[샘플] 첫사랑 사연 모음",
+   "duration_min": 24,
+   "facets": [
+    "연애"
+   ],
+   "channel_number": null,
+   "sample": true
   }
  ]
 }

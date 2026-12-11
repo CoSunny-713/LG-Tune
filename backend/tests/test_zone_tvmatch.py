@@ -8,6 +8,7 @@
 
 import json
 from datetime import date, datetime, timedelta
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -16,10 +17,11 @@ from fastapi.testclient import TestClient
 from app.api.schedules import get_session, open_session
 from app.main import app
 from app.models.db import Program
-from app.zone import fill, topic, vmatch
+from app.zone import fill, topic, tvplan, vmatch
 
 ZONE = Path(__file__).parents[1] / "app" / "zone"
 DAY = date(2026, 12, 1)
+DT = datetime(2026, 12, 1, 9)
 EXTRA = [
     ("t-bapsang", "MBC", "한국인의 밥상", "bapsang", "요리", 11, 0, 50),
     ("t-world", "EBS1", "세계테마기행", "worldtheme", "교양", 9, 30, 50),
@@ -110,12 +112,59 @@ def test_baduk_slot_has_no_stand_in_and_doctor_slot_has_one():
     assert v and "명의" in v.title and v.how == "stand_in"
 
 
-def test_tv_zone_lists_only_lg_slots_that_have_a_matching_video(client):
+def test_tv_zone_keeps_lg_slots_but_never_plays_a_mismatched_video(client):
+    """12/11 오후 사용자: 맞는 영상이 없는 칸도 유튜브로 바꾸지 않고 그대로 (화면은 이름·그림). 틀어도 짝 지은 영상만."""
     p = plan(client, "06:00", genres=("전통·민속", "요리·음식"))
     lg = [x for z in p["zones"] for x in z["items"] if x["source"] == "lgch"]
     assert lg, "LG 채널 칸이 하나는 있어야 이 테스트가 뜻이 있음"
-    assert all(x["video"] for x in lg)
-    assert not any("바둑" in x["title"] for x in lg)
+    for x in lg:
+        if x["video"]:
+            assert x["video"]["how"] in ("stand_in", "program", "topic"), x
+    assert not any(x["swapped"] for z in p["zones"] for x in z["items"])
+    baduk = [x for x in lg if "바둑" in x["title"]]
+    assert all(x["video"] is None for x in baduk)  # 바둑 칸에 히말라야가 나오지 않게
+
+
+def test_day_keeps_live_slots_and_youtube_is_capped(client):
+    """12/11 오후 사용자: 맞춤 편성이 유튜브 도배면 안 됨 → 하루표는 실시간·LG 채널 그대로, ZONE 은 유튜브 ≤ 1/3 (최소 2)."""
+    p = plan(client, "14:16", genres=("요리·음식", "옛 드라마·추억"))
+    assert not any(x["source"] == "youtube" for x in p["day"])
+    for z in p["zones"]:
+        yt = sum(x["source"] == "youtube" for x in z["items"])
+        others = sum(x["source"] in ("live", "lgch") for x in z["items"])
+        assert yt <= max(tvplan.YT_MIN, others // 2), z["key"]
+        kinds = [x["source"] for x in z["items"]]
+        assert not any(a == b == "ad" for a, b in pairwise(kinds)), z["key"]
+
+
+def test_taste_card_never_picks_youtube(client):
+    p = plan(client, "14:16", genres=("요리·음식", "옛 드라마·추억"))
+    picks = [t["pick"] for z in p["zones"] for t in (z["deeper"], z["wider"]) if t and t["pick"]]
+    assert picks and all(x["source"] in ("live", "lgch") for x in picks)
+    a = tvplan.TvItem(
+        program_id="y",
+        title="y",
+        series_key="y",
+        channel_id="y",
+        start=DT,
+        end=DT,
+        kind="fill",
+        reason="",
+        source="youtube",
+    )
+    b = a.model_copy(update={"source": "lgch", "program_id": "l"})
+    c = a.model_copy(update={"source": "live", "program_id": "c", "changed": True})
+    assert (
+        tvplan.taste_pick([a, b, c]) is c
+        and tvplan.taste_pick([a, b]) is b
+        and tvplan.taste_pick([a]) is None
+    )
+
+
+def test_love_zone_leads_with_lg_channel_when_nothing_is_live(client):
+    p = plan(client, "14:16", genres=("요리·음식",), show=["love"])
+    z = next(z for z in p["zones"] if z["key"] == "love")
+    assert z["items"] and z["items"][0]["source"] == "lgch" and z["items"][0]["title"].startswith("[샘플]")
 
 
 def test_broadcast_slot_carries_its_program_video(client):
