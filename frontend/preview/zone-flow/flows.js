@@ -297,7 +297,8 @@
         .then(() => h.zf(`outing${m.place.region ? "?region=" + enc(m.place.region) : ""}`)).then(r => { if (S().prem !== m) return;
           m.loading = false;
           const stops = (r.days && r.days.length ? r.days : [r.stops]).filter(d => d.length), two = stops.length > 1;
-          const line = s => s.name + (s.from_prev_km != null ? ` (앞 곳에서 약 ${s.from_prev_km}km)` : "");
+          // 근처 밥집 = 서버가 TourAPI(국내)·구글(해외)에서 받은 실제 가게만 (ZONE_EATS=real 일 때). AI 가 만든 이름 아님
+          const line = s => s.name + (s.from_prev_km != null ? ` (앞 곳에서 약 ${s.from_prev_km}km)` : "") + ((s.eats || []).length ? ` · 근처 밥집 ${s.eats.map(e => e.name).join(", ")}` : "");
           if (!stops.length) { m.result = {error: r.say || "담아 둔 곳이 없어 계획을 만들지 못했어요."}; return draw(); }
           // 둘러볼 곳 = 그 곳의 널리 알려진 볼거리 (서버 사전 sights, 방송에 나온 일정 아님). 없으면 예전처럼 날짜별 칸
           const sights = (m.place.sights || []).slice(0, 5), smp = r.sample || (m.place.sources || []).some(x => /샘플/.test(x.title || ""));

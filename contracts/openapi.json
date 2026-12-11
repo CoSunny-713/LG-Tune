@@ -4015,6 +4015,47 @@
         ],
         "title": "Ingredient"
       },
+      "OutingEat": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address",
+            "default": ""
+          },
+          "dist_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dist M",
+            "description": "그 곳에서 직선거리(m)"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "TourAPI(한국관광공사) · Google — 받은 자료 그대로, AI 가 만든 이름 아님"
+          },
+          "map_url": {
+            "type": "string",
+            "title": "Map Url",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "source"
+        ],
+        "title": "OutingEat"
+      },
       "OutingResponse": {
         "properties": {
           "region": {
@@ -4141,6 +4182,14 @@
             "type": "boolean",
             "title": "Sample",
             "default": false
+          },
+          "eats": {
+            "items": {
+              "$ref": "#/components/schemas/OutingEat"
+            },
+            "type": "array",
+            "title": "Eats",
+            "description": "근처 실제 음식점 (ZONE_EATS=real 일 때만, 좌표가 그 곳 것일 때만)"
           }
         },
         "type": "object",

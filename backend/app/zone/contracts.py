@@ -293,6 +293,14 @@ class PlacesResponse(BaseModel):
     map_credit: str = Field(default="", description="지도 자료 출처 표시 (OpenStreetMap 이면 필수)")
 
 
+class OutingEat(BaseModel):
+    name: str
+    address: str = ""
+    dist_m: int | None = Field(default=None, description="그 곳에서 직선거리(m)")
+    source: str = Field(description="TourAPI(한국관광공사) · Google — 받은 자료 그대로, AI 가 만든 이름 아님")
+    map_url: str = ""
+
+
 class OutingStop(BaseModel):
     order: int
     name: str
@@ -306,6 +314,9 @@ class OutingStop(BaseModel):
     )
     map_url: str = Field(description="폰에서 여는 지도 주소 (카카오맵 길찾기, 좌표 없으면 이름 검색)")
     sample: bool = False
+    eats: list[OutingEat] = Field(
+        default_factory=list, description="근처 실제 음식점 (ZONE_EATS=real 일 때만, 좌표가 그 곳 것일 때만)"
+    )
 
 
 class OutingResponse(BaseModel):
