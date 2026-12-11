@@ -1220,7 +1220,7 @@ function render() {
         FT(1036, 258, 40, "My Point", "#fff", 600) + FT(1036, 311, 26, "리모컨 마이크로 편하게 질문하세요.", "#C8C8C8") +
         RB(1036, 361, 684, 80, 20, "#454545") + MPMIC + FE(1124, 411, 580, 28, qz) + mpAnswer() +
         (MP_BARE() ? FB("close", 1389, 754, 331, 55, "닫기", "pri") :
-          FB("kakao", 1036.5, 754.5, 332, 54, "나에게 보내기") +
+          FB("kakao", 1036.5, 754.5, 332, 54, st.mp && st.mp.sentDone ? "발송 완료" : "나에게 보내기") +
           FB("save", 1389, 754, 331, 55, mpDish() ? "레시피 정리" : st.saved ? "저장했어요" : "정보 저장하기", "pri", 18, !!(st.mp && st.mp.ep && !mpPlace() && !mpDish()))) +
         FE(1036, 855, 540, 20, zi >= 0 ? `‘${zname(ZONES[zi])}’에서 이 방송과 이어지는 기능을 만나요.` : mpDish() ? "AI로 레시피와 장보기 목록을 정리해드려요." : "AI로 손쉽게 나만의 여행 일정을 만들어드려요.", "#C8C8C8") +
         `<div class="el f${foc() === "adv" ? " on" : ""}" data-id="adv" style="left:1590px;top:${(855 - 20 * .95 - 6).toFixed(1)}px;width:130px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:flex-end;font-size:20px;font-weight:600;color:#fff;cursor:pointer">AI 맞춤 서비스</div>`;
@@ -1568,9 +1568,9 @@ function act(id) {
   } else if (s === "s10") {
     if (id === "pclose") { st.mp.preview = false; st.f = 0; }
     else if (id === "save" && mpDish()) { recipeNow(); return; }
-    else if (id === "kakao" && mpDish()) { recipeNow(true); return; }
+    else if (id === "kakao" && mpDish()) { st.mp.sentDone = true; recipeNow(true); return; }
     else if (id === "save") { mpSave(false); return; }
-    else if (id === "kakao") { mpSave(true); return; }
+    else if (id === "kakao") { st.mp.sentDone = true; mpSave(true); return; }
     else if (id === "close") { st.s = "s03"; st.f = 0; }
     else if (progZone() >= 0) {   // 12/10 사용자: My Point → 그 방송의 ZONE (안에서 레시피·가고 싶은 곳 등 기능). 포커스는 ZONE 기능 버튼에
       st.zone = null; st.zi = progZone(); go("s06"); st.f = Math.max(0, GRID().flat().indexOf("more"));
