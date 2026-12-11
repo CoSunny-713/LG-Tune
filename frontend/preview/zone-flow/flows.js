@@ -563,6 +563,36 @@
   };
   const skinOf = k => { const s = window.ZF_SKIN; return s && typeof s[k] === "function" ? s[k] : null; };
   const paint = (k, vm) => { const s = skinOf(k); if (s) { try { return String(s(vm)); } catch (e) { console.error("ZF_SKIN." + k, e); } } return PLAIN[k](vm); };
+  // ── 유료 기능 문 (12/11 사용자: 보내기는 무료, '스마트 가전으로 요리하기'·'여행 계획 짜기'는 유료) ──────────
+  // 이용 규칙 = 사용자 이용 방법 화면(피그마 07.1) 그대로: 광고 1편 = 1번 · 1회 이용권 = 1번 · ZONE+ 구독 = 계속. 결제는 시연용 가짜.
+  // 규칙은 나중에 바뀔 수 있어 숫자·문구를 여기 PAY 한 곳에 둠.
+  const PAY = {AD_SEC: 3, FREE_START: 0};
+  const SEND_PICK = ["list"];   // 보내기 창에서 마지막으로 고른 것 (인분을 바꿔 다시 불러도 유지)
+  function pickSend(v, i) { const o = (v.sendOpts || [])[i]; if (!o) return; v.sendPick = i; v.share = o.text; v.shareTitle = o.title; SEND_PICK[0] = o.id; }
+  ZF.fxSendPick = i => { const v = h.st.fx && h.st.fx.view; if (!v || !v.sendOpts || !v.sendOpts[i]) return false; pickSend(v, i); draw(); return true; };
+  function gate(label, run) {
+    const z = S(), st = h.st;
+    if (z.pass.sub) { h.api(`유료 기능 ‘${label}’ → ZONE+ 구독 중이라 바로`); return run(); }
+    if (z.pass.free > 0) { z.pass.free--; h.api(`유료 기능 ‘${label}’ → 받아 둔 이용권 1장 씀 (남은 ${z.pass.free}장)`); return run(); }
+    z.gate = {from: st.s, f: st.f, label, run}; h.go("s12");
+    h.api(`유료 기능 ‘${label}’ → 이용 방법 선택 (광고 1편 = 1번 · 1회 이용권 = 1번 · ZONE+ 구독 = 계속, 결제 없음)`);
+  }
+  function gateDone(msg) { const z = S(), st = h.st, g = z.gate; if (!g) return; z.gate = null; st.s = g.from; st.f = g.f; if (msg) h.say(msg); g.run(); }
+  function gateAct(id) {
+    const z = S(), st = h.st;
+    if (id === "o0") { st.s = "ad"; st.ad = PAY.AD_SEC;
+      const t = () => { if (st.s !== "ad" || !z.gate) return; if (st.ad <= 0) { gateDone("광고를 다 보셨어요. 한 번 쓸 수 있어요."); return draw(); } draw(); setTimeout(() => { st.ad--; t(); }, 1000); };
+      return t(); }
+    if (id === "o2") z.pass.sub = true;
+    gateDone(id === "o1" ? "시연: 결제 없이 1회 이용권을 드렸어요." : "시연: ZONE+ 구독으로 계속 쓸 수 있어요.");
+  }
+  ZF.pay = () => ({...S().pass, gate: S().gate ? S().gate.label : null});
+  // 여행 계획 짜기 (유료): 이 화면에 나온 곳·담아 둔 곳으로 13 결과 화면 (premRun 의 travel 길 = 담기 → 가까운 순서 계획)
+  function travelPlan(v) {
+    const e = v && v.e, pl = e && (e.places || [])[0]; if (!pl) { h.say("계획에 넣을 곳이 아직 없어요."); return; }
+    S().prem = {kind: "travel", place: pl, dish: null, ep: e, result: null, loading: false, sent: null}; h.go("s13");
+  }
+
   // 12/11 사용자 ZONE 기능 새 틀(왼쪽 큰 사진 + 오른쪽 버튼 몇 개): '인분 수 바꾸기 (2인분 ◀ ▶ 4인분)' 버튼에서 ◀▶ 를 누르면 부름.
   // d = -1 | +1. 레시피 화면이 아니면 아무것도 안 함. 인분 단계 = SERVINGS
   const SERVINGS = [1, 2, 3, 4, 6];
@@ -609,6 +639,7 @@
     const byTitle = e => /^제목에 나온/.test(((((e && (e.places || [])[0]) || (e && (e.dishes || [])[0]) || {}).sources || [])[0] || {}).title || "");
     const none = (name, r, v) => ({kind: "msg", lines: [`‘${name}’`, r.label], acts: [], note: v.note});
     // 12/11 사용자: ZONE 에서 기능을 열면 그 기능 결과(음식 ZONE = 레시피)가 바로 → 첫 칸에 음식·곳이 없으면 다음 칸으로 넘어가 처음 나오는 것을 보여 줌
+    const PLAN_LABEL = "여행 계획 짜기 ✦";
     const firstHit = (fn, ok) => async function (t, ...rest) {
       const f = h.st.fx, v = await fn.call(this, t, ...rest);
       if (!f || !f.solo || ok(v)) return v;
@@ -619,10 +650,17 @@
     wrap("fxRecipe", base => function (dish, pid, n, ctx) { return base.apply(this, arguments).then(v => {
       if (!v.r.steps.length) return none(dish, v.r, v);
       v.args = {dish, pid, ctx};   // 인분 ◀▶ (ZF.fxServings) 가 같은 음식을 다시 부를 때 씀
+      // 12/11 사용자: 내 폰으로 보내기(무료) 창에서 장보기 목록·레시피를 고르고 인분을 바꿈 → v.sendOpts · ZF.fxSendPick(i) · ZF.fxServings(±1)
+      const rec = v.lg && v.lg[1].send;
+      v.sendOpts = [{id: "list", label: "장보기 목록", title: v.shareTitle, text: v.share}, ...(rec ? [{id: "recipe", label: "레시피", title: rec.title, text: rec.text}] : [])];
+      const keep = SEND_PICK[0]; v.sendPick = Math.max(0, v.sendOpts.findIndex(o => o.id === keep)); pickSend(v, v.sendPick);
       if (ctx && byTitle(ctx.e)) v.why = `제목에 나온 ‘${dish}’${eul(dish)} ${v.r.servings}인분으로 정리했어요`;
       return v; }); });
     wrap("fxPlaces", base => firstHit(function (t, theme) { return base.call(this, fullOf(t), theme).then(v => {
       if (v.cards && v.cards.length && byTitle(v.e)) v.why = `영상 제목에 나온 곳이에요. 확인을 누르면 ${theme === "culture" ? "탐방 수첩에" : "가고 싶은 곳에"} 담겨요`;
+      // 12/11 사용자: 여행 계획 짜기 = 유료 (예전 무료 '나들이 계획 짜 주기 ›' 자리를 바꿈) → 이용 방법(07.1) → 결과(13)
+      if (v.cards && v.cards.length && theme === "travel" && !(v.acts || []).some(a => a[0] === PLAN_LABEL))
+        v.acts = [[PLAN_LABEL, () => gate("여행 계획 짜기", () => { travelPlan(v); draw(); })], ...(v.acts || []).filter(a => !/^나들이 계획/.test(a[0]))];
       return v; }); }, v => v && v.cards && v.cards.length));
     wrap("fxHobby", base => function (t) { const full = fullOf(t); return base.call(this, full).then(v => {
       if (!v.r.steps.length) return none(t, v.r, v);
@@ -659,9 +697,15 @@
       if (st.s === "s04" && id === "all") { st.toast = ""; openDrawer(); return draw(); }
       if (st.s === "s04" && id === "nmic") { st.toast = ""; openSearch(); return draw(); }
       if (st.s === "s10" && id === "adv" && premOpen()) return draw();
+      if (z.gate && st.s === "s12") { st.toast = ""; gateAct(id); return draw(); }
+      if (st.s === "fx" && id === "lg" && st.fx && st.fx.view && st.fx.view.lg && !st.fx.preview) return gate("스마트 가전으로 요리하기", () => base.call(this, id));
       if (z.prem && ["s11", "s12", "s13"].includes(st.s)) { st.toast = ""; if (premAct(st.s, id)) return draw(); }
       return base.apply(this, arguments);
     });
+    wrap("back", base => function () { const z = S(), st = h.st;
+      if (z.gate && st.s === "s12") { const g = z.gate; z.gate = null; st.s = g.from; st.f = g.f; return draw(); }
+      if (z.gate && st.s === "ad") return;
+      return base.apply(this, arguments); });
     wrap("voiceText", base => async function (text, alts) {
       text = String(text || "").trim(); if (!text) return;
       const p = open(), c = text.replace(/[\s.?!~]/g, "");
