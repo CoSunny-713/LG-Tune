@@ -698,7 +698,7 @@
       if (st.s === "s04" && id === "nmic") { st.toast = ""; openSearch(); return draw(); }
       if (st.s === "s10" && id === "adv" && premOpen()) return draw();
       if (z.gate && st.s === "s12") { st.toast = ""; gateAct(id); return draw(); }
-      if (st.s === "fx" && id === "lg" && st.fx && st.fx.view && st.fx.view.lg && !st.fx.preview) return gate("스마트 가전으로 요리하기", () => base.call(this, id));
+      if (st.s === "fx" && id === "lg" && st.fx && st.fx.view && st.fx.view.kind === "recipe" && st.fx.view.lg && !st.fx.preview) return gate("스마트 가전으로 요리하기", () => base.call(this, id));
       if (z.prem && ["s11", "s12", "s13"].includes(st.s)) { st.toast = ""; if (premAct(st.s, id)) return draw(); }
       return base.apply(this, arguments);
     });
