@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -329,6 +329,18 @@ def voice_test_page(senior_id: str) -> HTMLResponse:
 def voice_tv_page(senior_id: str) -> HTMLResponse:
     """TV 확인 화면(frontend/preview/zone-flow/index.html)을 같은 주소로 내줌 → 시험 화면의 말이 여기로 감."""
     return HTMLResponse(_with_videos("index.html"))
+
+
+_IMG_NAME = re.compile(r"[a-z0-9_]+\.jpg")
+
+
+@router.get("/{senior_id}/voice/img/{name}", include_in_schema=False)
+def voice_tv_image(senior_id: str, name: str) -> FileResponse:
+    """확인 화면 사진(frontend/preview/zone-flow/img/*.jpg). 화면이 'img/이름.jpg' 로 부르면 이 주소가 됨 (Vercel 은 같은 폴더에서 바로 내줌)."""
+    path = _PREVIEW / "img" / name
+    if not _IMG_NAME.fullmatch(name) or not path.is_file():
+        raise HTTPException(status_code=404, detail="no image")
+    return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
 
 
 def _with_videos(name: str) -> str:
