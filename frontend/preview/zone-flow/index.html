@@ -15,6 +15,11 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;padding:20px max(2vw,12px);max-width:1920px;margin:0 auto;align-items:start}
 @media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}}
+/* 12/11 사용자: 기본은 진짜 TV처럼 화면만 (조작은 폰 리모컨·키보드). 주소에 ?debug=1 을 붙이면 예전처럼 옆 리모컨·바로가기·기록이 보임 */
+body.tvonly{background:#000;overflow:hidden}
+body.tvonly .wrap{display:block;padding:0;max-width:none;height:100vh}
+body.tvonly .wrap>:not(:first-child),body.tvonly .log,body.tvonly .zfrelay{display:none!important}
+body.tvonly #fit{margin:0 auto;border-radius:0;box-shadow:none}
 #fit{position:relative;width:100%;overflow:hidden;border-radius:14px;box-shadow:0 0 0 1px #2a2d34}
 #tv{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:var(--tv);overflow:hidden}
 .el{position:absolute;white-space:nowrap}
@@ -106,6 +111,7 @@ button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 </style>
 </head>
 <body>
+<script>if (!/[?&]debug(=1|=true)?(&|$)/.test(location.search)) document.body.classList.add("tvonly");</script>
 <div class="wrap">
   <div>
     <div id="fit"><div id="yt"><div id="ytp"></div></div><div id="tv"></div></div>
@@ -1871,6 +1877,10 @@ const fitEl = $("fit");
 // 리모컨은 피그마 14번 비율(390×844) 그대로, TV 화면 높이에 맞춰 줄임 (세로로 쌓이는 좁은 화면에선 적당한 크기로)
 const phone = $("phone"), pbox = $("pbox"), wrapEl = document.querySelector(".wrap");
 function fit() {
+  if (document.body.classList.contains("tvonly")) {   // 화면만: 창에 꽉 차게(16:9 유지), 위아래·양옆 남는 곳은 검정
+    const W = Math.floor(Math.min(innerWidth, innerHeight * 16 / 9)), s = W / 1920, H = Math.floor(1080 * s);
+    fitEl.style.width = W + "px"; fitEl.style.height = H + "px"; fitEl.style.marginTop = Math.max(0, Math.floor((innerHeight - H) / 2)) + "px";
+    tv.style.transform = `scale(${s})`; $("yt").style.transform = `scale(${s})`; return; }
   const stacked = innerWidth <= 980;
   const avail = wrapEl.clientWidth - (stacked ? 0 : 24) - parseFloat(getComputedStyle(wrapEl).paddingLeft) * 2;
   // TV 폭 W, 리모컨 폭 = W×(9/16)×(300/650) → 둘이 한 줄에 들어가게 W 를 정함
@@ -1880,7 +1890,7 @@ function fit() {
   phone.style.transform = `scale(${ps})`; pbox.style.width = 390 * ps + "px"; pbox.style.height = 844 * ps + "px";
   wrapEl.style.gridTemplateColumns = stacked ? "minmax(0,1fr)" : `${Math.floor(W)}px ${Math.ceil(390 * ps)}px`;
 }
-new ResizeObserver(fit).observe(wrapEl); fit(); render();
+new ResizeObserver(fit).observe(wrapEl); addEventListener("resize", fit); fit(); render();
 window.__st = () => st;
 
 // ── 바로가기: 처음 설정을 마친 상태에서 각 장면으로 ──
@@ -2290,7 +2300,7 @@ const RELAYS = [
   {name: "말하기", url: RELAY_Q.get("zrelay") === "off" ? "" : `${RELAY_Q.get("zrelay") || RELAY_HOME + "/api/zones/relay"}?room=${RELAY_ROOM}&role=tv`, ok: false, ws: null, phones: null},
 ].filter(r => r.url);
 const RELAY_NAME = {vol_up: "volUp", vol_down: "volDown", ch_up: "chUp", ch_down: "chDown", ai: "mic"};
-const relayBadge = document.createElement("div");
+const relayBadge = document.createElement("div"); relayBadge.className = "zfrelay";
 relayBadge.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9999;padding:4px 10px;border-radius:999px;font:13px/1.4 sans-serif;background:#000c;pointer-events:none;color:#ddd";
 document.body.appendChild(relayBadge);
 const relayShow = () => { relayBadge.innerHTML = "리모컨 중계: " + RELAYS.map(r => `<span style="color:${r.ok ? "#7ddc7d" : "#ff8a8a"}">${r.name} ${r.ok ? "●" : "○"}${r.ok && r.phones != null ? ` 폰 ${r.phones}대` : ""}</span>`).join(" · ") + (RELAYS.some(r => r.phones !== undefined) ? ` · 방 ${esc(RELAY_ROOM)}` : ""); };
