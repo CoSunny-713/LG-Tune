@@ -16,6 +16,7 @@ import datetime as dt
 import hashlib
 import json
 import random
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import replace
@@ -204,6 +205,10 @@ class TvSetupProgram(BaseModel):
     why: str = Field(
         default="", description="말로 찾기에서 맞은 곳 (제목 · 출연: 이름 · 장르: 이름). 후보 목록에선 빈 칸"
     )
+    thumb: str = Field(
+        default="",
+        description="그 프로그램 공식 유튜브 영상 ID (vmatch, 같은 프로그램일 때만). 화면이 i.ytimg.com 썸네일로 카드를 채움",
+    )
 
 
 class TvSetupGenre(BaseModel):
@@ -241,8 +246,43 @@ def _day_programs(session: Session, day: date) -> list[Program]:
     return [p for p in rows if p.channel_id in numbered]
 
 
-def _candidates(programs: list[Program], label: str, per: int = SETUP_PER_GENRE) -> list[TvSetupProgram]:
-    """그 장르의 프로그램: 제목 낱말 > 편성표 장르 > ZONE 주제 순으로 맞는 것 먼저, 같으면 그날 여러 번 하는 것."""
+def _thumb(title: str, day: date, found: dict | None = None) -> str:
+    """그 프로그램 자체의 공식 영상 ID: 손 목록(vmatch) → 전에 유튜브 공식 채널에서 찾아 둔 것(ytsearch 캐시).
+    갈래로만 맞은 '뉴스'·'야구' 영상은 그 프로그램 그림이 아니라 뺌."""
+    pick = vmatch.for_title(title, day)
+    if pick and pick.how == "program":
+        return pick.id
+    hit = ytsearch.cached(title, found)
+    return hit.id if hit else ""
+
+
+SETUP_SPAN = 3  # 처음 설정 카드: 그날만으론 영상 있는 프로그램이 모자라 앞뒤 3일 편성표에서도 고름
+WARM_PER_CALL = 12  # 영상 없는 후보를 뒤에서 유튜브로 찾아 두는 수 (ZONE_YOUTUBE=api 일 때만 실제로 찾음, 하루 한도는 ytsearch)
+
+
+def _warm(titles: list[str]) -> None:
+    """영상이 없어 빠진 후보를 뒤에서 찾아 캐시에 넣음 → 다음에 열면 그 프로그램 카드도 나옴 (응답은 안 기다림)."""
+    if not titles or not ytsearch.env.real("youtube"):
+        return
+
+    def run() -> None:
+        for t in titles:
+            _, status = ytsearch.find(t)
+            if status in ("cap", "off", "error"):
+                break
+
+    threading.Thread(target=run, daemon=True).start()
+
+
+def _candidates(
+    programs: list[Program],
+    label: str,
+    per: int = SETUP_PER_GENRE,
+    need_thumb: bool = False,
+    missing: list[str] | None = None,
+) -> list[TvSetupProgram]:
+    """그 장르의 프로그램: 제목 낱말 > 편성표 장르 > ZONE 주제 순으로 맞는 것 먼저, 같으면 그날 여러 번 하는 것.
+    need_thumb = 처음 설정 카드 (12/11 사용자: 장르 공용 그림 말고 그 프로그램 그림) → 공식 영상이 있는 프로그램만."""
     genres, keys, words = SETUP_GENRES[label]
     found: dict[str, list[Any]] = {}  # series_key → [맞은 정도, 횟수, 첫 방송]
     for p in programs:
@@ -262,10 +302,16 @@ def _candidates(programs: list[Program], label: str, per: int = SETUP_PER_GENRE)
         row[0] = max(row[0], hit)
         row[1] += 1
     ranked = sorted(found.values(), key=lambda r: (-r[0], -r[1], r[2].start, r[2].title))
+    found_yt = ytsearch.table()
     out: list[TvSetupProgram] = []
     seen: set[str] = set()  # 같은 프로그램의 시즌·스페셜은 하나만
     for _, _, p in ranked:
         if setup_search.base_title(p.title) in seen:
+            continue
+        thumb = _thumb(p.title, p.start.date(), found_yt)
+        if need_thumb and not thumb:
+            if missing is not None:
+                missing.append(p.title)
             continue
         seen.add(setup_search.base_title(p.title))
         out.append(
@@ -275,6 +321,7 @@ def _candidates(programs: list[Program], label: str, per: int = SETUP_PER_GENRE)
                 channel_id=p.channel_id,
                 genres=genres_of(p),
                 themes=themes_of(p),
+                thumb=thumb,
             )
         )
         if len(out) == per:
@@ -283,16 +330,21 @@ def _candidates(programs: list[Program], label: str, per: int = SETUP_PER_GENRE)
 
 
 def setup_candidates(session: Session, day: date, per: int = SETUP_PER_GENRE) -> TvSetupResponse:
-    programs = _day_programs(session, day)
-    return TvSetupResponse(
-        date=day.isoformat(),
-        genres=[
-            TvSetupGenre(
-                label=label, genres=list(g), themes=list(k), programs=_candidates(programs, label, per)
-            )
-            for label, (g, k, _) in SETUP_GENRES.items()
-        ],
-    )
+    programs = [
+        p for d in range(-SETUP_SPAN, SETUP_SPAN + 1) for p in _day_programs(session, day + timedelta(days=d))
+    ]
+    missing: list[str] = []
+    genres = [
+        TvSetupGenre(
+            label=label,
+            genres=list(g),
+            themes=list(k),
+            programs=_candidates(programs, label, per, need_thumb=True, missing=missing),
+        )
+        for label, (g, k, _) in SETUP_GENRES.items()
+    ]
+    _warm(list(dict.fromkeys(missing))[:WARM_PER_CALL])
+    return TvSetupResponse(date=day.isoformat(), genres=genres)
 
 
 # ── 하루표 + ZONE ──
@@ -852,6 +904,7 @@ def search_setup(session: Session, q: str, day: date) -> TvSearchResponse:
                 genres=r.genres,
                 themes=r.themes,
                 why=why,
+                thumb=_thumb(r.title, day),
             )
             for r, why in found
         ],

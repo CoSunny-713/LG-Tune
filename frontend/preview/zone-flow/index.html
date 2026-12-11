@@ -1520,7 +1520,7 @@ async function onbFind(text, fromVoice = false, jump = false) {
   if (ZAPI) {
     try {
       const r = await jfetch(`/api/zones/${enc(ZAPI)}/tv/setup/search?q=${enc(text)}`);
-      list = r.programs.map(x => { const n = engShort(x.title); ENG.series[n] = x.series_key; PG[n] ??= {img: engImg(x), sub: (x.genres || [])[0] || "", eng: 1};
+      list = r.programs.map(x => { const n = engShort(x.title); ENG.series[n] = x.series_key; PG[n] ??= {img: x.thumb ? ytPic(x.thumb) : engImg(x), sub: (x.genres || [])[0] || "", eng: 1};
         return [n, PG[n].img, /^출연/.test(x.why) ? x.why : (x.genres || [])[0] || ""]; });
       reply = r.say; api(`GET /api/zones/${ZAPI}/tv/setup/search?q=${text} → 낱말 [${r.words.join(", ")}] · ${r.programs.length}개 (편성표 ${r.date_from}~${r.date_to}, 제목·출연자·장르)`);
     } catch (e) { list = []; reply = "지금은 찾지 못했어요. 잠시 뒤에 다시 말씀해 주세요."; api(`…/tv/setup/search 실패: ${e.message}`); }
@@ -1943,6 +1943,10 @@ const ENG_GENRE = {요리: "food", 트로트: "memory", 가요: "memory", 드라
 const ENG_CHANGE0 = JSON.parse(JSON.stringify(CHANGE));
 const engHash = t => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 const engKey = x => (x.themes || [])[0] || (x.genres || []).map(g => ENG_GENRE[g]).find(Boolean) || "culture";
+// 그 프로그램 공식 유튜브 영상 썸네일 → P 에 'yt_ID' 로 넣고 열쇠를 돌려줌. 처음엔 mqdefault(늘 있음, 16:9 라 검은 띠 없음),
+// 1280 짜리(maxresdefault)가 있으면 바꿔 끼움 (없는 영상은 120px 회색 그림이 와서 너비로 거름). hq·sd 는 4:3 검은 띠라 안 씀
+function ytPic(id) { const k = "yt_" + id; if (P[k]) return k; P[k] = `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`;
+  const im = new Image(); im.onload = () => { if (im.naturalWidth > 320) { P[k] = im.src; if (SETUP()) render(); } }; im.src = `https://i.ytimg.com/vi/${encodeURIComponent(id)}/maxresdefault.jpg`; return k; }
 const engImg = x => { const kw = ENG_KW.find(([re, k]) => P[k] && re.test(x.title || ""));
   if (kw) return kw[1];
   const l = (ENG_IMG[engKey(x)] || ENG_IMG.culture).filter(k => P[k]); return l.length ? l[engHash(x.title) % l.length] : "village"; };
@@ -2036,9 +2040,10 @@ function engStart(fromSetup) {
     if (fromSetup) { say("편성 서버에 연결하지 못해 예시 편성으로 보여 드려요."); api(`POST …/tv/plan 실패: ${e.message} → 고정 예시`); render(); } });
 }
 // 처음 설정 2단계 후보 = 그날 편성표에 있는 프로그램 (고른 프로그램 → 엔진 첫날 정보 series)
+// 12/11 사용자: 카드는 장르 공용 그림 말고 그 프로그램 그림 → 서버가 그 프로그램 공식 유튜브 영상(thumb)이 있는 것만 보냄. 서버가 답하면 빈 장르도 그대로(공용 그림 예시로 채우지 않음)
 if (ZAPI) jfetch(`/api/zones/${enc(ZAPI)}/tv/setup?per=16`).then(r => {
-  r.genres.forEach(g => { const i = GEN.findIndex(x => x[0] === g.label); if (i < 0 || !g.programs.length) return;
-    BYGEN[i].splice(0, BYGEN[i].length, ...g.programs.map(x => { const n = engShort(x.title); ENG.series[n] = x.series_key; PG[n] ??= {img: engImg(x), sub: g.label, eng: 1}; return [n, engImg(x)]; })); });
+  r.genres.forEach(g => { const i = GEN.findIndex(x => x[0] === g.label); if (i < 0) return;
+    BYGEN[i].splice(0, BYGEN[i].length, ...g.programs.map(x => { const n = engShort(x.title), k = x.thumb ? ytPic(x.thumb) : engImg(x); ENG.series[n] = x.series_key; PG[n] ??= {img: k, sub: g.label, eng: 1}; return [n, k]; })); });
   if (SETUP()) render();
 }).catch(() => {});
 // 화면을 그릴 때마다: 처음 설정을 막 끝냈으면 엔진 하루표로 · 2단계에 들어오면 미리 부르기 · 정보 띠·더하기/넓히기를 지금 상태에 맞춤
