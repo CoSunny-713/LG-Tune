@@ -602,3 +602,35 @@ def test_animals_groups_todays_shows_by_the_animal_in_the_title(client, session)
     # 밤늦게는 남은 방송이 없음 → 없다고 말함
     late = client.get(url("animals"), params={"date": D, "at": f"{D}T23:59:00"}).json()
     assert late["groups"] == [] and "없어요" in late["say"]
+
+
+def test_ask_falls_back_to_general_knowledge_without_naming_the_animal(client, monkeypatch):
+    """12/11 사용자: "이 고양이 무슨 종이야"에 방송 정보가 없으면 Claude 가 일반 상식으로라도 답.
+    화면 속 대상은 단정하지 않음 (UNSURE·영어·반말 답은 버리고 원래 안내)."""
+    from app.zone import ask
+
+    seen = []
+
+    class FakeLLM:
+        def __init__(self, text):
+            self.text = text
+
+        async def reply(self, system, messages):
+            seen.append((system, messages[-1].text))
+            return self.text
+
+    ask._CACHE.clear()
+    monkeypatch.setattr(
+        ask,
+        "_llm",
+        lambda: FakeLLM("고양이 품종은 털 무늬와 얼굴 모양으로 구별해요. 우리나라엔 코리안 숏헤어가 흔해요."),
+    )
+    q = {"title": "고양이 대모험", "theme": "animal", "q": "이 고양이 무슨 종이야"}
+    g = client.get(url("ask"), params=q).json()
+    assert g["status"] == "general" and "찾지 못했어요." in g["say"] and "코리안 숏헤어" in g["say"]
+    assert "단정" in seen[0][0] and "고양이 대모험" in seen[0][1]
+    for bad in ("UNSURE", "This is a Persian cat", "그건 페르시안이야"):
+        ask._CACHE.clear()
+        monkeypatch.setattr(ask, "_llm", lambda bad=bad: FakeLLM(bad))
+        n = client.get(url("ask"), params=q).json()
+        assert n["status"] == "none" and n["say"].endswith("찾지 못했어요.")

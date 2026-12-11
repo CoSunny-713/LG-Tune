@@ -270,3 +270,32 @@ def test_plan_puts_a_zone_the_viewer_said_they_like_in_front(client):
     assert body["themes"][:2] == ["love", "food"] and body["themes"].count("love") == 1
     assert body["zones"][0]["key"] == "love" and body["zones"][0]["name"] == "내가 중매 서고 싶네 ZONE"
     assert [z["key"] for z in body["zones"][1:]] == [z["key"] for z in plain["zones"]]
+
+
+def test_fast_forward_never_watches_kids_or_study_shows():
+    """12/11 사용자: 빨리 감기 뒤 TV 유치원·EBSe 초등·키즈 디스커버리가 '새로' 들어감 → 가상 기록에 안 넣음
+    (기록에 남으면 팀 엔진의 부적합 거름이 풀림)."""
+    import random as _r
+    from datetime import date
+
+    day = date(2026, 12, 1)
+    titles = [
+        "TV 유치원",
+        "EBSe 초등 6학년 영어",
+        "키즈 디스커버리",
+        "중학 수학 특강",
+        "TV 동물농장",
+        "세계테마기행",
+    ]
+    progs = [
+        Program(
+            id=f"p{i}", channel_id="EBS1", title=t, series_key=f"k{i}", genre="교양", genres=["교양"],
+            start=datetime(2026, 12, 1, 8 + i), end=datetime(2026, 12, 1, 8 + i, 50),
+        )
+        for i, t in enumerate(titles)
+    ]  # fmt: skip
+    seed = {"genres": ["교양"], "series": [], "cast": []}
+    logs = tvplan.fake_history(progs, "s", seed, ["animal"], [], 7, day, _r.Random(1))
+    seen = {lg.series_key for lg in logs}
+    assert seen and seen <= {"k4", "k5"}
+    assert [t for t in titles if tvplan._unfit(next(p for p in progs if p.title == t))] == titles[:4]

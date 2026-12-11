@@ -245,8 +245,9 @@ class FeatureAnswer(BaseModel):
     kind: Literal["when", "channel", "who", "song", "food", "place", "animal", "story", "other"] = Field(
         description="질문 종류: 언제·채널·사람·노래·음식·장소·동물·줄거리·그 밖"
     )
-    status: Literal["found", "schedule", "none", "error"] = Field(
-        description="found 회차 정보·웹 검색 근거로 답함 · schedule 편성표 사실로 답함 · none 못 찾음 · error 찾다 실패"
+    status: Literal["found", "schedule", "none", "error", "general"] = Field(
+        description="found 회차 정보·웹 검색 근거로 답함 · schedule 편성표 사실로 답함 · none 못 찾음 · error 찾다 실패 · "
+        "general 방송 정보엔 없어 AI 가 일반 상식으로 답함 (화면 속 대상은 단정 안 함)"
     )
     say: str = Field(description="TV 가 읽어 줄 대답")
     names: list[str] = Field(default_factory=list, description="답에 나온 이름 (출처 문장에 나온 것만)")
