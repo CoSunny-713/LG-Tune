@@ -40,9 +40,11 @@ def base(title: str) -> str:
     return t or title
 
 
-def official(channel_title: str) -> bool:
+def official(channel_title: str, own: str = "") -> bool:
+    """방송사 공식 채널. own = 그 칸의 채널 이름(예: 국회방송·실버아이TV) — 그 채널 자체 이름이 든 유튜브 채널도 인정."""
     c = norm(channel_title).lower()
-    return any(w in c for w in OFFICIAL)
+    o = norm(own).lower()
+    return any(w in c for w in OFFICIAL) or (len(o) >= 2 and o in c)
 
 
 class Opener(Protocol):
@@ -74,26 +76,30 @@ def cached(title: str, found: dict | None = None) -> Pick | None:
     return Pick(hit["id"], hit["title"], hit["channel"], 0, "search") if hit else None
 
 
-def pick(items: list[dict], name: str) -> dict | None:
+def pick(items: list[dict], name: str, own: str = "") -> dict | None:
     """검색 결과에서: 공식 채널 + 영상 제목에 프로그램 이름. 없으면 None (다른 영상으로 메우지 않음)."""
     n = norm(name)
     for it in items:
         s = it.get("snippet") or {}
         vid = (it.get("id") or {}).get("videoId")
-        if vid and official(s.get("channelTitle", "")) and n and n in norm(s.get("title", "")):
+        if vid and official(s.get("channelTitle", ""), own) and n and n in norm(s.get("title", "")):
             return {"id": vid, "title": s.get("title", ""), "channel": s.get("channelTitle", "")}
     return None
 
 
-def find(title: str, today: date | None = None, opener: Opener | None = None) -> tuple[Pick | None, str]:
-    """(영상, 상태). 상태: cached · found · none · off(fake) · cap(오늘 한도) · error."""
+def find(
+    title: str, today: date | None = None, opener: Opener | None = None, own: str = ""
+) -> tuple[Pick | None, str]:
+    """(영상, 상태). 상태: cached · found · none · off(fake) · cap(오늘 한도) · error.
+    own = 칸의 채널 이름. 예전에 못 찾은 제목도 own 을 처음 받으면 한 번 더 찾음 (12/11: 케이블 채널 영상이 안 나옴)."""
     name = base(title)
     key = norm(name)
     if not key:
         return None, "none"
     with _LOCK:
         d = _load()
-        if key in d["found"]:
+        again = bool(own) and d["found"].get(key, 0) is None and key not in d.setdefault("again", [])
+        if key in d["found"] and not again:
             hit = d["found"][key]
             return (Pick(hit["id"], hit["title"], hit["channel"], 0, "search") if hit else None), "cached"
         if not env.real("youtube"):
@@ -102,6 +108,8 @@ def find(title: str, today: date | None = None, opener: Opener | None = None) ->
         if d["used"].get(day, 0) >= DAILY_CAP:
             return None, "cap"
         d["used"] = {day: d["used"].get(day, 0) + 1}
+        if again:
+            d["again"].append(key)
         _save(d)
     key_value = env.youtube_api_key.get_secret_value()
     if not key_value:
@@ -125,7 +133,7 @@ def find(title: str, today: date | None = None, opener: Opener | None = None) ->
         items = json.loads(opener(f"{API}?{q}", {"User-Agent": "lg-zone-preview/0.1"}, 10.0)).get("items", [])
     except (OSError, ValueError):  # 키 값은 남기지 않음
         return None, "error"
-    hit = pick(items, name)
+    hit = pick(items, name, own)
     with _LOCK:
         d = _load()
         d["found"][key] = hit  # 못 찾은 것도 None 으로 남김 (같은 제목 다시 안 찾음)

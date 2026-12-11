@@ -135,4 +135,49 @@ def answer(session: Session, p: Program, question: str, ai: ZoneAI | None = None
         )
     label = LABEL.get(kind, LABEL["other"])
     tail = f" {label}{'은' if _ida(label) == '이에요' else '는'} 방송 정보에서 찾지 못했어요."
+    extra = general(question, title, about)
+    if extra:  # 12/11 사용자: 방송 정보에 없으면 Claude 가 일반 상식으로라도 답 (화면 속 대상은 단정 안 함)
+        return FeatureAnswer(**base, status="general", say=f"{what}{tail} {extra}")
     return FeatureAnswer(**base, status="error" if got.model == "error" else "none", say=what + tail)
+
+
+GENERAL_SYSTEM = """당신은 어르신 댁 TV '테레비:ZONE'의 도우미입니다. 어르신이 방송을 보다가 화면에 대해 물었는데, 방송 정보에서 답을 찾지 못했습니다.
+당신은 화면을 볼 수 없습니다. 반드시 지키세요.
+1. 화면에 나온 특정 대상(이 동물·이 사람·이 노래·이 곳)이 무엇인지 단정하거나 짐작하지 않습니다.
+2. 대신 질문 주제에 대한 일반 상식이나 알아보는 방법을 한국어 존댓말(해요체) 한두 문장, 80자 안으로 말합니다. 예: 고양이 품종은 털 무늬와 얼굴 모양으로 구별하는데, 우리나라에선 코리안 숏헤어가 가장 흔해요.
+3. 방송 제목만으로 그 방송 내용을 지어내지 않습니다. 회차·출연자·줄거리를 말하지 않습니다.
+4. 건강·약·돈·법 문제는 답하지 않습니다. 확실하지 않거나 일반 상식으로 답할 게 없으면 UNSURE 한 단어만 답합니다.
+5. 목록·기호·이모지·영어 없이 말하듯이."""
+
+
+def _llm():
+    """팀 LLM (smalltalk 와 같은 것). test 프로필·fake 면 없음."""
+    from ..llm import make_llm
+    from ..settings import settings
+
+    if settings.profile == "test" or settings.llm_provider == "fake":
+        return None
+    return make_llm(settings)
+
+
+def general(question: str, title: str, about=None) -> str | None:
+    """방송 정보에 없는 화면 질문 → Claude 일반 상식 한두 문장. 없거나 늦거나 이상한 답이면 None."""
+    import asyncio
+
+    from ..llm.base import Message
+    from ..settings import settings
+    from .smalltalk import clean
+
+    llm = _llm()
+    if llm is None or len(compact(question)) < 2:
+        return None
+    genre = f", {about.genre}" if about and about.genre else ""
+    text = f"보던 방송: ‘{title}’{genre}\n질문: {question[:200]}"
+    try:
+        got = asyncio.run(
+            asyncio.wait_for(llm.reply(GENERAL_SYSTEM, [Message("user", text)]), settings.llm_timeout_s * 2)
+        )
+    except Exception:  # noqa: BLE001  늦거나 오류 → 원래 안내
+        log.warning("일반 답 못 받음: %s", title)
+        return None
+    return clean(got)

@@ -159,6 +159,12 @@ def test_taste_card_never_picks_youtube(client):
         and tvplan.taste_pick([a, b]) is b
         and tvplan.taste_pick([a]) is None
     )
+    # 12/11 사용자: 더하기·넓히기 두 카드에 같은 방송("내 새끼의 연애 3")이 나옴 → 넓히기는 다른 방송
+    d = b.model_copy(update={"title": "다른 방송", "program_id": "d"})
+    assert tvplan.taste_pick([b, d], avoid=b.title) is d
+    for z in p["zones"]:
+        if z["deeper"] and z["wider"] and z["deeper"]["pick"] and z["wider"]["pick"]:
+            assert z["deeper"]["pick"]["title"] != z["wider"]["pick"]["title"]
 
 
 def test_love_zone_leads_with_lg_channel_when_nothing_is_live(client):

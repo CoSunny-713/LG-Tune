@@ -16,6 +16,7 @@ import datetime as dt
 import hashlib
 import json
 import random
+import re
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -32,6 +33,7 @@ from sqlalchemy.orm import Session, make_transient_to_detached
 
 from ..api.schedules import DEMO_DATE, get_session  # 팀 하루표 API 의 DB 연결 그대로 (읽기만)
 from ..engine.genres import genres_of
+from ..engine_v2.content import program_kind
 from ..engine_v2.planner import build_plan
 from ..engine_v2.profile import build_profile
 from ..engine_v2.reason import make_reason
@@ -526,14 +528,14 @@ def cap_youtube(items: list[TvItem]) -> list[TvItem]:
     return out
 
 
-def taste_pick(items: list[TvItem]) -> TvItem | None:
+def taste_pick(items: list[TvItem], avoid: str = "") -> TvItem | None:
     """취향 더하기·넓히기 카드에 보일 한 칸: 그 선택으로 바뀐 실시간 칸 → LG 채널 → 실시간. 유튜브는 이유를 말할 수 없어 안 고름."""
     for ok in (
         lambda x: x.changed and x.source == "live",
         lambda x: x.source == "lgch",
         lambda x: x.source == "live",
     ):
-        hit = next((x for x in items if ok(x)), None)
+        hit = next((x for x in items if ok(x) and x.title != avoid), None)
         if hit:
             return hit
     return None
@@ -712,6 +714,9 @@ def _zone(
             pick=taste_pick(items),
         )
         setattr(out, opt.direction, taste)
+    d, w = out.deeper, out.wider
+    if d and w and d.pick and w.pick and d.pick.title == w.pick.title:
+        w.pick = taste_pick(w.items, d.pick.title)  # 두 카드가 같은 방송이면 넓히기는 다른 것 (12/11 사용자)
     return out
 
 
@@ -758,12 +763,19 @@ def _suggest(themes: list[str], zones: list[TvZone]) -> str:
 # 기록은 메모리에만 두고 팀 load_inputs 와 같은 식(build_profile)으로 취향을 다시 계산 → DB 에 안 씀.
 FF_TASTE_PER_DAY = 4  # 고른 취향 방송 (25~55분)
 FF_OTHER_PER_DAY = 1  # 다른 장르 맛보기 (8~20분)
+# 가상 기록에 안 넣는 학습·외국어 방송 (팀 엔진 KIDS_EDU_WORDS 에 없는 것 보충)
+STUDY = re.compile(r"EBSe|EBS ?English|중학|고등|수능|특강|강의|파닉스|영어|회화|일본어|중국어")
 
 
 def _fits(p: Program, seed: dict[str, list[str]], themes: list[str]) -> bool:
     if p.series_key in seed["series"] or set(genres_of(p)) & set(seed["genres"]):
         return True
     return any(in_theme(BY_KEY[k], p) for k in themes if k in BY_KEY)
+
+
+def _unfit(p: Program, extra: Any = None) -> bool:
+    """어린이·학습·외국어·성인 방송 (팀 엔진 판정 + 처음 설정과 같은 어린이 규칙)."""
+    return bool(program_kind(p, extra)) or setup_search.is_kids(p.title) or bool(STUDY.search(p.title))
 
 
 def fake_history(
@@ -775,9 +787,12 @@ def fake_history(
     days: int,
     day: date,
     rnd: random.Random,
+    extra: Any = None,
 ) -> list[WatchLog]:
     wake, sleep = datetime.combine(day, time(6)), datetime.combine(day, time(22))
-    pool = [p for p in programs if wake <= p.start < sleep and p.end > p.start]
+    # 12/11 사용자: 빨리 감기 뒤 하루표에 TV 유치원·EBSe 초등 같은 어린이·학습·외국어 방송이 '새로' 들어감.
+    # 원인 = 가상 기록이 그런 방송을 5분 넘게 '본' 것으로 남겨 팀 엔진의 부적합 거름(unfit_ok)이 풀림 → 가상 기록에서 뺌
+    pool = [p for p in programs if wake <= p.start < sleep and p.end > p.start and not _unfit(p, extra)]
     fits = {p.id: _fits(p, seed, themes) for p in pool}
     taste_pool = [p for p in pool if fits[p.id]]
     other = [p for p in pool if not fits[p.id]]
@@ -841,7 +856,9 @@ def loaded(session: Session, viewer: str, req: TvPlanRequest) -> Iterator[Simple
                 [sorted(req.genres), req.series, req.watched, req.days_after], ensure_ascii=False
             )
             rnd = random.Random(hashlib.sha256(key.encode()).hexdigest())
-            history = fake_history(x.programs, senior.id, seed, themes, req.watched, req.days_after, day, rnd)
+            history = fake_history(
+                x.programs, senior.id, seed, themes, req.watched, req.days_after, day, rnd, x.extra
+            )
             # 팀 load_inputs 와 같은 식으로 취향만 다시 (기록을 DB 에 넣지 않고)
             profile = build_profile(history, x.senior, day, x.extra.channels, x.extra.links)
             x = replace(x, logs=history, profile=profile)
@@ -989,10 +1006,14 @@ class TvFindResponse(BaseModel):
 
 
 @router.get("/{viewer}/tv/find", response_model=TvFindResponse, include_in_schema=False)
-def get_find(viewer: str, title: Annotated[str, Query(min_length=1, max_length=120)]) -> TvFindResponse:
+def get_find(
+    viewer: str,
+    title: Annotated[str, Query(min_length=1, max_length=120)],
+    channel: Annotated[str, Query(max_length=40)] = "",
+) -> TvFindResponse:
     """틀 영상이 없는 칸을 틀었을 때 화면이 부름: 그 프로그램 영상을 유튜브 공식 채널에서 찾아 봄 (ytsearch.py).
     못 찾으면 video 없음 → 화면은 방송 이름·그림 그대로 (다른 영상으로 메우지 않음)."""
-    pick, status = ytsearch.find(title)
+    pick, status = ytsearch.find(title, own=channel)
     video = pick and TvVideo(
         id=pick.id, title=pick.title, channel=pick.channel, start=pick.start, how=pick.how
     )

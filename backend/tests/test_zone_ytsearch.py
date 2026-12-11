@@ -95,3 +95,27 @@ def test_find_endpoint_off_in_test(cache):
     assert r.status_code == 200
     body = r.json()
     assert body == {"title": "기분 좋은 날", "status": "off", "video": None}
+
+
+def test_own_channel_counts_and_old_miss_is_tried_once_more(cache, on):
+    """12/11: 케이블 방송(국회방송·실버아이TV 등)은 OFFICIAL 에 없어 못 찾음 → 그 칸의 채널 이름이 든 유튜브 채널도 인정.
+    예전에 못 찾아 남긴 제목은 채널 이름을 처음 받을 때 한 번만 다시 찾음."""
+    items = [_item("n1", "국회의원 25시 다시 보기", "NATV 국회방송")]
+    assert ytsearch.pick(items, "국회의원 25시") is None
+    assert ytsearch.pick(items, "국회의원 25시", own="국회방송")["id"] == "n1"
+    calls = []
+
+    def opener(url, headers, timeout):
+        calls.append(url)
+        return json.dumps({"items": items}).encode()
+
+    today = date(2026, 12, 11)
+    assert ytsearch.find("국회의원 25시", today, opener) == (None, "none")
+    pick, status = ytsearch.find("국회의원 25시", today, opener, own="국회방송")
+    assert status == "found" and pick.id == "n1"
+    assert ytsearch.find("국회의원 25시", today, opener, own="국회방송")[1] == "cached"
+    assert len(calls) == 2
+    calls.clear()
+    assert ytsearch.find("없는 방송", today, lambda *a: b'{"items": []}') == (None, "none")
+    assert ytsearch.find("없는 방송", today, lambda *a: b'{"items": []}', own="복지TV") == (None, "none")
+    assert ytsearch.find("없는 방송", today, opener, own="복지TV") == (None, "cached")  # 다시 찾기는 한 번만

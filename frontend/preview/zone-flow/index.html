@@ -642,7 +642,7 @@ function mpAsk(mp, t, it, th) {
   const q = mp.ask, where = it && engSrc(it) === "live" && it.program_id ? `program_id=${enc(it.program_id)}` : `title=${enc(t)}&theme=${th || "culture"}`;
   const u = `ask?q=${enc(q)}&${where}`;
   zf(u).then(a => { if (st.mp !== mp) return;
-    const ep = a.episode && a.episode.status === "found" ? {...a.episode, say: a.say} : {status: ["found", "schedule"].includes(a.status) ? "answer" : "none", places: [], dishes: [], about: a.about, title: a.title, say: a.say};
+    const ep = a.episode && a.episode.status === "found" ? {...a.episode, say: a.say} : {status: ["found", "schedule", "general"].includes(a.status) ? "answer" : "none", places: [], dishes: [], about: a.about, title: a.title, say: a.say};
     if (ep.status === "none") { const v = mpVideo(); if (v) ep.say += ` 지금 화면엔 ‘${v}’ 영상이 나와요.`; }
     api(`GET …/features/${decodeURIComponent(u)} → ${a.kind} · ${a.status}${a.names.length ? " · " + a.names.join(", ") : ""}`);
     mp.ep = ep; render(); mpSpeak(mp); })
