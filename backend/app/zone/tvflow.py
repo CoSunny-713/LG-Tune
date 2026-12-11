@@ -21,7 +21,7 @@ from ..settings import settings
 from . import mix, wish
 from .service import Ref
 from .themes import BY_KEY
-from .tvplan import TvItem, TvPlanRequest, _item, _zone_items, loaded
+from .tvplan import Screen, TvItem, TvPlanRequest, _item, _zone_items, loaded
 from .voice import compact
 
 PREVIEW = 3  # 미리보기에 보여 줄 방송 수 (피그마 04.3)
@@ -81,9 +81,10 @@ async def tv_make(session: Session, viewer: str, req: TvMakeRequest, llm=None) -
         name, intro = mix.default_name(parts, main), mix.intro_of(parts, main)
         r = Ref(f"mix:{key}", name, "", "mix", mix.themes(parts), None, main)
     with loaded(session, viewer, req) as ctx:
-        items = _zone_items(session, ctx.view, r, ctx.at, ctx.lg_rows)
-        if not items and ctx.at is not None:
-            items = _zone_items(session, ctx.view, r, None, ctx.lg_rows)  # 오늘 남은 게 없으면 그날 전체
+        screen = Screen(ctx.day, ctx.themes)  # 칸 제목과 같은 영상만 (tv/plan 과 같은 규칙)
+        items = _zone_items(session, ctx.view, r, ctx.at, ctx.lg_rows, screen=screen)
+        if not items and ctx.at is not None:  # 채울 영상도 없는 주제 → 그날 전체
+            items = _zone_items(session, ctx.view, r, None, ctx.lg_rows, screen=screen)
     names = [BY_KEY[k].short or BY_KEY[k].name for k in sorted(parts, key=lambda k: k != main)]
     if not [x for x in items if x.source != "ad"]:
         return TvMakeResponse(

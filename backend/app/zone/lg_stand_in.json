@@ -1,0 +1,315 @@
+{
+ "_설명": "LG 채널·VOD 샘플 칸(지어낸 제목)을 확인 화면에서 틀 때 대신 나올 영상 — 제목과 결이 같은 것만 하나씩 손으로 짝 지음 (2026-12-11, 제목 기준). video 가 null 인 칸은 맞는 영상이 없는 것 → TV 편성에서 그 칸을 유튜브 영상 칸으로 바꿈 (12/11 사용자: '바둑 명국인데 히말라야가 나오지 않게'). 영상은 demo_videos.json·video_pool.json 에 있는 것만",
+ "items": {
+  "lg-baduk-1": {
+   "title": "LG채널 바둑 명국",
+   "video": null,
+   "video_title": ""
+  },
+  "lg-cook-1": {
+   "title": "LG채널 집밥 한 그릇",
+   "video": "a2hwr-5r1cA",
+   "video_title": "최고의 요리 비결 - '박경신의 정겨운 밥상' 무나물과 달걀말이"
+  },
+  "lg-docu-1": {
+   "title": "LG채널 세계 자연 다큐",
+   "video": "NcDA45_zYww",
+   "video_title": "EBS 다큐프라임 - 히말라야 3부 신이 보호한 자연"
+  },
+  "lg-docu-2": {
+   "title": "LG채널 우리 땅 기행",
+   "video": "rFcYK_WjAug",
+   "video_title": "한국기행 - 봉화 1부 옛 시간을 품다, 청량산"
+  },
+  "lg-drama-1": {
+   "title": "LG VOD 명작 드라마 1화",
+   "video": "JzAOM5EvsX4",
+   "video_title": "[#대장금/Jewel in the palace] 1-4회"
+  },
+  "lg-drama-2": {
+   "title": "LG VOD 주말극 다시보기",
+   "video": null,
+   "video_title": ""
+  },
+  "lg-fun-1": {
+   "title": "LG채널 웃음 모음",
+   "video": "IqfR7aahJhU",
+   "video_title": "개콘 1000회 특집 '레전드 코너' 1탄"
+  },
+  "lg-health-1": {
+   "title": "LG채널 5분 건강 체조 모음",
+   "video": "oq0eugtuMas",
+   "video_title": "[4K] 국민건강체조｜전신운동 6분 체조｜새천년건강체조"
+  },
+  "lg-health-2": {
+   "title": "LG채널 명의 특강",
+   "video": "CYl_mMu1s0A",
+   "video_title": "[EBS 명의] 명의가 알려주는 위 건강을 해치는 주범"
+  },
+  "lg-history-1": {
+   "title": "LG VOD 사극 명장면",
+   "video": "YvxNNcGsQhA",
+   "video_title": "명품사극 [대장금] 장금에게 야참을 부탁하는 중전"
+  },
+  "lg-news-1": {
+   "title": "LG채널 뉴스 요약",
+   "video": "-KUL-jF5cS4",
+   "video_title": "[영상구성] 연합뉴스TV 선정, 2025 국내 10대 뉴스"
+  },
+  "lg-trot-1": {
+   "title": "LG채널 트로트 명곡 모음",
+   "video": "p5OB7kfjDgg",
+   "video_title": "故 송대관 KBS 레전드 무대 모음 #전국노래자랑"
+  },
+  "lg-trot-2": {
+   "title": "LG채널 트로트 라이브",
+   "video": "DF4cXpZVZWg",
+   "video_title": "김연자 - 아모르파티 [가요무대/Music Stage]"
+  },
+  "lg-trot-3": {
+   "title": "추억의 가요 20분",
+   "video": "ah-CWW_ssJk",
+   "video_title": "생방송 가요톱10 1993년 11월 2주 (1993.11.10)"
+  },
+  "lgs-food-1": {
+   "title": "[샘플] 집밥 반찬 세 가지",
+   "video": "xC2XN1lpMs4",
+   "video_title": "[식객 허영만의 백반기행] 사장님의 내공이 느껴지는 반찬들 (TV CHOSUN 241020"
+  },
+  "lgs-food-2": {
+   "title": "[샘플] 시골 장터 한 바퀴",
+   "video": "rcPVYPMa3mY",
+   "video_title": "없는 것 빼고 뭐든 다 있다! 마트에선 살 수 없는 인생의 참맛~ 정이 오가는 추억의 장날"
+  },
+  "lgs-food-3": {
+   "title": "[샘플] 제철 나물 밥상",
+   "video": "qhJe2g4WtsU",
+   "video_title": "봄의 전령사들이 온다! 냉이, 달래, 씀바귀, 쑥 등 입맛을 살리고 기력을 보충해주는 봄나"
+  },
+  "lgs-food-4": {
+   "title": "[샘플] 골목 국수집 이야기",
+   "video": "k0gU7Os0fNw",
+   "video_title": "[팔도면객] 칼칼한 강릉 토속의 맛, 장칼국수!  KBS 211011 방송"
+  },
+  "lgs-food-5": {
+   "title": "[샘플] 할머니의 장 담그기",
+   "video": "461sNTW6XIE",
+   "video_title": "3년 묵은 황태 장, 입안에서 사르르 녹는 겨울 밥상 상상 초월 깊은 맛이 납니다 │한국기"
+  },
+  "lgs-food-6": {
+   "title": "[샘플] 국물 요리 모음",
+   "video": "m_XEPtlHf1g",
+   "video_title": "탕, 국, 찌개에 전골까지 우리는 왜 이토록 국물 음식을 좋아할까? 그리고 국물 사랑에 깃"
+  },
+  "lgs-food-7": {
+   "title": "[샘플] 바닷마을 해물 밥상",
+   "video": "iEq1aLtD28U",
+   "video_title": "껍데기 속 맛의 절정! 입안 가득 바다의 맛을 느끼게 해준다! 겨울 보양식 굴과 가리비 ["
+  },
+  "lgs-food-8": {
+   "title": "[샘플] 오일장 먹거리 구경",
+   "video": "U5oaoMQfdp4",
+   "video_title": "남대문 갔다 쇼핑만 하고 오면 하수라고?｜48년 새벽 김밥·63년 갈치조림부터 동대문 생선"
+  },
+  "lgs-food-9": {
+   "title": "[샘플] 김장하는 날",
+   "video": "P35DoG9LzPg",
+   "video_title": "\"26년 김장 여기서 끝냅니다\" 전국 김치통이 강원도 평창으로 모인 이유｜새벽 냉수 세척부"
+  },
+  "lgs-food-10": {
+   "title": "[샘플] 국밥 한 그릇의 하루",
+   "video": "g-kulUW47-M",
+   "video_title": "해장국이라면서 소주를 부른다. 진한 국물 맛에 감탄만 나오는 전국구 국밥 맛집 모음｜한국기"
+  },
+  "lgs-food-11": {
+   "title": "[샘플] 텃밭에서 식탁까지",
+   "video": "vWTD4cq3YR0",
+   "video_title": "잡자마자 바로 밥상에 오른다. 산에서 바다에서 얻은 것들로 매일 푸짐하게 차려먹는 섬 귀촌"
+  },
+  "lgs-food-12": {
+   "title": "[샘플] 옛날 도시락 만들기",
+   "video": null,
+   "video_title": ""
+  },
+  "lgs-travel-1": {
+   "title": "[샘플] 남해 바닷길 산책",
+   "video": null,
+   "video_title": ""
+  },
+  "lgs-travel-2": {
+   "title": "[샘플] 기차 타고 떠나는 가을",
+   "video": "bWTNe6mTOm4",
+   "video_title": "고운 빛깔로 물든 이 찬란한 가을을 사부작사부작?!ㅣ가을바람따라 사부작사부작ㅣ한국기행ㅣTV"
+  },
+  "lgs-travel-3": {
+   "title": "[샘플] 옛 절터를 걷다",
+   "video": "wfzRCqol9Uo",
+   "video_title": "새벽 예불 시작되자 법당 들어와 눈 감고 기도하는 사찰견｜절에서 돼지고기까지 삶는 이유｜컴"
+  },
+  "lgs-travel-4": {
+   "title": "[샘플] 유럽 작은 마을",
+   "video": "xGAfHE1NDpA",
+   "video_title": "힐링 여행 성지! 이탈리아 해안 마을 #세계테마기행 #이탈리아 #여행"
+  },
+  "lgs-travel-5": {
+   "title": "[샘플] 섬마을의 아침",
+   "video": "w_4a7YkmsMU",
+   "video_title": "섬마을 견우와 직녀ㅣ나도 이런 친구 있으면 좋겠다🧑‍🤝‍🧑ㅣ세상에서 제일 부러운 황혼의 우"
+  },
+  "lgs-travel-6": {
+   "title": "[샘플] 궁궐의 사계절",
+   "video": "ySU-ye_b_s8",
+   "video_title": "[아시아 TV어워즈 자연사부문 최우수상] 조선왕조 600년을 지켜본 창덕궁의 사계절 비경과"
+  },
+  "lgs-travel-7": {
+   "title": "[샘플] 강변 억새길 걷기",
+   "video": null,
+   "video_title": ""
+  },
+  "lgs-travel-8": {
+   "title": "[샘플] 산골 온천 마을",
+   "video": "iE7k_rv5igM",
+   "video_title": "“완전 사랑방이네” 뜨끈한 천연 온천수에 피로 싹｜시장에서 밥 먹고 달콤한 호떡까지 뚝딱?"
+  },
+  "lgs-travel-9": {
+   "title": "[샘플] 지중해 항구의 오후",
+   "video": "uB0KAsCRenw",
+   "video_title": "꿈꾸던 지중해 여행, 쇼팽에게 무슨 일이?.... #kbs트래블"
+  },
+  "lgs-travel-10": {
+   "title": "[샘플] 성곽을 따라서",
+   "video": "JjZv_PXA_1I",
+   "video_title": "20여 만 명 동원과 872명의 희생... 18킬로미터 한성 성곽은 어떻게 건설됐나 | K"
+  },
+  "lgs-travel-11": {
+   "title": "[샘플] 눈 내리는 간이역",
+   "video": null,
+   "video_title": ""
+  },
+  "lgs-travel-12": {
+   "title": "[샘플] 고원의 작은 시장",
+   "video": null,
+   "video_title": ""
+  },
+  "lgs-memory-1": {
+   "title": "[샘플] 그 시절 가요 모음",
+   "video": "j12ymAO5r_A",
+   "video_title": "[#again_playlist] 엽서로 사연보내던 그 시절 📝 라디오에서 흘러나오던 노래 "
+  },
+  "lgs-memory-2": {
+   "title": "[샘플] 흑백 사진 속 우리 동네",
+   "video": null,
+   "video_title": ""
+  },
+  "lgs-memory-3": {
+   "title": "[샘플] 옛 드라마 명장면",
+   "video": "HD-Eac-0utk",
+   "video_title": "[#야인시대] 야인시대 명장면 18"
+  },
+  "lgs-memory-4": {
+   "title": "[샘플] 트로트 열두 곡",
+   "video": "4PftsqAQxJk",
+   "video_title": "[베스트무대💎] 금금에서 100점 받으려면 이 정도는 불러야죠🏆 미스터트롯3 TOP7 만점"
+  },
+  "lgs-memory-5": {
+   "title": "[샘플] 라디오 사연의 추억",
+   "video": null,
+   "video_title": ""
+  },
+  "lgs-memory-6": {
+   "title": "[샘플] 노래교실 다시 듣기",
+   "video": null,
+   "video_title": ""
+  },
+  "lgs-memory-7": {
+   "title": "[샘플] 골목 놀이의 기억",
+   "video": null,
+   "video_title": ""
+  },
+  "lgs-memory-8": {
+   "title": "[샘플] 음악다방 신청곡",
+   "video": "HfRINayt2tk",
+   "video_title": "이광조(Lee Kwangjo) - 가까이 하기엔 너무 먼 당신 [콘서트7080] | KBS"
+  },
+  "lgs-memory-9": {
+   "title": "[샘플] 흑백 연속극 다시 보기",
+   "video": "YQpa0MsUKLg",
+   "video_title": "[#수사반장] 400회 l 종점  l MBC19790401방송"
+  },
+  "lgs-memory-10": {
+   "title": "[샘플] 마을 잔치 노래자랑",
+   "video": "nX0h5ONjr48",
+   "video_title": "#전국노래자랑 인생 경험이 묻어나는 66세 한 남자의 인생 노래... | "
+  },
+  "lgs-memory-11": {
+   "title": "[샘플] 졸업 앨범 넘기기",
+   "video": null,
+   "video_title": ""
+  },
+  "lgs-memory-12": {
+   "title": "[샘플] 밤 라디오 명곡",
+   "video": null,
+   "video_title": ""
+  },
+  "lgs-culture-1": {
+   "title": "[샘플] 베란다 텃밭 가꾸기",
+   "video": "R5WHtiStw1Y",
+   "video_title": "[원예농업기술서비스] 텃밭 조성하기 - 학교텃밭 1편"
+  },
+  "lgs-culture-2": {
+   "title": "[샘플] 무릎 편한 생활 습관",
+   "video": null,
+   "video_title": ""
+  },
+  "lgs-culture-3": {
+   "title": "[샘플] 해설이 있는 클래식",
+   "video": "8OQl9XK2l6o",
+   "video_title": "[4K] KBS교향악단 - 차이콥스키 교향곡 5번 (KBS 20220113)"
+  },
+  "lgs-culture-4": {
+   "title": "[샘플] 우리 가락 한마당",
+   "video": "3TZu0te7ecQ",
+   "video_title": "KBS 국악한마당 [추석특집] 2026년 9월 26일"
+  },
+  "lgs-culture-5": {
+   "title": "[샘플] 붓글씨 첫걸음",
+   "video": null,
+   "video_title": ""
+  },
+  "lgs-culture-6": {
+   "title": "[샘플] 잠 잘 자는 법",
+   "video": null,
+   "video_title": ""
+  },
+  "lgs-culture-7": {
+   "title": "[샘플] 손뜨개 목도리 뜨기",
+   "video": "vMkyK4nE0wI",
+   "video_title": "뜨개질 고수의 원조, 80년 경력의 뜨개질 장인 이정자 씨 [동네 한 바퀴] | KBS 2"
+  },
+  "lgs-culture-8": {
+   "title": "[샘플] 아침 걷기와 혈압",
+   "video": "r6L9P8NUdsY",
+   "video_title": "저혈압인 줄 알고 병원에 갔더니, 의사가 짚은 건 기저질환이었다│혈압 수치와 함께 살펴야 "
+  },
+  "lgs-culture-9": {
+   "title": "[샘플] 실내악 한 곡 듣기",
+   "video": "mxyvpTogH9w",
+   "video_title": "양인모(InMo Yang) - Baek Go-san / Variations on Arira"
+  },
+  "lgs-culture-10": {
+   "title": "[샘플] 장구 장단 배우기",
+   "video": null,
+   "video_title": ""
+  },
+  "lgs-culture-11": {
+   "title": "[샘플] 화분 분갈이",
+   "video": null,
+   "video_title": ""
+  },
+  "lgs-culture-12": {
+   "title": "[샘플] 치매를 늦추는 습관",
+   "video": "aSPIO3zGiDU",
+   "video_title": "[국민건강보험공단 치매예방체조] 활기차게 따라하기"
+  }
+ }
+}

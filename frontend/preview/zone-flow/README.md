@@ -119,6 +119,8 @@ ZONE `ref`: `theme:food`(금강산도 식후경) · `theme:travel`(리모컨 들
 | 최애·공연 | `GET …/features/favorites` · `GET …/features/concerts` · `GET·PUT …/features/prefs` (가수 정하기) |
 | 취미 가이드 | `POST …/features/hobby {topic}` |
 | My Point (12/11) | `GET …/features/point?theme=&title=&video=&program_id=` → 제목에 나온 곳·음식(이름·한 문장·설명·실제 사진·볼거리). 유튜브·LG 채널 칸도 물음. 기능 칸을 실제 편성 칸에서 열 때는 잘린 이름 대신 전체 제목으로 물음(`flows.js` 가 `fxFood`·`fxPlaces`·`fxHobby` 를 감쌈). 사진 확인 쪽 `/api/zones/photos` |
+| 칸마다 틀 영상 (12/11) | `POST …/tv/plan` 의 칸에 `video{id,title,channel,start,how}` · `swapped`. 규칙: ① 편성 제목과 같은 프로그램 영상(`how=program`) ② 없으면 같은 결만(뉴스·체조·클래식 같은 갈래 `topic`, LG 채널 칸은 손으로 짝지은 `lg_stand_in.json` = `stand_in`) ③ 그것도 없으면 그 칸을 유튜브 영상 칸으로 바꿈(`swapped` = 원래 제목). 제목과 다른 영상은 안 틂. ZONE 주제에 안 맞는 영상은 `topic_off.json` 에 적어 거름(팀원 `video_pool.json` 은 안 고침). `flows.js` 가 `video` 를 화면에 연결하고, 영상 없는 채널은 그림만 보임 |
+| 시각 · 채널 (12/11) | 폰 리모컨 위 시각과 '오늘' 줄 = 실제 한국 시각(주소에 `?clock=HH:MM` 이면 그 시각 고정). 20초마다 보고 지금 칸이 끝났으면 편성을 다시 받음. 채널 ▲▼·"다음 영상으로 넘겨 줘" = U+ 셋톱 번호 순서로 다음 채널(지금 틀 영상이 있는 채널만 돎, `flows.js` 의 `SURF_ALL=true` 면 전부. 번호로 부르면 어느 채널이든 감). "다음 방송 틀어 줘" = 보던 편성표의 다음 칸 |
 | 문화 탐방 | `GET …/features/culture-note?title=&theme=culture` (+ 장소 저장) |
 | 팬 캘린더 · 운동 기록 | `GET …/features/fan-calendar` · `GET …/features/exercise` |
 

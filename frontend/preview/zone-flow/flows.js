@@ -426,6 +426,53 @@
     draw();
   }
 
+  // ── 지금 시각 · 칸 제목과 같은 영상 · 채널 번호 순서 (12/11 사용자) ─────────────────────
+  // 시각: 폰 리모컨 그림의 고정 시각(9:41)을 실제 시각(한국 시각)으로. 주소에 ?clock=HH:MM 이 있으면 그 시각 (확인용).
+  //       편성은 지금 칸이 끝났거나 받은 지 30분이 지나면 서버에 다시 물어 지금 시각 칸부터 다시 맞춤 (보던 방송은 그대로 둠).
+  // 영상: 서버(tv/plan)가 칸마다 정해 준 영상(item.video)만 틂. 방송·LG 채널 칸에 맞는 영상이 없으면 서버가 그 칸을 유튜브 영상 칸으로
+  //       바꿔 보내므로 편성표 제목과 화면이 같음. 채널을 직접 틀었는데 그 방송 영상이 없으면 다른 영상을 틀지 않고 그림으로 둠.
+  // 채널: "다음 영상으로 넘겨 줘" = 채널 ▲ (서버 음성 규칙). 채널 ▲▼ 는 셋톱(U+) 채널 번호 순서대로, 지금 틀 영상이 있는 채널만 돎
+  //       (SURF_ALL = true 면 모든 채널을 차례로 — 영상 없는 채널은 그림). 번호로 틀기는 어느 채널이든 그대로.
+  const SURF_ALL = false, REFRESH_MS = 30 * 60e3, CLOCK_Q = new URLSearchParams(location.search).get("clock");
+  const CLOCK_FIXED = /^\d{2}:\d{2}$/.test(CLOCK_Q || "");
+  const kst = () => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false}).formatToParts(new Date()).map(x => [x.type, x.value]));
+    return {hm: CLOCK_FIXED ? CLOCK_Q : `${p.hour === "24" ? "00" : p.hour}:${p.minute}`, month: +p.month, day: +p.day}; };
+  const VID = {has: new Set(), none: new Set(), at: 0};
+  function clockPaint() { const el = document.querySelector(".phone .sb span"), t = kst().hm; if (el) el.textContent = `${+t.slice(0, 2)}:${t.slice(3)}`; }
+  function planVideos(p) {   // 서버가 정한 영상을 재생 목록에 (같은 이름은 먼저 나온 칸 것)
+    const kinds = Object.keys(h.ZN), dvBy = h.dvBy; VID.has.clear(); VID.none.clear(); VID.at = Date.now();
+    const each = x => { if (!x) return; const n = h.engShort(x.title);
+      if (x.video && !VID.has.has(n)) { VID.has.add(n); kinds.forEach(k => { dvBy[n + "|" + k] = {id: x.video.id, start: x.video.start || 0, title: x.video.title, channel: x.video.channel, program: "", zone: k, checked: 1, how: x.video.how}; }); }
+      else if (!x.video && !x.embed_url) VID.none.add(n); };
+    [...p.day, ...p.zones.flatMap(z => [...z.items, ...(z.deeper ? z.deeper.items : []), ...(z.wider ? z.wider.items : [])]), ...p.mixes.flatMap(m => m.items),
+      ...p.channels.flatMap(c => [c.now, c.next])].forEach(each);
+    VID.none.forEach(n => { if (VID.has.has(n)) VID.none.delete(n); else kinds.forEach(k => { delete dvBy[n + "|" + k]; }); });
+    const d = kst(), swapped = p.day.filter(x => x.swapped).length;
+    h.ENG.today = `오늘 · ${d.month}월 ${d.day}일 · 지금 ${d.hm}`;
+    if (swapped) console.info(`[tv/plan] 하루표 ${p.day.length}칸 중 ${swapped}칸은 맞는 영상이 없어 같은 주제 유튜브 영상 칸으로 바꿈 (편성표 원본 ${p.date})`);
+  }
+  function planTick() {   // 지금 칸이 끝났거나 오래됐으면 다시 받음
+    clockPaint(); const E = h.ENG; if (!ZF.ready || !E.plan || E.waiting || CLOCK_FIXED || h.SETUP() || E.ffView) return;
+    const cur = (E.day || [])[E.now], now = `${E.plan.date}T${kst().hm}:00`;
+    if ((cur && String(cur.end).slice(0, 19) <= now) || Date.now() - VID.at > REFRESH_MS) { const c = h.engCache; Object.keys(c).forEach(k => { delete c[k]; }); VID.at = Date.now(); h.engStart(false); }
+  }
+  function surf(b, base) {   // 채널 ▲▼: 번호 순서대로 (영상이 있는 채널만)
+    const E = h.ENG, st = h.st, all = E.plan ? E.plan.channels.filter(c => c.now) : [], chs = SURF_ALL ? all : all.filter(c => c.now.video);
+    if (!chs.length || h.SETUP() || st.s === "ad") return base(b);
+    const d = b === "chUp" ? 1 : -1, n = chs.length, cur = E.chProg === st.prog ? E.ch : E.chOf[st.prog];
+    let i = chs.findIndex(c => c.number === cur);
+    i = i >= 0 ? (i + d + n) % n : d > 0 ? Math.max(0, chs.findIndex(c => c.number > (cur || 0))) : (chs.findLastIndex(c => c.number < (cur || 1e9)) + n) % n;
+    h.engTune(chs[i], `채널 ${d > 0 ? "▲" : "▼"} · 셋톱 번호순${SURF_ALL ? "" : ` (지금 틀 영상이 있는 ${n}개 채널)`}`);
+  }
+  function nextProgram(base) {   // "다음 방송 틀어줘": 보던 편성표의 다음 칸 (ZONE 에서 보던 중이면 그 ZONE 편성, 아니면 하루표)
+    const st = h.st, E = h.ENG; if (h.SETUP()) return;
+    if (st.fromZone) { const z = h.zoneOf(), all = z.eng ? z.eng.items.filter(x => x.source !== "ad").map(x => h.engShort(x.title)) : z.items.map(x => x[0]);
+      if (!all.length) return base(); h.play(all[(all.indexOf(st.prog) + 1) % all.length], true); return h.render(); }
+    if (!E.plan || !E.day || !E.day.length) return base();
+    const d = E.day.map(x => h.engShort(x.title)); let i = d.findIndex((t, k) => t === st.prog && k >= E.now); if (i < 0) i = d.indexOf(st.prog);
+    h.play(d[i < 0 ? E.now : (i + 1) % d.length], false); h.render();
+  }
+
   // ── 수수한 그림 (ZF_SKIN 이 없을 때의 동작 확인용 — 피그마 모양은 index.html 의 ZF_SKIN 이 그림) ──────────────
   const PX = 1100, PW = 820, IX = PX + 60, IW = PW - 120;
   const el = (id, style, inner = "", cls = "btn") => `<div class="${cls} f${h.foc() === id ? " on" : ""}" data-id="${id}" style="${style};cursor:pointer">${inner}</div>`;
@@ -517,8 +564,15 @@
     const open = () => { const z = h.st.zf; return z && z.panel; };
     wrap("GRID", base => function () { const p = open(); return p ? panelGrid(p) : base.apply(this, arguments); });
     wrap("ready", base => function () { const Z = h.ZONES; for (let i = Z.length - 1; i >= 0; i--) if (Z[i].made) Z.splice(i, 1); clearTimeout(timer); tok++; return base.apply(this, arguments); });
-    wrap("engApply", base => function () { const r = base.apply(this, arguments);
+    wrap("engApply", base => function (p) { const r = base.apply(this, arguments);
+      try { planVideos(p); } catch (e) { console.error("plan videos", e); }
       h.ZONES.forEach(z => { if (z.made && z.madeEng) { z.madeEng.items.forEach(x => h.engLearn(x)); z.eng = z.madeEng; z.items = h.engItems(z.madeEng.items); } }); return r; });
+    wrap("dvNext", base => function (theme, title) { return title && h.ENG.plan && VID.none.has(title) ? null : base.apply(this, arguments); });
+    wrap("side", base => function (b) { return /^ch/.test(b) ? surf(b, x => base.call(this, x)) : base.apply(this, arguments); });
+    { const row = h.VOICE.find(v => v[0] === "다음 방송 틀어줘");
+      if (row) { const old = row[1]; row[1] = () => nextProgram(old);
+        [...X("sheet").querySelectorAll("button")].filter(b => b.textContent === "“다음 방송 틀어줘”").forEach(b => { b.onclick = () => { X("sheet").classList.remove("open"); h.asVoice(row[1]); }; }); } }
+    clockPaint(); setInterval(planTick, 20e3);
     wrap("setupDone", base => function () { const st = h.st;
       if (REMEMBER) try { localStorage.setItem(USER_KEY, JSON.stringify({genres: st.genres, picked: st.picked, at: Date.now()})); } catch { /* 기억 못 해도 그대로 진행 */ }
       return base.apply(this, arguments); });
