@@ -51,7 +51,7 @@ def probability(
     )
     with urlopen(request, timeout=timeout) as response:
         payload = json.load(response)
-    value = payload["result"]["answers"]["respond_now"]
+    value = payload["result"]["answers"]["respond_now"]["noul"]
     if type(value) not in (int, float) or not 0 <= value <= 1:
         raise ValueError("Invalid Clef 2 response probability")
     return float(value)

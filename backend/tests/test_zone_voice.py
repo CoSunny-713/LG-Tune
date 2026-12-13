@@ -621,3 +621,21 @@ def test_clef_can_only_silence_ambiguous_non_requests(client, monkeypatch):
     monkeypatch.setattr(clef, "probability", score)
     assert post(text)["status"] == "guide"
     assert len(calls) == 1
+
+
+def test_clef_reads_cloudflare_noul_answer(monkeypatch):
+    import io
+    import json
+
+    from app.zone import clef
+
+    config = clef.ClefSettings(cloudflare_account_id="a" * 32, cloudflare_api_token="test")
+
+    def fake_response(request, timeout):
+        body = json.loads(request.data)
+        assert body["questions"]["respond_now"]["type"] == "noul"
+        assert timeout == 1.0
+        return io.BytesIO(b'{"success":true,"result":{"answers":{"respond_now":{"noul":0.08}}}}')
+
+    monkeypatch.setattr(clef, "urlopen", fake_response)
+    assert clef.probability(config, "혼잣말", "s03", "샘플", 1.0) == 0.08
