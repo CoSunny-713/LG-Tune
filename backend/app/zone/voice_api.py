@@ -24,7 +24,7 @@ from ..llm import make_llm
 from ..models.db import Channel
 from ..settings import settings
 from . import channels as chtable
-from . import flowtalk, service, smalltalk, stt, voice
+from . import clef, flowtalk, service, smalltalk, stt, voice
 
 router = APIRouter(tags=["zones"])
 DB = Annotated[Session, Depends(get_session)]
@@ -287,6 +287,17 @@ async def _answer(
         if req.clock:
             now = now.replace(hour=int(req.clock[:2]) % 24, minute=int(req.clock[3:]) % 60)
         p = await smalltalk.answer(req.text, zones, llm=llm, now=now, timeout_s=settings.llm_timeout_s) or p
+    if (
+        settings.profile != "test"
+        and pending is None
+        and req.screen == "s03"
+        and req.program
+        and p.status == "guide"
+        and p.say == voice.GUIDE
+        and voice.not_now(req.text)
+        and await clef.should_keep_playing(req.text, req.screen, req.program)
+    ):
+        p = voice.Parsed("answer", [], "none", "")  # 화면과 방송 소리를 그대로 둔다.
     p = no_channel(p, _real_channels(session))
     return VoiceResponse(
         heard=req.text,

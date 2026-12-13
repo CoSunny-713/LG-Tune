@@ -193,7 +193,7 @@ R_BACK = (
     r"아까(보던|본|그|거|걸|것|꺼|틀|하던|전|방송)|방금(전|거|걸|보던|그)|좀전|조금전|전에보던|원래보던|"
     r"보던(거|걸|것|방송|기로|데로)|보고있던|직전(방송|거|걸|프로)|이전(방송|거|걸|프로)|하던거|(돌아가|되돌아가)(줘|주|자|서|랑께|도$|라$|요$|$)"
 )
-R_BACK_NOT = r"사람|누구|뭐라|돌아가(셨|신|시)"  # "아까 그 사람 누구였더라", "돌아가셨어"
+R_BACK_NOT = r"사람|누구|뭐라|돌아가(셨|신|시)|(?:닮은|같은종류|비슷한).*(?:더|또)"  # "아까 그 사람 누구였더라", "돌아가셨어"
 R_EXCLUDE = (
     r"빼(줘|주|라|뿌|삐|부러|불|버려|도$|요$|$)|뺄수(있|없)|제외|삭제|안볼래|안볼란|안볼랑|안본다|보기싫|치워(줘|라|$)|치아라|"
     r"없애(줘|라|주)|안나오게|나오지않게|그만나오|지워(줘|라|주|줬으면)|"
@@ -310,7 +310,7 @@ R_NOT_NOW = (
     r"(켜|틀|끄|빼|바꾸|누르|하|물어보|말하|키우|줄이|올리|내리|높이|낮추|넘기)면|다(며|면서)요?$|"
     # 남이 한 말 · 가정 · 옛 이야기 · 혼잣말
     r"라는말|달라고(?!$)|달라그러|(?<!뭐)라고(말|했|하더|그랬|그러)|한테(물어|말해|전해)|도(돼|된다|됩니다|되지)|하니까|더래|다던|만약|(었|았|였|했|랬)(었)?지$|지뭐야|"
-    r"시절(이|엔|에는|에)|야겠다|야지$|안했"
+    r"시절(이|엔|에는|에)|야겠다|야지$|안했|(?:틀어|켜|볼).{0,5}까생각중|(?:켜는|끄는|트는)기능(?:도|이|은)?있"
 )
 # 고쳐 말하기: 이 말 뒤쪽이 진짜 ("요리 존 아니 여행 존 틀어줘", "추억 아니고 교양 존")
 R_FIX = r"(?:^|[\s,])(?:아니\s*아니|아니다|아니야|아니지|아니고|아니라|아니|말고)(?=[\s,.]|$)"
@@ -600,6 +600,8 @@ def _rule(c: str, zones: list[ZoneName]) -> Action | None:
         and not _has(r"아까|방금|" + R_QUESTION, q)
     ):
         return Action("zone_on", zone=zone)  # "○○ 존 틀어" 라고 또렷이 말하면 긴 말 속 다른 낱말보다 먼저
+    if _has(r"(?:닮은|같은종류|비슷한).*(?:더|또)", c) and _has(R_BACK, c):
+        return Action("more_like")
     if _has(R_BACK, c) and not _has(R_BACK_NOT, c):
         return Action("go_back")
     if _has(R_NEXT, c):
@@ -1088,6 +1090,15 @@ def _canon(c: str) -> bool:
     return bool(m) and any(re.fullmatch(a, m.group(1)) for names in ALIASES.values() for a in names)
 
 
+# 짧은 지시어는 실제 재생 화면의 방송 제목이 있을 때만 방송 질문으로 해석한다.
+CURRENT_QUESTION = re.compile(
+    r"^(?:(?:아까|방금|지금)?(?:화면에|방송에|화면에서|방송에서)|배경에(?:깔리는|나오는)|"
+    r"(?:이|저|그)(?:방송|프로그램|장면|사람|분|건물|노래|영상|거|게|건))"
+    r".*(?:궁금해|알려줘|뭐|뭔|어디|누구|몇|언제|얼마나|왜|어떻|남았)"
+)
+UNCLEAR_REFERENCE = re.compile(r"^(?:이거|저거|그거|이게|저게|그게)(?:혹시|말인데|있잖아)?$")
+
+
 async def understand(
     text: str,
     zones: list[ZoneName],
@@ -1109,13 +1120,26 @@ async def understand(
     if is_noise(text):
         return Parsed("retry", [], "none", RETRY)
     actions, via = classify(text, zones)
+    current_broadcast = screen == "s03" and bool(program)
+    c = compact(text)
+    generic_point = len(actions) == 1 and actions[0].intent == "where" and not actions[0].topic
+    if (
+        current_broadcast
+        and (not actions or generic_point)
+        and not _has(R_WHAT, c)
+        and CURRENT_QUESTION.search(c)
+        and not not_now(re.sub(r"남았어(?:요)?$", "", c))
+    ):
+        actions, via = [Action("where", topic="ask")], "rule"
+    if not actions and current_broadcast and UNCLEAR_REFERENCE.fullmatch(c):
+        return Parsed("guide", [], "none", "지금 보시는 방송에서 어떤 것이 궁금하세요?")
     if not actions and is_rude(text):
         return Parsed("guide", [], "none", RUDE)
     plain = (
         bool(actions)
         and via in ("rule", "repair")
         and all(a.sure for a in actions)
-        and (len(compact(text)) <= PLAIN or _canon(compact(text)))
+        and (all(a.intent == "where" and a.topic == "ask" for a in actions) or len(c) <= PLAIN or _canon(c))
     )
     if llm is not None and not plain:
         # 또렷하고 짧은 명령만 규칙이 바로 실행. 나머지(꼬아 말함·긴 말·규칙이 모르는 말)는 Claude 가 판단
@@ -1125,7 +1149,14 @@ async def understand(
 
         async def ask() -> list[Action] | None:
             for _ in range(2):  # 빈 답·이름표가 아닌 답이면 한 번만 더 물어봄
-                answer = await llm.reply(llm_system(zones), [Message("user", text[:300])])
+                system = llm_system(zones)
+                if current_broadcast:
+                    system += (
+                        "\n현재 방송을 재생 중이다. '화면에 나온 그 사람'처럼 방송 속 대상을 묻는 말은 where."
+                        " 재생 중이어도 방송과 관계없는 일반 질문, 가정, 단순 언급은 none."
+                        " 무엇을 가리키는지 알 수 없는 말은 none."
+                    )
+                answer = await llm.reply(system, [Message("user", text[:300])])
                 judged = from_llm(answer, zones)
                 if judged is not None:
                     return judged
@@ -1140,7 +1171,7 @@ async def understand(
             for a in actions:
                 a.sure = False
         elif not judged:
-            return Parsed("guide", [], "llm", GUIDE)
+            return Parsed("guide", [], "llm", guide(text))
         else:
             seen = [_key(a) for a in actions]
             agree = sorted(map(_key, judged)) == sorted(seen)
