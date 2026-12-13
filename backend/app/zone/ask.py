@@ -5,7 +5,7 @@
   2. 음식·장소 = 회차 정보 (episode.ensure, 이미 있는 My Point 길)
   3. 그 밖 = 그 회차 웹 검색 한 번 (adapters.ask_episode). 답 속 이름이 출처 문장에 다 나와야 씀
   4. 못 찾으면 "방송 정보에서 찾지 못했어요" + 아는 것(무슨 방송인지)
-같은 회차·같은 종류 질문은 서버가 켜져 있는 동안 기억 (검색은 회차·종류마다 한 번).
+같은 방송 칸의 같은 질문은 서버가 켜져 있는 동안 기억한다.
 """
 
 import logging
@@ -26,7 +26,7 @@ log = logging.getLogger(__name__)
 
 # 질문 종류 (앞에서부터 먼저 맞는 것). 받아쓰기 글자는 띄어쓰기를 뺀 모양(compact)으로 봄
 KINDS: tuple[tuple[str, str], ...] = (
-    ("when", r"언제|몇시|끝나|끝내|시작해|시작하|남았"),
+    ("when", r"몇시|(?:언제|몇분|얼마나).*(?:시작|끝|남)|끝나|끝내|시작해|시작하|남았"),
     ("channel", r"몇번|무슨채널|어느채널|채널이|어디서해|어디서하|방송국"),
     ("song", r"노래|곡|음악|부른|부르는"),
     ("food", r"음식|요리|반찬|메뉴|먹는|먹던|만드는|레시피|찌개|김치|나물"),
@@ -68,7 +68,7 @@ def _eun(word: str) -> str:
 def _ask(ai: ZoneAI, session: Session, p: Program, question: str, kind: str) -> Answer:
     title = episode.base_title(p.title)
     day = p.start.date().isoformat()
-    key = (title, day, kind if kind != "other" else compact(question))
+    key = (p.channel_id, p.title, p.start, compact(question))
     if key in _CACHE:
         _CACHE.move_to_end(key)
         return _CACHE[key]

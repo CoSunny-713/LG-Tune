@@ -563,7 +563,79 @@ def test_voice_api_keeps_commands_and_answers_general_questions(client):
     # test 프로필 = 가짜 AI → 상식 질문은 원래 안내 문장
     r = post({"text": "세상에서 제일 높은 산이 뭐야"})
     assert r["status"] == "guide" and r["examples"]
+    for text in (
+        "배경에 깔리는 음악이 궁금해",
+        "아까 화면에 스쳐 간 건물이 어디야",
+        "이 방송 아직 한참 남았어",
+    ):
+        r = post({"text": text, "screen": "s03", "program": "한국인의 밥상"})
+        assert r["status"] == "do" and r["actions"][0]["topic"] == "ask", text
+    r = post({"text": "배경에 깔리는 음악이 궁금해", "screen": "s03"})
+    assert r["status"] == "guide" and not r["actions"]
+    r = post({"text": "이거 혹시", "screen": "s03", "program": "한국인의 밥상"})
+    assert r["status"] == "guide" and "방송에서 어떤 것이 궁금하세요" in r["say"]
     r = post({"text": "오늘 뉴스 뭐 있어"})
     assert r["status"] == "confirm" and r["actions"][0]["zone_ref"] == "theme:news"
     r = post({"text": "응", "pending": r["actions"][0]})
     assert r["status"] == "do" and r["actions"][0]["intent"] == "zone_on"
+
+
+def test_clef_can_only_silence_ambiguous_non_requests(client, monkeypatch):
+    from urllib.error import URLError
+
+    from app.settings import settings
+    from app.zone import clef
+
+    monkeypatch.setattr(settings, "profile", "demo")
+    monkeypatch.setattr(settings, "llm_provider", "fake")
+    config = clef.ClefSettings(
+        zone_clef_enabled=True, cloudflare_account_id="a" * 32, cloudflare_api_token="test"
+    )
+    monkeypatch.setattr(clef, "configuration", lambda: config)
+    calls = []
+
+    def score(*args):
+        calls.append(args[1:])
+        return 0.02
+
+    monkeypatch.setattr(clef, "probability", score)
+    base = {"screen": "s03", "program": "한국인의 밥상"}
+
+    def post(text):
+        return client.post("/api/zones/demo1/voice", json={**base, "text": text}).json()
+
+    text = "내일은 여행 존이나 틀어 볼까 생각 중이야"
+    result = post(text)
+    assert (result["status"], result["actions"], result["say"]) == ("answer", [], "")
+    assert post("요리 틀어줘")["actions"][0]["intent"] == "zone_on"
+    assert post("지금 몇 시야")["say"]
+    assert calls == [(text, "s03", "한국인의 밥상", 1.0)]
+
+    def unavailable(*args):
+        raise URLError("offline")
+
+    monkeypatch.setattr(clef, "probability", unavailable)
+    assert post(text)["status"] == "guide"
+
+    config.zone_clef_enabled = False
+    monkeypatch.setattr(clef, "probability", score)
+    assert post(text)["status"] == "guide"
+    assert len(calls) == 1
+
+
+def test_clef_reads_cloudflare_noul_answer(monkeypatch):
+    import io
+    import json
+
+    from app.zone import clef
+
+    config = clef.ClefSettings(cloudflare_account_id="a" * 32, cloudflare_api_token="test")
+
+    def fake_response(request, timeout):
+        body = json.loads(request.data)
+        assert body["questions"]["respond_now"]["type"] == "noul"
+        assert timeout == 1.0
+        return io.BytesIO(b'{"success":true,"result":{"answers":{"respond_now":{"noul":0.08}}}}')
+
+    monkeypatch.setattr(clef, "urlopen", fake_response)
+    assert clef.probability(config, "혼잣말", "s03", "샘플", 1.0) == 0.08
