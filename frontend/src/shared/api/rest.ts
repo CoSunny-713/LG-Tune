@@ -753,15 +753,32 @@ export interface components {
         };
         /** ConcertsResponse */
         ConcertsResponse: {
-            /** Artists */
+            /**
+             * Artists
+             * @description 일정을 찾은 가수. picked=false 면 시연 기본 가수 한 분
+             */
             artists: string[];
+            /**
+             * Picked
+             * @description 어르신이 고른 가수인지 (false = 안 골라서 기본 가수로 보여 줌)
+             * @default true
+             */
+            picked: boolean;
             /** Concerts */
             concerts: components["schemas"]["ConcertItem"][];
             /**
              * Sample
+             * @description true = 지어낸 시연 샘플 일정 (화면 밖·응답에 표시)
              * @default false
              */
             sample: boolean;
+            /**
+             * Source
+             * @description kopis 실시간 / snapshot 실제 KOPIS 에서 받아 둔 일정 / sample 시연 샘플
+             * @default kopis
+             * @enum {string}
+             */
+            source: "kopis" | "snapshot" | "sample";
             /**
              * Share Text
              * @description 공연 일정·예매처 카카오톡으로 보내기 본문
@@ -986,7 +1003,7 @@ export interface components {
             items: components["schemas"]["FavoriteItem"][];
             /**
              * People
-             * @description 좋아하는 분 고르기 보기 — 편성표 출연자 칸에 적힌 이름만 (많이 나오는 순 3)
+             * @description 좋아하는 분 고르기 보기 — 공연 일정을 보여 줄 수 있는 분 (KOPIS 확인 출연자 → 받아 둔 일정 가수, 3명)
              */
             people?: string[];
             /** Say */

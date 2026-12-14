@@ -500,11 +500,73 @@ class Concerts(Protocol):
 
 
 class FakeConcerts:
-    """시연 샘플(episode_samples.json 의 concerts)만. 화면에 '샘플' 표시."""
+    """KOPIS 를 안 켠 상태(ZONE_CONCERTS=fake) 표시. 일정은 받아 둔 스냅샷 → 시연 샘플 순서로 features 가 채운다."""
 
     def search(self, artist: str, start: date, days: int) -> list[Concert]:
+        return []
+
+
+# 시니어가 많이 찾는 가수 후보 (KOPIS 스냅샷을 받을 때 이 순서로 묻고, 일정이 있는 분만 남김).
+# 인기 순위 자료가 아니라 시연 후보 목록이다. 앞쪽일수록 기본 가수로 먼저 뽑힘.
+SENIOR_SINGERS = (
+    "임영웅", "송가인", "이찬원", "장윤정", "영탁", "박서진", "손태진", "장민호", "김연자", "진성",
+    "남진", "주현미", "조용필", "정동원", "김호중", "양지은", "홍지윤", "안성훈", "박지현", "김다현",
+    "설운도", "태진아", "나태주", "김용빈", "진해성",
+)  # fmt: skip
+SNAPSHOT_PATH = __import__("pathlib").Path(__file__).with_name("concerts_snapshot.json")
+
+
+def _overlaps(c: Concert, start: date, days: int) -> bool:
+    try:
+        first, last = (date.fromisoformat(x.replace(".", "-")) for x in (c.start, c.end))
+    except ValueError:
+        return False
+    return first <= start + timedelta(days=days - 1) and start <= last
+
+
+class SnapshotConcerts:
+    """사용자 PC 에서 실제 KOPIS 로 받아 둔 일정(concerts_snapshot.json). 키가 없는 서버(AWS 등)에서도 진짜 일정."""
+
+    def __init__(self, path=SNAPSHOT_PATH) -> None:
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raw = {}
+        self.fetched: str = raw.get("fetched", "")
+        self.by_artist: dict[str, list[Concert]] = {
+            a: [Concert(**c) for c in cs] for a, cs in (raw.get("artists") or {}).items()
+        }
+
+    def search(self, artist: str, start: date, days: int) -> list[Concert]:
+        return [c for c in self.by_artist.get(artist, []) if _overlaps(c, start, days)]
+
+    def artists(self, start: date, days: int) -> list[str]:
+        """그 기간에 공연이 잡힌 가수 (파일 순서 = 후보 순서)."""
+        return [a for a in self.by_artist if self.search(a, start, days)]
+
+
+class DemoConcerts:
+    """시연 샘플: 실제 일정이 하나도 없을 때만. 응답 sample=true·source=sample 로 표시하고 예매처는 지어내지 않음."""
+
+    def search(self, artist: str, start: date, days: int) -> list[Concert]:
+        if not artist:
+            return []
+        sat = start + timedelta(days=(5 - start.weekday()) % 7)
+        if (sat - start).days < 5:  # 너무 붙으면 다음 주 토요일 (D-day 가 보이게)
+            sat += timedelta(days=7)
+        if (sat - start).days >= days:
+            sat = start + timedelta(days=max(days - 2, 0))
         return [
-            Concert(**c) for c in SAMPLES["concerts"] if artist and artist in (c["title"] + c.get("cast", ""))
+            Concert(
+                id=f"SAMPLE-{artist}",
+                title=f"{artist} 콘서트",
+                venue="서울 공연장",
+                area="서울",
+                start=sat.strftime("%Y.%m.%d"),
+                end=(sat + timedelta(days=1)).strftime("%Y.%m.%d"),
+                cast=artist,
+                times="토요일 오후 3시, 일요일 오후 2시",
+            )
         ]
 
 
@@ -625,3 +687,8 @@ def _kopis() -> KopisConcerts:
 
 def make_concerts() -> Concerts:
     return _kopis() if env.real("concerts") else FakeConcerts()
+
+
+@lru_cache(maxsize=1)
+def snapshot_concerts() -> SnapshotConcerts:
+    return SnapshotConcerts()

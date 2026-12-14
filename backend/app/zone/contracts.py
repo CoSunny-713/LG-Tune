@@ -393,7 +393,7 @@ class FavoritesResponse(BaseModel):
     items: list[FavoriteItem]
     people: list[str] = Field(
         default_factory=list,
-        description="좋아하는 분 고르기 보기 — 편성표 출연자 칸에 적힌 이름만 (많이 나오는 순 3)",
+        description="좋아하는 분 고르기 보기 — 공연 일정을 보여 줄 수 있는 분 (KOPIS 확인 출연자 → 받아 둔 일정 가수, 3명)",
     )
     say: str
 
@@ -418,9 +418,15 @@ class ConcertItem(BaseModel):
 
 
 class ConcertsResponse(BaseModel):
-    artists: list[str]
+    artists: list[str] = Field(description="일정을 찾은 가수. picked=false 면 시연 기본 가수 한 분")
+    picked: bool = Field(
+        default=True, description="어르신이 고른 가수인지 (false = 안 골라서 기본 가수로 보여 줌)"
+    )
     concerts: list[ConcertItem]
-    sample: bool = False
+    sample: bool = Field(default=False, description="true = 지어낸 시연 샘플 일정 (화면 밖·응답에 표시)")
+    source: Literal["kopis", "snapshot", "sample"] = Field(
+        default="kopis", description="kopis 실시간 / snapshot 실제 KOPIS 에서 받아 둔 일정 / sample 시연 샘플"
+    )
     share_text: str = Field(description="공연 일정·예매처 카카오톡으로 보내기 본문")
     say: str
     credit: str = Field(default="", description="자료 출처 표시 (KOPIS)")

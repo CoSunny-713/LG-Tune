@@ -930,18 +930,14 @@ async function fxOuting(region) {
 }
 const CULTURE = ["유적", "전시", "공연장", "박물관", "미술관"];
 async function fxMemory() {
-  const [fav, result, pref] = await Promise.all([zf("favorites" + fxAt()), zf("concerts"), zf("prefs")]);
-  // 시연에서는 실제로 일정이 확인된 출연자만 제안한다. 샘플 공연은 전송하지 않는다.
-  const live = !result.sample && !!result.credit;
-  const choices = live && !pref.artists.length ? (fav.people || []).slice(0, 3) : [];
-  const con = live ? {...result} : {concerts: [], share_text: "", say: "지금은 공연 일정을 확인하기 어려워요."};
-  if (live && !pref.artists.length) con.say = choices.length
-    ? "앞으로 31일 안에 공연이 있는 분들이에요. 한 분을 골라 일정을 확인해 보세요."
-    : "지금 확인된 공연 일정이 없어요.";
+  const [fav, con, pref] = await Promise.all([zf("favorites" + fxAt()), zf("concerts"), zf("prefs")]);
+  // 12/14 사용자: 시연에서 '없어요'가 아니라 '이때 공연 있어요'가 늘 보이게. 서버가 실제 KOPIS → 받아 둔 KOPIS 일정 → 샘플 순서로 채움.
+  // 안 골랐으면 서버가 기본 가수 한 분 공연을 먼저 줌. 샘플이면 아래 note(화면 밖)에만 sample 표시.
+  const choices = !pref.artists.length ? (fav.people || []).filter(n => !(con.artists || []).includes(n)).slice(0, 2) : [];
   const v = {kind: "memory", fav, con, pref, ex: true, acts: [],
-    why: pref.artists.length ? `좋아하시는 ${pref.artists.slice(0, 2).join(", ")} 나오는 방송부터 모았어요` : choices.length ? "좋아하는 분을 고르면 공연 일정과 출연 방송을 함께 보여 드려요" : fav.say,
-    note: `GET …/features/favorites · concerts · prefs${con.credit ? " · " + con.credit : ""}`};
-  if (!pref.artists.length) choices.forEach(name => v.acts.push([`‘${name}’ 좋아해요`, () => fxRun(async () => { await zf("prefs", {method: "PUT", body: {...pref, artists: [name]}}); return fxMemory(); })]));
+    why: pref.artists.length ? `좋아하시는 ${pref.artists.slice(0, 2).join(", ")} 나오는 방송부터 모았어요` : "좋아하는 분을 고르면 그분 공연 일정과 출연 방송을 함께 보여 드려요",
+    note: `GET …/features/favorites · concerts(source=${con.source || "?"}) · prefs${sampleOf(con)}${con.credit ? " · " + con.credit : ""}`};
+  if (!pref.artists.length) (con.artists || []).concat(choices).forEach(name => v.acts.push([`‘${name}’ 좋아해요`, () => fxRun(async () => { await zf("prefs", {method: "PUT", body: {...pref, artists: [name]}}); return fxMemory(); })]));
   else v.acts.push(["다른 분 고르기", () => fxRun(async () => { await zf("prefs", {method: "PUT", body: {...pref, artists: []}}); return fxMemory(); })]);
   if (con.share_text) { v.share = con.share_text; v.shareLabel = "공연 일정 내 폰으로 보내기"; v.shareTitle = "공연 일정"; }   // 12/10 사용자: 공연 일정만, 예매는 추후 연동
   return v;
@@ -1090,7 +1086,7 @@ function fxMemoryBody(v, Y) {
     `<div class="el notch" style="left:${X + 218}px;top:${Y - 22}px"></div><div class="el notch" style="left:${X + 218}px;top:${Y + 450}px"></div>` +
     TX(X + 270, Y + 30, W - 300, 34, c.title, "b ink", 2) + TX(X + 270, Y + 130, W - 300, 28, `${c.venue} (${c.area})`, "ink", 1) +
     TX(X + 270, Y + 176, W - 300, 28, c.times || `${c.start} ~ ${c.end}`, "ink", 2) + TX(X + 270, Y + 258, W - 300, 28, c.price, "ink2", 1) +
-    TX(X + 270, Y + 304, W - 300, 28, c.sellers.length ? "예매처 · " + c.sellers.map(x => x.name).join(", ") : "예매처 정보 없음", "ink2", 1) +
+    TX(X + 270, Y + 304, W - 300, 28, c.sellers.length ? "예매처 · " + c.sellers.map(x => x.name).join(", ") : "예매는 추후 연동 자리예요", "ink2", 1) +
     TX(X + 270, Y + 350, W - 300, 28, v.con.credit, "ink2", 1) +
     (v.con.concerts.length > 1 ? TX(X + 270, Y + 400, W - 300, 28, `다른 공연 ${v.con.concerts.length - 1}건 더`, "ink2", 1) : "");
   return h;

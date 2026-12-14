@@ -205,13 +205,69 @@ def test_outing_abroad_says_premium_instead_of_shops(client, session):
     assert r["stops"][0]["eats_note"] == ""  # 국내는 받아 둔 TourAPI 자료가 있으면 그걸, 없으면 아무 말 안 함
 
 
-def test_concerts_need_artist_and_give_sellers(client):
+@pytest.fixture(autouse=True)
+def _no_snapshot(monkeypatch, tmp_path):
+    """저장소에 받아 둔 KOPIS 일정(concerts_snapshot.json)이 바뀌어도 시험 결과가 안 바뀌게 빈 파일로."""
+    empty = adapters.SnapshotConcerts(tmp_path / "none.json")
+    monkeypatch.setattr(features, "snapshot_concerts", lambda: empty)
+    monkeypatch.setattr(features.env, "demo_artist", "")
+
+
+def test_concerts_always_show_a_date_for_demo(client):
+    """12/14 사용자: 시연에서 '없어요'가 아니라 '이때 공연 있어요'. 안 고르면 기본 가수, 실제 일정이 없으면 샘플(표시 남김)."""
     r = client.get(url("concerts"), params={"date": D}).json()
-    assert r["concerts"] == [] and "알려 주시면" in r["say"]
+    assert r["picked"] is False and r["artists"] == ["임영웅"] and len(r["concerts"]) == 1
+    assert r["sample"] and r["source"] == "sample" and r["credit"] == ""
+    assert "12월 12일 토요일에 있어요" in r["say"] and "없" not in r["say"]  # D=12/1(화) → 다음 주 토요일
+    assert r["concerts"][0]["sellers"] == []  # 예매처는 지어내지 않음
     client.put(url("prefs"), json={"artists": ["별의 노래"]})
     r = client.get(url("concerts"), params={"date": D}).json()
-    assert r["sample"] and r["concerts"][0]["sellers"] and "예매" in r["share_text"]
+    assert r["picked"] and r["sample"] and r["concerts"][0]["title"] == "별의 노래 콘서트"
     assert "내 폰으로" in r["say"] and "카카오톡" not in r["say"]  # 12/10: 보내기 = LG 버디로 내 폰에
+    assert r["share_text"].startswith("[공연] 별의 노래 콘서트")
+
+
+def test_concerts_use_saved_kopis_snapshot_before_sample(client, monkeypatch, tmp_path):
+    p = tmp_path / "snap.json"
+    show = {"id": "PF9", "title": "2026 송가인 콘서트", "venue": "세종문화회관", "area": "서울",
+            "start": "2026.12.05", "end": "2026.12.06", "cast": "송가인",
+            "sellers": [{"name": "예매처A", "url": "https://a"}]}  # fmt: skip
+    old = {**show, "id": "PF8", "start": "2026.11.01", "end": "2026.11.02"}
+    p.write_text(json.dumps({"fetched": "2026-11-30", "artists": {"장윤정": [old], "송가인": [show]}}))
+    snap = adapters.SnapshotConcerts(p)
+    monkeypatch.setattr(features, "snapshot_concerts", lambda: snap)
+    monkeypatch.setattr(features, "concert_today", lambda: DAY)
+    assert snap.artists(date.fromisoformat(D), 31) == ["송가인"]  # 지난 공연만 있는 분은 뺌
+    r = client.get(url("concerts"), params={"date": D}).json()
+    assert r["artists"] == ["송가인"] and r["source"] == "snapshot" and not r["sample"]
+    assert "2026-11-30 받아 둔 일정" in r["credit"] and "12월 5일 토요일에 있어요" in r["say"]
+    fav = client.get(url("favorites"), params={"date": D}).json()
+    assert fav["people"][0] == "송가인"
+    client.put(url("prefs"), json={"artists": ["장윤정"]})  # 받아 둔 일정에 없음 → 샘플
+    r = client.get(url("concerts"), params={"date": D}).json()
+    assert r["source"] == "sample" and r["concerts"][0]["title"] == "장윤정 콘서트"
+
+
+def test_demo_concert_date_stays_in_window():
+    demo = adapters.DemoConcerts()
+    sat = demo.search("가수", date(2026, 12, 14), 31)[0]  # 월요일 → 그 주 토요일 (5일 뒤)
+    assert (sat.start, sat.end) == ("2026.12.19", "2026.12.20")
+    assert demo.search("가수", date(2026, 12, 18), 31)[0].start == "2026.12.26"  # 금요일 → 다음 주
+    assert demo.search("가수", date(2026, 12, 18), 3)[0].start == "2026.12.19"  # 짧은 기간 안
+    assert demo.search("", date(2026, 12, 18), 31) == []
+
+
+def test_kopis_snapshot_fetch_keeps_only_singers_with_shows():
+    from app.zone import kopis_snapshot
+
+    k = adapters.KopisConcerts.__new__(adapters.KopisConcerts)
+    k.key = "KEY"
+    k.open = lambda u, *_: (
+        DETAIL_XML if "/pblprfr/PF1" in u else (LIST_XML if "%EC%86%A1%EB%AF%B8%EB%9E%80" in u else b"<dbs/>")
+    )
+    snap = kopis_snapshot.fetch(DAY, 62, ("김가수", "송미란"), k)
+    assert list(snap["artists"]) == ["송미란"] and snap["artists"]["송미란"][0]["id"] == "PF1"
+    assert "KEY" not in json.dumps(snap)
 
 
 def test_fan_calendar_shows_only_real_matches_from_now(client, session):
@@ -294,7 +350,8 @@ def test_favorites_first_open_and_people_from_schedule(client, session):
     assert 1 <= len(r["items"]) <= 3 and "전원일기" not in [it["title"] for it in r["items"]]  # 8시 것은 끝남
     assert all(a["start"][:10] == D and a["start"] > f"{D}T11:30" for it in r["items"] for a in it["airings"])
     assert r["say"].startswith("아직 자주 보신 방송이 없어서")
-    assert "김가수" in r["people"] and "Lee Singer" not in r["people"] and "별의 노래" not in r["people"]
+    # 12/14: 고를 보기 = 공연 일정을 보여 줄 수 있는 분 (KOPIS 를 안 켰으면 출연자 칸 이름이 아니라 시연 가수 후보)
+    assert r["people"] == ["임영웅", "송가인", "이찬원"]
     client.put(url("prefs", "s2"), json={"artists": ["김가수"]})
     r = client.get(url("favorites", "s2"), params={"date": D, "at": f"{D}T13:30:00"}).json()
     assert r["items"][0]["title"] == "가요무대" and r["items"][0]["reason"] == "좋아하는 김가수 나옴"
@@ -302,10 +359,8 @@ def test_favorites_first_open_and_people_from_schedule(client, session):
     assert len(r["items"]) == 3 and {it["reason"] for it in r["items"][1:]} == {
         "오늘 하는 추억 방송"
     }  # 빈 칸 채움
-    c = client.get(
-        url("concerts", "s2"), params={"date": D}
-    ).json()  # 시연 샘플엔 없는 이름 — '없다'고 단정하지 않음
-    assert c["concerts"] == [] and "준비 중" in c["say"] and "없어요" not in c["say"]
+    c = client.get(url("concerts", "s2"), params={"date": D}).json()  # 실제 일정 없음 → 샘플, '없어요' 안 함
+    assert c["sample"] and c["concerts"][0]["cast"] == "김가수" and "없어요" not in c["say"]
 
 
 def test_collect_day_skips_done(session):
@@ -458,7 +513,7 @@ def test_kopis_first_choices_match_concerts_without_changing_preferences(client,
     monkeypatch.setattr(features, "make_concerts", lambda: k)
     monkeypatch.setattr(features, "concert_today", lambda: date(2026, 12, 13))
     r = client.get(url("favorites", "s2"), params={"date": D}).json()
-    assert r["people"] == ["송미란"]
+    assert r["people"] == ["송미란", "임영웅", "송가인"]  # KOPIS 확인 출연자 먼저
     assert client.get(url("prefs", "s2")).json()["artists"] == []
     client.put(url("prefs", "s2"), json={"artists": ["송미란"]})
     con = client.get(url("concerts", "s2")).json()
@@ -466,8 +521,8 @@ def test_kopis_first_choices_match_concerts_without_changing_preferences(client,
     assert "송미란 콘서트" in con["share_text"] and "KOPIS" in con["credit"]
     assert seen.count("송미란") == 1
     client.put(url("prefs", "s2"), json={"artists": ["김가수"]})
-    err = client.get(url("concerts", "s2")).json()
-    assert not err["concerts"] and not err["share_text"] and "없어요" not in err["say"]
+    err = client.get(url("concerts", "s2")).json()  # KOPIS 실패 → 샘플로 채우되 표시
+    assert err["sample"] and err["source"] == "sample" and "없어요" not in err["say"]
 
 
 def test_who_falls_back_to_first_senior_for_demo_screen(client):
