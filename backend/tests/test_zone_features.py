@@ -388,6 +388,88 @@ def test_kopis_reads_list_then_detail_with_sellers():
     assert got[0].poster.endswith("PF1.gif")  # 공연 카드 포스터
 
 
+@pytest.mark.parametrize(
+    "old,new",
+    [
+        ("2026.12.20", "2026.11.30"),
+        ("2026.12.20", "2027.01.01"),
+        ("2026.12.20", "2026.11.31"),
+        ("<prfpdto>2026.12.20", "<prfpdto>2026.12.19"),
+        ("<prfpdto>2026.12.20", "<prfpdto>"),
+        ("<db>", "<db><prfstate>공연완료</prfstate>"),
+        ("<db>", "<db><prfstate>취소</prfstate>"),
+        ("<db>", "<db><prfstate>연기</prfstate>"),
+        ("시민회관", ""),
+        ("송미란", "김송미란"),
+    ],
+)
+def test_kopis_rejects_unconfirmed_schedule(old, new):
+    k = adapters.KopisConcerts.__new__(adapters.KopisConcerts)
+    bad = DETAIL_XML.decode().replace(old, new).encode()
+    k.key, k.open = "KEY", lambda u, *_: bad if "/pblprfr/PF1" in u else LIST_XML
+    assert not k.search("송미란", DAY, 31)
+
+
+def test_kopis_mismatched_id_or_missing_key_is_not_a_sample():
+    k = adapters.KopisConcerts.__new__(adapters.KopisConcerts)
+    k.key, k.open = "", lambda *_: pytest.fail("키 없이 조회")
+    with pytest.raises(adapters.SourceError):
+        k.search("송미란", DAY, 31)
+    k.key, k.open = (
+        "KEY",
+        lambda u, *_: DETAIL_XML.replace(b"PF1", b"PF2") if "/pblprfr/PF1" in u else LIST_XML,
+    )
+    with pytest.raises(adapters.SourceError):
+        k.search("송미란", DAY, 31)
+
+
+def test_kopis_partial_outage_and_ongoing_show():
+    k = adapters.KopisConcerts.__new__(adapters.KopisConcerts)
+
+    def opener(url, *_):
+        if "/pblprfr/PF0" in url:
+            raise TimeoutError
+        if "/pblprfr/PF1" in url:
+            return DETAIL_XML.replace(b"2026.12.20", b"2026.11.30", 1)
+        return LIST_XML.replace(b"<dbs>", b"<dbs><db><mt20id>PF0</mt20id></db>")
+
+    k.key, k.open = "KEY", opener
+    assert [c.id for c in k.search("송미란", DAY, 31)] == ["PF1"]
+
+
+def test_kopis_first_choices_match_concerts_without_changing_preferences(client, session, monkeypatch):
+    from urllib.parse import parse_qs, urlsplit
+
+    _add(session, "m-show", "가요무대", 15, cast=["김가수", "나가수", "다가수", "송미란"], genre="음악")
+    k = adapters.KopisConcerts.__new__(adapters.KopisConcerts)
+    seen = []
+
+    def opener(u, *_):
+        if "/pblprfr/PF1" in u:
+            return DETAIL_XML
+        qs = parse_qs(urlsplit(u).query)
+        seen.append(qs["shprfnm"][0])
+        assert qs["stdate"] == ["20261213"] and qs["eddate"] == ["20270112"]
+        if qs["shprfnm"] == ["김가수"]:
+            raise TimeoutError
+        return LIST_XML if qs["shprfnm"] == ["송미란"] else b"<dbs/>"
+
+    k.key, k.open = "KEY", opener
+    monkeypatch.setattr(features, "make_concerts", lambda: k)
+    monkeypatch.setattr(features, "concert_today", lambda: date(2026, 12, 13))
+    r = client.get(url("favorites", "s2"), params={"date": D}).json()
+    assert r["people"] == ["송미란"]
+    assert client.get(url("prefs", "s2")).json()["artists"] == []
+    client.put(url("prefs", "s2"), json={"artists": ["송미란"]})
+    con = client.get(url("concerts", "s2")).json()
+    assert [c["id"] for c in con["concerts"]] == ["PF1"]
+    assert "송미란 콘서트" in con["share_text"] and "KOPIS" in con["credit"]
+    assert seen.count("송미란") == 1
+    client.put(url("prefs", "s2"), json={"artists": ["김가수"]})
+    err = client.get(url("concerts", "s2")).json()
+    assert not err["concerts"] and not err["share_text"] and "없어요" not in err["say"]
+
+
 def test_who_falls_back_to_first_senior_for_demo_screen(client):
     assert client.get(url("who")).json() == {"senior_id": "s1", "name": "김영숙", "asked": "s1", "same": True}
     r = client.get(url("who", "demo1")).json()  # 확인 화면은 demo1 로 부름 → DB 첫 어르신

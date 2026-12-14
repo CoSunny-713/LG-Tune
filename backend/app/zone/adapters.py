@@ -13,6 +13,8 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from functools import cached_property, lru_cache
+from time import monotonic
 from typing import Any, Protocol
 
 from ..data.sources import SourceError
@@ -506,28 +508,61 @@ class FakeConcerts:
         ]
 
 
+def _confirmed_show(d: ET.Element, artist: str, start: date, end: date) -> bool:
+    title, cast = d.findtext("prfnm", "").strip(), d.findtext("prfcast", "").strip()
+    if not title or not d.findtext("fcltynm", "").strip():
+        return False
+    # 제목 검색은 동명이인·부분 일치도 포함한다. 출연진이 명시된 경우 그 명단을 우선한다.
+    if not re.search(rf"(?<![가-힣a-zA-Z]){re.escape(artist)}(?![가-힣a-zA-Z])", cast or title):
+        return False
+    dates = [d.findtext(field, "").strip() for field in ("prfpdfrom", "prfpdto")]
+    if not all(re.fullmatch(r"[0-9]{4}\.[0-9]{2}\.[0-9]{2}", value) for value in dates):
+        return False
+    try:
+        first, last = (date.fromisoformat(value.replace(".", "-")) for value in dates)
+    except ValueError:
+        return False
+    return first <= last and first <= end and start <= last
+
+
+def _active_show(db: ET.Element) -> bool:
+    state = "".join(db.findtext("prfstate", "").split())
+    return state in {"", "01", "02", "공연예정", "공연중"}
+
+
 class KopisConcerts:
     """KOPIS Open API: 공연목록(pblprfr, 기간 최대 31일·한 쪽 최대 100건) → 상세(pblprfr/{id})의 출연진·예매처(relates)."""
 
-    BASE = "http://www.kopis.or.kr/openApi/restful/pblprfr"
+    BASE = "https://www.kopis.or.kr/openApi/restful/pblprfr"
 
     def __init__(self) -> None:
         from ..data.sources.http import urllib_opener
 
-        self.key = env.kopis_api_key.get_secret_value()
+        self.key = env.kopis_api_key.get_secret_value().strip()
         self.open = urllib_opener
-        if not self.key:
-            raise ValueError("ZONE_KOPIS_API_KEY 가 비어 있어요 (backend/.env)")
 
     def _xml(self, url: str, params: dict[str, str]) -> ET.Element:
         q = urllib.parse.urlencode({"service": self.key, **params})
         try:
-            return ET.fromstring(self.open(f"{url}?{q}", {"User-Agent": "lg-zone-preview/0.1"}, 15.0))
+            root = ET.fromstring(self.open(f"{url}?{q}", {"User-Agent": "lg-zone-preview/0.1"}, 3.0))
+            if root.tag != "dbs" or root.find(".//error") is not None:
+                raise SourceError("KOPIS 응답 오류")
+            return root
         except (OSError, ET.ParseError) as e:  # 키 값은 오류 글자에 안 남김
             raise SourceError(f"KOPIS 요청 실패: {type(e).__name__}") from None
 
     def search(self, artist: str, start: date, days: int) -> list[Concert]:
-        end = start + timedelta(days=min(days, 31) - 1)
+        if not self.key:
+            raise SourceError("공연 일정을 확인하지 못했어요.")
+        # 같은 이름을 선택한 직후에는 추천 때 검증한 상세를 다시 내려받지 않는다.
+        return list(self._cached_search(artist, start, min(days, 31), int(monotonic() // 300)))
+
+    @cached_property
+    def _cached_search(self):
+        return lru_cache(maxsize=128)(self._search)
+
+    def _search(self, artist: str, start: date, days: int, bucket: int) -> tuple[Concert, ...]:
+        end = start + timedelta(days=days - 1)
         root = self._xml(
             self.BASE,
             {
@@ -539,9 +574,24 @@ class KopisConcerts:
             },
         )
         out: list[Concert] = []
-        for db in root.findall("db")[:10]:
-            d = self._xml(f"{self.BASE}/{db.findtext('mt20id', '')}", {}).find("db")
-            if d is None:
+        failed = False
+        seen: set[str] = set()
+        for db in root.findall("db"):
+            pid = db.findtext("mt20id", "").strip()
+            if not _active_show(db) or not re.fullmatch(r"PF[0-9]+", pid) or pid in seen:
+                continue
+            if len(seen) >= 10:
+                break
+            seen.add(pid)
+            try:
+                d = self._xml(f"{self.BASE}/{pid}", {}).find("db")
+            except SourceError:
+                failed = True
+                continue
+            if d is None or d.findtext("mt20id") != pid:
+                failed = True
+                continue
+            if not _active_show(d) or not _confirmed_show(d, artist, start, end):
                 continue
             sellers = [
                 {"name": r.findtext("relatenm", "") or "예매처", "url": r.findtext("relateurl", "")}
@@ -554,8 +604,8 @@ class KopisConcerts:
                     title=d.findtext("prfnm", ""),
                     venue=d.findtext("fcltynm", ""),
                     area=d.findtext("area", ""),
-                    start=d.findtext("prfpdfrom", ""),
-                    end=d.findtext("prfpdto", ""),
+                    start=d.findtext("prfpdfrom", "").strip(),
+                    end=d.findtext("prfpdto", "").strip(),
                     cast=d.findtext("prfcast", ""),
                     times=d.findtext("dtguidance", ""),
                     price=d.findtext("pcseguidance", ""),
@@ -563,8 +613,15 @@ class KopisConcerts:
                     poster=d.findtext("poster", ""),
                 )
             )
-        return out
+        if failed and not out:
+            raise SourceError("공연 상세를 확인하지 못했어요.")
+        return tuple(out)
+
+
+@lru_cache(maxsize=1)
+def _kopis() -> KopisConcerts:
+    return KopisConcerts()
 
 
 def make_concerts() -> Concerts:
-    return KopisConcerts() if env.real("concerts") else FakeConcerts()
+    return _kopis() if env.real("concerts") else FakeConcerts()

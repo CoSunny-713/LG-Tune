@@ -191,7 +191,7 @@ def favorites(senior_id: str, session: DB, day: Day = None, at: datetime | None 
 def concerts(
     senior_id: str, session: DB, day: Day = None, days: Annotated[int, Query(ge=1, le=31)] = 31
 ) -> ConcertsResponse:
-    return _run(f.concerts, session, senior_id, day or DEMO_DATE, days)
+    return _run(f.concerts, session, senior_id, day or f.concert_today(), days)
 
 
 @router.get("/fan-calendar", response_model=FanCalendarResponse)

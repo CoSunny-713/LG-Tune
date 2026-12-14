@@ -930,12 +930,18 @@ async function fxOuting(region) {
 }
 const CULTURE = ["유적", "전시", "공연장", "박물관", "미술관"];
 async function fxMemory() {
-  const [fav, con, pref] = await Promise.all([zf("favorites" + fxAt()), zf("concerts"), zf("prefs")]);
+  const [fav, result, pref] = await Promise.all([zf("favorites" + fxAt()), zf("concerts"), zf("prefs")]);
+  // 시연에서는 실제로 일정이 확인된 출연자만 제안한다. 샘플 공연은 전송하지 않는다.
+  const live = !result.sample && !!result.credit;
+  const choices = live && !pref.artists.length ? (fav.people || []).slice(0, 3) : [];
+  const con = live ? {...result} : {concerts: [], share_text: "", say: "지금은 공연 일정을 확인하기 어려워요."};
+  if (live && !pref.artists.length) con.say = choices.length
+    ? "앞으로 31일 안에 공연이 있는 분들이에요. 한 분을 골라 일정을 확인해 보세요."
+    : "지금 확인된 공연 일정이 없어요.";
   const v = {kind: "memory", fav, con, pref, ex: true, acts: [],
-    why: pref.artists.length ? `좋아하시는 ${pref.artists.slice(0, 2).join(", ")} 나오는 방송부터 모았어요` : fav.items.some(it => it.reason.startsWith("오늘")) ? "오늘 하는 추억 방송이에요. 좋아하는 분을 고르면 그분 나오는 방송부터 모아 드려요" : "요즘 자주 보신 방송을 모았어요",
-    note: `GET …/features/favorites · concerts · prefs${sampleOf(con)}${con.credit ? " · " + con.credit : ""}`};
-  // 고를 이름 = 편성표 출연자 칸에 실제로 적힌 이름만 (favorites.people). 12/10: 지어낸 가수 '별의 노래' 보기를 뺌
-  if (!pref.artists.length) (fav.people || []).slice(0, 3).forEach(name => v.acts.push([`‘${name}’ 좋아해요`, () => fxRun(async () => { await zf("prefs", {method: "PUT", body: {...pref, artists: [name]}}); return fxMemory(); })]));
+    why: pref.artists.length ? `좋아하시는 ${pref.artists.slice(0, 2).join(", ")} 나오는 방송부터 모았어요` : choices.length ? "좋아하는 분을 고르면 공연 일정과 출연 방송을 함께 보여 드려요" : fav.say,
+    note: `GET …/features/favorites · concerts · prefs${con.credit ? " · " + con.credit : ""}`};
+  if (!pref.artists.length) choices.forEach(name => v.acts.push([`‘${name}’ 좋아해요`, () => fxRun(async () => { await zf("prefs", {method: "PUT", body: {...pref, artists: [name]}}); return fxMemory(); })]));
   else v.acts.push(["다른 분 고르기", () => fxRun(async () => { await zf("prefs", {method: "PUT", body: {...pref, artists: []}}); return fxMemory(); })]);
   if (con.share_text) { v.share = con.share_text; v.shareLabel = "공연 일정 내 폰으로 보내기"; v.shareTitle = "공연 일정"; }   // 12/10 사용자: 공연 일정만, 예매는 추후 연동
   return v;
@@ -1075,15 +1081,17 @@ function fxMemoryBody(v, Y) {
     h += BOX(x, Y, 320, 472) + PH(x, Y, 320, 240, picOf("", PIX[i]), false) + `<div class="el tag on" style="left:${x + 14}px;top:${Y + 186}px">${esc(it.reason)}</div>` +
       TX(x + 20, Y + 256, 280, 30, it.title, "b", 2) + TX(x + 20, Y + 346, 280, 28, a ? (fxNow() && new Date(a.start) <= fxNow() ? "지금 방송 중" : `다음 방송 ${md(a.start)} ${ampm(a.start)}`) : "이번 주 방송 없음", "d", 2); });
   const c = v.con.concerts[0], X = 1112, W = 736;
-  if (!c) return h + BOX(X, Y, W, 472, "dash") + TX(X + 40, Y + 60, W - 80, 32, v.con.say, "b", 4) + TX(X + 40, Y + 250, W - 80, 28, v.con.sample ? "" : "공연 일정은 KOPIS(공연예술통합전산망)에서 찾아요", "d", 2);
-  const s = new Date(c.start.replace(/\./g, "-") + "T00:00"), e = new Date(c.end.replace(/\./g, "-") + "T23:59"), now = new Date(), dd = Math.ceil((s - new Date(now.toDateString())) / 864e5);
-  const dtag = now >= s && now <= e ? "공연 중" : dd > 0 ? `D-${dd}` : "끝남";
-  h += BOX(X, Y, W, 472, "paper") + `<div class="el stub" style="left:${X}px;top:${Y}px;height:472px${c.poster ? `;background-image:linear-gradient(#0008,#0008),url('${c.poster.replace(/'/g, "%27")}')` : ""}"><b>${dtag}</b><span>${s.getMonth() + 1}월 ${s.getDate()}일</span><span>${WD[s.getDay()]}요일</span></div>` +
+  if (!c) return h + BOX(X, Y, W, 472, "dash") + TX(X + 40, Y + 60, W - 80, 32, v.con.say, "b", 4) + TX(X + 40, Y + 250, W - 80, 28, v.con.credit || "", "d", 2);
+  const s = new Date(c.start.replace(/\./g, "-") + "T00:00Z");
+  const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const dd = (s - Date.parse(today)) / 864e5;
+  const dtag = dd > 0 ? `D-${dd}` : "공연 중";
+  h += BOX(X, Y, W, 472, "paper") + `<div class="el stub" style="left:${X}px;top:${Y}px;height:472px${c.poster ? `;background-image:linear-gradient(#0008,#0008),url('${c.poster.replace(/'/g, "%27")}')` : ""}"><b>${dtag}</b><span>${s.getUTCMonth() + 1}월 ${s.getUTCDate()}일</span><span>${WD[s.getUTCDay()]}요일</span></div>` +
     `<div class="el notch" style="left:${X + 218}px;top:${Y - 22}px"></div><div class="el notch" style="left:${X + 218}px;top:${Y + 450}px"></div>` +
     TX(X + 270, Y + 30, W - 300, 34, c.title, "b ink", 2) + TX(X + 270, Y + 130, W - 300, 28, `${c.venue} (${c.area})`, "ink", 1) +
     TX(X + 270, Y + 176, W - 300, 28, c.times || `${c.start} ~ ${c.end}`, "ink", 2) + TX(X + 270, Y + 258, W - 300, 28, c.price, "ink2", 1) +
     TX(X + 270, Y + 304, W - 300, 28, c.sellers.length ? "예매처 · " + c.sellers.map(x => x.name).join(", ") : "예매처 정보 없음", "ink2", 1) +
-    TX(X + 270, Y + 350, W - 300, 28, "예매 대신 해 드리기는 추후 연동 자리예요", "ink2", 1) +
+    TX(X + 270, Y + 350, W - 300, 28, v.con.credit, "ink2", 1) +
     (v.con.concerts.length > 1 ? TX(X + 270, Y + 400, W - 300, 28, `다른 공연 ${v.con.concerts.length - 1}건 더`, "ink2", 1) : "");
   return h;
 }
